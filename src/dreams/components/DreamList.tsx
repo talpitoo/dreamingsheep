@@ -12,7 +12,6 @@ import {
   CardContent,
   CardHeader,
   Grid,
-  IconButton,
   Pagination,
   Paper,
   Typography,
@@ -25,6 +24,7 @@ import { updateDream } from "src/dreams/client"
 import { deleteDream } from "src/dreams/client"
 import { forgetDreamInterpretation, interpretDream } from "src/dreams/client"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import {
   getClassnameByTime,
   getClassnameByMood,
@@ -154,7 +154,11 @@ const DreamItem = ({
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
         <div className="relative">
           {hasSheep && !isEdit && (
-            <ElectricSheep className={isDreamPage ? "w-[18.75%] lg:w-1/4" : "w-1/4"} />
+            <ElectricSheep
+              className={isDreamPage ? "w-[18.75%] lg:w-1/4" : "w-1/4"}
+              mode={sheep.mode}
+              onClick={sheep.onButtonClick}
+            />
           )}
           <Card
             className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
@@ -259,13 +263,14 @@ const DreamItem = ({
               {(online || isEdit) && (
                 <Box className="flex flex-row ml-0">
                   {online && (
-                    <IconButton
+                    <LabeledIconButton
                       color="primary"
+                      label="delete dream"
                       className="mr-auto ml-0 md:ml-4"
                       onClick={() => setDeleteDialogVisibility(true)}
                     >
                       <span className="lucidicon-trash"></span>
-                    </IconButton>
+                    </LabeledIconButton>
                   )}
                   {isEdit && (
                     <Fragment>
@@ -298,9 +303,14 @@ const DreamItem = ({
                     />
                   )}
                   {!isEdit && (
-                    <IconButton color="primary" onClick={() => changeEdit(true)} className="ml-4">
+                    <LabeledIconButton
+                      color="primary"
+                      label="edit dream"
+                      onClick={() => changeEdit(true)}
+                      className="ml-4"
+                    >
                       <span className="lucidicon-pencil"></span>
-                    </IconButton>
+                    </LabeledIconButton>
                   )}
                 </Box>
               )}

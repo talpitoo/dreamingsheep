@@ -1,4 +1,4 @@
-import { IconButton } from "@mui/material"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import TextsmsOutlinedIcon from "@mui/icons-material/TextsmsOutlined"
 import TextsmsIcon from "@mui/icons-material/Textsms"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
@@ -25,9 +25,9 @@ export function InterpretButton({ mode, open, onClick, className }: InterpretBut
   // The box of the trash and pencil buttons beside it (a 16px font glyph + 8px padding = 32px):
   // a 20px icon, which draws about 17px like their glyphs do, + 6px padding
   return (
-    <IconButton
+    <LabeledIconButton
       color="primary"
-      aria-label={label}
+      label={label}
       // disabled while asking: a double click cannot spend two readings
       disabled={mode === "asking"}
       onClick={onClick}
@@ -36,7 +36,7 @@ export function InterpretButton({ mode, open, onClick, className }: InterpretBut
       {mode === "ask" && <TextsmsOutlinedIcon fontSize="small" />}
       {mode === "asking" && <HourglassTopIcon fontSize="small" className="opacity-50" />}
       {mode === "toggle" && <TextsmsIcon fontSize="small" />}
-    </IconButton>
+    </LabeledIconButton>
   )
 }
 

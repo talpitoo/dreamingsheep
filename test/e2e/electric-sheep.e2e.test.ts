@@ -477,6 +477,35 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, BUBBLE_CAPTION, { absent: true })
   })
 
+  it("clicking the sheep is clicking its card's button", async () => {
+    // it follows the reading opened last: FIRST's, collapsed again above
+    expect(await sheepCardText(page)).toContain(FIRST)
+    // real mouse clicks below: in development Next's error overlay (the known hydration warning)
+    // lies open over the page and would take them
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important }" })
+    const sheep = await page.$("[data-electric-sheep]")
+    // a real mouse click on the drawing's middle, scrolled into view first: it has to win the
+    // hit test (turned by `rotate`, older Chromium skipped it without a layer of its own)
+    await sheep!.click()
+    await waitForButton(page, FIRST, HIDE)
+    expect(await bodyText(page)).toContain(BUBBLE_CAPTION)
+    // the image's box reaches below the card, over the gap and the bubble's top edge; the drawing
+    // does not: a click in the gap under the card leaves the bubble alone
+    const gap = await page.evaluate(() => {
+      const card = document
+        .querySelector("[data-electric-sheep]")!
+        .parentElement!.querySelector(".MuiCard-root")!
+        .getBoundingClientRect()
+      return { x: card.left - 10, y: card.bottom + 6 }
+    })
+    await page.mouse.click(gap.x, gap.y)
+    await sleep(300)
+    expect(await hasButton(page, FIRST, HIDE)).toBe(true)
+    await sheep!.click()
+    await waitForButton(page, FIRST, SHOW)
+    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+  })
+
   it("a thin dream gets a shrug and nothing is saved", async () => {
     await clickInCard(page, LAST, ASK)
     await waitForText(page, SILENCE_COPY.thin)

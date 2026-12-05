@@ -15,7 +15,6 @@ import {
   CardActions,
   CardContent,
   CardHeader,
-  IconButton,
   List,
   ListItem,
   Typography,
@@ -25,6 +24,7 @@ import { updateSymbol } from "src/symbols/client"
 import { FORM_ERROR, SymbolForm } from "./SymbolForm"
 import { UpdateSymbol } from "../validations"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import { deleteSymbol } from "src/symbols/client"
 import { DateTime } from "luxon"
 import { loader } from "src/utils/loader"
@@ -106,7 +106,9 @@ const SymbolCard = (props: SymbolCardProps) => {
       <div className="mb-3">
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
         <div className="relative">
-          {hasSheep && !isEdit && <ElectricSheep className="w-1/4" />}
+          {hasSheep && !isEdit && (
+            <ElectricSheep className="w-1/4" mode={sheep.mode} onClick={sheep.onButtonClick} />
+          )}
           <Card
             ref={symbolRef}
             className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
@@ -201,13 +203,14 @@ const SymbolCard = (props: SymbolCardProps) => {
               {(online || isEdit) && (
                 <Box className="flex flex-row ml-0">
                   {online && !symbol.builtIn && (
-                    <IconButton
+                    <LabeledIconButton
                       color="primary"
+                      label="delete symbol"
                       className="mr-auto ml-0 md:ml-4"
                       onClick={() => setDeleteDialogVisibility(true)}
                     >
                       <span className="lucidicon-trash"></span>
-                    </IconButton>
+                    </LabeledIconButton>
                   )}
                   {!isEdit && (
                     <InterpretButton
@@ -218,9 +221,14 @@ const SymbolCard = (props: SymbolCardProps) => {
                     />
                   )}
                   {!isEdit && (
-                    <IconButton color="primary" onClick={() => changeEdit(true)} className="ml-4">
+                    <LabeledIconButton
+                      color="primary"
+                      label="edit symbol"
+                      onClick={() => changeEdit(true)}
+                      className="ml-4"
+                    >
                       <span className="lucidicon-pencil"></span>
-                    </IconButton>
+                    </LabeledIconButton>
                   )}
                   {isEdit && (
                     <Fragment>

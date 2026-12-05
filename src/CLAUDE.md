@@ -79,6 +79,11 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   applies on touch too, both via `@custom-variant`. The important modifier is a
   suffix: `min-w-[48px]!`. Utilities reach inside MUI portals (dialogs, menus,
   poppers) — they did not under the old `important: "#__next"` scoping.
+- **Icon-only controls say what they do**: an icon button is a `LabeledIconButton`
+  (`src/core/components/`; `label` is its aria-label and its MUI Tooltip), an icon-only toggle
+  gets a `title` in its icon list (`MOOD_ICONS`), which `ToggleButtonField` turns into both.
+  Lowercase labels ("edit dream", "delete symbol"). `test/e2e/accessible-names.e2e.test.ts`
+  fails on any visible button or link without a name.
 - When replacing an `sx`, do not assume it was doing anything: `sx` lands in
   `@layer mui` where a more specific MUI rule can outrank it, and a utility never
   loses that contest. Two `sx` props in this codebase were dead and would have come
@@ -275,7 +280,12 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `InterpretButton`, `InterpretationBubble` (a dialog below `md`, a card from `md` up) and
   `ElectricSheep`. Wired into `src/dreams/components/DreamList.tsx` and
   `src/symbols/components/{SymbolsList,SymbolCard}.tsx`. The sheep's position is tuned in
-  `components/ElectricSheep.tsx` (`DRAWING_OFFSET`, the only knob).
+  `components/ElectricSheep.tsx` (`DRAWING_OFFSET`, the only knob; the drawing file is upright and
+  the card turns it with `DRAWING_TURN`, the dialog and the blog show it as it is). Clicking the
+  sheep is clicking its card's interpret button (mouse only: it stays `aria-hidden`, the button is
+  the control); `DRAWING_HIT_AREA` clips its click area to the drawing, follow the file's
+  transparent margins if the drawing changes. From `md` up the bubble is a speech bubble: a caret
+  16px in from its top-left corner, an 8px radius, 14px text; the phone dialog keeps 16px.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count

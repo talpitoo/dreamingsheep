@@ -10,7 +10,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Typography,
   useMediaQuery,
 } from "@mui/material"
@@ -18,6 +17,7 @@ import { useTheme } from "@mui/material/styles"
 import { Fragment, useEffect, useId, useState } from "react"
 import sheepElectric from "public/assets/sheep-electric.png"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import classnames from "src/utils/classnames"
 import {
   BUBBLE_CAPTION,
@@ -71,7 +71,8 @@ export function InterpretationBubble({
 
   const body = (
     <Fragment>
-      <Typography variant="body1" className="pre-wrap">
+      {/* 14px in the speech bubble, the dialog keeps the body size */}
+      <Typography variant={isDesktop ? "body2" : "body1"} className="pre-wrap">
         {text}
       </Typography>
       {note && (
@@ -96,27 +97,40 @@ export function InterpretationBubble({
     />
   )
 
+  // A speech bubble: the sheep above says this. The caret on its top edge, 16px in from the left,
+  // points up at the sheep. The card's own shadow would stop at the caret's base, so the card
+  // goes flat and one drop shadow (close to MUI's elevation 1) traces card and caret together.
   if (isDesktop) {
     return (
       <Fragment>
-        <Card className={classnames("bg-mui-secondary-light", className)}>
-          <CardContent>{body}</CardContent>
-          <CardActions className="p-4">
-            <Typography variant="body2" className="text-gray-400">
-              {BUBBLE_CAPTION}
-            </Typography>
-            {canForget && (
-              <IconButton
-                color="primary"
-                aria-label={BUTTON_LABELS.forget}
-                onClick={() => setForgetDialogVisibility(true)}
-                className="ml-auto"
-              >
-                <span className="lucidicon-trash"></span>
-              </IconButton>
-            )}
-          </CardActions>
-        </Card>
+        <div
+          className={classnames("relative drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.3)]", className)}
+        >
+          <div
+            aria-hidden
+            data-bubble-caret
+            // a border triangle (Preflight is off, so the border style is spelled out)
+            className="absolute bottom-full left-4 w-0 h-0 border-solid border-t-0 border-x-10 border-x-transparent border-b-10 border-b-mui-secondary-light"
+          />
+          <Card elevation={0} className="bg-mui-secondary-light rounded-lg">
+            <CardContent>{body}</CardContent>
+            <CardActions className="p-4">
+              <Typography variant="body2" className="text-gray-400">
+                {BUBBLE_CAPTION}
+              </Typography>
+              {canForget && (
+                <LabeledIconButton
+                  color="primary"
+                  label={BUTTON_LABELS.forget}
+                  onClick={() => setForgetDialogVisibility(true)}
+                  className="ml-auto"
+                >
+                  <span className="lucidicon-trash"></span>
+                </LabeledIconButton>
+              )}
+            </CardActions>
+          </Card>
+        </div>
         {forgetDialog}
       </Fragment>
     )

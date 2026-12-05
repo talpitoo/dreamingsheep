@@ -9,8 +9,9 @@ import { Routes } from "src/routes"
 import { Form, FormProps } from "src/core/components/Form"
 import { LabeledTextField } from "src/core/components/LabeledTextField"
 import { SymbolsRadioList } from "src/core/components/SymbolsRadioList"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import React, { Fragment, useState } from "react"
-import { Typography, IconButton, FormControlLabel, Box } from "@mui/material"
+import { Typography, FormControlLabel, Box } from "@mui/material"
 import { z } from "zod"
 
 import { Button, Card, CardActions, CardContent, CardHeader, Grid } from "@mui/material"
@@ -168,13 +169,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Box>
             )}
             {editForm !== "user" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="edit account"
                 onClick={() => onClickEdit("user", editForm)}
                 className="ml-4"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
@@ -276,13 +278,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Fragment>
             )}
             {editForm !== "change-password" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="change password"
                 onClick={() => onClickEdit("change-password", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
@@ -356,13 +359,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
             )}
             {editForm !== "symbols" && (
               <Box className="flex flex-row ml-auto">
-                <IconButton
+                <LabeledIconButton
                   color="primary"
+                  label="edit predefined symbols"
                   onClick={() => onClickEdit("symbols", editForm)}
                   className="ml-auto"
                 >
                   <span className="lucidicon-pencil"></span>
-                </IconButton>
+                </LabeledIconButton>
               </Box>
             )}
           </CardActions>
@@ -415,13 +419,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Fragment>
             )}
             {editForm !== "bedtime" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="edit bedtime/wake-up time"
                 onClick={() => onClickEdit("bedtime", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
@@ -473,13 +478,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Fragment>
             )}
             {editForm !== "advanced-charting" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="edit advanced charting"
                 onClick={() => onClickEdit("advanced-charting", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
@@ -538,13 +544,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Fragment>
             )}
             {editForm !== "electric-sheep" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="edit electric sheep"
                 onClick={() => onClickEdit("electric-sheep", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
