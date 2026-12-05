@@ -79,7 +79,7 @@ const MOODS: Record<number, string> = {
   5: "laughing",
 }
 const moodWord = (mood: number) => MOODS[mood] ?? String(mood)
-const word = (value: string) => value.toLowerCase().replace(/_/g, " ")
+const word = (value: string) => (value === "N_A" ? "n/a" : value.toLowerCase().replace(/_/g, " "))
 const day = (date: Date) => date.toISOString().slice(0, 10)
 
 export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers): BuiltPrompt {

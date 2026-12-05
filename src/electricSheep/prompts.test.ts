@@ -147,3 +147,9 @@ it("partialNote: a note only when something was left out", () => {
     PARTIAL_COPY.symbolBoth(11)
   )
 })
+it("enum values: N_A is sent as n/a, other underscores become spaces", () => {
+  const { user } = buildDreamPrompt({ ...DREAM, recall: "N_A", type: "SLEEP_PARALYSIS" }, JOURNAL)
+  expect(user).toContain("Recall: n/a")
+  expect(user).not.toContain("n a")
+  expect(user).toContain("Type: sleep paralysis")
+})
