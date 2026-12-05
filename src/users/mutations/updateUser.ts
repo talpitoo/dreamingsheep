@@ -9,19 +9,39 @@ export default resolver.pipe(
   resolver.authorize(),
   async ({ id: _clientSuppliedId, ...data }, ctx: Ctx) => {
     const { email, username, trackSleepingTime, advancedCharting } = data
+    const userId = ctx.session.userId!
+    // "related" symbols are the built-in ones a user keeps switched on; a foreign or missing id
+    // is dropped silently, so another user's private symbol can never be related
+    const allowed = data.relatedSymbols
+      ? await db.symbol.findMany({
+          where: {
+            id: { in: data.relatedSymbols.map((symbol) => symbol.id) },
+            OR: [{ builtIn: true }, { authorId: userId }],
+          },
+          select: { id: true },
+        })
+      : undefined
     // the client-supplied id is deliberately ignored — users may only ever update THEMSELVES
     const user = await db.user.update({
-      where: { id: ctx.session.userId! },
+      where: { id: userId },
       data: {
         email,
         username,
         trackSleepingTime,
         advancedCharting,
         relatedSymbols: {
-          set: data.relatedSymbols,
+          set: allowed,
         },
       },
-      include: { relatedSymbols: true },
+      // mirrors the select of getCurrentUser: never the full row (hashedPassword)
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        username: true,
+        trackSleepingTime: true,
+        advancedCharting: true,
+      },
     })
 
     await ctx.session.$setPublicData({ role: user.role as Role, username: user.username })

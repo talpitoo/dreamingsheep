@@ -40,7 +40,8 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
 - A resolver never passes a client-supplied `include` or `select` to Prisma (a nested include is
   not covered by the `userId` scope on the top-level `where`); `getDreams` fixes its include on
   the server. A mutation that links rows by a client-supplied id (a dream's symbols) links only
-  rows the user may use (`allowedSymbolIds`).
+  rows the user may use (`allowedSymbolIds`); `updateUser` relates only built-in or own symbols,
+  and a mutation never returns a full user row (use the `getCurrentUser` select).
 - Zod schemas for form/mutation payloads live in `src/<entity>/validations.ts`.
 
 ## Pages (src/pages/)
