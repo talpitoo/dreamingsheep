@@ -224,6 +224,32 @@ this is how it is built.
   `clientId @unique` column would close it); the outbox's synchronous read→write is not locked
   across tabs (accepted, see `outbox.ts`).
 
+## Electric sheep (src/electricSheep/)
+
+Rules in the root [CLAUDE.md](../CLAUDE.md#electric-sheep-ai-dream-readings-opt-in--added-2026-12).
+How it is built:
+
+- **Endpoints** (four, registry count is 36): `interpretDream` and `forgetDreamInterpretation`
+  (`src/dreams/mutations/`), `interpretSymbol` and `forgetSymbolInterpretation`
+  (`src/symbols/mutations/`). Each is `{ id }` in, scoped to `ctx.session.userId`, and checks the
+  opt-in flag first (`consent.ts`).
+- **Server side** (`src/electricSheep/`): `interpretation.ts` the stored document
+  `{ v, model, messages, partial? }`; `prompts.ts` builds the dream and symbol prompts from the
+  caller's rows; `limiter.ts` the per-day counter; `provider.ts` the one Anthropic call (never
+  throws, never logs); `consult.ts` ties limit, thresholds, provider and the note about cut text
+  together; `copy.ts` holds every UI string as a plain string (no JSX entities).
+- **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
+  (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened);
+  `components/` has `useInterpretation` (the mutations and the offline/online guard),
+  `InterpretButton`, `InterpretationBubble` (a dialog below `md`, a card from `md` up) and
+  `ElectricSheep`. Wired into `src/dreams/components/DreamList.tsx` and
+  `src/symbols/components/{SymbolsList,SymbolCard}.tsx`. The sheep's position is tuned in
+  `components/ElectricSheep.tsx` (`DRAWING_OFFSET`, the only knob).
+- A dream's reading lives on the dream row and is printed in the PDF export after the description.
+- **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
+  `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder readings still count
+  against the daily limiter). Unit tests sit next to the code.
+
 ## Testing
 
 - **Unit** (`npm test`, Vitest, config `vitest.config.mts`): colocated

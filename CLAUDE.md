@@ -120,6 +120,38 @@ the rules every change must keep:
   `src/pages/blog/use-case-four-dreaming-offline/`, the Privacy Policy "Offline storage" bullet
   and the Terms of Service availability bullet.
 
+## Electric sheep (AI dream readings, opt-in) — added 2026-12
+
+An opt-in AI that reads one dream or one of the user's own symbols on a click (chat-bubble button,
+reading saved next to it, trash can to forget it). Claude Haiku via the Anthropic API, free for the
+user, 18+ for this feature only (the site stays 16+). How it is built:
+[src/CLAUDE.md](src/CLAUDE.md#electric-sheep-srcelectricsheep). Rules every change must keep:
+
+- **The opt-in flag is enforced on the server** (`assertElectricSheepOn`), not only in the UI.
+- **An interpret endpoint's input is only `{ id }`.** The server builds the prompt itself from the
+  caller's own rows; nothing the client says becomes prompt text.
+- **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 2000).
+- **Dream text, prompts and readings never reach a log or an error message**: `rpc-server` logs
+  every thrown error, so the provider never throws.
+- **A reading is rendered as a plain text node** (`pre-wrap`), never as HTML.
+- **A symbol's reading is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
+  (it is fetched by its own card only). "No reading" is SQL NULL, not JSON null.
+- **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production
+  answers "not available"** (development and `ELECTRIC_SHEEP_STUB=1` answer with a placeholder).
+- **Limits**: 20 readings per user per UTC day (`ELECTRIC_SHEEP_DAILY_LIMIT`), dreams and symbols
+  together, kept in memory per process (`limiter.ts`); the hard money limit is the Claude Console
+  workspace spend limit. A dream under 40 characters and a symbol on fewer than 3 dreams are not read.
+- **Offline the feature is hidden completely** (button, bubble, sheep, saved readings). Nothing was
+  added to `PERSISTED_QUERY_KEYS`: a dream's saved reading rides inside the already-persisted
+  `getDreams` snapshot and is cleared by `forgetDeviceData`; symbol readings are not kept offline.
+- **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
+  `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_STUB`.
+- **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; and 18+):
+  the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the Privacy Policy (Third-Party Services,
+  Offline storage), the Terms of Service, the FAQ card and the blog post
+  `src/pages/blog/use-case-five-the-electric-sheep/`. If `buildDreamPrompt`/`buildSymbolPrompt`
+  start sending something else, those texts change in the same commit.
+
 ## Commands
 
 ```sh
@@ -169,5 +201,5 @@ DNS, backups) outside this repo — ask rather than guess for infra details.
 Phase 1: Tailwind-v4 migration of `sx={{}}` (maintainer-led), tests, TS strict (#3, now unblocked).
 Phase 2: Blitz removal **done** (2026-08); offline/PWA mode **done** (2026-10, PR #42); the
 Next.js App Router move remains (**not now**).
-Phase 3: interactive charts (in progress — issues #6/#7), AI dream interpreter,
-public export API.
+Phase 3: interactive charts (in progress — issues #6/#7), AI dream interpreter (**MVP done**
+2026-12: the electric sheep; later rounds in ROADMAP.md), public export API.
