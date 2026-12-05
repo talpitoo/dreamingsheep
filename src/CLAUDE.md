@@ -18,7 +18,7 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   **and it must be registered in `src/core/rpc-registry.ts`** (a unit test,
   `rpc-registry.test.ts`, fails the build-time suite if the two drift).
 - **Every dream/symbol/sleepingTime query AND mutation is scoped to the
-  logged-in user** — e.g. `getDreams` injects `where["userId"]`, `deleteDream`
+  logged-in user** — e.g. `getDreams` ANDs `{ userId }` onto the filter, `deleteDream`
   deletes `{ id, userId }`, `updateDream` checks ownership first. Symbols
   visibility rule: `builtIn: true` (shared, toggled per-user via `relatedTo`)
   OR `authorId = userId` (private creations); user symbols can never become
@@ -42,6 +42,15 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   the server. A mutation that links rows by a client-supplied id (a dream's symbols) links only
   rows the user may use (`allowedSymbolIds`); `updateUser` relates only built-in or own symbols,
   and a mutation never returns `hashedPassword` (`updateUser` uses the `getCurrentUser` select).
+- A resolver never passes a client-supplied `where` or `orderBy` to Prisma as it came. It goes
+  through `src/core/clientFilter.ts` first (`dreamWhere`, `symbolWhere`, `sleepingTimeWhere`,
+  `clientOrderBy`): a filter may name the model's own columns only, because a relation filter is
+  not covered by the `userId` scope either (the row count would answer questions about other
+  users' rows). Two relations have a rule, the two the app sends: a dream's `symbols` by the
+  symbols' own columns, and a symbol's `relatedTo`, which always means the session user. Anything
+  else is a 400 (`ClientFilterError`). The column list comes from the Prisma schema, so a new
+  relation is closed until it gets a rule there; a new endpoint that takes a `where` uses these
+  helpers. `getUsers` (ADMIN-only) is the one exception.
 - Zod schemas for form/mutation payloads live in `src/<entity>/validations.ts`.
 
 ## Pages (src/pages/)

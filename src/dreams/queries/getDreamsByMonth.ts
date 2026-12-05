@@ -1,6 +1,7 @@
 import { resolver } from "src/core/resolver"
 import { Ctx } from "src/core/types"
 import db, { Prisma } from "db"
+import { dreamWhere } from "src/core/clientFilter"
 import { DateTime } from "luxon"
 
 interface GetDreamsInput
@@ -12,8 +13,9 @@ type GroupedDreams = { [date: string]: number }
 
 export default resolver.pipe(
   resolver.authorize<GetDreamsInput>(),
-  async ({ where = {}, userTimezone }: GetDreamsInput, ctx: Ctx) => {
-    where["userId"] = ctx.session.userId
+  async ({ where: clientWhere, userTimezone }: GetDreamsInput, ctx: Ctx) => {
+    // the user's own dreams only; the client's filter may not reach beyond them (clientFilter.ts)
+    const where = { AND: [dreamWhere(clientWhere), { userId: ctx.session.userId! }] }
 
     // 1. first get the dreams from the DB 'as is' (which is in UTC)
     const dreams = await db.dream.findMany({

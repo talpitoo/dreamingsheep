@@ -2,6 +2,7 @@ import { resolver } from "src/core/resolver"
 import { Ctx } from "src/core/types"
 import { paginate } from "src/core/paginate"
 import db, { Prisma } from "db"
+import { clientOrderBy, dreamWhere } from "src/core/clientFilter"
 import { withoutSymbolReadings } from "src/electricSheep/interpretation"
 
 interface GetDreamsInput
@@ -9,10 +10,12 @@ interface GetDreamsInput
 
 export default resolver.pipe(
   resolver.authorize(),
-  async ({ where = {}, orderBy, skip, take }: GetDreamsInput, ctx: Ctx) => {
+  async ({ where: clientWhere, orderBy: clientOrder, skip, take }: GetDreamsInput, ctx: Ctx) => {
     // ALWAYS scoped to the logged-in user — dreams are private, no exceptions
-    // (the public homepage aggregates its stats server-side in gSSP instead)
-    where["userId"] = ctx.session.userId
+    // (the public homepage aggregates its stats server-side in gSSP instead).
+    // The client's own filter may only name a dream's columns and its symbols' (clientFilter.ts).
+    const where = { AND: [dreamWhere(clientWhere), { userId: ctx.session.userId! }] }
+    const orderBy = clientOrderBy("Dream", clientOrder)
     const {
       items: dreams,
       hasMore,

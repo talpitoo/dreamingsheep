@@ -172,6 +172,151 @@ describe("cross-user isolation (dreams + symbols)", () => {
     }
   })
 
+  // The list queries take a `where` and an `orderBy` from the client. Prisma lets such a filter walk
+  // along relations (a dream's symbols, a symbol's dreams, their users), and what it finds there is
+  // not limited to the caller: the number of rows that come back would answer yes/no questions
+  // about another user's dreams and account. The probes below ask such questions for a title that
+  // exists and for one that does not: the two answers must be indistinguishable, and are refused.
+  describe("filters that reach beyond the caller's own rows", () => {
+    const title = `e2e-private-filter-${Date.now()}`
+    const noSuchTitle = `e2e-no-such-title-${Date.now()}`
+    let shared: { id: number; name: string; code: string }
+    let me: { id: number }
+
+    // what a caller can observe of an answer: refused, or how much came back
+    async function answer(endpoint: string, input: unknown, page = zhuangzi): Promise<string> {
+      const { status, result, error } = await rpc(page, endpoint, input)
+      if (status !== 200) return `${status} ${error?.name}`
+      const rows = result?.dreams ?? result?.symbols ?? result
+      const size = Array.isArray(rows) ? rows.length : Object.keys(rows ?? {}).length
+      return `200 count=${result?.count ?? "-"} size=${size}`
+    }
+    async function expectRefused(endpoint: string, input: unknown) {
+      expect(await answer(endpoint, input), `${endpoint} answered`).toBe("400 ClientFilterError")
+    }
+
+    beforeAll(async () => {
+      const current = await rpc(zhuangzi, "getCurrentUser", null)
+      expect(current.status, "getCurrentUser was refused").toBe(200)
+      me = { id: current.result.id }
+      // a built-in symbol zhuangzi uses too: the bridge from her rows to dalecooper's
+      const own = await rpc(zhuangzi, "getDreams", { take: 5 })
+      expect(own.status).toBe(200)
+      const symbol = own.result.dreams
+        .flatMap((dream: any) => dream.symbols)
+        .find((symbol: any) => symbol.builtIn === true)
+      if (!symbol) throw new Error("zhuangzi has no dream with a built-in symbol to share")
+      shared = { id: symbol.id, name: symbol.name, code: symbol.code }
+      const created = await rpc(dalecooper, "createDream", {
+        dreamAt: new Date().toISOString(),
+        title,
+        description: "only dalecooper may know that this dream exists",
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols: [shared],
+      })
+      expect(created.status).toBe(200)
+      createdDreamIds.push(created.result.id) // removed in the outer afterAll
+    })
+
+    it("a symbol filter cannot look into another user's dreams", async () => {
+      const probe = (startsWith: string) => ({
+        where: { id: shared.id, dreams: { some: { title: { startsWith } } } },
+        take: 1,
+      })
+      for (const endpoint of ["getSymbols", "getAutocompleteSymbols", "getSymbolsWithoutDreams"]) {
+        expect(await answer(endpoint, probe(title)), `${endpoint} tells the titles apart`).toBe(
+          await answer(endpoint, probe(noSuchTitle))
+        )
+        await expectRefused(endpoint, probe(title))
+      }
+    })
+
+    it("a dream filter cannot walk through a shared symbol to another user's dreams", async () => {
+      const probe = (startsWith: string) => ({
+        symbols: { some: { dreams: { some: { title: { startsWith } } } } },
+      })
+      const inputs = (startsWith: string): [string, unknown][] => [
+        ["getDreams", { where: probe(startsWith), take: 1 }],
+        ["getDreamsByMonth", { where: probe(startsWith), userTimezone: "UTC" }],
+        ["getDreamsGroupBy", { by: ["mood"], where: probe(startsWith) }],
+      ]
+      const never = inputs(noSuchTitle)
+      for (const [index, [endpoint, input]] of inputs(title).entries()) {
+        expect(await answer(endpoint, input), `${endpoint} tells the titles apart`).toBe(
+          await answer(endpoint, never[index]![1])
+        )
+        await expectRefused(endpoint, input)
+      }
+    })
+
+    it("a filter cannot test whether an email belongs to an account", async () => {
+      const related = (startsWith: string) => ({
+        where: { relatedTo: { some: { email: { startsWith } } } },
+        take: 1,
+      })
+      // asked by dalecooper about zhuangzi, who has built-in symbols switched on. "Related to"
+      // only ever means the caller: the same answer for any email, real or not
+      const him = await rpc(dalecooper, "getCurrentUser", null)
+      expect(him.status, "getCurrentUser was refused").toBe(200)
+      for (const endpoint of ["getSymbols", "getAutocompleteSymbols"]) {
+        const real = await answer(endpoint, related("zhuangzi@"), dalecooper)
+        expect(real, `${endpoint} tells the emails apart`).toBe(
+          await answer(endpoint, related(`no-such-user-${Date.now()}@`), dalecooper)
+        )
+        const own = { where: { relatedTo: { some: { id: him.result.id } } }, take: 1 }
+        expect(real, `${endpoint} did not answer for the caller`).toBe(
+          await answer(endpoint, own, dalecooper)
+        )
+      }
+      const email = { email: { startsWith: "dalecooper@" } }
+      await expectRefused("getSymbols", { where: { author: email }, take: 1 })
+      await expectRefused("getDreams", { where: { symbols: { some: { author: email } } }, take: 1 })
+      await expectRefused("getDreams", {
+        where: { symbols: { some: { relatedTo: { some: email } } } },
+        take: 1,
+      })
+      await expectRefused("getDreams", { where: { user: email }, take: 1 })
+      await expectRefused("getSleepingTimes", { where: { user: email } })
+      await expectRefused("getSleepingTime", { where: { user: email } })
+    })
+
+    it("ordering by a relation is refused", async () => {
+      const byEmail = { user: { email: "asc" } }
+      await expectRefused("getDreams", { orderBy: byEmail, take: 1 })
+      await expectRefused("getSleepingTimes", { orderBy: byEmail })
+      await expectRefused("getSymbols", { orderBy: { author: { email: "asc" } }, take: 1 })
+      await expectRefused("getAutocompleteSymbols", { orderBy: { dreams: { _count: "desc" } } })
+      await expectRefused("getSymbolsWithoutDreams", { orderBy: { relatedTo: { _count: "desc" } } })
+    })
+
+    it("the filters the app itself sends still work", async () => {
+      const tagged = await rpc(zhuangzi, "getDreams", {
+        where: { AND: [{ symbols: { some: { id: { in: [shared.id] } } } }] },
+        orderBy: { id: "desc" },
+        take: 5,
+      })
+      expect(tagged.status).toBe(200)
+      expect(tagged.result.count).toBeGreaterThan(0)
+      const picker = await rpc(zhuangzi, "getAutocompleteSymbols", {
+        where: { OR: [{ relatedTo: { some: { id: me.id } } }, { authorId: me.id }] },
+        orderBy: { name: "asc" },
+        take: 200,
+      })
+      expect(picker.status).toBe(200)
+      expect(picker.result.symbols.length).toBeGreaterThan(0)
+      const month = await rpc(zhuangzi, "getDreamsByMonth", {
+        where: { dreamAt: { gt: "2020-01-01T00:00:00.000Z", lt: new Date().toISOString() } },
+        userTimezone: "UTC",
+      })
+      expect(month.status).toBe(200)
+      expect(Object.keys(month.result).length).toBeGreaterThan(0)
+    })
+  })
+
   it("a dream cannot be tagged with another user's private symbol", async () => {
     const own = await rpc(zhuangzi, "getDreams", { take: 5 })
     expect(own.status).toBe(200)
