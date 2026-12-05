@@ -39,7 +39,8 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   the **client** (see search page) — reuse it before writing a new endpoint.
 - A resolver never passes a client-supplied `include` or `select` to Prisma (a nested include is
   not covered by the `userId` scope on the top-level `where`); `getDreams` fixes its include on
-  the server.
+  the server. A mutation that links rows by a client-supplied id (a dream's symbols) links only
+  rows the user may use (`allowedSymbolIds`).
 - Zod schemas for form/mutation payloads live in `src/<entity>/validations.ts`.
 
 ## Pages (src/pages/)

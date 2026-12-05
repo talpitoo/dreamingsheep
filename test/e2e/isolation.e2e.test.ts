@@ -26,6 +26,8 @@ describe("cross-user isolation (dreams + symbols)", () => {
   let dalecooper: Page
   const symbolName = `e2e-private-${Date.now()}`
   const createdDreamIds: number[] = []
+  const zhuangziDreamIds: number[] = []
+  const dalecooperSymbolIds: number[] = []
 
   beforeAll(async () => {
     browser = await launchBrowser()
@@ -41,6 +43,8 @@ describe("cross-user isolation (dreams + symbols)", () => {
     for (const id of createdDreamIds) {
       await rpc(dalecooper, "deleteDream", { id }) // tolerant: already gone is fine
     }
+    for (const id of zhuangziDreamIds) await rpc(zhuangzi, "deleteDream", { id })
+    for (const id of dalecooperSymbolIds) await rpc(dalecooper, "deleteSymbol", { id })
     try {
       await zhuangzi.goto(`${BASE}/symbols`, { waitUntil: "networkidle2" })
       await sleep(2000)
@@ -163,6 +167,89 @@ describe("cross-user isolation (dreams + symbols)", () => {
       ).toBe(true)
     } finally {
       if (id !== undefined) await rpc(dalecooper, "deleteDream", { id })
+    }
+  })
+
+  it("a dream cannot be tagged with another user's private symbol", async () => {
+    const own = await rpc(zhuangzi, "getDreams", { take: 5 })
+    expect(own.status).toBe(200)
+    const shared = own.result.dreams
+      .flatMap((dream: any) => dream.symbols)
+      .find((symbol: any) => symbol.builtIn === true)
+    if (!shared) throw new Error("zhuangzi has no dream with a built-in symbol to use")
+    const builtIn = { id: shared.id, name: shared.name, code: shared.code }
+
+    const symbolName = `e2e-private-${Date.now()}-symbol`
+    const secret = `dalecooper's private note ${Date.now()}`
+    let foreignId: number | undefined
+    let dreamId: number | undefined
+    try {
+      const symbol = await rpc(dalecooper, "createSymbol", {
+        name: symbolName,
+        code: symbolName,
+        description: secret,
+      })
+      expect(symbol.status).toBe(200)
+      foreignId = symbol.result.id
+      dalecooperSymbolIds.push(foreignId as number)
+      const foreign = { id: foreignId, name: "x", code: "x" }
+
+      // booleans with a message: a failure must never print another user's data
+      const leaks = (value: unknown) => {
+        const text = JSON.stringify(value)
+        return text.includes(symbolName) || text.includes(secret)
+      }
+      const symbolIds = (symbols: any[]) => symbols.map((item) => item.id)
+
+      const input = {
+        title: `e2e-private-dream-${Date.now()}`,
+        description: "a dream with a borrowed symbol",
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+      }
+      const created = await rpc(zhuangzi, "createDream", {
+        ...input,
+        dreamAt: "2020-01-01T03:00:00.000Z",
+        symbols: [builtIn, foreign],
+      })
+      expect(created.status, "createDream was refused").toBe(200)
+      dreamId = created.result.id
+      zhuangziDreamIds.push(dreamId as number)
+
+      const listed = await rpc(zhuangzi, "getDreams", { where: { id: dreamId } })
+      expect(listed.status).toBe(200)
+      expect(listed.result.dreams.length).toBe(1)
+      expect(
+        symbolIds(listed.result.dreams[0].symbols),
+        "the dream is not tagged with exactly the built-in symbol"
+      ).toEqual([builtIn.id])
+      expect(leaks(listed.result), "another user's symbol is in getDreams").toBe(false)
+
+      const updated = await rpc(zhuangzi, "updateDream", {
+        ...input,
+        id: dreamId,
+        symbols: [foreign],
+      })
+      expect(updated.status, "updateDream was refused").toBe(200)
+      expect(leaks(updated.result), "another user's symbol is in the updateDream result").toBe(
+        false
+      )
+      expect(updated.result.symbols.length, "updateDream kept a foreign symbol").toBe(0)
+
+      const again = await rpc(zhuangzi, "getDreams", { where: { id: dreamId } })
+      expect(again.result.dreams[0].symbols.length, "getDreams shows a foreign symbol").toBe(0)
+      expect(leaks(again.result), "another user's symbol is in getDreams after update").toBe(false)
+
+      const single = await rpc(zhuangzi, "getDream", { id: dreamId })
+      expect(single.status).toBe(200)
+      expect(single.result.symbols.length, "getDream shows a foreign symbol").toBe(0)
+      expect(leaks(single.result), "another user's symbol is in getDream").toBe(false)
+    } finally {
+      if (dreamId !== undefined) await rpc(zhuangzi, "deleteDream", { id: dreamId })
+      if (foreignId !== undefined) await rpc(dalecooper, "deleteSymbol", { id: foreignId })
     }
   })
 })
