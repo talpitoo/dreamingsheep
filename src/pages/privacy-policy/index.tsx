@@ -125,7 +125,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   service you signed up for, (b) <strong>Legitimate interest</strong> — for
                   anonymous analytics to improve the service, and (c) <strong>Consent</strong> — for
                   the electric sheep, which stays off until you tick its box in Settings; untick it
-                  to withdraw.
+                  to withdraw. Unticking it stops anything from being sent and hides the electric
+                  sheep; readings already saved stay stored until you delete them, with the trash
+                  can on a reading (tick the box again to see it) or together with the dream, the
+                  symbol or the account.
                 </Typography>
               </CardContent>
             </Card>
@@ -139,6 +142,12 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       When you delete your account, your data is removed immediately. Automated
                       backups may retain data for up to 90 days before being overwritten.
+                    </li>
+                    <li>
+                      Electric sheep readings are kept until you delete them with the trash can on a
+                      reading (while the electric sheep is switched on), or until the dream, the
+                      symbol or the account they belong to is deleted; unticking the box does not
+                      delete them
                     </li>
                     <li>Inactive accounts may be deleted after 2 years (with notice)</li>
                   </ul>

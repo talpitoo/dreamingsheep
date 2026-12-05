@@ -94,7 +94,7 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                   Electric sheep and tick the box. By ticking it you confirm that you are 18 or
                   older (the sheep is for grown-up dreamers only; the rest of the site stays open
                   from 16) and agree to what is described below. Untick it and the sheep disappears
-                  again.
+                  again (the readings it already wrote are kept until you bin them).
                 </Typography>
                 <Typography variant="h6" component="h2">
                   Asking it
@@ -139,9 +139,10 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                   </li>
                 </ul>
                 <Typography variant="body1" className="mb-4">
-                  What never leaves: your email, your username or anything that says who you are.
-                  Anthropic may not use it to train its models; the details, and what it keeps and
-                  for how long, are in the{" "}
+                  What never leaves: your email, your username and any account identifier. The sheep
+                  does read the dream as you wrote it, though, so a name you wrote into a dream
+                  travels with it. Anthropic may not use it to train its models; the details, and
+                  what it keeps and for how long, are in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Offline, the
                   electric sheep is not shown at all.
                 </Typography>
