@@ -4,6 +4,7 @@ import {
   interpretationText,
   newInterpretation,
   parseInterpretation,
+  readingForAuthorOnly,
   withoutReading,
   withoutSymbolReadings,
 } from "./interpretation"
@@ -78,5 +79,22 @@ describe("interpretation document", () => {
       symbols: [{ id: 1, interpretation: null }],
     })
     expect(withoutSymbolReadings({ id: 7 })).toEqual({ id: 7 })
+  })
+  it("readingForAuthorOnly: the author keeps the reading", () => {
+    const symbol = { id: 1, authorId: 5, interpretation: DOC }
+    expect(readingForAuthorOnly(symbol, 5)).toBe(symbol)
+  })
+  it("readingForAuthorOnly: anyone else gets null, a built-in too, and the row is not mutated", () => {
+    const own = { id: 1, name: "owl", authorId: 5, interpretation: DOC }
+    expect(readingForAuthorOnly(own, 6)).toEqual({
+      id: 1,
+      name: "owl",
+      authorId: 5,
+      interpretation: null,
+    })
+    const builtIn = { id: 2, name: "water", authorId: null, interpretation: DOC }
+    expect(readingForAuthorOnly(builtIn, 5)).toEqual({ ...builtIn, interpretation: null })
+    expect(own.interpretation).toBe(DOC)
+    expect(builtIn.interpretation).toBe(DOC)
   })
 })

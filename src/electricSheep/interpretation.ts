@@ -81,3 +81,12 @@ export function withoutSymbolReadings<T>(dream: T): T {
   if (!Array.isArray(symbols)) return dream
   return { ...dream, symbols: symbols.map(withoutReading) }
 }
+
+// A symbol's reading is a digest of its author's dreams: it goes to the author only, even when
+// someone else can see the symbol (a built-in, or a relation row from before 54ac57a).
+export function readingForAuthorOnly<T extends { authorId: number | null }>(
+  symbol: T,
+  userId: number
+): T {
+  return symbol.authorId === userId ? symbol : { ...symbol, interpretation: null }
+}

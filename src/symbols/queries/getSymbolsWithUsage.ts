@@ -2,6 +2,7 @@ import { resolver } from "src/core/resolver"
 import { Ctx } from "src/core/types"
 import db, { Prisma, Symbol } from "db"
 import { GetSymbolsWithUsage } from "src/symbols/validations"
+import { readingForAuthorOnly } from "src/electricSheep/interpretation"
 import { z } from "zod"
 
 // Only include minimal dream data for symbol usage
@@ -83,7 +84,9 @@ export default resolver.pipe(
     const symbolsById = new Map(symbolRows.map((symbol) => [symbol.id, symbol]))
     const symbols: SymbolWithUsage[] = page.flatMap((row) => {
       const symbol = symbolsById.get(row.id)
-      return symbol ? [{ ...symbol, occurrences: row.occurrences }] : []
+      return symbol
+        ? [{ ...readingForAuthorOnly(symbol, userId), occurrences: row.occurrences }]
+        : []
     })
 
     return {
