@@ -28,6 +28,7 @@ describe("cross-user isolation (dreams + symbols)", () => {
   const createdDreamIds: number[] = []
   const zhuangziDreamIds: number[] = []
   const dalecooperSymbolIds: number[] = []
+  let restoreZhuangzi: (() => Promise<void>) | undefined
 
   beforeAll(async () => {
     browser = await launchBrowser()
@@ -45,6 +46,7 @@ describe("cross-user isolation (dreams + symbols)", () => {
     }
     for (const id of zhuangziDreamIds) await rpc(zhuangzi, "deleteDream", { id })
     for (const id of dalecooperSymbolIds) await rpc(dalecooper, "deleteSymbol", { id })
+    await restoreZhuangzi?.() // tolerant: a second restore is harmless
     try {
       await zhuangzi.goto(`${BASE}/symbols`, { waitUntil: "networkidle2" })
       await sleep(2000)
@@ -251,5 +253,120 @@ describe("cross-user isolation (dreams + symbols)", () => {
       if (dreamId !== undefined) await rpc(zhuangzi, "deleteDream", { id: dreamId })
       if (foreignId !== undefined) await rpc(dalecooper, "deleteSymbol", { id: foreignId })
     }
+  })
+
+  it("a user cannot relate another user's private symbol to themselves", async () => {
+    const symbolName = `e2e-private-${Date.now()}-related`
+    const secret = `dalecooper's related note ${Date.now()}`
+    const fields = [
+      "id",
+      "email",
+      "username",
+      "trackSleepingTime",
+      "advancedCharting",
+      "electricSheep",
+    ] as const
+    const pick = (user: any) => Object.fromEntries(fields.map((field) => [field, user?.[field]]))
+    // the ids of the symbols zhuangzi has switched on, paged (getSymbols caps `take` at 250)
+    const relatedIds = async () => {
+      const ids: number[] = []
+      let count = 0
+      do {
+        const page = await rpc(zhuangzi, "getSymbols", {
+          where: { relatedTo: { some: { id: me.id } } },
+          orderBy: { id: "asc" },
+          skip: ids.length,
+          take: 250,
+        })
+        expect(page.status, "getSymbols was refused").toBe(200)
+        count = page.result.count
+        ids.push(...page.result.symbols.map((symbol: any) => symbol.id))
+        if (page.result.symbols.length === 0) break
+      } while (ids.length < count)
+      expect(ids.length, "the related set was not read completely").toBe(count)
+      return ids.sort((a, b) => a - b)
+    }
+    const restore = async () => {
+      await rpc(zhuangzi, "updateUser", {
+        ...me,
+        relatedSymbols: relatedBefore.map((id) => ({ id })),
+      })
+    }
+
+    const current = await rpc(zhuangzi, "getCurrentUser", null)
+    expect(current.status, "getCurrentUser was refused").toBe(200)
+    const me = pick(current.result) as any
+    const relatedBefore = await relatedIds()
+    restoreZhuangzi = restore
+    let foreignId: number | undefined
+    let dreamId: number | undefined
+    try {
+      const symbol = await rpc(dalecooper, "createSymbol", {
+        name: symbolName,
+        code: symbolName,
+        description: secret,
+      })
+      expect(symbol.status).toBe(200)
+      foreignId = symbol.result.id
+      dalecooperSymbolIds.push(foreignId as number)
+
+      const response = await rpc(zhuangzi, "updateUser", {
+        ...me,
+        relatedSymbols: [...relatedBefore.map((id) => ({ id })), { id: foreignId }],
+      })
+      // booleans with a message: a failure must never print another user's data or a hash
+      expect(response.status, "updateUser was refused").toBe(200)
+      const text = JSON.stringify(response.result)
+      expect(text.includes(symbolName), "the symbol name is in the updateUser result").toBe(false)
+      expect(text.includes(secret), "the symbol description is in the updateUser result").toBe(
+        false
+      )
+      expect(text.includes("hashedPassword"), "the updateUser result carries the hash").toBe(false)
+
+      const found = await rpc(zhuangzi, "getAutocompleteSymbols", { where: { id: foreignId } })
+      expect(found.status, "getAutocompleteSymbols was refused").toBe(200)
+      expect(
+        JSON.stringify(found.result).includes(symbolName),
+        "the foreign symbol is offered in autocomplete"
+      ).toBe(false)
+      expect(
+        (await relatedIds()).join(",") === relatedBefore.join(","),
+        "the related set changed"
+      ).toBe(true)
+
+      const created = await rpc(zhuangzi, "createDream", {
+        title: `e2e-private-dream-${Date.now()}`,
+        description: "a dream with a symbol related by the back door",
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        dreamAt: "2020-01-01T03:00:00.000Z",
+        symbols: [{ id: foreignId, name: "x", code: "x" }],
+      })
+      expect(created.status, "createDream was refused").toBe(200)
+      dreamId = created.result.id
+      zhuangziDreamIds.push(dreamId as number)
+      const listed = await rpc(zhuangzi, "getDreams", { where: { id: dreamId } })
+      expect(listed.result.dreams.length, "the dream was not found").toBe(1)
+      expect(
+        listed.result.dreams[0].symbols.length,
+        "the dream is tagged with a foreign symbol"
+      ).toBe(0)
+    } finally {
+      if (dreamId !== undefined) await rpc(zhuangzi, "deleteDream", { id: dreamId })
+      await restore()
+      if (foreignId !== undefined) await rpc(dalecooper, "deleteSymbol", { id: foreignId })
+    }
+    const after = await rpc(zhuangzi, "getCurrentUser", null)
+    expect(
+      JSON.stringify(pick(after.result)) === JSON.stringify(me),
+      "zhuangzi's user fields were not restored"
+    ).toBe(true)
+    expect(
+      (await relatedIds()).join(",") === relatedBefore.join(","),
+      "zhuangzi's related set was not restored"
+    ).toBe(true)
   })
 })
