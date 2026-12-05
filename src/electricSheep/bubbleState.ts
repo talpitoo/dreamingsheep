@@ -13,6 +13,7 @@ export type BubbleEvent =
   | { type: "answered"; result: InterpretResult }
   | { type: "failed" }
   | { type: "closed" } // the dialog's Close, a forgotten reading, the card going offline or into edit mode
+  | { type: "openedElsewhere" } // another card of the same list opened its bubble: one at a time
 
 export function nextBubble(state: BubbleState, event: BubbleEvent): BubbleState {
   switch (event.type) {
@@ -30,6 +31,9 @@ export function nextBubble(state: BubbleState, event: BubbleEvent): BubbleState 
       return state.asking ? { open: true, asking: false, silence: "unavailable" } : state
     case "closed":
       return CLOSED
+    // an ask in flight is left alone: its answer then opens this bubble and closes the other one
+    case "openedElsewhere":
+      return state.open ? CLOSED : state
   }
 }
 

@@ -40,6 +40,7 @@ export function useInterpretation({
   forget,
   onChanged,
   onCalled,
+  lastOpened,
 }: {
   id: number
   stored: unknown // the row's `interpretation`
@@ -48,6 +49,7 @@ export function useInterpretation({
   forget: typeof forgetDreamInterpretation | typeof forgetSymbolInterpretation
   onChanged: () => unknown // the list's refetch; awaited
   onCalled: (id: number) => void // tells the list where the sheep goes
+  lastOpened: number | null // the card of the list whose bubble opened last (what onCalled set)
 }): InterpretationControls {
   const [interpretMutation] = useMutation(interpret)
   const [forgetMutation] = useMutation(forget)
@@ -89,6 +91,12 @@ export function useInterpretation({
     if (open && !wasOpen.current) onCalled(id)
     wasOpen.current = open
   }, [open, id, onCalled])
+
+  // one bubble open per list: when another card's opens, this one folds. Keyed on the change, so
+  // this card's own opening (which reports itself a render later) never closes it
+  useEffect(() => {
+    if (lastOpened !== null && lastOpened !== id) dispatch({ type: "openedElsewhere" })
+  }, [lastOpened, id, dispatch])
 
   async function ask() {
     if (inFlight.current) return

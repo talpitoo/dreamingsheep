@@ -45,6 +45,16 @@ describe("nextBubble", () => {
       CLOSED
     )
   })
+  it("another card's bubble opening closes this one, a reading or a shrug", () => {
+    expect(nextBubble(OPEN, { type: "openedElsewhere" })).toEqual(CLOSED)
+    expect(
+      nextBubble({ open: true, asking: false, silence: "thin" }, { type: "openedElsewhere" })
+    ).toEqual(CLOSED)
+  })
+  it("another card's bubble opening leaves an ask in flight alone, and a closed bubble closed", () => {
+    expect(nextBubble(ASKING, { type: "openedElsewhere" })).toEqual(ASKING)
+    expect(nextBubble(CLOSED, { type: "openedElsewhere" })).toEqual(CLOSED)
+  })
 })
 
 describe("buttonMode", () => {

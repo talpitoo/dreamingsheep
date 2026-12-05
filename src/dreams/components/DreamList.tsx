@@ -96,6 +96,7 @@ interface DreamItemProps {
   sheepOn: boolean // the user's electric sheep flag
   hasSheep: boolean // the electric sheep stands on this card
   onCalled: (dreamId: number) => void
+  lastOpened: number | null // the card whose reading opened last: only its bubble stays open
 }
 
 const DreamItem = ({
@@ -106,6 +107,7 @@ const DreamItem = ({
   sheepOn,
   hasSheep,
   onCalled,
+  lastOpened,
 }: DreamItemProps) => {
   const router = useRouter()
   const dreamRef = useRef<null | HTMLDivElement>(null)
@@ -125,6 +127,7 @@ const DreamItem = ({
     forget: forgetDreamInterpretation,
     onChanged: onAfterUpdate,
     onCalled,
+    lastOpened,
   })
 
   function changeEdit(e: boolean) {
@@ -418,6 +421,7 @@ export const DreamList = ({
                 sheepOn={sheepOn}
                 hasSheep={sheepAt === dream.id}
                 onCalled={setCalledTo}
+                lastOpened={calledTo}
               />
             ))}
           </Grid>

@@ -453,14 +453,21 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await sheepCardText(page)).toContain(FIRST)
   })
 
-  it("a dream that fit has no note", async () => {
+  it("one bubble at a time: a dream that fit opens with no note and folds the first", async () => {
+    const bubbles = async () => (await bodyText(page)).split(BUBBLE_CAPTION).length - 1
     await clickInCard(page, SECOND, ASK)
     await waitForButton(page, SECOND, HIDE)
-    await clickInCard(page, FIRST, HIDE)
+    // FIRST's bubble, the one with the note, folded on its own
+    await waitForButton(page, FIRST, SHOW)
     await sleep(300)
-    const text = await bodyText(page)
-    expect(text).toContain(BUBBLE_CAPTION)
-    expect(text).not.toContain(CUT_NOTE)
+    expect(await bubbles()).toBe(1)
+    expect(await bodyText(page)).not.toContain(CUT_NOTE)
+    // and back: showing FIRST again folds SECOND
+    await clickInCard(page, FIRST, SHOW)
+    await waitForButton(page, SECOND, SHOW)
+    await sleep(300)
+    expect(await bubbles()).toBe(1)
+    expect(await bodyText(page)).toContain(CUT_NOTE)
   })
 
   it("reload: collapsed, and the button remembers", async () => {

@@ -275,7 +275,9 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
 - **The stored document stays `v: 1`** for additive changes (a later chat only appends messages);
   a reader that meets an unknown `v` treats the interpretation as absent (`parseInterpretation`).
 - **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
-  (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened);
+  (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened),
+  and that card's bubble is the only one open in its list: the list passes `lastOpened` down and
+  every other card folds (`openedElsewhere`; an ask in flight is left alone);
   `components/` has `useInterpretation` (the mutations and the offline/online guard),
   `InterpretButton`, `InterpretationBubble` (a dialog below `md`, a card from `md` up) and
   `ElectricSheep`. Wired into `src/dreams/components/DreamList.tsx` and

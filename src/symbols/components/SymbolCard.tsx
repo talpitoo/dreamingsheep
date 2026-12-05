@@ -45,12 +45,14 @@ interface SymbolCardProps {
   sheepOn: boolean // the user's electric sheep flag
   hasSheep: boolean // the electric sheep stands on this card
   onCalled: (symbolId: number) => void
+  lastOpened: number | null // the card whose reading opened last: only its bubble stays open
 }
 
 const SymbolCard = (props: SymbolCardProps) => {
   const router = useRouter()
   const symbolRef = useRef<null | HTMLDivElement>(null)
-  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, hasSheep, onCalled } = props
+  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, hasSheep, onCalled, lastOpened } =
+    props
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)
@@ -70,6 +72,7 @@ const SymbolCard = (props: SymbolCardProps) => {
     forget: forgetSymbolInterpretation,
     onChanged: onAfterUpdate,
     onCalled,
+    lastOpened,
   })
 
   function changeEdit(e: boolean) {

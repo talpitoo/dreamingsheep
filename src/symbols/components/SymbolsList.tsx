@@ -116,6 +116,7 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
                 sheepOn={sheepOn}
                 hasSheep={sheepAt === symbol.id}
                 onCalled={setCalledTo}
+                lastOpened={calledTo}
               />
             ))
           )}
