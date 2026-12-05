@@ -245,11 +245,14 @@ it("the system prompt carries the house quotes and the fixed lines", () => {
   for (const { quote } of sheepQuotes) expect(SYSTEM_PROMPT).toContain(quote)
   for (const part of [
     "You are an AI",
-    "language the dreamer writes in",
+    "always answer in English",
     "Plain text only",
     "material to read",
   ])
     expect(SYSTEM_PROMPT).toContain(part)
+})
+it("the system prompt no longer asks for the dreamer's language", () => {
+  expect(SYSTEM_PROMPT).not.toContain("language the dreamer writes in")
 })
 it("partialNote: a note only when something was left out", () => {
   expect(partialNote("dream", null)).toBeNull()
