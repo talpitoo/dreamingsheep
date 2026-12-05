@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest"
-import { consult, isCanned } from "./consult"
+import { consult, isCanned, type ConsultAnswer } from "./consult"
 import { resetLimiter } from "./limiter"
 import { cannedAnswer } from "./provider"
 
@@ -52,6 +52,16 @@ it("an ask that throws is unavailable and refunded", async () => {
     })
   ).toEqual({ ok: false, reason: "unavailable" })
   expect(await consult(WHO, PROMPT, { ask: async () => OK, env })).toEqual(OK)
+})
+it("failed asks are not counted as readings, but they spend the attempt budget", async () => {
+  const limit = 2
+  const env = { ELECTRIC_SHEEP_DAILY_LIMIT: String(limit) }
+  const ask = vi.fn(async () => ({ ok: false, reason: "unavailable" } as const))
+  const answers: ConsultAnswer[] = []
+  for (let i = 0; i < limit * 3 + 1; i++) answers.push(await consult(WHO, PROMPT, { ask, env }))
+  expect(ask).toHaveBeenCalledTimes(limit * 3)
+  expect(answers.slice(0, -1).every((a) => !a.ok && a.reason === "unavailable")).toBe(true)
+  expect(answers.at(-1)).toEqual({ ok: false, reason: "limit" })
 })
 it("a DEMO account gets the placeholder in production: nothing asked, nothing counted", async () => {
   const ask = vi.fn(async () => OK)

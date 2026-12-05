@@ -28,6 +28,7 @@ export function consult(
   return (async (): Promise<ConsultAnswer> => {
     try {
       const answer = await ask(prompt)
+      // a failed ask is not a reading; its attempt stays spent (see limiter.ts)
       if (!answer.ok) refund(who.userId, reservedAt)
       return answer
     } catch {

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest"
-import { dailyLimit, refund, reserve, resetLimiter } from "./limiter"
+import { ATTEMPTS_PER_READING, dailyLimit, refund, reserve, resetLimiter } from "./limiter"
 
 beforeEach(resetLimiter)
 
@@ -37,4 +37,46 @@ it("a refund gives one back, never more than was taken, never across midnight", 
 })
 it("a limit of 0 refuses everything", () => {
   expect(reserve(1, NOON, { ELECTRIC_SHEEP_DAILY_LIMIT: "0" })).toBe(false)
+})
+it("refunded asks still spend the attempt budget: 60 go through, the 61st is refused", () => {
+  expect(ATTEMPTS_PER_READING).toBe(3)
+  for (let i = 0; i < 60; i++) {
+    expect(reserve(1, NOON, {})).toBe(true)
+    refund(1, NOON)
+  }
+  expect(reserve(1, NOON, {})).toBe(false)
+  expect(reserve(2, NOON, {})).toBe(true)
+})
+it("20 reserves without refund still stop at the 21st", () => {
+  for (let i = 0; i < 20; i++) expect(reserve(1, NOON, {})).toBe(true)
+  expect(reserve(1, NOON, {})).toBe(false)
+})
+it("the next UTC day both budgets are fresh", () => {
+  const evening = new Date("2026-12-05T23:59:59.000Z")
+  for (let i = 0; i < 60; i++) {
+    reserve(1, evening, {})
+    refund(1, evening)
+  }
+  expect(reserve(1, evening, {})).toBe(false)
+  const morning = new Date("2026-12-06T00:00:01.000Z")
+  for (let i = 0; i < 20; i++) expect(reserve(1, morning, {})).toBe(true)
+  expect(reserve(1, morning, {})).toBe(false)
+})
+it("ELECTRIC_SHEEP_DAILY_LIMIT=2 gives 6 attempts", () => {
+  const env = { ELECTRIC_SHEEP_DAILY_LIMIT: "2" }
+  for (let i = 0; i < 6; i++) {
+    expect(reserve(1, NOON, env)).toBe(true)
+    refund(1, NOON)
+  }
+  expect(reserve(1, NOON, env)).toBe(false)
+})
+it("resetLimiter clears both budgets", () => {
+  const env = { ELECTRIC_SHEEP_DAILY_LIMIT: "1" }
+  for (let i = 0; i < 3; i++) {
+    reserve(1, NOON, env)
+    refund(1, NOON)
+  }
+  expect(reserve(1, NOON, env)).toBe(false)
+  resetLimiter()
+  expect(reserve(1, NOON, env)).toBe(true)
 })

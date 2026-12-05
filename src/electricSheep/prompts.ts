@@ -8,6 +8,12 @@ export const MIN_SYMBOL_DREAMS = 3
 export const MAX_SYMBOL_DREAMS = 30
 export const SYMBOL_DREAM_EXCERPT_CHARS = 1500
 export const MAX_DREAM_CHARS = 8000
+// caps on every other user-written field, so no reading can become an expensive request
+export const MAX_TITLE_CHARS = 300
+export const MAX_SYMBOL_NAME_CHARS = 100
+export const MAX_DREAM_SYMBOLS = 30 // symbol names listed for one dream in a dream reading
+export const MAX_ALSO_TAGGED = 10 // "also tagged" names per dream in a symbol reading
+export const MAX_SYMBOL_NOTE_CHARS = 2000
 
 const QUOTES = sheepQuotes
   .map(({ quote, source }) => `- ${quote}${source ? ` ${source}` : ""}`)
@@ -82,21 +88,39 @@ const moodWord = (mood: number) => MOODS[mood] ?? String(mood)
 const word = (value: string) => (value === "N_A" ? "n/a" : value.toLowerCase().replace(/_/g, " "))
 const day = (date: Date) => date.toISOString().slice(0, 10)
 
+// Cuts at `max` UTF-16 units and drops a high surrogate left dangling at the end (half an emoji
+// or of an astral character): a lone surrogate makes the request invalid for the API.
+function clip(value: string, max: number): { text: string; cut: boolean } {
+  if (value.length <= max) return { text: value, cut: false }
+  const text = value.slice(0, max)
+  const last = text.charCodeAt(text.length - 1)
+  return { text: last >= 0xd800 && last <= 0xdbff ? text.slice(0, -1) : text, cut: true }
+}
+
 export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers): BuiltPrompt {
-  const cut = dream.description.length > MAX_DREAM_CHARS
-  const text = cut ? dream.description.slice(0, MAX_DREAM_CHARS) : dream.description
+  let cutText = dream.symbols.length > MAX_DREAM_SYMBOLS
+  const cap = (value: string, max: number) => {
+    const clipped = clip(value, max)
+    if (clipped.cut) cutText = true
+    return clipped.text
+  }
+  const description = clip(dream.description, MAX_DREAM_CHARS)
+  const title = cap(dream.title, MAX_TITLE_CHARS)
   const symbols = dream.symbols.length
     ? dream.symbols
+        .slice(0, MAX_DREAM_SYMBOLS)
         .map((symbol) => {
+          // looked up by the full name, printed cut
           const count = journal.symbolCounts.find((c) => c.name === symbol.name)?.dreams ?? 0
-          return `${symbol.name} (in ${count} of ${journal.totalDreams} dreams)`
+          const name = cap(symbol.name, MAX_SYMBOL_NAME_CHARS)
+          return `${name} (in ${count} of ${journal.totalDreams} dreams)`
         })
         .join(", ")
     : "none"
   const lines = [
     "Read this dream.",
     "",
-    `Title: ${dream.title}`,
+    `Title: ${title}`,
     `Date: ${day(dream.dreamAt)}, ${word(dream.time)}`,
     `Type: ${word(dream.type)}`,
     `Recall: ${word(dream.recall)}`,
@@ -105,36 +129,48 @@ export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers)
     `Dreams in this journal: ${journal.totalDreams}`,
     "",
     "<dream>",
-    text,
+    description.text,
     "</dream>",
   ]
-  if (cut) lines.push("(The dream goes on; it was cut here for length.)")
-  return { user: lines.join("\n"), partial: cut ? { cutText: true } : null }
+  if (description.cut) lines.push("(The dream goes on; it was cut here for length.)")
+  return {
+    user: lines.join("\n"),
+    partial: description.cut || cutText ? { cutText: true } : null,
+  }
 }
 
 export function buildSymbolPrompt(symbol: SymbolForPrompt): BuiltPrompt {
   const shown = symbol.dreams.slice(0, MAX_SYMBOL_DREAMS)
   let cutText = false
+  const cap = (value: string, max: number) => {
+    const clipped = clip(value, max)
+    if (clipped.cut) cutText = true
+    return clipped.text
+  }
   const blocks = shown.map((dream) => {
-    const long = dream.description.length > SYMBOL_DREAM_EXCERPT_CHARS
-    if (long) cutText = true
-    const excerpt = long
-      ? dream.description.slice(0, SYMBOL_DREAM_EXCERPT_CHARS) + "…"
-      : dream.description
+    const excerpt = clip(dream.description, SYMBOL_DREAM_EXCERPT_CHARS)
+    if (excerpt.cut) cutText = true
+    // the symbol's own name is removed by its full name, before the list is capped
     const others = dream.symbols.map((s) => s.name).filter((name) => name !== symbol.name)
+    if (others.length > MAX_ALSO_TAGGED) cutText = true
+    const alsoTagged = others
+      .slice(0, MAX_ALSO_TAGGED)
+      .map((name) => cap(name, MAX_SYMBOL_NAME_CHARS))
     return [
-      `[${day(dream.dreamAt)}] ${dream.title} | mood: ${moodWord(dream.mood)} | also tagged: ${
-        others.length ? others.join(", ") : "nothing else"
-      }`,
-      excerpt,
+      `[${day(dream.dreamAt)}] ${cap(dream.title, MAX_TITLE_CHARS)} | mood: ${moodWord(
+        dream.mood
+      )} | also tagged: ${alsoTagged.length ? alsoTagged.join(", ") : "nothing else"}`,
+      excerpt.cut ? excerpt.text + "…" : excerpt.text,
       "",
     ].join("\n")
   })
   const lines = [
     "Read this symbol, one the dreamer made up for their own journal.",
     "",
-    `Symbol: ${symbol.name}`,
-    `The dreamer's own note on it: ${symbol.description || "none"}`,
+    `Symbol: ${cap(symbol.name, MAX_SYMBOL_NAME_CHARS)}`,
+    `The dreamer's own note on it: ${
+      symbol.description ? cap(symbol.description, MAX_SYMBOL_NOTE_CHARS) : "none"
+    }`,
     `It is tagged on ${symbol.totalDreams} dreams. The most recent ${shown.length} follow.`,
     "",
     "<dreams>",
