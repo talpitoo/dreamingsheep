@@ -1,0 +1,15 @@
+export const sheepQuotes: { quote: string; source?: string }[] = [
+  { quote: "Long time no sleep?™", source: "" },
+  { quote: "Long time no sheep?", source: "" },
+  { quote: "Is this a dream?", source: "" },
+  { quote: "2046", source: "" },
+  { quote: "Long time no see?", source: "" },
+  { quote: "Long time no sea?", source: "" },
+  { quote: "No sleep, no sheep?", source: "" },
+  { quote: "“Is It Future Or Is It Past?”", source: "— Twin Peaks" },
+  { quote: "“Fire Walk with Me”", source: "— Twin Peaks" },
+  { quote: "The owls are not what they seem", source: "— Twin Peaks" },
+  { quote: "“Open Your Mind”", source: "— Total Recall" },
+  { quote: "“Spice changes people into travelers, mystics and madmen.”", source: "— Dune" },
+  { quote: "“Too low they build, who build beneath the stars.”", source: "—  Edward Young" },
+]
