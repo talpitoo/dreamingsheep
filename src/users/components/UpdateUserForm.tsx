@@ -53,9 +53,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [editForm, setEditForm] = useState<FormType | null>(null)
 
-  async function onSubmit(values: z.TypeOf<S>, closeForm: () => void) {
+  // Every card submits the whole user row as this tab loaded it. The electric sheep opt-in is
+  // consent, so only its own card sends it (`withConsent`): a tab opened before the box was
+  // unticked elsewhere must not tick it again by saving another card. updateUser keeps the stored
+  // value when the field is missing.
+  async function onSubmit(values: z.TypeOf<S>, closeForm: () => void, withConsent = false) {
+    const { electricSheep, ...rest } = values
     try {
-      await updateUserMutation({ ...values })
+      await updateUserMutation(withConsent ? { ...rest, electricSheep } : rest)
       onSuccess?.()
       closeForm()
     } catch (error: any) {
@@ -483,7 +488,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
       <Form<S>
         id="electric-sheep"
         {...props}
-        onSubmit={(values) => onSubmit(values, () => setEditForm(null))}
+        onSubmit={(values) => onSubmit(values, () => setEditForm(null), true)}
         onAfterReset={() => setEditForm(null)}
       >
         <Card

@@ -144,8 +144,16 @@ export async function setCheckboxSetting(page: Page, formId: string, desired?: b
     formId
   )
   if (desired === undefined || desired === before) return before
+  await toggleCheckboxSetting(page, formId)
+  return before
+}
 
-  // pencil -> toggle -> Update (the page reloads on success)
+/**
+ * Flip a Settings checkbox card on the page as it is loaded right now, without navigating first:
+ * pencil -> toggle -> Update (the page reloads on success). On its own it is how a tab that was
+ * opened a while ago saves a card.
+ */
+export async function toggleCheckboxSetting(page: Page, formId: string) {
   await page.evaluate((formId) => {
     const form = document.getElementById(formId)!
     ;(form.querySelector("button.MuiIconButton-root") as HTMLElement).click()
@@ -160,7 +168,6 @@ export async function setCheckboxSetting(page: Page, formId: string, desired?: b
     .waitForNavigation({ waitUntil: "networkidle2", timeout: 60_000 })
     .catch(() => undefined)
   await sleep(2000)
-  return before
 }
 
 export type RpcError = { name: string; message: string; statusCode: number }

@@ -29,6 +29,8 @@ export default resolver.pipe(
         username,
         trackSleepingTime,
         advancedCharting,
+        // undefined when the request did not carry it: Prisma then leaves the stored opt-in alone.
+        // Only the Electric sheep card in Settings sends it, so no other save can change consent.
         electricSheep,
         relatedSymbols: {
           set: allowed,

@@ -12,11 +12,13 @@ import {
   rpc,
   setCheckboxSetting,
   sleep,
+  toggleCheckboxSetting,
   waitForText,
 } from "./helpers"
 import {
   BUBBLE_CAPTION,
   BUTTON_LABELS,
+  FORGET_DIALOG,
   partialNote,
   SILENCE_COPY,
   SILENCE_COPY_SYMBOL_THIN,
@@ -62,7 +64,53 @@ describe("electric sheep", () => {
     await setCheckboxSetting(page, "advanced-charting", chartingBefore)
     expect(await setCheckboxSetting(page, "electric-sheep")).toBe(true)
   })
+
+  it("a tab opened earlier cannot tick the opt-in again by saving another card", async () => {
+    // consent changes from its own card only: the other cards submit the user row as their tab
+    // loaded it, and that row is stale once the box was unticked somewhere else
+    await setCheckboxSetting(page, "electric-sheep", true)
+    const charting = await setCheckboxSetting(page, "advanced-charting")
+    chartingBefore ??= charting
+    const stale = await newPage(browser) // same cookie jar, loaded while the opt-in is on
+    try {
+      await stale.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+      await stale.waitForSelector('#advanced-charting input[type="checkbox"]', { timeout: 30_000 })
+      await sleep(1000)
+      await setCheckboxSetting(page, "electric-sheep", false) // withdrawn in the other tab
+      await toggleCheckboxSetting(stale, "advanced-charting")
+    } finally {
+      await stale.close()
+    }
+    // the stale tab's save went through (charting flipped) and left the opt-in alone
+    expect(await setCheckboxSetting(page, "advanced-charting")).toBe(!charting)
+    expect(await setCheckboxSetting(page, "electric-sheep")).toBe(false)
+    await setCheckboxSetting(page, "advanced-charting", charting)
+  })
 })
+
+// The first day from 2020-01-15 on (the date picker's earliest year) without a single dream, at
+// noon local time. The dreams page shows only the first ITEMS_PER_PAGE dreams of a day, ordered by
+// id: on a day that already holds dreams, fixtures created now could fall off its first page.
+async function emptyDay(page: Page): Promise<{ noon: Date; param: string }> {
+  for (let offset = 0; offset < 120; offset++) {
+    const from = new Date(2020, 0, 15 + offset)
+    const to = new Date(2020, 0, 16 + offset)
+    const { status, result } = await rpc(page, "getDreams", {
+      where: { dreamAt: { gte: from.toISOString(), lt: to.toISOString() } },
+      skip: 0,
+      take: 1,
+    })
+    if (status !== 200) throw new Error(`getDreams: ${status}`)
+    if (result.count === 0) {
+      const two = (n: number) => String(n).padStart(2, "0")
+      return {
+        noon: new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12),
+        param: `${from.getFullYear()}-${two(from.getMonth() + 1)}-${two(from.getDate())}`,
+      }
+    }
+  }
+  throw new Error("no day without dreams found for the fixtures")
+}
 
 const DALECOOPER = { email: "dalecooper@dreamingsheep.net", password: "Password_123" }
 // every dream and symbol made here starts with this, so a leftover is easy to find (and afterAll
@@ -333,11 +381,12 @@ describe("on the dreams page (placeholder mode)", () => {
   let browser: Browser
   let page: Page
   let sheepBefore: boolean | undefined
+  let day: { noon: Date; param: string } // a day holding nothing but this run's fixtures
   const dreamIds: number[] = []
 
   async function createDream(title: string, description: string) {
     const { status, result, error } = await rpc(page, "createDream", {
-      dreamAt: new Date().toISOString(),
+      dreamAt: day.noon.toISOString(),
       title,
       description,
       type: "REGULAR",
@@ -352,7 +401,7 @@ describe("on the dreams page (placeholder mode)", () => {
   }
 
   async function openDreams() {
-    await page.goto(`${BASE}/dreams`, { waitUntil: "networkidle2" })
+    await page.goto(`${BASE}/dreams?date=${day.param}`, { waitUntil: "networkidle2" })
     await waitForText(page, LAST)
     await sleep(500)
   }
@@ -368,6 +417,7 @@ describe("on the dreams page (placeholder mode)", () => {
     page = await newPage(browser)
     await login(page)
     sheepBefore = await setCheckboxSetting(page, "electric-sheep", true)
+    day = await emptyDay(page)
     // the dreams page lists a day by id, so creation order is the order on the page
     await createDream(FIRST, "a corridor of doors, each one ajar. ".repeat(240).slice(0, 8100))
     await createDream(SECOND, RICH)
@@ -503,6 +553,29 @@ describe("on the dreams page (placeholder mode)", () => {
       await page.setOfflineMode(false)
     }
     await waitForButton(page, FIRST, SHOW)
+  })
+
+  it("a forget confirmation cut short by going offline does not come back with the bubble", async () => {
+    const forget = `button[aria-label="${BUTTON_LABELS.forget}"]`
+    await reload()
+    await clickInCard(page, FIRST, SHOW)
+    await waitForText(page, BUBBLE_CAPTION)
+    await page.$eval(forget, (button) => (button as HTMLElement).click())
+    await waitForText(page, FORGET_DIALOG.title)
+    await page.setOfflineMode(true)
+    try {
+      await waitForText(page, FORGET_DIALOG.title, { absent: true })
+    } finally {
+      await page.setOfflineMode(false)
+    }
+    await waitForButton(page, FIRST, SHOW)
+    await clickInCard(page, FIRST, SHOW)
+    await waitForText(page, BUBBLE_CAPTION)
+    await sleep(500)
+    expect(await bodyText(page)).not.toContain(FORGET_DIALOG.title)
+    // nothing was forgotten, and the next test finds the bubble closed
+    await clickInCard(page, FIRST, HIDE)
+    await waitForText(page, BUBBLE_CAPTION, { absent: true })
   })
 
   it("forget asks first, then the button asks again", async () => {

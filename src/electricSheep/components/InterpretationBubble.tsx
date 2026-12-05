@@ -15,7 +15,7 @@ import {
   useMediaQuery,
 } from "@mui/material"
 import { useTheme } from "@mui/material/styles"
-import { Fragment, useId, useState } from "react"
+import { Fragment, useEffect, useId, useState } from "react"
 import sheepElectric from "public/assets/sheep-electric.png"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import classnames from "src/utils/classnames"
@@ -59,7 +59,13 @@ export function InterpretationBubble({
   const titleId = useId()
 
   const text = silence ? silenceText(kind, silence) : reading
-  if (!open || !text) return null
+  const shown = open && !!text
+  // the cards keep this component mounted while nothing is shown (offline, collapsed, forgotten
+  // elsewhere): a confirmation left open then must not come back with the next "show"
+  useEffect(() => {
+    if (!shown) setForgetDialogVisibility(false)
+  }, [shown])
+  if (!shown) return null
   const note = silence ? null : partialNote(kind, partial)
   const canForget = !silence && reading !== null
 
