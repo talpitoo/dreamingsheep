@@ -1,6 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { Browser, Page } from "puppeteer"
-import { bodyText, launchBrowser, login, newPage, rpc, setCheckboxSetting } from "./helpers"
+import { Browser, HTTPRequest, Page } from "puppeteer"
+import {
+  BASE,
+  bodyText,
+  clickButtonWithText,
+  confirmDeletionDialog,
+  launchBrowser,
+  login,
+  newPage,
+  rpc,
+  setCheckboxSetting,
+  sleep,
+  waitForText,
+} from "./helpers"
+import { BUBBLE_CAPTION, BUTTON_LABELS, partialNote, SILENCE_COPY } from "src/electricSheep/copy"
 
 // The dev server must run with BOTH ELECTRIC_SHEEP_STUB=1 (no real API call is made) and
 // ELECTRIC_SHEEP_DAILY_LIMIT=1000 (placeholder readings still count against the 20-a-day
@@ -247,5 +260,262 @@ describe("endpoints (placeholder mode)", () => {
     }
     const { result } = await rpc(zhuangzi, "forgetSymbolInterpretation", { id: mine })
     expect(result).toEqual({ forgotten: true })
+  })
+})
+
+const CUT_NOTE = partialNote("dream", { cutText: true })!
+const ASK = BUTTON_LABELS.ask
+const SHOW = BUTTON_LABELS.show
+const HIDE = BUTTON_LABELS.hide
+
+/** Click `button[aria-label=…]` inside the dream card containing the text; throws when there is none. */
+async function clickInCard(page: Page, cardText: string, ariaLabel: string) {
+  const clicked = await page.evaluate(
+    (cardText, ariaLabel) => {
+      const card = [...document.querySelectorAll(".MuiCard-root")].find((candidate) =>
+        candidate.textContent?.includes(cardText)
+      )
+      const button = card?.querySelector(`button[aria-label="${ariaLabel}"]`) as HTMLElement | null
+      button?.click()
+      return !!button
+    },
+    cardText,
+    ariaLabel
+  )
+  if (!clicked) throw new Error(`No "${ariaLabel}" button in a card containing "${cardText}"`)
+}
+
+function hasButton(page: Page, cardText: string, ariaLabel: string): Promise<boolean> {
+  return page.evaluate(
+    (cardText, ariaLabel) => {
+      const card = [...document.querySelectorAll(".MuiCard-root")].find((candidate) =>
+        candidate.textContent?.includes(cardText)
+      )
+      return !!card?.querySelector(`button[aria-label="${ariaLabel}"]`)
+    },
+    cardText,
+    ariaLabel
+  )
+}
+
+async function waitForButton(page: Page, cardText: string, ariaLabel: string) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (await hasButton(page, cardText, ariaLabel)) return
+    await sleep(500)
+  }
+  throw new Error(`Timed out waiting for "${ariaLabel}" in the card containing "${cardText}"`)
+}
+
+/** The text of the card the electric sheep stands on, or null when there is no sheep. */
+function sheepCardText(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () => document.querySelector("[data-electric-sheep]")?.closest(".relative")?.textContent ?? null
+  )
+}
+
+function countOf(page: Page, selector: string): Promise<number> {
+  return page.evaluate((selector) => document.querySelectorAll(selector).length, selector)
+}
+
+describe("on the dreams page (placeholder mode)", () => {
+  const run = `${FIXTURE_PREFIX}${Date.now()}`
+  const FIRST = `${run} first`
+  const SECOND = `${run} second`
+  const LAST = `${run} last`
+  let browser: Browser
+  let page: Page
+  let sheepBefore: boolean | undefined
+  const dreamIds: number[] = []
+
+  async function createDream(title: string, description: string) {
+    const { status, result, error } = await rpc(page, "createDream", {
+      dreamAt: new Date().toISOString(),
+      title,
+      description,
+      type: "REGULAR",
+      time: "NIGHT",
+      recall: "N_A",
+      mood: 3,
+      favorite: false,
+      symbols: [],
+    })
+    if (status !== 200) throw new Error(`createDream: ${status} ${error?.name} ${error?.message}`)
+    dreamIds.push(result.id)
+  }
+
+  async function openDreams() {
+    await page.goto(`${BASE}/dreams`, { waitUntil: "networkidle2" })
+    await waitForText(page, LAST)
+    await sleep(500)
+  }
+
+  async function reload() {
+    await page.reload({ waitUntil: "networkidle2" })
+    await waitForText(page, LAST)
+    await sleep(500)
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await login(page)
+    sheepBefore = await setCheckboxSetting(page, "electric-sheep", true)
+    // the dreams page lists a day by id, so creation order is the order on the page
+    await createDream(FIRST, "a corridor of doors, each one ajar. ".repeat(240).slice(0, 8100))
+    await createDream(SECOND, RICH)
+    await createDream(LAST, "short")
+  })
+  afterAll(async () => {
+    // tolerant on purpose: runs after a test failed midway, and rpc() never throws
+    if (page) {
+      const left = await rpc(page, "getDreams", {
+        where: { title: { startsWith: FIXTURE_PREFIX } },
+      })
+      const leftIds: number[] = (left.result?.dreams ?? []).map((d: { id: number }) => d.id)
+      for (const id of new Set([...dreamIds, ...leftIds])) await rpc(page, "deleteDream", { id })
+      await page.setOfflineMode(false).catch(() => undefined)
+      if (sheepBefore !== undefined) await setCheckboxSetting(page, "electric-sheep", sheepBefore)
+    }
+    await browser?.close()
+  })
+
+  it("the sheep rests on the second-to-last card", async () => {
+    await openDreams()
+    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    expect(await sheepCardText(page)).toContain(SECOND)
+  })
+
+  it("asks, and the bubble appears, with a note when the dream was cut", async () => {
+    await clickInCard(page, FIRST, ASK)
+    await waitForText(page, BUBBLE_CAPTION)
+    await sleep(300)
+    const text = await bodyText(page)
+    expect(text).toContain("[placeholder reading")
+    expect(text).toContain(CUT_NOTE)
+    expect(await sheepCardText(page)).toContain(FIRST)
+  })
+
+  it("a dream that fit has no note", async () => {
+    await clickInCard(page, SECOND, ASK)
+    await waitForButton(page, SECOND, HIDE)
+    await clickInCard(page, FIRST, HIDE)
+    await sleep(300)
+    const text = await bodyText(page)
+    expect(text).toContain(BUBBLE_CAPTION)
+    expect(text).not.toContain(CUT_NOTE)
+  })
+
+  it("reload: collapsed, and the button remembers", async () => {
+    await reload()
+    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    expect(await hasButton(page, FIRST, SHOW)).toBe(true)
+    expect(await hasButton(page, FIRST, ASK)).toBe(false)
+  })
+
+  it("shows and hides", async () => {
+    await clickInCard(page, FIRST, SHOW)
+    await waitForText(page, BUBBLE_CAPTION)
+    await clickInCard(page, FIRST, HIDE)
+    await waitForText(page, BUBBLE_CAPTION, { absent: true })
+  })
+
+  it("a thin dream gets a shrug and nothing is saved", async () => {
+    await clickInCard(page, LAST, ASK)
+    await waitForText(page, SILENCE_COPY.thin)
+    await clickInCard(page, LAST, ASK)
+    await waitForText(page, SILENCE_COPY.thin, { absent: true })
+    await reload()
+    expect(await hasButton(page, LAST, ASK)).toBe(true)
+  })
+
+  it("the server refuses: a shrug, not a crash", async () => {
+    const refuse = (request: HTTPRequest) => {
+      if (request.isInterceptResolutionHandled()) return
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/interpretDream")) {
+        void request.respond({
+          status: 403,
+          contentType: "application/json",
+          body: '{"json":{"error":{"name":"AuthorizationError","message":"off","statusCode":403}}}',
+        })
+      } else {
+        void request.continue()
+      }
+    }
+    await page.setRequestInterception(true)
+    page.on("request", refuse)
+    try {
+      await clickInCard(page, LAST, ASK)
+      await waitForText(page, SILENCE_COPY.unavailable)
+      const text = await bodyText(page)
+      for (const title of [FIRST, SECOND, LAST]) expect(text).toContain(title)
+    } finally {
+      page.off("request", refuse)
+      await page.setRequestInterception(false)
+    }
+  })
+
+  it("on a phone the reading opens in a dialog", async () => {
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await reload()
+      await clickInCard(page, FIRST, SHOW)
+      await page.waitForSelector(".MuiDialog-root", { timeout: 10_000 })
+      const dialog = await page.evaluate(() => {
+        const root = document.querySelector(".MuiDialog-root")
+        return { text: root?.textContent ?? "", images: root?.querySelectorAll("img").length ?? 0 }
+      })
+      expect(dialog.text).toContain(BUBBLE_CAPTION)
+      expect(dialog.images).toBeGreaterThan(0)
+      const visibleSheep = await page.evaluate(
+        () =>
+          [...document.querySelectorAll("[data-electric-sheep]")].filter(
+            (sheep) => sheep.getBoundingClientRect().width > 0
+          ).length
+      )
+      expect(visibleSheep).toBe(0)
+      await clickButtonWithText(page, "Close")
+      await sleep(500)
+      expect(await countOf(page, ".MuiDialog-root")).toBe(0)
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+
+  it("offline: nothing at all", async () => {
+    await reload()
+    await clickInCard(page, FIRST, SHOW)
+    await waitForText(page, BUBBLE_CAPTION)
+    await page.setOfflineMode(true)
+    try {
+      await waitForText(page, BUBBLE_CAPTION, { absent: true })
+      expect(await countOf(page, 'button[aria-label*="electric sheep"]')).toBe(0)
+      expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+      expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    } finally {
+      await page.setOfflineMode(false)
+    }
+    await waitForButton(page, FIRST, SHOW)
+  })
+
+  it("forget asks first, then the button asks again", async () => {
+    await clickInCard(page, FIRST, SHOW)
+    await waitForText(page, BUBBLE_CAPTION)
+    // the forget control sits in the reading's own card, not the dream's: clicked at page level,
+    // with only this one reading open (an in-page click, like the helpers: the dev server's error
+    // overlay would catch a mouse click)
+    const forget = `button[aria-label="${BUTTON_LABELS.forget}"]`
+    expect(await countOf(page, forget)).toBe(1)
+    await page.$eval(forget, (button) => (button as HTMLElement).click())
+    await confirmDeletionDialog(page)
+    await waitForText(page, BUBBLE_CAPTION, { absent: true })
+    await waitForButton(page, FIRST, ASK)
+  })
+
+  it("switched off: nothing at all", async () => {
+    await setCheckboxSetting(page, "electric-sheep", false)
+    await openDreams()
+    expect(await countOf(page, 'button[aria-label*="electric sheep"]')).toBe(0)
+    expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
   })
 })

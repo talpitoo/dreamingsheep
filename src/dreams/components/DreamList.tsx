@@ -23,6 +23,7 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { DreamForm, FORM_ERROR } from "./DreamForm"
 import { updateDream } from "src/dreams/client"
 import { deleteDream } from "src/dreams/client"
+import { forgetDreamInterpretation, interpretDream } from "src/dreams/client"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import {
   getClassnameByTime,
@@ -33,6 +34,12 @@ import {
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { DateTime } from "luxon"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
+import { useCurrentUser } from "src/core/hooks/useCurrentUser"
+import { sheepStandsAt } from "src/electricSheep/sheepPlacement"
+import { useInterpretation } from "src/electricSheep/components/useInterpretation"
+import { InterpretButton } from "src/electricSheep/components/InterpretButton"
+import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
+import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
 
 export interface DreamItemFooterProps {
   time?: DreamTime
@@ -86,9 +93,20 @@ interface DreamItemProps {
   onAfterUpdate: () => void
   edit?: boolean
   onChangeEdit?: (dreamId: number | null) => void
+  sheepOn: boolean // the user's electric sheep flag
+  hasSheep: boolean // the electric sheep stands on this card
+  onCalled: (dreamId: number) => void
 }
 
-const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit }: DreamItemProps) => {
+const DreamItem = ({
+  dream,
+  onAfterUpdate,
+  edit,
+  onChangeEdit,
+  sheepOn,
+  hasSheep,
+  onCalled,
+}: DreamItemProps) => {
   const router = useRouter()
   const dreamRef = useRef<null | HTMLDivElement>(null)
   const isDreamPage = Routes.DreamsPage().pathname === router.pathname
@@ -98,6 +116,16 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit }: DreamItemProps)
   const [updateDreamMutation, { isLoading: isUpdateDreamLoading }] = useMutation(updateDream)
   const [deleteDreamMutation] = useMutation(deleteDream)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
+  // offline the electric sheep is not there at all, saved readings included
+  const sheep = useInterpretation({
+    id: dream.id,
+    stored: dream.interpretation,
+    enabled: sheepOn && online && !isEdit,
+    interpret: interpretDream,
+    forget: forgetDreamInterpretation,
+    onChanged: onAfterUpdate,
+    onCalled,
+  })
 
   function changeEdit(e: boolean) {
     setFormValues(dream)
@@ -123,146 +151,178 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit }: DreamItemProps)
   return (
     <Fragment key={dream.id}>
       <Grid item ref={dreamRef} xs={12}>
-        <Card
-          className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
-            !isEdit ? "bg-mui-secondary-light" : "-mx-4"
-          }`}
-        >
-          {!isEdit && true && (
-            <>
-              <CardHeader
-                title={
-                  isDreamPage ? (
-                    <div className="text-2xl">
-                      {dream.favorite && (
-                        <span className="lucidicon lucidicon-star-full text-xl leading-none align-baseline mr-2 text-gray-400"></span>
-                      )}
-                      {dream.title}
-                    </div>
-                  ) : (
-                    <Link
-                      href={Routes.DreamsPage({
-                        date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
-                        id: dream.id,
-                      })}
-                    >
-                      {dream.favorite && (
-                        <span className="lucidicon lucidicon-star-full text-xl leading-none align-baseline mr-2 text-gray-400"></span>
-                      )}
-                      {dream.title}
-                    </Link>
-                  )
-                }
-                className="pb-0"
-                component="h2"
-              />
-              <CardHeader
-                subheader={isDreamPage ? null : dream.dreamAt.toDateString()}
-                className="py-0"
-              />
-            </>
+        {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
+        <div className="relative">
+          {hasSheep && !isEdit && (
+            <ElectricSheep className={isDreamPage ? "w-[18.75%] lg:w-1/4" : "w-1/4"} />
           )}
-          {!isEdit && false && <CardHeader title={dream.title} className="pb-0" component="h2" />}
-          {!isEdit && (
-            <CardContent>
-              <Typography
-                variant="body1"
-                className={isDreamPage ? "pre-wrap" : "pre-wrap line-clamp"}
-              >
-                {dream.description}
-              </Typography>
-            </CardContent>
-          )}
-          {isEdit && (
-            <CardContent>
-              <DreamForm
-                id={"update-dream_" + dream.id}
-                initialValues={dream}
-                onSubmit={async (values) => {
-                  // Enter still submits with Update disabled; offline the mutation would only
-                  // pause and fire on reconnect, behind the user's back
-                  if (!online)
-                    return { [FORM_ERROR]: "you're offline — reconnect to update this dream" }
-                  try {
-                    await updateDreamMutation({
-                      id: dream.id,
-                      ...values,
-                    })
-                    onAfterUpdate()
-                    changeEdit(false)
-                  } catch (error: any) {
-                    return {
-                      [FORM_ERROR]: error.toString(),
-                    }
+          <Card
+            className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
+              !isEdit ? "bg-mui-secondary-light" : "-mx-4"
+            }`}
+          >
+            {!isEdit && true && (
+              <>
+                <CardHeader
+                  title={
+                    isDreamPage ? (
+                      <div className="text-2xl">
+                        {dream.favorite && (
+                          <span className="lucidicon lucidicon-star-full text-xl leading-none align-baseline mr-2 text-gray-400"></span>
+                        )}
+                        {dream.title}
+                      </div>
+                    ) : (
+                      <Link
+                        href={Routes.DreamsPage({
+                          date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
+                          id: dream.id,
+                        })}
+                      >
+                        {dream.favorite && (
+                          <span className="lucidicon lucidicon-star-full text-xl leading-none align-baseline mr-2 text-gray-400"></span>
+                        )}
+                        {dream.title}
+                      </Link>
+                    )
                   }
-                }}
-                onValuesChange={(values) => setFormValues(values)}
-              />
-            </CardContent>
-          )}
-          <CardActions className="p-4 flex-column block sm:flex">
-            <Box className="flex-row flex-wrap grow overflow-hidden mb-4 sm:mb-0">
-              {!isEdit ? (
-                <DreamItemFooter
-                  time={dream.time}
-                  mood={dream.mood}
-                  recall={dream.recall}
-                  type={dream.type}
-                  symbols={dream.symbols}
+                  className="pb-0"
+                  component="h2"
                 />
-              ) : (
-                <DreamItemFooter
-                  time={formValues?.time}
-                  mood={formValues?.mood}
-                  recall={formValues?.recall}
-                  type={formValues?.type}
-                  symbols={formValues?.symbols}
+                <CardHeader
+                  subheader={isDreamPage ? null : dream.dreamAt.toDateString()}
+                  className="py-0"
                 />
-              )}
-            </Box>
-            {/* offline, dreams can only be added — no edit/delete controls. An edit already open
-                stays, so a connection drop never discards what was typed: Cancel and a disabled
-                Update until reconnect */}
-            {(online || isEdit) && (
-              <Box className="flex flex-row ml-0">
-                {online && (
-                  <IconButton
-                    color="primary"
-                    className="mr-auto ml-0 md:ml-4"
-                    onClick={() => setDeleteDialogVisibility(true)}
-                  >
-                    <span className="lucidicon-trash"></span>
-                  </IconButton>
-                )}
-                {isEdit && (
-                  <Fragment>
-                    <Button onClick={() => changeEdit(false)} disabled={isUpdateDreamLoading}>
-                      Cancel
-                    </Button>
-                    <Button
-                      color="primary"
-                      variant="contained"
-                      type="submit"
-                      form={"update-dream_" + dream.id}
-                      disabled={isUpdateDreamLoading || !online}
-                      className={`w-auto ml-4 transition-all ease-in-out duration-300 ${
-                        isUpdateDreamLoading ? "max-w-[113px]" : "max-w-[89px]"
-                      }`}
-                      endIcon={isUpdateDreamLoading && <HourglassTopIcon className="opacity-50" />}
-                    >
-                      Update
-                    </Button>
-                  </Fragment>
-                )}
-                {!isEdit && (
-                  <IconButton color="primary" onClick={() => changeEdit(true)} className="ml-4">
-                    <span className="lucidicon-pencil"></span>
-                  </IconButton>
+              </>
+            )}
+            {!isEdit && false && <CardHeader title={dream.title} className="pb-0" component="h2" />}
+            {!isEdit && (
+              <CardContent>
+                <Typography
+                  variant="body1"
+                  className={isDreamPage ? "pre-wrap" : "pre-wrap line-clamp"}
+                >
+                  {dream.description}
+                </Typography>
+              </CardContent>
+            )}
+            {isEdit && (
+              <CardContent>
+                <DreamForm
+                  id={"update-dream_" + dream.id}
+                  initialValues={dream}
+                  onSubmit={async (values) => {
+                    // Enter still submits with Update disabled; offline the mutation would only
+                    // pause and fire on reconnect, behind the user's back
+                    if (!online)
+                      return { [FORM_ERROR]: "you're offline — reconnect to update this dream" }
+                    try {
+                      await updateDreamMutation({
+                        id: dream.id,
+                        ...values,
+                      })
+                      onAfterUpdate()
+                      changeEdit(false)
+                    } catch (error: any) {
+                      return {
+                        [FORM_ERROR]: error.toString(),
+                      }
+                    }
+                  }}
+                  onValuesChange={(values) => setFormValues(values)}
+                />
+              </CardContent>
+            )}
+            <CardActions className="p-4 flex-column block sm:flex">
+              <Box className="flex-row flex-wrap grow overflow-hidden mb-4 sm:mb-0">
+                {!isEdit ? (
+                  <DreamItemFooter
+                    time={dream.time}
+                    mood={dream.mood}
+                    recall={dream.recall}
+                    type={dream.type}
+                    symbols={dream.symbols}
+                  />
+                ) : (
+                  <DreamItemFooter
+                    time={formValues?.time}
+                    mood={formValues?.mood}
+                    recall={formValues?.recall}
+                    type={formValues?.type}
+                    symbols={formValues?.symbols}
+                  />
                 )}
               </Box>
-            )}
-          </CardActions>
-        </Card>
+              {/* offline, dreams can only be added — no edit/delete controls. An edit already open
+                stays, so a connection drop never discards what was typed: Cancel and a disabled
+                Update until reconnect */}
+              {(online || isEdit) && (
+                <Box className="flex flex-row ml-0">
+                  {online && (
+                    <IconButton
+                      color="primary"
+                      className="mr-auto ml-0 md:ml-4"
+                      onClick={() => setDeleteDialogVisibility(true)}
+                    >
+                      <span className="lucidicon-trash"></span>
+                    </IconButton>
+                  )}
+                  {isEdit && (
+                    <Fragment>
+                      <Button onClick={() => changeEdit(false)} disabled={isUpdateDreamLoading}>
+                        Cancel
+                      </Button>
+                      <Button
+                        color="primary"
+                        variant="contained"
+                        type="submit"
+                        form={"update-dream_" + dream.id}
+                        disabled={isUpdateDreamLoading || !online}
+                        className={`w-auto ml-4 transition-all ease-in-out duration-300 ${
+                          isUpdateDreamLoading ? "max-w-[113px]" : "max-w-[89px]"
+                        }`}
+                        endIcon={
+                          isUpdateDreamLoading && <HourglassTopIcon className="opacity-50" />
+                        }
+                      >
+                        Update
+                      </Button>
+                    </Fragment>
+                  )}
+                  {!isEdit && (
+                    <InterpretButton
+                      className="ml-4"
+                      mode={sheep.mode}
+                      open={sheep.open}
+                      onClick={sheep.onButtonClick}
+                    />
+                  )}
+                  {!isEdit && (
+                    <IconButton color="primary" onClick={() => changeEdit(true)} className="ml-4">
+                      <span className="lucidicon-pencil"></span>
+                    </IconButton>
+                  )}
+                </Box>
+              )}
+            </CardActions>
+          </Card>
+        </div>
+        {/* shifted left by half the sheep's width, so the reading sits under the sheep */}
+        <InterpretationBubble
+          kind="dream"
+          className={
+            "mt-4 " +
+            (isDreamPage
+              ? "md:-ml-[9.375%] md:mr-[9.375%] lg:-ml-[12.5%] lg:mr-[12.5%]"
+              : "md:-ml-[12.5%] md:mr-[12.5%]")
+          }
+          open={sheep.open}
+          reading={sheep.reading}
+          partial={sheep.partial}
+          silence={sheep.silence}
+          onForget={sheep.onForget}
+          onClose={sheep.onClose}
+        />
       </Grid>
       <DeletionConfirmationDialog
         open={deleteDialogVisibility}
@@ -307,6 +367,13 @@ export const DreamList = ({
   noDreamMessage,
 }: DreamListProps) => {
   const [editDreamId, setEditDreamId] = useState<number | null>(null)
+  const user = useCurrentUser()
+  const online = useOnlineStatus()
+  const sheepOn = !!user?.electricSheep
+  // the card whose reading was opened last; one sheep per list, offline none at all
+  const [calledTo, setCalledTo] = useState<number | null>(null)
+  const dreamIds = dreams.map((d) => d.id)
+  const sheepAt = sheepOn && online ? sheepStandsAt(dreamIds, calledTo) : null
   return (
     <Fragment>
       {isLoading && (
@@ -338,6 +405,9 @@ export const DreamList = ({
                 onAfterUpdate={refetchList}
                 edit={editDreamId === dream.id}
                 onChangeEdit={(dreamId) => setEditDreamId(dreamId)}
+                sheepOn={sheepOn}
+                hasSheep={sheepAt === dream.id}
+                onCalled={setCalledTo}
               />
             ))}
           </Grid>

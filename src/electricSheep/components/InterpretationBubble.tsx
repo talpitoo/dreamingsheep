@@ -1,0 +1,153 @@
+import Image from "next/image"
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardActions,
+  CardContent,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Typography,
+  useMediaQuery,
+} from "@mui/material"
+import { useTheme } from "@mui/material/styles"
+import { Fragment, useId, useState } from "react"
+import sheepElectric from "public/assets/sheep-electric.png"
+import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
+import classnames from "src/utils/classnames"
+import {
+  BUBBLE_CAPTION,
+  BUTTON_LABELS,
+  DIALOG,
+  FORGET_DIALOG,
+  partialNote,
+  silenceText,
+} from "src/electricSheep/copy"
+import type { ReadingPartial, SheepSilence } from "src/electricSheep/interpretation"
+
+export interface InterpretationBubbleProps {
+  kind: "dream" | "symbol"
+  open: boolean
+  reading: string | null
+  partial: ReadingPartial | null
+  silence: SheepSilence | null
+  onForget: () => Promise<void>
+  onClose: () => void
+  className?: string // the card's, from md up
+}
+
+// The reading (or the sheep's shrug): from md up a card under the card, below md a dialog built
+// like the delete dialog. The text is a plain text node, never HTML.
+export function InterpretationBubble({
+  kind,
+  open,
+  reading,
+  partial,
+  silence,
+  onForget,
+  onClose,
+  className,
+}: InterpretationBubbleProps) {
+  const theme = useTheme()
+  // noSsr: the dream lists only render client-side, resolve the breakpoint on the first render
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"), { noSsr: true })
+  const [forgetDialogVisibility, setForgetDialogVisibility] = useState(false)
+  const titleId = useId()
+
+  const text = silence ? silenceText(kind, silence) : reading
+  if (!open || !text) return null
+  const note = silence ? null : partialNote(kind, partial)
+  const canForget = !silence && reading !== null
+
+  const body = (
+    <Fragment>
+      <Typography variant="body1" className="pre-wrap">
+        {text}
+      </Typography>
+      {note && (
+        <Alert severity="info" className="mt-4">
+          {note}
+        </Alert>
+      )}
+    </Fragment>
+  )
+
+  const forgetDialog = (
+    <DeletionConfirmationDialog
+      open={forgetDialogVisibility}
+      title={FORGET_DIALOG.title}
+      message={FORGET_DIALOG.message}
+      deleteButton={FORGET_DIALOG.button}
+      onCancel={() => setForgetDialogVisibility(false)}
+      onDelete={async () => {
+        await onForget()
+        setForgetDialogVisibility(false)
+      }}
+    />
+  )
+
+  if (isDesktop) {
+    return (
+      <Fragment>
+        <Card className={classnames("bg-mui-secondary-light", className)}>
+          <CardContent>{body}</CardContent>
+          <CardActions className="p-4">
+            <Typography variant="body2" className="text-gray-400">
+              {BUBBLE_CAPTION}
+            </Typography>
+            {canForget && (
+              <IconButton
+                color="primary"
+                aria-label={BUTTON_LABELS.forget}
+                onClick={() => setForgetDialogVisibility(true)}
+                className="ml-auto"
+              >
+                <span className="lucidicon-trash"></span>
+              </IconButton>
+            )}
+          </CardActions>
+        </Card>
+        {forgetDialog}
+      </Fragment>
+    )
+  }
+
+  return (
+    <Fragment>
+      <Dialog maxWidth="sm" fullWidth open onClose={onClose} aria-labelledby={titleId}>
+        <DialogTitle id={titleId}>{DIALOG.title}</DialogTitle>
+        <DialogContent>
+          {/* no rotation: the drawing is already the right way up */}
+          <Box className="text-center">
+            <Image
+              src={sheepElectric}
+              alt=""
+              width={160}
+              height={160}
+              className="w-full h-auto max-w-[160px]"
+            />
+          </Box>
+          {body}
+          <Typography variant="body2" className="text-gray-400 mt-4">
+            {BUBBLE_CAPTION}
+          </Typography>
+        </DialogContent>
+        <DialogActions className="mx-4 mb-4">
+          {canForget && (
+            <Button onClick={() => setForgetDialogVisibility(true)}>{DIALOG.forget}</Button>
+          )}
+          <Button variant="contained" className="w-auto" onClick={onClose}>
+            {DIALOG.close}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      {forgetDialog}
+    </Fragment>
+  )
+}
+
+export default InterpretationBubble
