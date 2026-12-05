@@ -2,6 +2,7 @@ import { resolver } from "src/core/resolver"
 import { Ctx } from "src/core/types"
 import { paginate } from "src/core/paginate"
 import db, { Prisma } from "db"
+import { clientOrderBy, symbolWhere } from "src/core/clientFilter"
 
 interface GetSymbolsInput
   extends Pick<Prisma.SymbolFindManyArgs, "where" | "orderBy" | "skip" | "take"> {
@@ -11,15 +12,18 @@ interface GetSymbolsInput
 export default resolver.pipe(
   resolver.authorize(),
   async (
-    { where = {}, orderBy, skip, take, withUsageCount = false }: GetSymbolsInput,
+    { where, orderBy: clientOrder, skip, take, withUsageCount = false }: GetSymbolsInput,
     ctx: Ctx
   ) => {
+    // authorize() above guarantees a logged-in session
+    const userId = ctx.session.userId!
     // a user can only ever see predefined symbols and their own creations,
-    // and only their own dreams inside the usage include
+    // and only their own dreams inside the usage include; the client's own filter may only name a
+    // symbol's columns, never its dreams or its users (clientFilter.ts)
     const scopedWhere = {
-      // authorize() above guarantees a logged-in session
-      AND: [where, { OR: [{ builtIn: true }, { authorId: ctx.session.userId! }] }],
+      AND: [symbolWhere(where, userId), { OR: [{ builtIn: true }, { authorId: userId }] }],
     }
+    const orderBy = clientOrderBy("Symbol", clientOrder)
     const {
       items: symbols,
       hasMore,
