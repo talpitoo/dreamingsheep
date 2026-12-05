@@ -5,6 +5,7 @@ import {
   bodyText,
   clickButtonWithText,
   confirmDeletionDialog,
+  gotoLastPaginationPage,
   launchBrowser,
   login,
   newPage,
@@ -13,7 +14,14 @@ import {
   sleep,
   waitForText,
 } from "./helpers"
-import { BUBBLE_CAPTION, BUTTON_LABELS, partialNote, SILENCE_COPY } from "src/electricSheep/copy"
+import {
+  BUBBLE_CAPTION,
+  BUTTON_LABELS,
+  partialNote,
+  SILENCE_COPY,
+  SILENCE_COPY_SYMBOL_THIN,
+} from "src/electricSheep/copy"
+import { ITEMS_PER_PAGE } from "src/core/constants/general"
 
 // The dev server must run with BOTH ELECTRIC_SHEEP_STUB=1 (no real API call is made) and
 // ELECTRIC_SHEEP_DAILY_LIMIT=1000 (placeholder readings still count against the 20-a-day
@@ -517,5 +525,189 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await countOf(page, 'button[aria-label*="electric sheep"]')).toBe(0)
     expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+  })
+})
+
+const ANY_SHEEP_BUTTON = 'button[aria-label*="electric sheep"]'
+
+/**
+ * Whether the symbol card titled exactly `name` holds an element matching `selector`; null when no
+ * card has that title. An exact title, not a substring: built-in names are short words that can
+ * turn up in another symbol's description.
+ */
+function symbolCardHas(page: Page, name: string, selector: string): Promise<boolean | null> {
+  return page.evaluate(
+    (name, selector) => {
+      const card = [...document.querySelectorAll(".MuiCard-root")].find(
+        // the header's title is untypographed: its first child node is the name itself (an
+        // attached picture adds a marker after it)
+        (candidate) =>
+          candidate.querySelector(".MuiCardHeader-content")?.childNodes[0]?.textContent === name
+      )
+      return card ? !!card.querySelector(selector) : null
+    },
+    name,
+    selector
+  )
+}
+
+type ListedSymbol = { id: number; name: string; builtIn: boolean }
+
+describe("on the symbols page (placeholder mode)", () => {
+  const run = `${FIXTURE_PREFIX}${Date.now()}`
+  const MINE = `${run}-mine`
+  let browser: Browser
+  let page: Page
+  let sheepBefore: boolean | undefined
+  let mine: number
+  const dreamIds: number[] = []
+
+  async function symbolsPage(n: number): Promise<{ symbols: ListedSymbol[]; count: number }> {
+    const { result } = await rpc(page, "getSymbolsWithUsage", {
+      skip: ITEMS_PER_PAGE * (n - 1),
+      take: ITEMS_PER_PAGE,
+    })
+    return { symbols: result.symbols, count: result.count }
+  }
+
+  // the page a symbol sits on, as the server sorts them (by use, then by id)
+  async function pageOf(symbolId: number): Promise<number> {
+    const { result } = await rpc(page, "getSymbolsWithUsage", { positionOfId: symbolId, take: 1 })
+    return Math.ceil(result.symbolPosition / ITEMS_PER_PAGE)
+  }
+
+  async function openSymbols(n: number, waitFor: string) {
+    await page.goto(`${BASE}/symbols?page=${n}`, { waitUntil: "networkidle2" })
+    await waitForText(page, waitFor)
+    await sleep(500)
+  }
+
+  // a new symbol without dreams sorts after every other one: the last page
+  async function openLastPage() {
+    await page.goto(`${BASE}/symbols`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(".MuiPagination-ul", { timeout: 30_000 })
+    await gotoLastPaginationPage(page)
+    await waitForText(page, MINE)
+    await sleep(500)
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await login(page)
+    sheepBefore = await setCheckboxSetting(page, "electric-sheep", true)
+    const symbol = await rpc(page, "createSymbol", { name: MINE, code: MINE })
+    if (symbol.status !== 200) throw new Error(`createSymbol: ${symbol.status}`)
+    mine = symbol.result.id
+  })
+  afterAll(async () => {
+    // tolerant on purpose: runs after a test failed midway, and rpc() never throws. Dreams first,
+    // then the symbol they are tagged with
+    if (page) {
+      const dreams = await rpc(page, "getDreams", {
+        where: { title: { startsWith: FIXTURE_PREFIX } },
+      })
+      const leftDreams: number[] = (dreams.result?.dreams ?? []).map((d: { id: number }) => d.id)
+      for (const id of new Set([...dreamIds, ...leftDreams])) await rpc(page, "deleteDream", { id })
+      const symbols = await rpc(page, "getSymbolsWithUsage", { customOnly: true })
+      const leftSymbols: number[] = (symbols.result?.symbols ?? [])
+        .filter((s: { name: string }) => s.name.startsWith(FIXTURE_PREFIX))
+        .map((s: { id: number }) => s.id)
+      const symbolIds = mine === undefined ? leftSymbols : [mine, ...leftSymbols]
+      for (const id of new Set(symbolIds)) await rpc(page, "deleteSymbol", { id })
+      if (sheepBefore !== undefined) await setCheckboxSetting(page, "electric-sheep", sheepBefore)
+    }
+    await browser?.close()
+  })
+
+  it("a custom symbol can be asked, and a thin one gets its own shrug", async () => {
+    await openLastPage()
+    await clickInCard(page, MINE, ASK)
+    await waitForText(page, SILENCE_COPY_SYMBOL_THIN)
+    expect(await bodyText(page)).toContain(BUBBLE_CAPTION)
+    // the sheep follows the reading that was opened last
+    expect(await sheepCardText(page)).toContain(MINE)
+  })
+
+  it("built-in symbols have no button", async () => {
+    const { symbols } = await symbolsPage(1)
+    const builtIns = symbols.filter((s) => s.builtIn)
+    expect(builtIns.length).toBeGreaterThan(0)
+    await openSymbols(1, builtIns[0]!.name)
+    for (const symbol of builtIns) {
+      expect(await symbolCardHas(page, symbol.name, ANY_SHEEP_BUTTON), symbol.name).toBe(false)
+    }
+    // and the button is there to be found: every custom symbol on the page has one
+    for (const symbol of symbols.filter((s) => !s.builtIn)) {
+      expect(await symbolCardHas(page, symbol.name, ANY_SHEEP_BUTTON), symbol.name).toBe(true)
+    }
+  })
+
+  it("the sheep stands among the custom symbols only", async () => {
+    await openLastPage()
+    const { count } = await symbolsPage(1)
+    const pages = Math.ceil(count / ITEMS_PER_PAGE)
+    const custom = (await symbolsPage(pages)).symbols.filter((s) => !s.builtIn)
+    expect(custom.map((s) => s.id)).toContain(mine)
+    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    // at rest on the second-to-last custom symbol (`mine`, when it is the only one there)
+    expect(await sheepCardText(page)).toContain(custom[Math.max(custom.length - 2, 0)]!.name)
+
+    // and on a page of built-ins only, no sheep at all
+    let bare: ListedSymbol[] = []
+    let bareAt = 0
+    for (let n = 1; n <= pages && !bareAt; n++) {
+      const { symbols } = await symbolsPage(n)
+      if (symbols.every((s) => s.builtIn)) {
+        bare = symbols
+        bareAt = n
+      }
+    }
+    expect(bareAt, "the demo account has a page of built-in symbols only").toBeGreaterThan(0)
+    await openSymbols(bareAt, bare[0]!.name)
+    expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+    expect(await countOf(page, ANY_SHEEP_BUTTON)).toBe(0)
+  })
+
+  it("a custom symbol on three dreams is read, and forgetting it brings the ask button back", async () => {
+    const tag = [{ id: mine, name: MINE, code: MINE }]
+    for (const n of [1, 2, 3]) {
+      const { status, result, error } = await rpc(page, "createDream", {
+        // long ago, so they stay off today's dreams page
+        dreamAt: "2020-01-01T03:00:00.000Z",
+        title: `${run} tagged ${n}`,
+        description: RICH,
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols: tag,
+      })
+      if (status !== 200) throw new Error(`createDream: ${status} ${error?.name} ${error?.message}`)
+      dreamIds.push(result.id)
+    }
+    await openSymbols(await pageOf(mine), MINE)
+    await clickInCard(page, MINE, ASK)
+    await waitForText(page, BUBBLE_CAPTION)
+    await sleep(300)
+    expect(await bodyText(page)).toContain("[placeholder reading")
+    expect(await hasButton(page, MINE, HIDE)).toBe(true)
+
+    // the forget control sits in the reading's own card: clicked at page level, with only this
+    // one reading open
+    const forget = `button[aria-label="${BUTTON_LABELS.forget}"]`
+    expect(await countOf(page, forget)).toBe(1)
+    await page.$eval(forget, (button) => (button as HTMLElement).click())
+    await confirmDeletionDialog(page)
+    await waitForText(page, BUBBLE_CAPTION, { absent: true })
+    await waitForButton(page, MINE, ASK)
+  })
+
+  it("switched off: nothing at all", async () => {
+    await setCheckboxSetting(page, "electric-sheep", false)
+    await openSymbols(await pageOf(mine), MINE)
+    expect(await countOf(page, ANY_SHEEP_BUTTON)).toBe(0)
+    expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
   })
 })

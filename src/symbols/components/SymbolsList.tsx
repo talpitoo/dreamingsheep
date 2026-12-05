@@ -7,11 +7,17 @@ import { Alert, Pagination, Paper, Box, Typography } from "@mui/material"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
+import { useCurrentUser } from "src/core/hooks/useCurrentUser"
+import { sheepStandsAt } from "src/electricSheep/sheepPlacement"
 
 export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
   const router = useRouter()
   const online = useOnlineStatus()
   const [editSymbolId, setEditSymbolId] = useState<number | null>(null)
+  const user = useCurrentUser()
+  const sheepOn = !!user?.electricSheep
+  // the card whose reading was opened last; one sheep per page, offline none at all
+  const [calledTo, setCalledTo] = useState<number | null>(null)
   const page = Number(router.query.page) || 1
   const deepLinkedSymbolId = Number(router.query.id) || undefined
   const params = {
@@ -28,6 +34,9 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
   const symbols = data?.symbols ?? []
   const count = data?.count ?? 0
   const symbolPosition = data?.symbolPosition
+  // only the user's own symbols can be read, so the sheep stands among them only
+  const customIds = symbols.filter((s) => !s.builtIn).map((s) => s.id)
+  const sheepAt = sheepOn && online ? sheepStandsAt(customIds, calledTo) : null
 
   function onPageChange(_, page: number) {
     router.push({ query: { page: page } })
@@ -104,6 +113,9 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
                 onAfterUpdate={refetch}
                 edit={editSymbolId === symbol.id}
                 onChangeEdit={(symbolId) => setEditSymbolId(symbolId)}
+                sheepOn={sheepOn}
+                hasSheep={sheepAt === symbol.id}
+                onCalled={setCalledTo}
               />
             ))
           )}

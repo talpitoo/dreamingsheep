@@ -31,18 +31,26 @@ import { loader } from "src/utils/loader"
 import { deleteFile, uploadFile } from "src/core/components/FileUpload/hooks"
 import { Config } from "src/config"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
+import { forgetSymbolInterpretation, interpretSymbol } from "src/symbols/client"
+import { useInterpretation } from "src/electricSheep/components/useInterpretation"
+import { InterpretButton } from "src/electricSheep/components/InterpretButton"
+import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
+import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
 
 interface SymbolCardProps {
   symbol: SymbolWithUsage
   onAfterUpdate: () => void
   edit?: boolean
   onChangeEdit?: (symbolId: number | null) => void
+  sheepOn: boolean // the user's electric sheep flag
+  hasSheep: boolean // the electric sheep stands on this card
+  onCalled: (symbolId: number) => void
 }
 
 const SymbolCard = (props: SymbolCardProps) => {
   const router = useRouter()
   const symbolRef = useRef<null | HTMLDivElement>(null)
-  const { symbol, onAfterUpdate, edit, onChangeEdit } = props
+  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, hasSheep, onCalled } = props
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)
@@ -52,6 +60,17 @@ const SymbolCard = (props: SymbolCardProps) => {
   // set while ?id= is what opened this card, so that clearing ?id= can close it again — and only
   // it, never a card the user opened by hand
   const openedByDeepLink = useRef(false)
+  // only the user's own symbols are read; offline the electric sheep is not there at all, saved
+  // readings included
+  const sheep = useInterpretation({
+    id: symbol.id,
+    stored: symbol.interpretation,
+    enabled: sheepOn && online && !symbol.builtIn && !isEdit,
+    interpret: interpretSymbol,
+    forget: forgetSymbolInterpretation,
+    onChanged: onAfterUpdate,
+    onCalled,
+  })
 
   function changeEdit(e: boolean) {
     onChangeEdit?.(e ? symbol.id : null)
@@ -83,139 +102,167 @@ const SymbolCard = (props: SymbolCardProps) => {
 
   return (
     <Fragment>
-      <Card
-        ref={symbolRef}
-        className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
-          !isEdit ? "bg-mui-secondary-light" : "-mx-4"
-        }`}
-      >
-        <CardHeader
-          disableTypography={true}
-          avatar={
-            symbol.icon ? (
-              <span className={classnames(symbol.icon, "text-2xl")} />
-            ) : (
-              <span className="lucidicon lucidicon-tag text-2xl"></span>
-            )
-          }
-          action={
-            <Typography variant="body1" className="text-gray-400 text-[1.875rem] mr-2">
-              {Number(symbol.occurrences)}
-            </Typography>
-          }
-          title={<SymbolName symbol={symbol} />}
-          className="text-2xl pb-0"
-        />
-        {isEdit && (
-          <CardContent>
-            <Box>
-              <SymbolForm
-                id={"update-symbol_" + symbol.id}
-                builtInSymbol={symbol.builtIn}
-                schema={UpdateSymbol}
-                initialValues={symbol}
-                onSubmit={async (values) => {
-                  // Enter still submits with Update disabled; offline the mutation would only
-                  // pause and fire on reconnect, behind the user's back
-                  if (!online)
-                    return { [FORM_ERROR]: "you're offline — reconnect to update this symbol" }
-                  try {
-                    await updateSymbolMutation(values)
-                    onAfterUpdate()
-                    changeEdit(false)
-                  } catch (error: any) {
-                    return {
-                      [FORM_ERROR]: error.toString(),
-                    }
-                  }
-                }}
-                onAfterUpdate={onAfterUpdate}
-              />
-
-              <Typography variant="body1" className="mt-4">
-                {Number(symbol.occurrences)}{" "}
-                {symbol.occurrences === 1 ? "occurrence" : "occurrences"}
-              </Typography>
-              <List>
-                {symbol.dreams
-                  .map((dream) => (
-                    <ListItem key={dream.id} className="p-0 inline">
-                      <Link
-                        href={Routes.DreamsPage({
-                          date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
-                          id: dream.id,
-                        })}
-                      >
-                        {dream.title}
-                      </Link>
-                    </ListItem>
-                  ))
-                  .reduce((arr, el, index, collection) => {
-                    return [...arr, el, ...(index < collection.length - 1 ? [", "] : [])]
-                  }, [])}
-              </List>
-            </Box>
-          </CardContent>
-        )}
-        <CardActions
-          className={classnames("p-4 flex-column", isEdit ? "pt-0 block sm:flex" : "flex")}
-        >
-          <Box
-            className={`flex-row flex-wrap grow text-gray-400 overflow-hidden truncate ${
-              isEdit ? "opacity-0" : ""
+      {/* the gap below the card is the wrapper's, so the reading sits between the card and it */}
+      <div className="mb-3">
+        {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
+        <div className="relative">
+          {hasSheep && !isEdit && <ElectricSheep className="w-1/4" />}
+          <Card
+            ref={symbolRef}
+            className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
+              !isEdit ? "bg-mui-secondary-light" : "-mx-4"
             }`}
           >
-            {/* NOTE: icons disabled <IconWithUsage type="time" countInfo={symbol.timeInfo} />
-            <IconWithUsage type="mood" countInfo={symbol.moodInfo} />
-            <IconWithUsage type="recall" countInfo={symbol.recallInfo} />
-            <IconWithUsage type="type" countInfo={symbol.typeInfo} /> */}
-            {symbol.description}
-          </Box>
-          {/* offline, symbols are read-only — no edit/delete controls. An edit already open stays,
-              so a connection drop never discards what was typed: Cancel and a disabled Update
-              until reconnect */}
-          {(online || isEdit) && (
-            <Box className="flex flex-row ml-0">
-              {online && !symbol.builtIn && (
-                <IconButton
-                  color="primary"
-                  className="mr-auto ml-0 md:ml-4"
-                  onClick={() => setDeleteDialogVisibility(true)}
-                >
-                  <span className="lucidicon-trash"></span>
-                </IconButton>
-              )}
-              {!isEdit && (
-                <IconButton color="primary" onClick={() => changeEdit(true)} className="ml-4">
-                  <span className="lucidicon-pencil"></span>
-                </IconButton>
-              )}
-              {isEdit && (
-                <Fragment>
-                  <Button onClick={() => changeEdit(false)} disabled={isUpdateSymbolLoading}>
-                    Cancel
-                  </Button>
-                  {!symbol.builtIn && (
-                    <Button
+            <CardHeader
+              disableTypography={true}
+              avatar={
+                symbol.icon ? (
+                  <span className={classnames(symbol.icon, "text-2xl")} />
+                ) : (
+                  <span className="lucidicon lucidicon-tag text-2xl"></span>
+                )
+              }
+              action={
+                <Typography variant="body1" className="text-gray-400 text-[1.875rem] mr-2">
+                  {Number(symbol.occurrences)}
+                </Typography>
+              }
+              title={<SymbolName symbol={symbol} />}
+              className="text-2xl pb-0"
+            />
+            {isEdit && (
+              <CardContent>
+                <Box>
+                  <SymbolForm
+                    id={"update-symbol_" + symbol.id}
+                    builtInSymbol={symbol.builtIn}
+                    schema={UpdateSymbol}
+                    initialValues={symbol}
+                    onSubmit={async (values) => {
+                      // Enter still submits with Update disabled; offline the mutation would only
+                      // pause and fire on reconnect, behind the user's back
+                      if (!online)
+                        return { [FORM_ERROR]: "you're offline — reconnect to update this symbol" }
+                      try {
+                        await updateSymbolMutation(values)
+                        onAfterUpdate()
+                        changeEdit(false)
+                      } catch (error: any) {
+                        return {
+                          [FORM_ERROR]: error.toString(),
+                        }
+                      }
+                    }}
+                    onAfterUpdate={onAfterUpdate}
+                  />
+
+                  <Typography variant="body1" className="mt-4">
+                    {Number(symbol.occurrences)}{" "}
+                    {symbol.occurrences === 1 ? "occurrence" : "occurrences"}
+                  </Typography>
+                  <List>
+                    {symbol.dreams
+                      .map((dream) => (
+                        <ListItem key={dream.id} className="p-0 inline">
+                          <Link
+                            href={Routes.DreamsPage({
+                              date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
+                              id: dream.id,
+                            })}
+                          >
+                            {dream.title}
+                          </Link>
+                        </ListItem>
+                      ))
+                      .reduce((arr, el, index, collection) => {
+                        return [...arr, el, ...(index < collection.length - 1 ? [", "] : [])]
+                      }, [])}
+                  </List>
+                </Box>
+              </CardContent>
+            )}
+            <CardActions
+              className={classnames("p-4 flex-column", isEdit ? "pt-0 block sm:flex" : "flex")}
+            >
+              <Box
+                className={`flex-row flex-wrap grow text-gray-400 overflow-hidden truncate ${
+                  isEdit ? "opacity-0" : ""
+                }`}
+              >
+                {/* NOTE: icons disabled <IconWithUsage type="time" countInfo={symbol.timeInfo} />
+                <IconWithUsage type="mood" countInfo={symbol.moodInfo} />
+                <IconWithUsage type="recall" countInfo={symbol.recallInfo} />
+                <IconWithUsage type="type" countInfo={symbol.typeInfo} /> */}
+                {symbol.description}
+              </Box>
+              {/* offline, symbols are read-only — no edit/delete controls. An edit already open
+                  stays, so a connection drop never discards what was typed: Cancel and a disabled
+                  Update until reconnect */}
+              {(online || isEdit) && (
+                <Box className="flex flex-row ml-0">
+                  {online && !symbol.builtIn && (
+                    <IconButton
                       color="primary"
-                      variant="contained"
-                      type="submit"
-                      form={"update-symbol_" + symbol.id}
-                      disabled={isUpdateSymbolLoading || !online}
-                      className={`w-auto ml-4 transition-all ease-in-out duration-300 ${
-                        isUpdateSymbolLoading ? "max-w-[113px]" : "max-w-[89px]"
-                      }`}
-                      endIcon={isUpdateSymbolLoading && <HourglassTopIcon className="opacity-50" />}
+                      className="mr-auto ml-0 md:ml-4"
+                      onClick={() => setDeleteDialogVisibility(true)}
                     >
-                      Update
-                    </Button>
+                      <span className="lucidicon-trash"></span>
+                    </IconButton>
                   )}
-                </Fragment>
+                  {!isEdit && (
+                    <InterpretButton
+                      className="ml-4"
+                      mode={sheep.mode}
+                      open={sheep.open}
+                      onClick={sheep.onButtonClick}
+                    />
+                  )}
+                  {!isEdit && (
+                    <IconButton color="primary" onClick={() => changeEdit(true)} className="ml-4">
+                      <span className="lucidicon-pencil"></span>
+                    </IconButton>
+                  )}
+                  {isEdit && (
+                    <Fragment>
+                      <Button onClick={() => changeEdit(false)} disabled={isUpdateSymbolLoading}>
+                        Cancel
+                      </Button>
+                      {!symbol.builtIn && (
+                        <Button
+                          color="primary"
+                          variant="contained"
+                          type="submit"
+                          form={"update-symbol_" + symbol.id}
+                          disabled={isUpdateSymbolLoading || !online}
+                          className={`w-auto ml-4 transition-all ease-in-out duration-300 ${
+                            isUpdateSymbolLoading ? "max-w-[113px]" : "max-w-[89px]"
+                          }`}
+                          endIcon={
+                            isUpdateSymbolLoading && <HourglassTopIcon className="opacity-50" />
+                          }
+                        >
+                          Update
+                        </Button>
+                      )}
+                    </Fragment>
+                  )}
+                </Box>
               )}
-            </Box>
-          )}
-        </CardActions>
-      </Card>
+            </CardActions>
+          </Card>
+        </div>
+        {/* shifted left by half the sheep's width, so the reading sits under the sheep */}
+        <InterpretationBubble
+          kind="symbol"
+          className="mt-3 md:-ml-[12.5%] md:mr-[12.5%]"
+          open={sheep.open}
+          reading={sheep.reading}
+          partial={sheep.partial}
+          silence={sheep.silence}
+          onForget={sheep.onForget}
+          onClose={sheep.onClose}
+        />
+      </div>
       <DeletionConfirmationDialog
         open={deleteDialogVisibility}
         title="Delete symbol?"
