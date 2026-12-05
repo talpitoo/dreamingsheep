@@ -17,4 +17,5 @@ export const UpdateUser = z.object({
   relatedSymbols: z.array(Symbol).optional(),
   trackSleepingTime: z.boolean().default(false),
   advancedCharting: z.boolean().default(false),
+  electricSheep: z.boolean().default(false),
 })

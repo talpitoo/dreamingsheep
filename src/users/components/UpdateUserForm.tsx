@@ -24,9 +24,16 @@ import { changePassword } from "src/auth/client-mutations"
 import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
+import { SETTINGS_LABEL } from "src/electricSheep/copy"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 
-type FormType = "user" | "change-password" | "symbols" | "bedtime" | "advanced-charting"
+type FormType =
+  | "user"
+  | "change-password"
+  | "symbols"
+  | "bedtime"
+  | "advanced-charting"
+  | "electric-sheep"
 
 export interface UpdateUserFormProps<S extends z.ZodType<any, any>> extends Partial<FormProps<S>> {
   initialValues: UseFormProps<z.infer<S>>["defaultValues"]
@@ -464,6 +471,71 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               <IconButton
                 color="primary"
                 onClick={() => onClickEdit("advanced-charting", editForm)}
+                className="ml-auto"
+              >
+                <span className="lucidicon-pencil"></span>
+              </IconButton>
+            )}
+          </CardActions>
+        </Card>
+      </Form>
+
+      <Form<S>
+        id="electric-sheep"
+        {...props}
+        onSubmit={(values) => onSubmit(values, () => setEditForm(null))}
+        onAfterReset={() => setEditForm(null)}
+      >
+        <Card
+          className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
+            editForm !== "electric-sheep" ? "bg-mui-secondary-light" : "-mx-4"
+          }`}
+        >
+          <CardHeader title="Electric sheep" className="pb-0" component="h2" />
+          <CardContent>
+            <FormControlLabel
+              disabled={editForm !== "electric-sheep"}
+              control={<CheckboxField name="electricSheep" />}
+              className="items-start"
+              slotProps={{ typography: { className: "pt-[9px]" } }}
+              label={
+                <Fragment>
+                  {SETTINGS_LABEL} More in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                </Fragment>
+              }
+            />
+          </CardContent>
+          <CardActions className="p-4">
+            {editForm === "electric-sheep" && (
+              <Fragment>
+                <Button
+                  type="reset"
+                  form="electric-sheep"
+                  className="ml-auto"
+                  disabled={isUpdateUserLoading}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  color="primary"
+                  variant="contained"
+                  type="submit"
+                  form="electric-sheep"
+                  disabled={isUpdateUserLoading}
+                  className={`w-auto transition-all ease-in-out duration-300 ${
+                    isUpdateUserLoading ? "max-w-[113px]" : "max-w-[89px]"
+                  }`}
+                  endIcon={isUpdateUserLoading && <HourglassTopIcon className="opacity-50" />}
+                >
+                  Update
+                </Button>
+              </Fragment>
+            )}
+            {editForm !== "electric-sheep" && (
+              <IconButton
+                color="primary"
+                onClick={() => onClickEdit("electric-sheep", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>

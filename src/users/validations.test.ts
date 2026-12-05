@@ -8,10 +8,15 @@ const VALID = {
 }
 
 describe("UpdateUser", () => {
-  it("defaults both opt-in flags to false when omitted", () => {
+  it("defaults the three opt-in flags to false when omitted", () => {
     const result = UpdateUser.parse(VALID)
     expect(result.trackSleepingTime).toBe(false)
     expect(result.advancedCharting).toBe(false)
+    expect(result.electricSheep).toBe(false)
+  })
+
+  it("accepts the electric sheep opt-in", () => {
+    expect(UpdateUser.parse({ ...VALID, electricSheep: true }).electricSheep).toBe(true)
   })
 
   it("rejects an empty username and malformed email", () => {

@@ -8,7 +8,7 @@ export default resolver.pipe(
   resolver.zod(UpdateUser),
   resolver.authorize(),
   async ({ id: _clientSuppliedId, ...data }, ctx: Ctx) => {
-    const { email, username, trackSleepingTime, advancedCharting } = data
+    const { email, username, trackSleepingTime, advancedCharting, electricSheep } = data
     // the client-supplied id is deliberately ignored — users may only ever update THEMSELVES
     const user = await db.user.update({
       where: { id: ctx.session.userId! },
@@ -17,6 +17,7 @@ export default resolver.pipe(
         username,
         trackSleepingTime,
         advancedCharting,
+        electricSheep,
         relatedSymbols: {
           set: data.relatedSymbols,
         },

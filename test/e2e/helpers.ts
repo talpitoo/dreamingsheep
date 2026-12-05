@@ -130,7 +130,7 @@ export async function confirmDeletionDialog(page: Page) {
 
 /**
  * Read or change one of the Settings page checkbox cards (form ids:
- * "bedtime", "advanced-charting"). Returns the state found *before* any change,
+ * "bedtime", "advanced-charting", "electric-sheep"). Returns the state found *before* any change,
  * so callers can restore it afterwards.
  */
 export async function setCheckboxSetting(page: Page, formId: string, desired?: boolean) {
