@@ -132,8 +132,9 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   caller's own rows; nothing the client says becomes prompt text.
 - **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 2000).
 - **Dream text, prompts and readings never reach a log or an error message**: `rpc-server` logs
-  every thrown error, so the provider never throws. Its one failure line carries the status, error
-  type, stop reason and request id only.
+  every thrown error, so the provider never throws. Its one failure line carries only the status,
+  error type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing
+  key in production): never text.
 - **A reading is rendered as a plain text node** (`pre-wrap`), never as HTML.
 - **A symbol's reading is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
   (it is fetched by its own card only). "No reading" is SQL NULL, not JSON null.
