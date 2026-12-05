@@ -41,13 +41,33 @@ it("placeholder mode: ELECTRIC_SHEEP_STUB=1 answers without calling, even with a
   ).toEqual({ ok: true, text: PLACEHOLDER_READING, model: "placeholder" })
   expect(fetch).not.toHaveBeenCalled()
 })
-it("no key: placeholder in development, unavailable in production", async () => {
+it("no key in production: unavailable, nothing sent, one line in the log", async () => {
+  const fetch = fakeFetch(200, {})
+  expect(await askElectricSheep(PROMPT, { fetch, env: { NODE_ENV: "production" } })).toEqual({
+    ok: false,
+    reason: "unavailable",
+  })
+  expect(fetch).not.toHaveBeenCalled()
+  expect(consoleCalls()).toEqual([["warn", `${LINE} error=no_api_key`]])
+})
+it("no key in development: the placeholder, and nothing logged", async () => {
+  const fetch = fakeFetch(200, {})
+  expect(await askElectricSheep(PROMPT, { fetch, env: { NODE_ENV: "development" } })).toEqual(
+    cannedAnswer()
+  )
+  expect(fetch).not.toHaveBeenCalled()
+  expect(consoleCalls()).toEqual([])
+})
+it("ELECTRIC_SHEEP_STUB=1 without a key in production: the placeholder, and nothing logged", async () => {
+  const fetch = fakeFetch(200, {})
   expect(
-    await askElectricSheep(PROMPT, { fetch: fakeFetch(200, {}), env: { NODE_ENV: "development" } })
+    await askElectricSheep(PROMPT, {
+      fetch,
+      env: { NODE_ENV: "production", ELECTRIC_SHEEP_STUB: "1" },
+    })
   ).toEqual(cannedAnswer())
-  expect(
-    await askElectricSheep(PROMPT, { fetch: fakeFetch(200, {}), env: { NODE_ENV: "production" } })
-  ).toEqual({ ok: false, reason: "unavailable" })
+  expect(fetch).not.toHaveBeenCalled()
+  expect(consoleCalls()).toEqual([])
 })
 it("sends exactly the request the constraints describe", async () => {
   const fetch = fakeFetch(200, {

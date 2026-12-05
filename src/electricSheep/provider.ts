@@ -47,8 +47,9 @@ function logFailure(failure: Failure): void {
  * `[electric-sheep] provider failure status=… type=… stop_reason=… request=… error=…` with the
  * HTTP status, the API's error type, the stop reason of a 200 that is no answer, the
  * `request-id` header, or the name of a thrown error (only the fields that apply; a value that
- * is not a plain word is written as `?`). Never a prompt, a key, a response body or an answer.
- * A success, the placeholder and the canned answer log nothing.
+ * is not a plain word is written as `?`). A missing key in production logs `error=no_api_key`.
+ * Never a prompt, a key, a response body or an answer. A success, the placeholder and the canned
+ * answer log nothing.
  */
 export async function askElectricSheep(
   prompt: SheepPrompt,
@@ -57,7 +58,11 @@ export async function askElectricSheep(
   const env = deps.env ?? process.env
   if (env.ELECTRIC_SHEEP_STUB === "1") return cannedAnswer()
   const key = env.ANTHROPIC_API_KEY
-  if (!key) return env.NODE_ENV === "production" ? UNAVAILABLE : cannedAnswer()
+  if (!key) {
+    if (env.NODE_ENV !== "production") return cannedAnswer()
+    logFailure({ error: "no_api_key" }) // the likeliest first-day failure: the key never set
+    return UNAVAILABLE
+  }
 
   try {
     const model = env.ELECTRIC_SHEEP_MODEL || DEFAULT_MODEL

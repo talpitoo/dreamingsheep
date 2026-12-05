@@ -245,7 +245,7 @@ How it is built:
   `limiter.ts` the per-day reading counter plus the attempt budget (`ATTEMPTS_PER_READING` 3 × the
   limit, never refunded); `provider.ts` the one Anthropic call (never throws; a failure logs one
   `[electric-sheep] provider failure` line with status, error type, stop reason and request id,
-  never text); `consult.ts` ties the canned answer for demo accounts, the limiter and the provider
+  never text; a missing key in production logs `error=no_api_key`); `consult.ts` ties the canned answer for demo accounts, the limiter and the provider
   together. The note shown when something was cut: `prompts.ts` reports it, `interpretation.ts`
   keeps it in the document, its words are `partialNote` in `copy.ts`. `copy.ts` holds every UI
   string as a plain string (no JSX entities).
