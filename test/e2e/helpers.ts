@@ -1,4 +1,5 @@
 import puppeteer, { Browser, Page } from "puppeteer"
+import { COOKIE_CSRF } from "src/auth/session/public-data"
 
 /**
  * Shared plumbing for the puppeteer E2E suite.
@@ -160,4 +161,59 @@ export async function setCheckboxSetting(page: Page, formId: string, desired?: b
     .catch(() => undefined)
   await sleep(2000)
   return before
+}
+
+export type RpcError = { name: string; message: string; statusCode: number }
+export type RpcOutcome<T> = { status: number; result?: T; error?: RpcError }
+
+/**
+ * Call an RPC endpoint from inside the page, so it carries that page's session cookies and
+ * anti-CSRF token. The body is superjson without `meta` (`{ json: input }`): inputs must be
+ * plain JSON, dates as ISO strings. Never throws — a non-JSON body or a failed request comes
+ * back as an `error` (status 0 when no response arrived).
+ */
+export async function rpc<T = any>(
+  page: Page,
+  name: string,
+  input: unknown
+): Promise<RpcOutcome<T>> {
+  try {
+    return await page.evaluate(
+      async (name, input, csrfCookie) => {
+        const failure = (status: number, message: string) => ({
+          status,
+          error: { name: "Error", message, statusCode: status },
+        })
+        const hit = document.cookie.split("; ").find((c) => c.startsWith(`${csrfCookie}=`))
+        const csrf = hit ? decodeURIComponent(hit.slice(csrfCookie.length + 1)) : ""
+        let response: Response
+        try {
+          response = await fetch(`/api/rpc/${name}`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "content-type": "application/json", "anti-csrf": csrf },
+            body: JSON.stringify({ json: input }),
+          })
+        } catch (error) {
+          return failure(0, `request failed: ${String(error)}`)
+        }
+        const text = await response.text()
+        let payload: any
+        try {
+          payload = JSON.parse(text)?.json
+        } catch {
+          return failure(response.status, `non-JSON response (${response.status})`)
+        }
+        if (payload && "result" in payload)
+          return { status: response.status, result: payload.result }
+        if (payload?.error) return { status: response.status, error: payload.error }
+        return failure(response.status, `unexpected response (${response.status})`)
+      },
+      name,
+      input,
+      COOKIE_CSRF
+    )
+  } catch (error) {
+    return { status: 0, error: { name: "Error", message: String(error), statusCode: 0 } }
+  }
 }
