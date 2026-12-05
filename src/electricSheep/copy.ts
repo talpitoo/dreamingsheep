@@ -3,14 +3,16 @@ import type { ReadingPartial, SheepSilence } from "./interpretation"
 export const SETTINGS_LABEL =
   "Opt-in for the electric sheep, an AI that reads a dream or one of your own symbols when you ask it to. " +
   "By ticking this you confirm that you are 18 or older and agree that what you ask it to read is sent to " +
-  "Anthropic's Claude: for a dream its title, text, date, time of day, mood, type, recall and symbol names; " +
-  "for a symbol its name, your note on it and excerpts of the dreams tagged with it. Never your email or username. " +
+  "Anthropic's Claude: for a dream its title, text, date, time of day, mood, type, recall, the names of its symbols " +
+  "with how many of your dreams carry each, and how many dreams your journal holds; for a symbol its name, your note " +
+  "on it, how many of your dreams carry it, and from up to 30 of the most recent ones their date, title, mood, " +
+  "other symbol names and an excerpt of the text. Never your email or username. " +
   "The interpretation is saved next to the dream or symbol."
 
 export const SILENCE_COPY: Record<SheepSilence, string> = {
   thin: "that is barely a yawn of a dream. give me a few more lines, the odd details especially, and i will chew on it properly.",
   limit:
-    "that was my last interpretation for today. even electric sheep run out of battery. plug me in overnight and ask again tomorrow.",
+    "that is all i can do for today. even electric sheep run out of battery. plug me in overnight and ask again tomorrow.",
   declined:
     "this one i would rather not read. no judgement, some dreams are simply above my pay grade (i am paid in grass). Meh!",
   unavailable:
@@ -21,14 +23,17 @@ export const SILENCE_COPY_SYMBOL_THIN =
 export function silenceText(kind: "dream" | "symbol", reason: SheepSilence): string {
   return kind === "symbol" && reason === "thin" ? SILENCE_COPY_SYMBOL_THIN : SILENCE_COPY[reason]
 }
+// cutText is set by any cut (the dream's text, but also a long title, a long symbol name, a long
+// note or a long list of symbols), so these lines must stay true for every one of them
 export const PARTIAL_COPY = {
   dreamCut:
-    "psst: this dream was longer than my attention span. i read the first part and dozed off before the end, so the interpretation only covers what i stayed awake for.",
-  symbolCut: "psst: some of these dreams were long, so i only read how they begin.",
+    "psst: there was more in this dream than my attention span holds. the overlong parts were trimmed before i read them, so the interpretation only covers what i stayed awake for.",
+  symbolCut:
+    "psst: some of what i was handed here was long, so i only read how the long parts begin.",
   symbolSkipped: (skipped: number) =>
     `psst: this symbol lives in more dreams than i can chew at once. i read the most recent ones and left the older ${skipped} in the meadow.`,
   symbolBoth: (skipped: number) =>
-    `psst: this symbol lives in more dreams than i can chew at once. i read the most recent ones, only the beginnings of the long ones, and left the older ${skipped} in the meadow.`,
+    `psst: this symbol lives in more dreams than i can chew at once. i read the most recent ones, only the beginnings of the long parts, and left the older ${skipped} in the meadow.`,
 }
 export function partialNote(
   kind: "dream" | "symbol",

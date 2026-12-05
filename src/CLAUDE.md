@@ -245,6 +245,9 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
   `MAX_SYMBOL_NOTE_CHARS` 2,000); every cut drops a split surrogate (half an emoji would make the
   request invalid) and reports itself in `partial`; the interpret mutations apply the thin checks.
+  Symbols travel into the builders as `{ id, name }`: names are not unique (a built-in and an own
+  symbol can share one), so counts are looked up and the symbol itself is excluded by id, and an id
+  is never printed. `interpretDream` counts only the first `MAX_DREAM_SYMBOLS` symbols.
   `limiter.ts` the per-day interpretation counter plus the attempt budget (`ATTEMPTS_PER_READING` 3 × the
   limit, never refunded); `provider.ts` the one Anthropic call (never throws; a failure logs one
   `[electric-sheep] provider failure` line with status, error type, stop reason and request id,
@@ -267,7 +270,8 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
-  against the daily limiter). Unit tests sit next to the code.
+  against the daily limiter). Its dreams-page fixtures get a day of their own (`emptyDay`), opened
+  with `?date=`. Unit tests sit next to the code.
 
 ## Testing
 

@@ -161,8 +161,10 @@ git commit -m "chore: the electric sheep illustration"
 ```
 
 - [ ] **Step 5: Start the dev server in placeholder mode** and keep it for the e2e steps:
-      `ELECTRIC_SHEEP_STUB=1 npm run dev` (Node 22, seeded database). The flag makes the e2e suite
-      free and repeatable even once a real key sits in `.env.local`.
+      `ELECTRIC_SHEEP_STUB=1 ELECTRIC_SHEEP_DAILY_LIMIT=1000 npm run dev` (Node 22, seeded
+      database). The first flag makes the e2e suite free and repeatable even once a real key sits
+      in `.env.local`; the second is needed because placeholder answers still count against the
+      20-a-day limit, which repeated runs would use up.
 
 ---
 
@@ -360,7 +362,8 @@ export const SETTINGS_LABEL =
       320 px and 1200 px.
 - [ ] **Step 7: Start the e2e file** `test/e2e/electric-sheep.e2e.test.ts` (imports and the
       `beforeAll`/`afterAll` pattern as in `test/e2e/settings-stats.e2e.test.ts`). Header comment: the
-      dev server must run with `ELECTRIC_SHEEP_STUB=1`. First test:
+      dev server must run with `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000`. First
+      test:
 
 ```ts
 it("the opt-in can be ticked and survives a reload", async () => {
@@ -1607,8 +1610,8 @@ ANTHROPIC_API_KEY=
       no tools, nothing logged, limits and where they live, the user-facing texts to keep in sync:
       Settings label, Privacy Policy, Terms, FAQ, the blog post); mark the roadmap line. `src/CLAUDE.md`:
       how it is built (`src/electricSheep/`, the four endpoints, the state machine, where the sheep's
-      position is tuned), the registry count, the e2e file and its `ELECTRIC_SHEEP_STUB=1`
-      requirement. `ROADMAP.md:55`: tick the item as MVP shipped and add the later rounds (the
+      position is tuned), the registry count, the e2e file and its `ELECTRIC_SHEEP_STUB=1` +
+      `ELECTRIC_SHEEP_DAILY_LIMIT=1000` requirement. `ROADMAP.md:55`: tick the item as MVP shipped and add the later rounds (the
       shepherd on Stats, chat).
 - [ ] **Step 7: Run.** `npm test` (`routes.test.ts` and `blog-related.test.ts` guard the new post),
       `npm run lint`, `npm run type:check`. Expected: PASS. Open `/blog`, the post, `/faq`,
@@ -1629,8 +1632,9 @@ git commit -m "docs(electric-sheep): privacy, terms, FAQ, blog post and project 
 
 - [ ] **Step 1: The whole static suite.** `npm run lint && npm run type:check && npm test`.
       Expected: PASS.
-- [ ] **Step 2: The whole e2e suite** against the dev server started with `ELECTRIC_SHEEP_STUB=1`:
-      `npm run test:e2e`. Expected: PASS, the offline spec included.
+- [ ] **Step 2: The whole e2e suite** against the dev server started with
+      `ELECTRIC_SHEEP_STUB=1 ELECTRIC_SHEEP_DAILY_LIMIT=1000`: `npm run test:e2e`. Expected: PASS,
+      the offline spec included.
 - [ ] **Step 3: Build.** `npm run build`. Expected: succeeds.
 - [ ] **Step 4: The visual suite** against the production build, compared with the Task 0
       baselines. The suite does not switch the electric sheep on. Expected: every shot identical

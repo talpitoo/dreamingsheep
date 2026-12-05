@@ -128,6 +128,10 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
 [src/CLAUDE.md](src/CLAUDE.md#electric-sheep-srcelectricsheep). Rules every change must keep:
 
 - **The opt-in flag is enforced on the server** (`assertElectricSheepOn`), not only in the UI.
+- **The opt-in is consent and changes only from its own Settings card.** `UpdateUser.electricSheep`
+  is optional and never defaults: `updateUser` keeps the stored value when the field is absent, and
+  every other Settings card strips it before submitting (each card sends the whole user row as its
+  tab loaded it, so a stale tab would otherwise tick the box again).
 - **An interpret endpoint's input is only `{ id }`.** The server builds the prompt itself from the
   caller's own rows; nothing the client says becomes prompt text.
 - **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 2000).

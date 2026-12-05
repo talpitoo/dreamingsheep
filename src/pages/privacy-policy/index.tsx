@@ -124,11 +124,13 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   We process your data based on: (a) <strong>Contract</strong> — to provide the
                   service you signed up for, (b) <strong>Legitimate interest</strong> — for
                   anonymous analytics to improve the service, and (c) <strong>Consent</strong> — for
-                  the electric sheep, which stays off until you tick its box in Settings; untick it
-                  to withdraw. Unticking it stops anything from being sent and hides the electric
-                  sheep; interpretations already saved stay stored until you delete them, with the
-                  trash can on an interpretation (tick the box again to see it) or together with the
-                  dream, the symbol or the account.
+                  the electric sheep, which is for users aged 18 or older and stays off until you
+                  tick its box in Settings (ticking it also confirms your age); untick it to
+                  withdraw. Unticking it stops new requests and hides the electric sheep (a request
+                  already on its way when you untick is still answered); interpretations already
+                  saved stay stored until you delete them, with the trash can on an interpretation
+                  (tick the box again to see it) or together with the dream, the symbol or the
+                  account.
                 </Typography>
               </CardContent>
             </Card>
@@ -204,17 +206,17 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       <strong>Anthropic (Claude)</strong>&#32;(US) — Writes the electric
-                      sheep&apos;s interpretations. Nothing is sent unless you opted in and then
-                      click its button on a dream or on one of your own symbols; one click sends one
-                      dream or one symbol. Sent for a dream: its title and text as you wrote it
-                      (text beyond 8,000 characters is cut off), date and time of day, type, recall,
-                      mood, the names of its symbols with how many of your dreams carry each, and
-                      the total number of dreams in your journal. Sent for a symbol: its name, your
-                      note on it, how many dreams it is on, and for up to the 30 most recent of
-                      those dreams: date, title, mood, the names of their other symbols and an
-                      excerpt of the text (up to 1,500 characters each). Never sent: your email,
-                      username or any account identifier. Anthropic may not use it to train its
-                      models (its{" "}
+                      sheep&apos;s interpretations. Nothing is sent unless you opted in (the opt-in
+                      is for users aged 18 or older) and then click its button on a dream or on one
+                      of your own symbols; one click sends one dream or one symbol. Sent for a
+                      dream: its title and text as you wrote it (text beyond 8,000 characters is cut
+                      off), date and time of day, type, recall, mood, the names of its symbols with
+                      how many of your dreams carry each, and the total number of dreams in your
+                      journal. Sent for a symbol: its name, your note on it, how many dreams it is
+                      on, and for up to the 30 most recent of those dreams: date, title, mood, the
+                      names of their other symbols and an excerpt of the text (up to 1,500
+                      characters each). Never sent: your email, username or any account identifier.
+                      Anthropic may not use it to train its models (its{" "}
                       <Link href="https://www.anthropic.com/legal/commercial-terms">
                         Commercial Terms
                       </Link>

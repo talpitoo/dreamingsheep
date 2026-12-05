@@ -91,9 +91,10 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Go to <Link href={Routes.SettingsPage()}>Settings</Link>, find the card called
-                  Electric sheep and tick the box. By ticking it you confirm that you are 18 or
-                  older (the sheep is for grown-up dreamers only; the rest of the site stays open
-                  from 16) and agree to what is described below. Untick it and the sheep disappears
+                  Electric sheep, click its pencil, tick the box and press Update. By ticking it you
+                  confirm that you are 18 or older (the sheep is for grown-up dreamers only; the
+                  rest of the site stays open from 16) and agree to what is described below. To send
+                  the sheep away, take the same road back: pencil, untick, Update. It disappears
                   again (the interpretations it already wrote are kept until you bin them).
                 </Typography>
                 <Typography variant="h6" component="h2">

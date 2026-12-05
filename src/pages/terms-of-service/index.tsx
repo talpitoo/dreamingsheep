@@ -117,8 +117,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   we do not sell, share, or analyze your dreams. There is one exception, and only
                   you can trigger it: if you switch on the electric sheep in Settings and click its
                   button on a dream or a symbol, that entry (for a symbol, with excerpts of the
-                  dreams tagged with it) is sent to an AI provider to write the interpretation. See
-                  the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  dreams tagged with it), together with a few counts from your journal, is sent to
+                  an AI provider to write the interpretation. See the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1">
                   You can export or delete your data at any time from the Settings page.
