@@ -50,6 +50,7 @@ export default resolver.pipe(
     })
 
     const built = buildSymbolPrompt({
+      id: symbol.id,
       name: symbol.name,
       description: symbol.description,
       totalDreams,

@@ -24,13 +24,16 @@ const DREAM = {
   type: "LUCID",
   recall: "CLEAR",
   mood: 2,
-  symbols: [{ name: "owl" }, { name: "corridor" }],
+  symbols: [
+    { id: 501, name: "owl" },
+    { id: 502, name: "corridor" },
+  ],
 }
 const JOURNAL = {
   totalDreams: 143,
   symbolCounts: [
-    { name: "owl", dreams: 7 },
-    { name: "corridor", dreams: 1 },
+    { id: 501, dreams: 7 },
+    { id: 502, dreams: 1 },
   ],
 }
 const TAGGED = {
@@ -38,7 +41,10 @@ const TAGGED = {
   title: "Again",
   description: "The same room, the same curtains.",
   mood: 4,
-  symbols: [{ name: "red room" }, { name: "owl" }],
+  symbols: [
+    { id: 500, name: "red room" },
+    { id: 501, name: "owl" },
+  ],
 }
 
 it("isDreamTooThin: under 40 characters after trimming", () => {
@@ -89,7 +95,7 @@ it("cuts a long dream at MAX_DREAM_CHARS, tells the sheep and reports it", () =>
 // an unpaired UTF-16 surrogate makes the request body invalid for the API
 const hasLoneSurrogate = (text: string) =>
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text)
-const SYMBOL = { name: "red room", description: null, totalDreams: 1, dreams: [TAGGED] }
+const SYMBOL = { id: 500, name: "red room", description: null, totalDreams: 1, dreams: [TAGGED] }
 it("the caps on user-written fields", () => {
   expect([
     MAX_TITLE_CHARS,
@@ -128,7 +134,10 @@ it("cuts a long title to 300 characters in both builders", () => {
   expect(symbol.partial).toEqual({ cutText: true })
 })
 const names = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({ name: `name-${String(i).padStart(2, "0")}` }))
+  Array.from({ length: count }, (_, i) => ({
+    id: 600 + i,
+    name: `name-${String(i).padStart(2, "0")}`,
+  }))
 it("a dream lists at most 30 symbols", () => {
   const { user, partial } = buildDreamPrompt({ ...DREAM, symbols: names(40) }, JOURNAL)
   const listed = user.split("\n").find((line) => line.startsWith("Symbols: "))!
@@ -139,7 +148,7 @@ it("a dream lists at most 30 symbols", () => {
 })
 it("a symbol's dream lists at most 10 other symbols, its own name removed first", () => {
   const others = names(15)
-  const symbols = [...others.slice(0, 5), { name: "red room" }, ...others.slice(5)]
+  const symbols = [...others.slice(0, 5), { id: 500, name: "red room" }, ...others.slice(5)]
   const { user, partial } = buildSymbolPrompt({ ...SYMBOL, dreams: [{ ...TAGGED, symbols }] })
   expect(user).toContain(
     `also tagged: ${others
@@ -153,8 +162,14 @@ it("a symbol's dream lists at most 10 other symbols, its own name removed first"
 it("cuts a long symbol name to 100 characters in both builders and keeps its count", () => {
   const long = "n".repeat(150)
   const dream = buildDreamPrompt(
-    { ...DREAM, symbols: [{ name: long }, { name: "owl" }] },
-    { totalDreams: 143, symbolCounts: [{ name: long, dreams: 5 }, ...JOURNAL.symbolCounts] }
+    {
+      ...DREAM,
+      symbols: [
+        { id: 700, name: long },
+        { id: 501, name: "owl" },
+      ],
+    },
+    { totalDreams: 143, symbolCounts: [{ id: 700, dreams: 5 }, ...JOURNAL.symbolCounts] }
   )
   expect(dream.user).toContain(`Symbols: ${"n".repeat(100)} (in 5 of 143 dreams), owl (in 7`)
   expect(dream.user).not.toContain("n".repeat(101))
@@ -162,7 +177,15 @@ it("cuts a long symbol name to 100 characters in both builders and keeps its cou
   const symbol = buildSymbolPrompt({
     ...SYMBOL,
     name: long,
-    dreams: [{ ...TAGGED, symbols: [{ name: long }, { name: "m".repeat(150) }] }],
+    dreams: [
+      {
+        ...TAGGED,
+        symbols: [
+          { id: 500, name: long },
+          { id: 701, name: "m".repeat(150) },
+        ],
+      },
+    ],
   })
   expect(symbol.user).toContain(`Symbol: ${"n".repeat(100)}\n`)
   expect(symbol.user).toContain(`also tagged: ${"m".repeat(100)}\n`)
@@ -178,7 +201,11 @@ it("cuts the symbol's note to 2,000 characters", () => {
 })
 it("a value exactly at its cap is not cut, and nothing is reported", () => {
   const dream = buildDreamPrompt(
-    { ...DREAM, title: "T".repeat(300), symbols: [{ name: "n".repeat(100) }, ...names(29)] },
+    {
+      ...DREAM,
+      title: "T".repeat(300),
+      symbols: [{ id: 700, name: "n".repeat(100) }, ...names(29)],
+    },
     JOURNAL
   )
   expect(dream.user).toContain("T".repeat(300))
@@ -202,6 +229,7 @@ it("a dream without symbols says so instead of an empty list", () => {
 })
 it("the symbol prompt lists its dreams whole when they fit", () => {
   const { user, partial } = buildSymbolPrompt({
+    id: 500,
     name: "red room",
     description: null,
     totalDreams: 3,
@@ -224,6 +252,7 @@ it("the symbol prompt lists its dreams whole when they fit", () => {
 it("cuts a long tagged dream at SYMBOL_DREAM_EXCERPT_CHARS and reports it", () => {
   const long = { ...TAGGED, description: "b".repeat(SYMBOL_DREAM_EXCERPT_CHARS) + "TAIL" }
   const { user, partial } = buildSymbolPrompt({
+    id: 500,
     name: "red room",
     description: "mine",
     totalDreams: 3,
@@ -234,12 +263,45 @@ it("cuts a long tagged dream at SYMBOL_DREAM_EXCERPT_CHARS and reports it", () =
 })
 it("leaves out the oldest dreams beyond MAX_SYMBOL_DREAMS and reports how many", () => {
   const { partial } = buildSymbolPrompt({
+    id: 500,
     name: "red room",
     description: null,
     totalDreams: 41,
     dreams: Array(MAX_SYMBOL_DREAMS).fill(TAGGED),
   })
   expect(partial).toEqual({ skippedDreams: 11 })
+})
+it("two symbols with the same name keep their own counts (looked up by id, not by name)", () => {
+  const { user } = buildDreamPrompt(
+    {
+      ...DREAM,
+      symbols: [
+        { id: 501, name: "owl" },
+        { id: 777, name: "owl" },
+      ],
+    },
+    {
+      totalDreams: 143,
+      symbolCounts: [
+        { id: 501, dreams: 7 },
+        { id: 777, dreams: 1 },
+      ],
+    }
+  )
+  expect(user).toContain("Symbols: owl (in 7 of 143 dreams), owl (in 1 of 143 dreams)\n")
+})
+it("a symbol's twin by name stays in 'also tagged': only the symbol itself is removed", () => {
+  const symbols = [
+    { id: 500, name: "red room" },
+    { id: 778, name: "red room" },
+    { id: 501, name: "owl" },
+  ]
+  const { user } = buildSymbolPrompt({ ...SYMBOL, dreams: [{ ...TAGGED, symbols }] })
+  expect(user).toContain("also tagged: red room, owl\n")
+})
+it("a symbol's id is for matching only and is never printed", () => {
+  for (const { user } of [buildDreamPrompt(DREAM, JOURNAL), buildSymbolPrompt(SYMBOL)])
+    for (const id of ["500", "501", "502"]) expect(user).not.toContain(id)
 })
 it("the system prompt carries the house quotes and the fixed lines", () => {
   for (const { quote } of sheepQuotes) expect(SYSTEM_PROMPT).toContain(quote)

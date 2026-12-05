@@ -45,6 +45,9 @@ A few things stay fixed, because a reading is kept in someone's private journal:
 
 export const SYSTEM_PROMPT = SYSTEM_TEMPLATE.replace("{quotes}", () => QUOTES)
 
+// A symbol's id tells two symbols with the same name apart (a built-in "owl" and the dreamer's own
+// "owl" can sit on one dream). It is used for matching only and is never printed.
+type PromptSymbol = { id: number; name: string }
 export type DreamForPrompt = {
   title: string
   description: string
@@ -53,13 +56,14 @@ export type DreamForPrompt = {
   type: string
   recall: string
   mood: number
-  symbols: { name: string }[]
+  symbols: PromptSymbol[]
 }
 export type JournalNumbers = {
   totalDreams: number
-  symbolCounts: { name: string; dreams: number }[]
+  symbolCounts: { id: number; dreams: number }[]
 }
 export type SymbolForPrompt = {
+  id: number
   name: string
   description: string | null
   totalDreams: number
@@ -68,7 +72,7 @@ export type SymbolForPrompt = {
     title: string
     description: string
     mood: number
-    symbols: { name: string }[]
+    symbols: PromptSymbol[]
   }[]
 }
 export type BuiltPrompt = { user: string; partial: ReadingPartial | null } // partial is null when nothing was cut or left out
@@ -110,8 +114,8 @@ export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers)
     ? dream.symbols
         .slice(0, MAX_DREAM_SYMBOLS)
         .map((symbol) => {
-          // looked up by the full name, printed cut
-          const count = journal.symbolCounts.find((c) => c.name === symbol.name)?.dreams ?? 0
+          // looked up by id (names are not unique), printed cut
+          const count = journal.symbolCounts.find((c) => c.id === symbol.id)?.dreams ?? 0
           const name = cap(symbol.name, MAX_SYMBOL_NAME_CHARS)
           return `${name} (in ${count} of ${journal.totalDreams} dreams)`
         })
@@ -150,8 +154,8 @@ export function buildSymbolPrompt(symbol: SymbolForPrompt): BuiltPrompt {
   const blocks = shown.map((dream) => {
     const excerpt = clip(dream.description, SYMBOL_DREAM_EXCERPT_CHARS)
     if (excerpt.cut) cutText = true
-    // the symbol's own name is removed by its full name, before the list is capped
-    const others = dream.symbols.map((s) => s.name).filter((name) => name !== symbol.name)
+    // the symbol itself is removed by id (a twin by name stays), before the list is capped
+    const others = dream.symbols.filter((s) => s.id !== symbol.id).map((s) => s.name)
     if (others.length > MAX_ALSO_TAGGED) cutText = true
     const alsoTagged = others
       .slice(0, MAX_ALSO_TAGGED)
