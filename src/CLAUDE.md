@@ -37,6 +37,9 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   `getAntiCSRFToken()` from `src/auth/client`.
 - `getDreams` accepts a Prisma-shaped `{ where, orderBy, skip, take }` built on
   the **client** (see search page) — reuse it before writing a new endpoint.
+- A resolver never passes a client-supplied `include` or `select` to Prisma (a nested include is
+  not covered by the `userId` scope on the top-level `where`); `getDreams` fixes its include on
+  the server.
 - Zod schemas for form/mutation payloads live in `src/<entity>/validations.ts`.
 
 ## Pages (src/pages/)

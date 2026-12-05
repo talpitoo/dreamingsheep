@@ -4,11 +4,11 @@ import { paginate } from "src/core/paginate"
 import db, { Prisma } from "db"
 
 interface GetDreamsInput
-  extends Pick<Prisma.DreamFindManyArgs, "where" | "include" | "orderBy" | "skip" | "take"> {}
+  extends Pick<Prisma.DreamFindManyArgs, "where" | "orderBy" | "skip" | "take"> {}
 
 export default resolver.pipe(
   resolver.authorize(),
-  async ({ where = {}, include = {}, orderBy, skip, take }: GetDreamsInput, ctx: Ctx) => {
+  async ({ where = {}, orderBy, skip, take }: GetDreamsInput, ctx: Ctx) => {
     // ALWAYS scoped to the logged-in user — dreams are private, no exceptions
     // (the public homepage aggregates its stats server-side in gSSP instead)
     where["userId"] = ctx.session.userId
@@ -27,10 +27,8 @@ export default resolver.pipe(
           ...(paginateArgs?.take ? { take: paginateArgs.take } : {}),
           where,
           orderBy,
-          include: {
-            ...include,
-            symbols: include?.symbols ? include.symbols : true,
-          },
+          // fixed on the server: a client-supplied include is not scoped to the user
+          include: { symbols: true },
         })
       },
     })
