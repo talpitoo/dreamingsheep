@@ -10,6 +10,7 @@ import {
   launchBrowser,
   login,
   newPage,
+  rpc,
   sleep,
   submitForm,
   waitForText,
@@ -24,6 +25,7 @@ describe("cross-user isolation (dreams + symbols)", () => {
   let zhuangzi: Page
   let dalecooper: Page
   const symbolName = `e2e-private-${Date.now()}`
+  const createdDreamIds: number[] = []
 
   beforeAll(async () => {
     browser = await launchBrowser()
@@ -36,6 +38,9 @@ describe("cross-user isolation (dreams + symbols)", () => {
     await login(dalecooper, DALECOOPER)
   })
   afterAll(async () => {
+    for (const id of createdDreamIds) {
+      await rpc(dalecooper, "deleteDream", { id }) // tolerant: already gone is fine
+    }
     try {
       await zhuangzi.goto(`${BASE}/symbols`, { waitUntil: "networkidle2" })
       await sleep(2000)
@@ -100,6 +105,63 @@ describe("cross-user isolation (dreams + symbols)", () => {
       const text = await bodyText(page)
       expect(text).toContain("Predefined symbols")
       expect(text).toContain("unicorn")
+    }
+  })
+
+  it("a nested include cannot reach another user's dreams or any user row", async () => {
+    const own = await rpc(zhuangzi, "getDreams", { take: 5 })
+    expect(own.status).toBe(200)
+    const shared = own.result.dreams
+      .flatMap((dream: any) => dream.symbols)
+      .find((symbol: any) => symbol.builtIn === true)
+    if (!shared) throw new Error("zhuangzi has no dream with a built-in symbol to share")
+    const thatSymbol = { id: shared.id, name: shared.name, code: shared.code }
+
+    const title = `e2e-private-dream-${Date.now()}`
+    const secret = `only dalecooper may read this ${Date.now()}`
+    let id: number | undefined
+    try {
+      const created = await rpc(dalecooper, "createDream", {
+        dreamAt: new Date().toISOString(),
+        title,
+        description: secret,
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols: [thatSymbol],
+      })
+      expect(created.status).toBe(200)
+      id = created.result.id
+      createdDreamIds.push(id as number)
+
+      const response = await rpc(zhuangzi, "getDreams", {
+        take: 50,
+        include: {
+          user: true,
+          symbols: { include: { dreams: { include: { user: true } }, relatedTo: true } },
+        },
+      })
+      expect(response.status).toBe(200)
+      const text = JSON.stringify(response.result)
+      expect(text).not.toContain(secret)
+      expect(text).not.toContain(title)
+      expect(text).not.toContain('"hashedPassword"')
+      const dreams = response.result.dreams
+      expect(dreams.length).toBeGreaterThan(0)
+      for (const dream of dreams) {
+        expect(dream).not.toHaveProperty("user")
+        for (const symbol of dream.symbols) {
+          expect(symbol).not.toHaveProperty("dreams")
+          expect(symbol).not.toHaveProperty("relatedTo")
+        }
+      }
+      expect(
+        dreams.some((dream: any) => dream.symbols.some((symbol: any) => symbol.id === shared.id))
+      ).toBe(true)
+    } finally {
+      if (id !== undefined) await rpc(dalecooper, "deleteDream", { id })
     }
   })
 })
