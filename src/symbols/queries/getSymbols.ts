@@ -2,6 +2,7 @@ import { resolver } from "src/core/resolver"
 import { Ctx } from "src/core/types"
 import { paginate } from "src/core/paginate"
 import db, { Prisma } from "db"
+import { withoutReading } from "src/electricSheep/interpretation"
 
 interface GetSymbolsInput
   extends Pick<Prisma.SymbolFindManyArgs, "where" | "orderBy" | "skip" | "take"> {
@@ -53,7 +54,7 @@ export default resolver.pipe(
     })
 
     return {
-      symbols,
+      symbols: symbols.map(withoutReading),
       nextPage,
       hasMore,
       count,
