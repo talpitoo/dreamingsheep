@@ -145,16 +145,17 @@ describe("cross-user isolation (dreams + symbols)", () => {
       })
       expect(response.status).toBe(200)
       const text = JSON.stringify(response.result)
-      expect(text).not.toContain(secret)
-      expect(text).not.toContain(title)
-      expect(text).not.toContain('"hashedPassword"')
+      // booleans with a message: a failure must never print the response (credentials, dreams)
+      expect(text.includes(secret), "another user's dream text is in the response").toBe(false)
+      expect(text.includes(title), "another user's dream title is in the response").toBe(false)
+      expect(text.includes('"hashedPassword"'), "a user row is in the response").toBe(false)
       const dreams = response.result.dreams
       expect(dreams.length).toBeGreaterThan(0)
       for (const dream of dreams) {
-        expect(dream).not.toHaveProperty("user")
+        expect("user" in dream, "dream carries a user row").toBe(false)
         for (const symbol of dream.symbols) {
-          expect(symbol).not.toHaveProperty("dreams")
-          expect(symbol).not.toHaveProperty("relatedTo")
+          expect("dreams" in symbol, "symbol carries its dreams").toBe(false)
+          expect("relatedTo" in symbol, "symbol carries relatedTo").toBe(false)
         }
       }
       expect(
