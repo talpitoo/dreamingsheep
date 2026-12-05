@@ -398,7 +398,7 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, BUBBLE_CAPTION)
     await sleep(300)
     const text = await bodyText(page)
-    expect(text).toContain("[placeholder reading")
+    expect(text).toContain("[placeholder interpretation")
     expect(text).toContain(CUT_NOTE)
     expect(await sheepCardText(page)).toContain(FIRST)
   })
@@ -691,7 +691,7 @@ describe("on the symbols page (placeholder mode)", () => {
     await clickInCard(page, MINE, ASK)
     await waitForText(page, BUBBLE_CAPTION)
     await sleep(300)
-    expect(await bodyText(page)).toContain("[placeholder reading")
+    expect(await bodyText(page)).toContain("[placeholder interpretation")
     expect(await hasButton(page, MINE, HIDE)).toBe(true)
 
     // the forget control sits in the reading's own card: clicked at page level, with only this

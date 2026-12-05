@@ -219,6 +219,9 @@ the maintainer's to edit **(maintainer: flavour, not a cage)**:
   know; a little zen, a little Twin Peaks; questions more than answers;
 - it may borrow at most one line per reading from the footer quotes. The quote list moves to a
   shared module so the footer and the prompt read the same list and a new quote reaches both;
+- wording **(maintainer, 2026-12-05)**: user-facing copy calls the sheep's answer an
+  "interpretation", not a "reading" as this document does throughout; the document was left as
+  written, the copy, legal pages, blog post and CLAUDE.md files were changed;
 - it always answers in English, whatever language the dream is written in, because the whole site
   is English only; names and symbols stay as the dreamer wrote them **(maintainer, 2026-12-05:
   replaces the earlier "in whatever language the dreamer writes in")**; plain text, two short

@@ -226,8 +226,11 @@ this is how it is built.
 
 ## Electric sheep (src/electricSheep/)
 
-Rules in the root [CLAUDE.md](../CLAUDE.md#electric-sheep-ai-dream-readings-opt-in--added-2026-12).
-How it is built:
+Rules in the root [CLAUDE.md](../CLAUDE.md#electric-sheep-ai-dream-interpretations-opt-in--added-2026-12).
+Wording: everything a user reads calls the sheep's answer an **interpretation** (maintainer,
+2026-12-05). In code names and comments `reading` still means the text of one
+(`PLACEHOLDER_READING`, `readingForAuthorOnly`, the `reading` prop), and the system prompt in
+`prompts.ts` still says "reading" to the model. How it is built:
 
 - **Endpoints** (four, registry count is 36): `interpretDream` and `forgetDreamInterpretation`
   (`src/dreams/mutations/`), `interpretSymbol` and `forgetSymbolInterpretation`
@@ -242,18 +245,18 @@ How it is built:
   `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
   `MAX_SYMBOL_NOTE_CHARS` 2,000); every cut drops a split surrogate (half an emoji would make the
   request invalid) and reports itself in `partial`; the interpret mutations apply the thin checks.
-  `limiter.ts` the per-day reading counter plus the attempt budget (`ATTEMPTS_PER_READING` 3 × the
+  `limiter.ts` the per-day interpretation counter plus the attempt budget (`ATTEMPTS_PER_READING` 3 × the
   limit, never refunded); `provider.ts` the one Anthropic call (never throws; a failure logs one
   `[electric-sheep] provider failure` line with status, error type, stop reason and request id,
   never text; a missing key in production logs `error=no_api_key`); `consult.ts` ties the canned answer for demo accounts, the limiter and the provider
   together. The note shown when something was cut: `prompts.ts` reports it, `interpretation.ts`
   keeps it in the document, its words are `partialNote` in `copy.ts`. `copy.ts` holds every UI
   string as a plain string (no JSX entities).
-- **A symbol's reading goes to its author only**: `getSymbolsWithUsage` and `getSymbol` pass every
+- **A symbol's interpretation goes to its author only**: `getSymbolsWithUsage` and `getSymbol` pass every
   symbol through `readingForAuthorOnly` (`interpretation.ts`), so a symbol someone else can see
   (a built-in, an old relation row) never carries the author's digest of their dreams.
 - **The stored document stays `v: 1`** for additive changes (a later chat only appends messages);
-  a reader that meets an unknown `v` treats the reading as absent (`parseInterpretation`).
+  a reader that meets an unknown `v` treats the interpretation as absent (`parseInterpretation`).
 - **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
   (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened);
   `components/` has `useInterpretation` (the mutations and the offline/online guard),
@@ -261,9 +264,9 @@ How it is built:
   `ElectricSheep`. Wired into `src/dreams/components/DreamList.tsx` and
   `src/symbols/components/{SymbolsList,SymbolCard}.tsx`. The sheep's position is tuned in
   `components/ElectricSheep.tsx` (`DRAWING_OFFSET`, the only knob).
-- A dream's reading lives on the dream row and is printed in the PDF export after the description.
+- A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
-  `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder readings still count
+  `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
   against the daily limiter). Unit tests sit next to the code.
 
 ## Testing

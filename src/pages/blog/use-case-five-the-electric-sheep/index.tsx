@@ -94,7 +94,7 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                   Electric sheep and tick the box. By ticking it you confirm that you are 18 or
                   older (the sheep is for grown-up dreamers only; the rest of the site stays open
                   from 16) and agree to what is described below. Untick it and the sheep disappears
-                  again (the readings it already wrote are kept until you bin them).
+                  again (the interpretations it already wrote are kept until you bin them).
                 </Typography>
                 <Typography variant="h6" component="h2">
                   Asking it
@@ -103,18 +103,19 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                   Once it is on, every dream and every symbol you created yourself gets a small
                   chat-bubble button (the built-in symbols do not, they have no stories of their
                   own). Click it and the sheep reads that one dream or that one symbol. On a wide
-                  screen the reading appears as a card under the dream, with the sheep standing on
-                  it; on a narrow one it opens in a dialog. The reading is saved next to the dream
-                  or the symbol, so asking again just shows it and sends nothing. The trash can on a
-                  reading deletes it, after a confirmation. Saved readings also go away with the
-                  dream, the symbol or the account, and a saved reading is printed in the PDF export
-                  after the dream&apos;s description.
+                  screen the interpretation appears as a card under the dream, with the sheep
+                  standing on it; on a narrow one it opens in a dialog. The interpretation is saved
+                  next to the dream or the symbol, so asking again just shows it and sends nothing.
+                  The trash can on an interpretation deletes it, after a confirmation. Saved
+                  interpretations also go away with the dream, the symbol or the account, and a
+                  saved interpretation is printed in the PDF export after the dream&apos;s
+                  description.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   The sheep does not read what is not there: a dream shorter than 40 characters is
                   too thin to chew on, and a symbol needs to be on at least three of your dreams
                   before it has a pattern. When a very long dream had to be cut, or a symbol lives
-                  in more dreams than fit, the reading says so.
+                  in more dreams than fit, the interpretation says so.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   What leaves the building
@@ -122,7 +123,7 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                 <Typography variant="body1" className="mb-4">
                   Nothing is sent unless you ticked the box <em>and</em>&#32;clicked the button. One
                   click sends one dream or one symbol, to Anthropic&apos;s Claude, the AI that
-                  writes the readings.
+                  writes the interpretations.
                 </Typography>
                 <ul>
                   <li>
@@ -150,17 +151,17 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                   Free, with a battery
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  It is free, like everything here. Each dreamer gets 20 readings a day (dreams and
-                  symbols together, counted by the UTC clock). After that the sheep needs to
-                  recharge until tomorrow.
+                  It is free, like everything here. Each dreamer gets 20 interpretations a day
+                  (dreams and symbols together, counted by the UTC clock). After that the sheep
+                  needs to recharge until tomorrow.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   An AI, not an oracle
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  The readings are written by an AI. They can be wrong, they are not advice of any
-                  kind, and nothing they state as fact should be relied on without checking it
-                  yourself. Take what resonates, leave the rest in the meadow.
+                  The interpretations are written by an AI. They can be wrong, they are not advice
+                  of any kind, and nothing they state as fact should be relied on without checking
+                  it yourself. Take what resonates, leave the rest in the meadow.
                 </Typography>
                 <Typography variant="body1">
                   Do dreaming sheep dream of electric sheep? Ask one. Meh! Long time no sleep!{" "}

@@ -170,8 +170,8 @@ const FaqPage: BlitzPage = () => {
                   off until you tick its box in <Link href={Routes.SettingsPage()}>Settings</Link>{" "}
                   (and it is for dreamers aged 18 or older). It does not own a dream dictionary: it
                   looks at what is odd, what repeats, and asks you a question back. A mirror with a
-                  sense of humour, not advice. Its readings are saved next to the dream; the trash
-                  can forgets them. More in{" "}
+                  sense of humour, not advice. Its interpretations are saved next to the dream; the
+                  trash can forgets them. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveTheElectricSheep()}>
                     Use case five: The electric sheep
                   </Link>
