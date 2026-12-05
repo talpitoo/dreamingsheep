@@ -22,6 +22,8 @@ export function InterpretButton({ mode, open, onClick, className }: InterpretBut
       : open
       ? BUTTON_LABELS.hide
       : BUTTON_LABELS.show
+  // The box of the trash and pencil buttons beside it (a 16px font glyph + 8px padding = 32px):
+  // a 20px icon, which draws about 17px like their glyphs do, + 6px padding
   return (
     <IconButton
       color="primary"
@@ -29,11 +31,11 @@ export function InterpretButton({ mode, open, onClick, className }: InterpretBut
       // disabled while asking: a double click cannot spend two readings
       disabled={mode === "asking"}
       onClick={onClick}
-      className={className}
+      className={className ? `p-1.5 ${className}` : "p-1.5"}
     >
-      {mode === "ask" && <TextsmsOutlinedIcon />}
-      {mode === "asking" && <HourglassTopIcon className="opacity-50" />}
-      {mode === "toggle" && <TextsmsIcon />}
+      {mode === "ask" && <TextsmsOutlinedIcon fontSize="small" />}
+      {mode === "asking" && <HourglassTopIcon fontSize="small" className="opacity-50" />}
+      {mode === "toggle" && <TextsmsIcon fontSize="small" />}
     </IconButton>
   )
 }
