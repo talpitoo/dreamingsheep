@@ -203,7 +203,11 @@ to the 30 most recent of those dreams (date, title, mood, other symbols, descrip
 
 A dream text longer than 8,000 characters is cut there and the sheep is told it was cut
 **(my call)**: one reading can never become an expensive one. The dreamer is told too, by the
-note under the reading **(maintainer)**.
+note under the reading **(maintainer)**. Every other user-written field has a cap as well, and
+any cap that bites shows the same note: a title at 300 characters, a symbol name at 100, at most
+30 symbol names for a dream, at most 10 "also tagged" names per dream in a symbol reading, the
+symbol's own note at 2,000 characters; no cut ever splits an emoji in half (a lone surrogate
+would make the request invalid) **(my call, final review)**.
 
 Never sent: email, username, user id, anything about other users. Dream texts can name real
 people; the consent label and the Privacy Policy say that what is sent is the text as written.
@@ -252,6 +256,9 @@ without a key the answer is `unavailable`.
 The daily counter lives in memory (one Node process on one box); it resets on restart, which is
 acceptable **(my call)**. A reading is counted when it is asked for and uncounted if it fails, so
 only successful readings stay counted and requests sent in parallel cannot slip past the limit.
+Every ask also takes one of 3 × the limit attempts a day, which are never given back: a failed
+ask can still be billed (a cut-off answer, a refusal, a timeout), so failures cannot be repeated
+for free without end **(my call, final review)**.
 Readings returned from the database (already interpreted) cost nothing and are not counted. The
 day is the UTC day. A limit of `0` makes every request answer `limit`; removing the key makes
 every request answer `unavailable` — two ways to pause the feature without a deploy.

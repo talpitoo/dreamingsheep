@@ -135,8 +135,9 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
-                  the dream or symbol you ask it to read is sent to an AI to be read. Nothing else,
-                  and never without your click.
+                  the dream or symbol you ask it to read is sent to an AI to be read (for a symbol,
+                  together with excerpts of the dreams tagged with it). Nothing else, and never
+                  without your click.
                 </Typography>
                 <Box className="ratio ratio-16x9">
                   <iframe

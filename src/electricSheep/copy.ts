@@ -1,11 +1,11 @@
+import type { ReadingPartial, SheepSilence } from "./interpretation"
+
 export const SETTINGS_LABEL =
   "Opt-in for the electric sheep, an AI that reads a dream or one of your own symbols when you ask it to. " +
   "By ticking this you confirm that you are 18 or older and agree that what you ask it to read is sent to " +
-  "Anthropic's Claude: for a dream its title, text, date, time of night, mood, type, recall and symbol names; " +
+  "Anthropic's Claude: for a dream its title, text, date, time of day, mood, type, recall and symbol names; " +
   "for a symbol its name, your note on it and excerpts of the dreams tagged with it. Never your email or username. " +
   "The reading is saved next to the dream or symbol."
-
-import type { ReadingPartial, SheepSilence } from "./interpretation"
 
 export const SILENCE_COPY: Record<SheepSilence, string> = {
   thin: "that is barely a yawn of a dream. give me a few more lines, the odd details especially, and i will chew on it properly.",

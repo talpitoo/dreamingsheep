@@ -207,7 +207,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       sheep&apos;s readings. Nothing is sent unless you opted in and then click its
                       button on a dream or on one of your own symbols; one click sends one dream or
                       one symbol. Sent for a dream: its title and text as you wrote it (text beyond
-                      8,000 characters is cut off), date and time of night, type, recall, mood, the
+                      8,000 characters is cut off), date and time of day, type, recall, mood, the
                       names of its symbols with how many of your dreams carry each, and the total
                       number of dreams in your journal. Sent for a symbol: its name, your note on
                       it, how many dreams it is on, and for up to the 30 most recent of those
@@ -352,9 +352,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   The electric sheep
                 </Typography>
                 <Typography variant="body1" className="mb-6">
-                  It does not read over your shoulder. It sees a dream only when you hand it one,
-                  and it forgets nothing you did not ask it to keep: there is a trash can on every
-                  reading.
+                  It does not read over your shoulder. It sees a dream, or a symbol with the dreams
+                  tagged with it, only when you hand it one, and every reading it leaves behind
+                  comes with a trash can.
                 </Typography>
 
                 <Typography variant="h6" component="h3">

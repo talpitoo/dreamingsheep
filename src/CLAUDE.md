@@ -41,7 +41,7 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   not covered by the `userId` scope on the top-level `where`); `getDreams` fixes its include on
   the server. A mutation that links rows by a client-supplied id (a dream's symbols) links only
   rows the user may use (`allowedSymbolIds`); `updateUser` relates only built-in or own symbols,
-  and a mutation never returns a full user row (use the `getCurrentUser` select).
+  and a mutation never returns `hashedPassword` (`updateUser` uses the `getCurrentUser` select).
 - Zod schemas for form/mutation payloads live in `src/<entity>/validations.ts`.
 
 ## Pages (src/pages/)
@@ -231,13 +231,29 @@ How it is built:
 
 - **Endpoints** (four, registry count is 36): `interpretDream` and `forgetDreamInterpretation`
   (`src/dreams/mutations/`), `interpretSymbol` and `forgetSymbolInterpretation`
-  (`src/symbols/mutations/`). Each is `{ id }` in, scoped to `ctx.session.userId`, and checks the
-  opt-in flag first (`consent.ts`).
+  (`src/symbols/mutations/`). Each is `{ id }` in and scoped to `ctx.session.userId`. The two
+  interpret endpoints check the opt-in flag first (`consent.ts`); the two forget endpoints
+  deliberately do not: forgetting is always allowed.
 - **Server side** (`src/electricSheep/`): `interpretation.ts` the stored document
   `{ v, model, messages, partial? }`; `prompts.ts` builds the dream and symbol prompts from the
-  caller's rows; `limiter.ts` the per-day counter; `provider.ts` the one Anthropic call (never
-  throws, never logs); `consult.ts` ties limit, thresholds, provider and the note about cut text
-  together; `copy.ts` holds every UI string as a plain string (no JSX entities).
+  caller's rows and holds the thresholds and the caps on every user-written field
+  (`MIN_DREAM_DESCRIPTION_CHARS` 40, `MIN_SYMBOL_DREAMS` 3, `MAX_SYMBOL_DREAMS` 30,
+  `SYMBOL_DREAM_EXCERPT_CHARS` 1,500, `MAX_DREAM_CHARS` 8,000, `MAX_TITLE_CHARS` 300,
+  `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
+  `MAX_SYMBOL_NOTE_CHARS` 2,000); every cut drops a split surrogate (half an emoji would make the
+  request invalid) and reports itself in `partial`; the interpret mutations apply the thin checks.
+  `limiter.ts` the per-day reading counter plus the attempt budget (`ATTEMPTS_PER_READING` 3 × the
+  limit, never refunded); `provider.ts` the one Anthropic call (never throws; a failure logs one
+  `[electric-sheep] provider failure` line with status, error type, stop reason and request id,
+  never text); `consult.ts` ties the canned answer for demo accounts, the limiter and the provider
+  together. The note shown when something was cut: `prompts.ts` reports it, `interpretation.ts`
+  keeps it in the document, its words are `partialNote` in `copy.ts`. `copy.ts` holds every UI
+  string as a plain string (no JSX entities).
+- **A symbol's reading goes to its author only**: `getSymbolsWithUsage` and `getSymbol` pass every
+  symbol through `readingForAuthorOnly` (`interpretation.ts`), so a symbol someone else can see
+  (a built-in, an old relation row) never carries the author's digest of their dreams.
+- **The stored document stays `v: 1`** for additive changes (a later chat only appends messages);
+  a reader that meets an unknown `v` treats the reading as absent (`parseInterpretation`).
 - **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
   (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened);
   `components/` has `useInterpretation` (the mutations and the offline/online guard),

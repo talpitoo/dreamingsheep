@@ -68,6 +68,10 @@ npm run migrate:deploy        # 4. apply pending migrations
 # 5. then the usual build/restart (tag push → GitHub Action, or the dream* aliases)
 ```
 
+- The electric sheep release (migration `20261205072113_electric_sheep`) is such a release, and the
+  order is not optional: `getCurrentUser` selects `User.electricSheep`, so the new code on the old
+  schema breaks every login; apply the migration first (the old code runs fine on the new columns).
+
 - Use **`npm run migrate:deploy`**, not bare `npx prisma migrate deploy` —
   the npm scripts load `.env.local` via Node's `--env-file` (where `DATABASE_URL` lives); plain Prisma
   only reads `.env`.

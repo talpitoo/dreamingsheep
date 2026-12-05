@@ -127,7 +127,7 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                 <ul>
                   <li>
                     for a <strong>dream</strong>: its title and text as you wrote it (text beyond
-                    8,000 characters is cut off), its date and time of night, type, recall and mood,
+                    8,000 characters is cut off), its date and time of day, type, recall and mood,
                     the names of its symbols with how many of your dreams carry each, and the total
                     number of dreams in your journal;
                   </li>
