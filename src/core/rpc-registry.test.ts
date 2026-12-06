@@ -30,7 +30,7 @@ describe("rpc registry completeness", () => {
   it("registers nothing that is not a resolver file", () => {
     for (const name of Object.keys(rpcRegistry)) expect(found).toContain(name)
   })
-  it("has exactly the 32 endpoints counted in the spec", () => {
-    expect(Object.keys(rpcRegistry)).toHaveLength(32)
+  it("has exactly 36 endpoints: the 32 of the Blitz-removal spec and the electric sheep's 4", () => {
+    expect(Object.keys(rpcRegistry)).toHaveLength(36)
   })
 })

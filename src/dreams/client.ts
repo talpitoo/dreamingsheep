@@ -5,6 +5,8 @@ import type getDreamsGroupByResolver from "src/dreams/queries/getDreamsGroupBy"
 import type createDreamResolver from "src/dreams/mutations/createDream"
 import type updateDreamResolver from "src/dreams/mutations/updateDream"
 import type deleteDreamResolver from "src/dreams/mutations/deleteDream"
+import type interpretDreamResolver from "src/dreams/mutations/interpretDream"
+import type forgetDreamInterpretationResolver from "src/dreams/mutations/forgetDreamInterpretation"
 import { rpcMutation, rpcQuery } from "src/core/rpc-client"
 
 export const getDreams = rpcQuery<typeof getDreamsResolver>("getDreams")
@@ -14,3 +16,7 @@ export const getDreamsGroupBy = rpcQuery<typeof getDreamsGroupByResolver>("getDr
 export const createDream = rpcMutation<typeof createDreamResolver>("createDream")
 export const updateDream = rpcMutation<typeof updateDreamResolver>("updateDream")
 export const deleteDream = rpcMutation<typeof deleteDreamResolver>("deleteDream")
+export const interpretDream = rpcMutation<typeof interpretDreamResolver>("interpretDream")
+export const forgetDreamInterpretation = rpcMutation<typeof forgetDreamInterpretationResolver>(
+  "forgetDreamInterpretation"
+)

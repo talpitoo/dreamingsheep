@@ -20,6 +20,8 @@ import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { FAQ_SHEEP } from "src/electricSheep/copy"
 
 const FaqPage: BlitzPage = () => {
   return (
@@ -133,6 +135,14 @@ const FaqPage: BlitzPage = () => {
                   <Link href={Routes.ArticlePageTheBrainstorming()}>The brainstorming</Link>), here,
                   no one has access to your dream garden. Just you.
                 </Typography>
+                <Typography variant="body1" className="mb-4">
+                  One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
+                  the dream or symbol you ask it to read is sent to an AI to be read (for a symbol,
+                  together with excerpts of the dreams tagged with it), plus a few numbers from your
+                  journal: how many dreams it holds and how many of them carry each symbol. Never
+                  your email or username, and never without your click. The full list is in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                </Typography>
                 <Box className="ratio ratio-16x9">
                   <iframe
                     width="560"
@@ -155,6 +165,28 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
+
+            <Card className="bg-mui-secondary-light mb-4">
+              <CardHeader title="What is the electric sheep?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  An AI that reads a dream, or one of your own symbols, when you ask it to. It is
+                  off until you tick its box in <Link href={Routes.SettingsPage()}>Settings</Link>{" "}
+                  (and it is for dreamers aged 18 or older). It does not own a dream dictionary: it
+                  looks at what is odd, what repeats, and asks you a question back. A mirror with a
+                  sense of humour, not advice. Its interpretations are saved next to the dream; the
+                  trash can forgets them. More in{" "}
+                  <Link href={Routes.ArticlePageUseCaseFiveTheElectricSheep()}>
+                    Use case five: The electric sheep
+                  </Link>
+                  .
+                </Typography>
+              </CardContent>
+            </Card>
+            {/* a public page: plain text, nothing about the visitor, no link */}
+            <SheepSays className="mb-4">
+              <Typography variant="body2">{FAQ_SHEEP}</Typography>
+            </SheepSays>
 
             <Card className="bg-mui-secondary-light mb-4">
               <CardHeader

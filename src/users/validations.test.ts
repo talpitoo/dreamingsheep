@@ -8,10 +8,19 @@ const VALID = {
 }
 
 describe("UpdateUser", () => {
-  it("defaults both opt-in flags to false when omitted", () => {
+  it("defaults the two feature flags to false when omitted", () => {
     const result = UpdateUser.parse(VALID)
     expect(result.trackSleepingTime).toBe(false)
     expect(result.advancedCharting).toBe(false)
+  })
+
+  it("the electric sheep opt-in is consent: omitted stays omitted, it never defaults", () => {
+    // updateUser leaves the stored value alone when the field is missing, so only an explicit
+    // true or false (the Electric sheep card in Settings) can change it
+    expect("electricSheep" in UpdateUser.parse(VALID)).toBe(false)
+    expect(UpdateUser.parse({ ...VALID, electricSheep: true }).electricSheep).toBe(true)
+    expect(UpdateUser.parse({ ...VALID, electricSheep: false }).electricSheep).toBe(false)
+    expect(UpdateUser.safeParse({ ...VALID, electricSheep: null }).success).toBe(false)
   })
 
   it("rejects an empty username and malformed email", () => {

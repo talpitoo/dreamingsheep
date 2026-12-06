@@ -37,6 +37,7 @@ import {
 } from "@mui/material"
 import { PickersDayProps, StaticDatePicker } from "@mui/x-date-pickers"
 import { getDreamsByMonth } from "src/dreams/client"
+import { DreamDayJumps } from "src/dreams/components/DreamDayJumps"
 import { renderDreamDay } from "src/dreams/components/DreamCalendarDay"
 import { DreamItemFooter, DreamList } from "src/dreams/components/DreamList"
 import { PendingDreamList } from "src/dreams/components/PendingDreamList"
@@ -194,9 +195,11 @@ export const DreamsList = () => {
       : { where: { dreamAt: { gte: localToday, lt: localTomorrow } } }),
   }
   const hasCached = !!getQueryClient().getQueryData(queryKeyFor(getDreams, params))
-  const [data, { isLoading, refetch }] = usePaginatedQuery(getDreams, params, {
-    enabled: online || hasCached,
-  })
+  const [data, { isLoading, isFetching, isPreviousData, refetch }] = usePaginatedQuery(
+    getDreams,
+    params,
+    { enabled: online || hasCached }
+  )
 
   // offline, a day never fetched on this device has no data: `undefined` (no suspense), or — after
   // navigating from another day — that day's dreams, which keepPreviousData passes off as this one's
@@ -219,6 +222,9 @@ export const DreamsList = () => {
         count={data.count}
         refetchList={refetch}
         noDreamMessage={query ? "No dreams matching your query." : "No dreams on this day yet."}
+        // decided on the day's own rows, fresh from the server: a day switch first shows the
+        // previous day's (keepPreviousData), a reload first shows the device's offline snapshot
+        loadKey={isPreviousData || isFetching ? undefined : `${dateIso}|${query ?? ""}`}
       />
     </>
   )
@@ -232,6 +238,11 @@ const DreamsPage: BlitzPage = () => {
   const user = useCurrentUser()
   const query = router.query.q
   const currentDate = useMemo(() => getDateTime(router.query.date).toISO(), [router.query.date])
+  // the day shown, as the day jumps count from it (the list's own dateIso)
+  const dayIso = useMemo(
+    () => getDateTime(router.query.date).setZone(userTimezone).toISODate(),
+    [router.query.date]
+  )
   const debugParam = router.query.debug?.toString()
 
   if (debugParam === "true") {
@@ -348,24 +359,24 @@ const DreamsPage: BlitzPage = () => {
               </SheepLink>
             </Box>
           </Grid>
-          <Grid
-            item
-            xs={12}
-            sm={7}
-            md={5}
-            lg={4}
-            className="overflow-x-hidden mb-8 sm:mb-0 rounded-sm"
-          >
+          <Grid item xs={12} sm={7} md={5} lg={4} className="mb-8 sm:mb-0">
             {!query && (
-              <Suspense fallback={calendarFallback}>
-                {router.isReady ? (
-                  <Box className="xsmax:-mx-8">
-                    <DreamsCalendar />
-                  </Box>
-                ) : (
-                  calendarFallback
-                )}
-              </Suspense>
+              // the day jumps sit outside the calendar's white box, so the clip (it trims the
+              // calendar's sides on a 320px screen) wraps the calendar alone, not the column
+              <div className="relative">
+                <div className="overflow-x-hidden rounded-sm">
+                  <Suspense fallback={calendarFallback}>
+                    {router.isReady ? (
+                      <Box className="xsmax:-mx-8">
+                        <DreamsCalendar />
+                      </Box>
+                    ) : (
+                      calendarFallback
+                    )}
+                  </Suspense>
+                </div>
+                {router.isReady && <DreamDayJumps dateIso={dayIso} zone={userTimezone} />}
+              </div>
             )}
           </Grid>
         </Grid>

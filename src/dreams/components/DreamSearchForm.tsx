@@ -1,7 +1,16 @@
 export { FORM_ERROR } from "src/core/components/Form"
 import { z } from "zod"
 import { Form, FormProps } from "src/core/components/Form"
-import { Button, ButtonGroup, Collapse, InputBase, Paper, Box, InputBaseProps } from "@mui/material"
+import {
+  Button,
+  ButtonGroup,
+  Collapse,
+  InputBase,
+  Paper,
+  Box,
+  InputBaseProps,
+  Tooltip,
+} from "@mui/material"
 import { forwardRef, Fragment, PropsWithoutRef, Suspense, useEffect, useState } from "react"
 import { KeyboardArrowDown, Search, Settings } from "@mui/icons-material"
 import ToggleButtonField from "src/core/components/ToggleButtonField"
@@ -73,13 +82,23 @@ export function DreamSearchForm<S extends z.ZodType<any, any>>({
           {/* the 14px comes from the Paper, so no ml here — mr still spaces the buttons off */}
           <SearchKeywordField className="mr-2 flex-1" name="q" placeholder="Search..." />
           <ButtonGroup size="large">
-            <Button variant="outlined" endIcon={<KeyboardArrowDown />} onClick={toggle}>
+            {/* below sm the word is hidden and only the icon shows: the name stays */}
+            <Button
+              variant="outlined"
+              aria-label="filters"
+              endIcon={<KeyboardArrowDown />}
+              onClick={toggle}
+            >
               <Settings className="inline sm:hidden" />{" "}
               <Box className="hidden sm:inline">Filters</Box>
             </Button>
-            <Button variant="contained" type="submit" form="search-dream">
-              <Search />
-            </Button>
+            {/* ButtonGroup hands each button its position through context, so a Tooltip around
+                one keeps the group's corners */}
+            <Tooltip title="search">
+              <Button variant="contained" type="submit" form="search-dream" aria-label="search">
+                <Search />
+              </Button>
+            </Tooltip>
           </ButtonGroup>
         </Paper>
 

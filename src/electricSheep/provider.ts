@@ -1,0 +1,112 @@
+import { PLACEHOLDER_READING } from "./copy"
+
+type Env = Record<string, string | undefined>
+
+export const API_URL = "https://api.anthropic.com/v1/messages"
+export const API_VERSION = "2026-10-21"
+export const DEFAULT_MODEL = "claude-haiku-5-5"
+export const MAX_TOKENS = 2000
+export const TIMEOUT_MS = 30_000
+export const PLACEHOLDER_MODEL = "placeholder"
+
+export type SheepPrompt = { system: string; user: string }
+export type ProviderAnswer =
+  | { ok: true; text: string; model: string }
+  | { ok: false; reason: "declined" | "unavailable" }
+
+const UNAVAILABLE: ProviderAnswer = { ok: false, reason: "unavailable" }
+
+export function cannedAnswer(): ProviderAnswer {
+  return { ok: true, text: PLACEHOLDER_READING, model: PLACEHOLDER_MODEL }
+}
+
+const PLAIN_WORD = /^[\w-]{1,64}$/
+const plainWord = (value: unknown) =>
+  typeof value === "string" && PLAIN_WORD.test(value) ? value : "?"
+
+type Failure = {
+  status?: number
+  type?: unknown
+  stop_reason?: unknown
+  request?: unknown
+  error?: unknown
+}
+
+// One line per failure; a field left `undefined` does not apply and is left out. Only the status
+// and plain words go in: never a message, a body, the prompt, the key or the answer.
+function logFailure(failure: Failure): void {
+  const fields = (["type", "stop_reason", "request", "error"] as const)
+    .filter((name) => failure[name] !== undefined)
+    .map((name) => `${name}=${plainWord(failure[name])}`)
+  if (failure.status !== undefined) fields.unshift(`status=${failure.status}`)
+  console.warn(["[electric-sheep] provider failure", ...fields].join(" "))
+}
+
+/**
+ * Never throws. A failure logs one line and nothing else:
+ * `[electric-sheep] provider failure status=… type=… stop_reason=… request=… error=…` with the
+ * HTTP status, the API's error type, the stop reason of a 200 that is no answer, the
+ * `request-id` header, or the name of a thrown error (only the fields that apply; a value that
+ * is not a plain word is written as `?`). A missing key in production logs `error=no_api_key`.
+ * Never a prompt, a key, a response body or an answer. A success, the placeholder and the canned
+ * answer log nothing.
+ */
+export async function askElectricSheep(
+  prompt: SheepPrompt,
+  deps: { fetch?: typeof fetch; env?: Env } = {}
+): Promise<ProviderAnswer> {
+  const env = deps.env ?? process.env
+  if (env.ELECTRIC_SHEEP_STUB === "1") return cannedAnswer()
+  const key = env.ANTHROPIC_API_KEY
+  if (!key) {
+    if (env.NODE_ENV !== "production") return cannedAnswer()
+    logFailure({ error: "no_api_key" }) // the likeliest first-day failure: the key never set
+    return UNAVAILABLE
+  }
+
+  try {
+    const model = env.ELECTRIC_SHEEP_MODEL || DEFAULT_MODEL
+    const response = await (deps.fetch ?? fetch)(API_URL, {
+      method: "POST",
+      headers: {
+        "x-api-key": key,
+        "anthropic-version": API_VERSION,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: MAX_TOKENS,
+        system: prompt.system,
+        messages: [{ role: "user", content: prompt.user }],
+        output_config: { effort: "low" },
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    // the fake responses in the tests have no headers
+    const request = response.headers?.get?.("request-id") ?? undefined
+    if (response.status !== 200) {
+      let type: unknown
+      try {
+        type = (await response.json())?.error?.type ?? undefined // the message may echo the prompt
+      } catch {
+        // a 5xx from a proxy is often not JSON: its status is still worth a line
+      }
+      logFailure({ status: response.status, type, request })
+      return UNAVAILABLE
+    }
+    const body = await response.json()
+    const text = Array.isArray(body?.content)
+      ? body.content
+          .filter((block: any) => block?.type === "text" && typeof block.text === "string")
+          .map((block: any) => block.text)
+          .join("")
+          .trim()
+      : ""
+    if (body?.stop_reason === "end_turn" && text) return { ok: true, text, model }
+    logFailure({ status: 200, stop_reason: body?.stop_reason ?? null, request })
+    return body?.stop_reason === "refusal" ? { ok: false, reason: "declined" } : UNAVAILABLE
+  } catch (error) {
+    logFailure({ error: (error as { name?: unknown } | null)?.name ?? null })
+    return UNAVAILABLE
+  }
+}

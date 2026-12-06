@@ -3,6 +3,7 @@ import { Routes } from "src/routes"
 import React, { Fragment, Suspense } from "react"
 import { Typography, Container, Box } from "@mui/material"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
+import { sheepQuotes } from "src/core/constants/quotes"
 
 // const Box = styled("footer")`
 //   box-decoration-break: clone;
@@ -15,24 +16,9 @@ import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 //   line-height: 2.6rem;
 // `
 
-const footerTags: { quote: string; source?: string }[] = [
-  { quote: "Long time no sleep?™", source: "" },
-  { quote: "Long time no sheep?", source: "" },
-  { quote: "Is this a dream?", source: "" },
-  { quote: "2046", source: "" },
-  { quote: "Long time no see?", source: "" },
-  { quote: "Long time no sea?", source: "" },
-  { quote: "No sleep, no sheep?", source: "" },
-  { quote: "“Is It Future Or Is It Past?”", source: "— Twin Peaks" },
-  { quote: "“Fire Walk with Me”", source: "— Twin Peaks" },
-  { quote: "“Open Your Mind”", source: "— Total Recall" },
-  { quote: "“Spice changes people into travelers, mystics and madmen.”", source: "— Dune" },
-  { quote: "“Too low they build, who build beneath the stars.”", source: "—  Edward Young" },
-]
-
 const FooterTag = () => {
   const user = useCurrentUser()
-  const footerTag = footerTags[Math.floor(Math.random() * footerTags.length)]
+  const footerTag = sheepQuotes[Math.floor(Math.random() * sheepQuotes.length)]
   return (
     <Fragment>
       {user ? (

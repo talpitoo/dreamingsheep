@@ -10,12 +10,19 @@ Postgres. Schema path is set in `package.json` (`"prisma": { "schema": "db/schem
   feature flags). Relations: `dreams`, `ownSymbols` (authored) vs
   `relatedSymbols` (m2m: which predefined symbols the user has enabled),
   `sleepingTimes`, `tokens`, `sessions`, `otp`. Roles: `USER | ADMIN | DEMO`.
+  `electricSheep Boolean @default(false)` is the opt-in (and 18+) consent flag for the
+  AI dream-interpretation feature.
 - **Dream** — `dreamAt` (the date that matters for stats), `title`,
   `description`, `mood Int` (1–5), enums `type` (REGULAR/LUCID/…),
   `time` (NIGHT/MORNING/…), `recall` (BLURRY/N_A/CLEAR), `favorite`,
-  m2m `symbols`. Cascade-deletes with the user.
+  m2m `symbols`. Cascade-deletes with the user. `interpretation Json?` holds the
+  electric sheep's interpretation (document shape and zod schema in
+  `src/electricSheep/interpretation.ts`; see the electric sheep spec's data-model section
+  in `docs/superpowers/specs/`). "No interpretation" is SQL `NULL`, written with `Prisma.DbNull`
+  (never JSON `null`). `Dream.notes` stays unused.
 - **Symbol** — `builtIn` distinguishes predefined/system symbols from
-  user-created ones (`authorId`). `code` is unique.
+  user-created ones (`authorId`). `code` is unique. `interpretation Json?` is the
+  symbol-level interpretation, same document and same `NULL` rule as on `Dream`.
 - **SleepingTime** — bedtime/wake-up per day (opt-in via `trackSleepingTime`); rows
   are night-anchored: day N's bedtime belongs to the night N→N+1 even when the
   clock value is after midnight (see docs/superpowers/specs/2026-08-09-sleep-night-anchoring-design.md).
@@ -60,6 +67,10 @@ npx prisma generate                # 3. refresh the client (also runs during bui
 npm run migrate:deploy        # 4. apply pending migrations
 # 5. then the usual build/restart (tag push → GitHub Action, or the dream* aliases)
 ```
+
+- The electric sheep release (migration `20261205072113_electric_sheep`) is such a release, and the
+  order is not optional: `getCurrentUser` selects `User.electricSheep`, so the new code on the old
+  schema breaks every login; apply the migration first (the old code runs fine on the new columns).
 
 - Use **`npm run migrate:deploy`**, not bare `npx prisma migrate deploy` —
   the npm scripts load `.env.local` via Node's `--env-file` (where `DATABASE_URL` lives); plain Prisma

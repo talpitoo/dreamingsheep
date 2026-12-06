@@ -21,6 +21,9 @@ import { Fragment, Suspense } from "react"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import RelatedPosts from "src/core/components/RelatedPosts"
 import { getRelatedBlogs } from "src/pages/api/blog/get-blogs"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { SheepCaption } from "src/electricSheep/components/SheepBubble"
+import { LANDING_SHEEP_SIGNATURE } from "src/electricSheep/copy"
 
 // structured data for search engines — kept to plain facts, no review/rating fluff
 const JSON_LD = {
@@ -121,39 +124,6 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
           <Grid item md={8}>
             <Card className="bg-mui-secondary-light">
               <CardContent>
-                <Typography variant="body1" className="mb-4">
-                  {lastMonthDreamsCount < 1 && (
-                    <>
-                      No dreams last month{" "}
-                      <span className="lucidicon lucidicon-smiley-neutral"></span>
-                    </>
-                  )}
-                  {lastMonthDreamsCount > 0 && (
-                    <>
-                      Last month we&apos;ve collected <strong>{lastMonthDreamsCount}</strong>{" "}
-                      dreams, from which <strong>{lastMonthLucidCount}</strong> were lucid. The top
-                      3 themes were{" "}
-                      <strong>
-                        {topSymbols[0]?.name !== undefined && topSymbols[0]?.name !== ""
-                          ? topSymbols[0]?.name
-                          : "n/a"}
-                        ,{" "}
-                        {topSymbols[1]?.name !== undefined && topSymbols[1]?.name !== ""
-                          ? topSymbols[1]?.name
-                          : "n/a"}
-                      </strong>{" "}
-                      and{" "}
-                      <strong>
-                        {topSymbols[2]?.name !== undefined && topSymbols[2]?.name !== ""
-                          ? topSymbols[2]?.name
-                          : "n/a"}
-                      </strong>
-                      . Unicorns <span className="lucidicon lucidicon-unicorn"></span> were
-                      encountered <strong>{unicornDreamsCount}</strong>{" "}
-                      {unicornDreamsCount === 1 ? "time" : "times"} so far.
-                    </>
-                  )}
-                </Typography>
                 {/* <Box sx={{ textAlign: "center", mb: 2 }}>
                 <Image src={globalSymbolsExample} alt="chart" width="192" height="174" />
               </Box> */}
@@ -202,6 +172,47 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
                 </Typography>
               </CardContent>
             </Card>
+
+            {/* the sheep says the site's numbers (aggregates only, see getServerSideProps): a public
+                page, so no link and nothing about the visitor, and on purpose no word about AI */}
+            <SheepSays
+              className="mt-4"
+              footer={<SheepCaption>{LANDING_SHEEP_SIGNATURE}</SheepCaption>}
+            >
+              <Typography variant="body2">
+                {lastMonthDreamsCount < 1 && (
+                  <>
+                    No dreams last month{" "}
+                    <span className="lucidicon lucidicon-smiley-neutral"></span>
+                  </>
+                )}
+                {lastMonthDreamsCount > 0 && (
+                  <>
+                    Last month we&apos;ve collected <strong>{lastMonthDreamsCount}</strong> dreams,
+                    from which <strong>{lastMonthLucidCount}</strong> were lucid. The top 3 themes
+                    were{" "}
+                    <strong>
+                      {topSymbols[0]?.name !== undefined && topSymbols[0]?.name !== ""
+                        ? topSymbols[0]?.name
+                        : "n/a"}
+                      ,{" "}
+                      {topSymbols[1]?.name !== undefined && topSymbols[1]?.name !== ""
+                        ? topSymbols[1]?.name
+                        : "n/a"}
+                    </strong>{" "}
+                    and{" "}
+                    <strong>
+                      {topSymbols[2]?.name !== undefined && topSymbols[2]?.name !== ""
+                        ? topSymbols[2]?.name
+                        : "n/a"}
+                    </strong>
+                    . Unicorns <span className="lucidicon lucidicon-unicorn"></span> were
+                    encountered <strong>{unicornDreamsCount}</strong>{" "}
+                    {unicornDreamsCount === 1 ? "time" : "times"} so far.
+                  </>
+                )}
+              </Typography>
+            </SheepSays>
 
             <RelatedPosts blogs={relatedBlogs} />
           </Grid>

@@ -3,6 +3,7 @@ import { Ctx } from "src/core/types"
 import { paginate } from "src/core/paginate"
 import db, { Prisma } from "db"
 import { clientOrderBy, dreamWhere } from "src/core/clientFilter"
+import { withoutSymbolReadings } from "src/electricSheep/interpretation"
 
 interface GetDreamsInput
   extends Pick<Prisma.DreamFindManyArgs, "where" | "orderBy" | "skip" | "take"> {}
@@ -37,7 +38,7 @@ export default resolver.pipe(
     })
 
     return {
-      dreams,
+      dreams: dreams.map(withoutSymbolReadings),
       nextPage,
       hasMore,
       count,

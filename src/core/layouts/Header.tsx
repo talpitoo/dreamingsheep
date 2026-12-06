@@ -29,6 +29,7 @@ import { Routes } from "src/routes"
 import { Logout, Search, Settings, ExpandMore } from "@mui/icons-material"
 import { useTheme } from "@mui/material/styles"
 import classnames from "src/utils/classnames"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 
 const SQUARE_LOGO_SIZE = 150
 
@@ -291,7 +292,16 @@ export function Header() {
                     InputProps={{
                       endAdornment: (
                         <InputAdornment position="end">
-                          <Search />
+                          {/* the same search as Enter, for the mouse. -mx-2 cancels the button's
+                              8px padding: the icon stays exactly where the plain icon was and the
+                              field keeps its width (edge="end" widened it, nudging the whole nav) */}
+                          <LabeledIconButton
+                            label="search dreams"
+                            className="-mx-2"
+                            onClick={onSearchSubmit}
+                          >
+                            <Search />
+                          </LabeledIconButton>
                         </InputAdornment>
                       ),
                     }}

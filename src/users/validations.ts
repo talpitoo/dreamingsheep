@@ -17,4 +17,6 @@ export const UpdateUser = z.object({
   relatedSymbols: z.array(Symbol).optional(),
   trackSleepingTime: z.boolean().default(false),
   advancedCharting: z.boolean().default(false),
+  // consent, so it never defaults: left out means "keep what is stored" (see updateUser)
+  electricSheep: z.boolean().optional(),
 })

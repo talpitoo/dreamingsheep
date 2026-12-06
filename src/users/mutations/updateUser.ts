@@ -8,7 +8,7 @@ export default resolver.pipe(
   resolver.zod(UpdateUser),
   resolver.authorize(),
   async ({ id: _clientSuppliedId, ...data }, ctx: Ctx) => {
-    const { email, username, trackSleepingTime, advancedCharting } = data
+    const { email, username, trackSleepingTime, advancedCharting, electricSheep } = data
     const userId = ctx.session.userId!
     // "related" symbols are the built-in ones a user keeps switched on; a foreign or missing id
     // is dropped silently, so another user's private symbol can never be related
@@ -29,6 +29,9 @@ export default resolver.pipe(
         username,
         trackSleepingTime,
         advancedCharting,
+        // undefined when the request did not carry it: Prisma then leaves the stored opt-in alone.
+        // Only the Electric sheep card in Settings sends it, so no other save can change consent.
+        electricSheep,
         relatedSymbols: {
           set: allowed,
         },
@@ -41,6 +44,7 @@ export default resolver.pipe(
         username: true,
         trackSleepingTime: true,
         advancedCharting: true,
+        electricSheep: true,
       },
     })
 
