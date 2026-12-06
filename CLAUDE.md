@@ -96,7 +96,9 @@ the rules every change must keep:
   `src/core/offline/persistedQueries.ts` is the entire list of react-query results mirrored to
   `localStorage`; `getUser` (the full row, `hashedPassword` included) must never be on it. A new
   query is not persisted unless added there on purpose, with its offline consumers guarded
-  (`enabled: online || hasCached`, data may be `undefined`).
+  (`enabled: online || hasCached`, data may be `undefined`). `getDreams` is on it in its paginated
+  form (`take` in the params), so a `getDreams` lookup that is not a page of the journal runs
+  under a query key of its own (the dreams calendar's day jumps do, and are hidden offline).
 - **The device forgets on logout and on account deletion** through `forgetDeviceData()`
   (`src/core/offline/deviceData.ts`): query cache, `ds.outbox.<userId>`, `ds.queries.<userId>`,
   the worker's page cache. At boot, snapshots of _other_ users are dropped too

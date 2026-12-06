@@ -115,3 +115,26 @@ and the landing page's sheep must not mention AI.
 - [x] **Texts**: blog post, `CLAUDE.md`, `src/CLAUDE.md`.
 - [x] **Verify**: unit, tsc, lint, prettier; electric sheep + search + offline + accessible-names e2e,
       then the full e2e; screenshots at 1280 / 1000 / 600 / 375 / 320; commit, push, PR body.
+
+## Round 3 (a sheep on more pages, the day jumps)
+
+Spec: the "Round 3" section of the design doc, and `2026-12-06-dream-day-jumps-design.md`. Same
+constraints; the new public-page sheep say nothing about AI.
+
+- [x] **Tests first.** Unit: `src/dreams/utils/dreamDays.test.ts` (params and day across a DST
+      change), `sheepSymbols` in `sheepPlacement.test.ts` (custom count 0 → every card, built-in
+      teaser; more, or unknown → custom cards only). E2E, `electric-sheep.e2e.test.ts`: Stats sheep
+      after the symbols/recall row; blog (after the Patreon card, plain text, no AI, hanging at
+      375); privacy (between Contact and The Fun Stuff); terms (under 10. Contact); symbols for a
+      user without custom symbols (`dalecooper`: the built-in teaser on the resting card with a
+      Settings link, hanging at 375) and none on a built-in page for `zhuangzi`. New
+      `day-jumps.e2e.test.ts`. Run: they fail.
+- [x] **Stats**: move `StatsSheep` in both grids.
+- [x] **Public sheep**: blog index, privacy, terms; copy in `copy.ts`.
+- [x] **Symbols**: `customCount` in `getSymbolsWithUsage`; `sheepSymbols`; `TEASER_COPY.builtIn`
+      in `Teaser`.
+- [x] **Day jumps**: `dreamDays.ts`, `DreamDayJumps.tsx`, the clip moved in the dreams page.
+- [x] **Texts**: `CLAUDE.md`, `src/CLAUDE.md`.
+- [x] **Verify**: unit, tsc, lint, prettier; the touched e2e files, offline and accessible names,
+      then the full e2e; before/after measurements and screenshots at 1280 / 1000 / 600 / 375 / 320;
+      commit, push, PR body.

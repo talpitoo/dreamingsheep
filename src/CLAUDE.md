@@ -71,6 +71,17 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
 - Key pages: `dreams/` (journal + calendar), `search/` (advanced search),
   `stats/` (charts), `settings/`, `symbols/`, `blog/` + `faq/` (hardcoded TSX
   content, playful lowercase-"i" copy).
+- **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
+  [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
+  two tabs glued outside its white box, "previous day with a dream" on the left edge at the
+  bottom, "next" on the right edge at the top, their text running up the edge. Each is one
+  `getDreams` lookup (`take: 1`; the day's bounds in the browser's zone, `dreamDayAroundParams` in
+  `src/dreams/utils/dreamDays.ts`) asked as soon as a day shows, under a query key of its own; a
+  tab is disabled until this day's own answer is in, greyed when there is nothing that way, and
+  hidden offline. The text is turned on a span inside the button: older browsers keep a button's
+  own `writing-mode` horizontal. The page's `overflow-x-hidden` (it trims the calendar's sides at
+  320px) wraps the calendar alone, so the tabs outside it are not cut. E2E:
+  `test/e2e/day-jumps.e2e.test.ts`, `[data-day-jump="previous"]` / `"next"`.
 - **Styling**: Tailwind classes for layout, spacing and responsive behaviour;
   `src/styles/Theme.ts` for how MUI components look; `style={}` only for values
   computed at runtime (one place: the measured scale in `SymbolsRadioList`).
@@ -178,8 +189,9 @@ this is how it is built.
   `useSession()`, whose store lags one render behind. Allowlisted keys get `cacheTime: Infinity`
   so a cached day never silently expires offline, and `OfflineSupport` clears the QueryClient when
   the cookie user changes under an open tab. `getDreams` is kept only in its paginated form
-  (`take` in the params): the whole-journal stats/search variants are never shown offline. The
-  dreams page prefetches the symbol picker's list once per session so symbols can be attached
+  (`take` in the params): the whole-journal stats/search variants are never shown offline, and
+  the dreams calendar's day jumps (`take: 1`) ask under a key of their own (`dreamDayAround`) so
+  they never crowd the cached days out. The dreams page prefetches the symbol picker's list once per session so symbols can be attached
   offline even if the picker was never opened online. **react-query v4 offline semantics**: a paused query
   returns `data: undefined` WITHOUT suspending — every `useQuery` reachable offline needs the
   `hasCached` / `enabled: online || hasCached` guard and must tolerate `undefined`;
@@ -201,7 +213,8 @@ this is how it is built.
   drop); `SymbolForm` hides the picture upload offline (it saves on its own); `SymbolsAutocomplete`
   offers no "create"; `SleepingTimeForm` is a disabled fieldset over cached values and its picker
   handlers (a portal, outside the fieldset) check `isBrowserOnline()`; the symbols page hides jump
-  box/filter/new; stats, settings and search render sheep + title + notice only.
+  box/filter/new; the dreams calendar hides its day jumps (they ask the server); stats, settings
+  and search render sheep + title + notice only.
 - **Forgetting**: `forgetDeviceData(userId)` (`deviceData.ts`) clears the QueryClient, both
   localStorage keys and tells the worker (`postMessage("ds-logout")`); used by `Header` logout
   (after a best-effort `syncNow`; refused offline, and refused with a notice while any dream is

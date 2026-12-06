@@ -1,0 +1,241 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { Browser, Page } from "puppeteer"
+import { BASE, launchBrowser, login, newPage, rpc, waitForText } from "./helpers"
+
+// The dreams calendar's two day jumps: from the day shown to the nearest day with a dream before
+// or after it. Two fixture dreams fifteen days apart in a month of 2020 that holds nothing else
+// (the seeded journal is later; other e2e files borrow single days of January and clean up),
+// opened from the day between them.
+const PREFIX = "e2e-day-jumps-"
+const PREVIOUS = '[data-day-jump="previous"]'
+const NEXT = '[data-day-jump="next"]'
+
+const two = (n: number) => String(n).padStart(2, "0")
+const param = (day: Date) => `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
+
+// real mouse clicks: in development Next's error overlay (the known hydration warning) lies open
+// over the page and would take them
+async function hideDevOverlay(page: Page) {
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important }" })
+}
+
+describe("dreams page: the day jumps", () => {
+  const run = `${PREFIX}${Date.now()}`
+  const EARLIER = `${run} earlier`
+  const LATER = `${run} later`
+  let browser: Browser
+  let page: Page
+  let earlier: Date
+  let between: Date
+  let later: Date
+
+  async function emptyMonth(): Promise<Date> {
+    for (let month = 1; month < 12; month++) {
+      const from = new Date(2020, month, 1)
+      const to = new Date(2020, month + 1, 1)
+      const { status, result } = await rpc(page, "getDreams", {
+        where: { dreamAt: { gte: from.toISOString(), lt: to.toISOString() } },
+        skip: 0,
+        take: 1,
+      })
+      if (status !== 200) throw new Error(`getDreams: ${status}`)
+      if (result.count === 0) return from
+    }
+    throw new Error("no month of 2020 without dreams for the fixtures")
+  }
+
+  async function openDay(day: Date) {
+    await page.goto(`${BASE}/dreams?date=${param(day)}`, { waitUntil: "networkidle2" })
+    await hideDevOverlay(page)
+  }
+
+  // a click on the tab, and the day it opens shows its dream
+  async function jump(selector: string, to: Date, title: string) {
+    await page.waitForSelector(`${selector}:not([disabled])`, { timeout: 30_000 })
+    await page.click(selector)
+    await page.waitForFunction(
+      (date) => new URLSearchParams(location.search).get("date") === date,
+      { timeout: 30_000 },
+      param(to)
+    )
+    await waitForText(page, title)
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await login(page)
+    const month = await emptyMonth()
+    earlier = new Date(month.getFullYear(), month.getMonth(), 5)
+    between = new Date(month.getFullYear(), month.getMonth(), 12)
+    later = new Date(month.getFullYear(), month.getMonth(), 20)
+    for (const [day, title] of [
+      [earlier, EARLIER],
+      [later, LATER],
+    ] as const) {
+      const { status } = await rpc(page, "createDream", {
+        dreamAt: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).toISOString(),
+        title,
+        description: "a fixture of the day jumps",
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols: [],
+      })
+      if (status !== 200) throw new Error(`createDream: ${status}`)
+    }
+  })
+  afterAll(async () => {
+    // tolerant on purpose: runs after a test failed midway, and rpc() never throws
+    if (page) {
+      await page.setOfflineMode(false).catch(() => undefined)
+      const left = await rpc(page, "getDreams", { where: { title: { startsWith: PREFIX } } })
+      for (const dream of left.result?.dreams ?? [])
+        await rpc(page, "deleteDream", { id: dream.id })
+    }
+    await browser?.close()
+  })
+
+  it("from a day between two dreams, previous opens the earlier one and next the later one", async () => {
+    await openDay(between)
+    await jump(PREVIOUS, earlier, EARLIER)
+    // over the empty days in between
+    await jump(NEXT, later, LATER)
+    await jump(PREVIOUS, earlier, EARLIER)
+  })
+
+  it("where no day is later, next is greyed and goes nowhere", async () => {
+    const tomorrow = new Date()
+    tomorrow.setHours(24, 0, 0, 0)
+    const after = await rpc(page, "getDreams", {
+      where: { dreamAt: { gte: tomorrow.toISOString() } },
+      skip: 0,
+      take: 1,
+    })
+    expect(after.result.count).toBe(0)
+    await page.goto(`${BASE}/dreams`, { waitUntil: "networkidle2" })
+    await page.waitForFunction(
+      (next) => {
+        const button = document.querySelector<HTMLButtonElement>(next)
+        return !!button && button.disabled && getComputedStyle(button).opacity !== "1"
+      },
+      { timeout: 30_000 },
+      NEXT
+    )
+    // the other way there are dreams (the seeded journal)
+    await page.waitForSelector(`${PREVIOUS}:not([disabled])`, { timeout: 30_000 })
+    expect(await page.$eval(PREVIOUS, (button) => getComputedStyle(button).opacity)).toBe("1")
+  })
+
+  it("glued to the calendar's outer edges, turned, thin enough for a phone", async () => {
+    for (const width of [1280, 375, 320]) {
+      await page.setViewport({ width, height: 900 })
+      try {
+        await openDay(between)
+        await page.waitForSelector(`${PREVIOUS}:not([disabled])`, { timeout: 30_000 })
+        await page.waitForSelector(`${NEXT}:not([disabled])`, { timeout: 30_000 })
+        const m = await page.evaluate(
+          (previous, next) => {
+            // the white box as it shows: the picker's box, cut by what clips it (at 320px the
+            // picker is wider than its column)
+            const content = document.querySelector(".MuiPickerStaticWrapper-content")!
+            let clip: Element | null = content.parentElement
+            while (clip && getComputedStyle(clip).overflowX !== "hidden") clip = clip.parentElement
+            const box = content.getBoundingClientRect()
+            const cut = clip!.getBoundingClientRect()
+            const tab = (selector: string) => {
+              const button = document.querySelector<HTMLElement>(selector)!
+              const style = getComputedStyle(button)
+              const rect = button.getBoundingClientRect()
+              const arrow = button.querySelector<HTMLElement>("[aria-hidden]")!
+              const arrowRect = arrow.getBoundingClientRect()
+              // what is drawn on top at the tab's middle: the tab itself, or something over it
+              const hit = document.elementFromPoint(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2
+              )
+              return {
+                left: rect.left,
+                right: rect.right,
+                top: rect.top,
+                bottom: rect.bottom,
+                width: rect.width,
+                height: rect.height,
+                // where the arrow sits along the tab: 0 at its top end, 1 at its bottom end
+                arrowAt: (arrowRect.top + arrowRect.height / 2 - rect.top) / rect.height,
+                onTop: !!hit && button.contains(hit),
+                fontSize: style.fontSize,
+                background: style.backgroundColor,
+                radius: style.borderTopLeftRadius,
+                text: button.textContent,
+                arrow: arrow.textContent,
+              }
+            }
+            return {
+              shown: {
+                left: Math.max(box.left, cut.left),
+                right: Math.min(box.right, cut.right),
+                top: box.top,
+                bottom: box.bottom,
+              },
+              previous: tab(previous),
+              next: tab(next),
+              viewport: innerWidth,
+              scrollWidth: document.documentElement.scrollWidth,
+            }
+          },
+          PREVIOUS,
+          NEXT
+        )
+        const at = `at ${width}px`
+        // previous outside the left edge at the bottom, next outside the right edge at the top
+        expect(Math.abs(m.previous.right - m.shown.left), at).toBeLessThan(0.5)
+        expect(Math.abs(m.previous.bottom - m.shown.bottom), at).toBeLessThan(0.5)
+        expect(Math.abs(m.next.left - m.shown.right), at).toBeLessThan(0.5)
+        expect(Math.abs(m.next.top - m.shown.top), at).toBeLessThan(0.5)
+        for (const tab of [m.previous, m.next]) {
+          // standing on end and thin: on a phone 16px is all the room beside the calendar
+          expect(tab.width, at).toBeLessThanOrEqual(16)
+          expect(tab.height, at).toBeGreaterThan(tab.width * 4)
+          expect(tab.left, at).toBeGreaterThanOrEqual(0)
+          expect(tab.right, at).toBeLessThanOrEqual(m.viewport)
+          // nothing of the page lies over it (a click lands on the tab)
+          expect(tab.onTop, at).toBe(true)
+          expect(tab.fontSize).toBe("12px")
+          expect(tab.background).toBe("rgb(255, 255, 255)")
+          expect(tab.radius).toBe("4px")
+        }
+        // turned -90°: the text runs up the edge, so "<" (where it starts) is at the bottom end
+        // and ">" (where it ends) at the top end
+        expect(m.previous.text).toContain("go to previous day with a dream")
+        expect(m.previous.arrow).toBe("<")
+        expect(m.previous.arrowAt, at).toBeGreaterThan(0.9)
+        expect(m.next.text).toContain("go to next day with a dream")
+        expect(m.next.arrow).toBe(">")
+        expect(m.next.arrowAt, at).toBeLessThan(0.1)
+        expect(m.scrollWidth, at).toBe(m.viewport)
+      } finally {
+        await page.setViewport({ width: 1280, height: 900 })
+      }
+    }
+  })
+
+  it("offline, both are gone", async () => {
+    await openDay(between)
+    await page.waitForSelector(PREVIOUS, { timeout: 30_000 })
+    await page.setOfflineMode(true)
+    try {
+      await page.waitForFunction(
+        (previous, next) => !document.querySelector(previous) && !document.querySelector(next),
+        { timeout: 30_000 },
+        PREVIOUS,
+        NEXT
+      )
+    } finally {
+      await page.setOfflineMode(false)
+    }
+    await page.waitForSelector(PREVIOUS, { timeout: 30_000 })
+  })
+})

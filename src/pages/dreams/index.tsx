@@ -37,6 +37,7 @@ import {
 } from "@mui/material"
 import { PickersDayProps, StaticDatePicker } from "@mui/x-date-pickers"
 import { getDreamsByMonth } from "src/dreams/client"
+import { DreamDayJumps } from "src/dreams/components/DreamDayJumps"
 import { renderDreamDay } from "src/dreams/components/DreamCalendarDay"
 import { DreamItemFooter, DreamList } from "src/dreams/components/DreamList"
 import { PendingDreamList } from "src/dreams/components/PendingDreamList"
@@ -237,6 +238,11 @@ const DreamsPage: BlitzPage = () => {
   const user = useCurrentUser()
   const query = router.query.q
   const currentDate = useMemo(() => getDateTime(router.query.date).toISO(), [router.query.date])
+  // the day shown, as the day jumps count from it (the list's own dateIso)
+  const dayIso = useMemo(
+    () => getDateTime(router.query.date).setZone(userTimezone).toISODate(),
+    [router.query.date]
+  )
   const debugParam = router.query.debug?.toString()
 
   if (debugParam === "true") {
@@ -353,24 +359,24 @@ const DreamsPage: BlitzPage = () => {
               </SheepLink>
             </Box>
           </Grid>
-          <Grid
-            item
-            xs={12}
-            sm={7}
-            md={5}
-            lg={4}
-            className="overflow-x-hidden mb-8 sm:mb-0 rounded-sm"
-          >
+          <Grid item xs={12} sm={7} md={5} lg={4} className="mb-8 sm:mb-0">
             {!query && (
-              <Suspense fallback={calendarFallback}>
-                {router.isReady ? (
-                  <Box className="xsmax:-mx-8">
-                    <DreamsCalendar />
-                  </Box>
-                ) : (
-                  calendarFallback
-                )}
-              </Suspense>
+              // the day jumps sit outside the calendar's white box, so the clip (it trims the
+              // calendar's sides on a 320px screen) wraps the calendar alone, not the column
+              <div className="relative">
+                <div className="overflow-x-hidden rounded-sm">
+                  <Suspense fallback={calendarFallback}>
+                    {router.isReady ? (
+                      <Box className="xsmax:-mx-8">
+                        <DreamsCalendar />
+                      </Box>
+                    ) : (
+                      calendarFallback
+                    )}
+                  </Suspense>
+                </div>
+                {router.isReady && <DreamDayJumps dateIso={dayIso} zone={userTimezone} />}
+              </div>
             )}
           </Grid>
         </Grid>
