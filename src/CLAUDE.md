@@ -73,12 +73,13 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   content, playful lowercase-"i" copy).
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
-  two tabs glued outside its white box, "previous day with a dream" on the left edge at the
-  bottom, "next" on the right edge at the top, their text running up the edge. Each is one
+  two white tabs glued outside its white box (square on that side, tucked 3px over its edge),
+  "« previous day with a dream" on the left edge at the bottom, "next »" on the right edge at the
+  top, their text running up the edge. Each is one
   `getDreams` lookup (`take: 1`; the day's bounds in the browser's zone, `dreamDayAroundParams` in
   `src/dreams/utils/dreamDays.ts`) asked as soon as a day shows, under a query key of its own; a
-  tab is disabled until this day's own answer is in, greyed when there is nothing that way, and
-  hidden offline. The text is turned on a span inside the button: older browsers keep a button's
+  tab is disabled until this day's own answer is in, greyed when there is nothing that way (its
+  text only: the white stays), and hidden offline. The text is turned on a span inside the button: older browsers keep a button's
   own `writing-mode` horizontal. The page's `overflow-x-hidden` (it trims the calendar's sides at
   320px) wraps the calendar alone, so the tabs outside it are not cut. E2E:
   `test/e2e/day-jumps.e2e.test.ts`, `[data-day-jump="previous"]` / `"next"`.

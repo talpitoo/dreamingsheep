@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { Browser, Page } from "puppeteer"
 import { BASE, launchBrowser, login, newPage, rpc, waitForText } from "./helpers"
 
@@ -17,6 +17,23 @@ const param = (day: Date) => `${day.getFullYear()}-${two(day.getMonth() + 1)}-${
 // over the page and would take them
 async function hideDevOverlay(page: Page) {
   await page.addStyleTag({ content: "nextjs-portal { display: none !important }" })
+}
+
+// a tab's own look, and how strongly its text shows: the alpha of the text's colour times every
+// opacity from the text up to the tab (run in the page)
+function tabLook(selector: string) {
+  const button = document.querySelector<HTMLButtonElement>(selector)!
+  const text = button.firstElementChild!
+  let textAlpha = Number(getComputedStyle(text).color.match(/[\d.]+/g)![3] ?? 1)
+  for (let el: Element | null = text; el && el !== button.parentElement; el = el.parentElement)
+    textAlpha *= Number(getComputedStyle(el).opacity)
+  const style = getComputedStyle(button)
+  return {
+    disabled: button.disabled,
+    opacity: style.opacity,
+    background: style.backgroundColor,
+    textAlpha,
+  }
 }
 
 describe("dreams page: the day jumps", () => {
@@ -116,20 +133,27 @@ describe("dreams page: the day jumps", () => {
     })
     expect(after.result.count).toBe(0)
     await page.goto(`${BASE}/dreams`, { waitUntil: "networkidle2" })
-    await page.waitForFunction(
-      (next) => {
-        const button = document.querySelector<HTMLButtonElement>(next)
-        return !!button && button.disabled && getComputedStyle(button).opacity !== "1"
+    // greyed once its answer is in: its text fades (against the other tab's, hovered or not)...
+    await vi.waitFor(
+      async () => {
+        const next = await page.evaluate(tabLook, NEXT)
+        const previous = await page.evaluate(tabLook, PREVIOUS)
+        expect(next.disabled).toBe(true)
+        expect(next.textAlpha).toBeLessThan(previous.textAlpha / 2)
       },
-      { timeout: 30_000 },
-      NEXT
+      { timeout: 30_000, interval: 250 }
     )
+    // ...and the tab itself does not: the white stays white
+    expect(await page.evaluate(tabLook, NEXT)).toMatchObject({
+      opacity: "1",
+      background: "rgb(255, 255, 255)",
+    })
     // the other way there are dreams (the seeded journal)
     await page.waitForSelector(`${PREVIOUS}:not([disabled])`, { timeout: 30_000 })
-    expect(await page.$eval(PREVIOUS, (button) => getComputedStyle(button).opacity)).toBe("1")
+    expect((await page.evaluate(tabLook, PREVIOUS)).opacity).toBe("1")
   })
 
-  it("glued to the calendar's outer edges, turned, thin enough for a phone", async () => {
+  it("glued to the calendar's outer edges, tucked 3px over them, turned, thin enough for a phone", async () => {
     for (const width of [1280, 375, 320]) {
       await page.setViewport({ width, height: 900 })
       try {
@@ -151,11 +175,13 @@ describe("dreams page: the day jumps", () => {
               const rect = button.getBoundingClientRect()
               const arrow = button.querySelector<HTMLElement>("[aria-hidden]")!
               const arrowRect = arrow.getBoundingClientRect()
-              // what is drawn on top at the tab's middle: the tab itself, or something over it
-              const hit = document.elementFromPoint(
-                rect.left + rect.width / 2,
-                rect.top + rect.height / 2
-              )
+              // what is drawn on top across the tab's middle, edge to edge (where it lies over the
+              // calendar's edge too): the tab itself, or something over it
+              const across = [rect.left + 1.5, rect.left + rect.width / 2, rect.right - 1.5]
+              const onTopAt = (x: number) => {
+                const hit = document.elementFromPoint(x, rect.top + rect.height / 2)
+                return !!hit && button.contains(hit)
+              }
               return {
                 left: rect.left,
                 right: rect.right,
@@ -165,10 +191,16 @@ describe("dreams page: the day jumps", () => {
                 height: rect.height,
                 // where the arrow sits along the tab: 0 at its top end, 1 at its bottom end
                 arrowAt: (arrowRect.top + arrowRect.height / 2 - rect.top) / rect.height,
-                onTop: !!hit && button.contains(hit),
+                onTop: across.every(onTopAt),
                 fontSize: style.fontSize,
                 background: style.backgroundColor,
-                radius: style.borderTopLeftRadius,
+                // top-left, top-right, bottom-right, bottom-left
+                corners: [
+                  style.borderTopLeftRadius,
+                  style.borderTopRightRadius,
+                  style.borderBottomRightRadius,
+                  style.borderBottomLeftRadius,
+                ],
                 text: button.textContent,
                 arrow: arrow.textContent,
               }
@@ -190,30 +222,33 @@ describe("dreams page: the day jumps", () => {
           NEXT
         )
         const at = `at ${width}px`
-        // previous outside the left edge at the bottom, next outside the right edge at the top
-        expect(Math.abs(m.previous.right - m.shown.left), at).toBeLessThan(0.5)
+        // previous outside the left edge at the bottom, next outside the right edge at the top,
+        // each tucked 3px over that edge and square on that side, so tab and box read as one
+        expect(Math.abs(m.previous.right - (m.shown.left + 3)), at).toBeLessThan(0.5)
         expect(Math.abs(m.previous.bottom - m.shown.bottom), at).toBeLessThan(0.5)
-        expect(Math.abs(m.next.left - m.shown.right), at).toBeLessThan(0.5)
+        expect(Math.abs(m.next.left - (m.shown.right - 3)), at).toBeLessThan(0.5)
         expect(Math.abs(m.next.top - m.shown.top), at).toBeLessThan(0.5)
+        expect(m.previous.corners).toEqual(["4px", "0px", "0px", "4px"])
+        expect(m.next.corners).toEqual(["0px", "4px", "4px", "0px"])
         for (const tab of [m.previous, m.next]) {
           // standing on end and thin: on a phone 16px is all the room beside the calendar
           expect(tab.width, at).toBeLessThanOrEqual(16)
           expect(tab.height, at).toBeGreaterThan(tab.width * 4)
           expect(tab.left, at).toBeGreaterThanOrEqual(0)
           expect(tab.right, at).toBeLessThanOrEqual(m.viewport)
-          // nothing of the page lies over it (a click lands on the tab)
+          // nothing of the page lies over it, the calendar's edge included (a click lands on the
+          // tab, no letter is cut)
           expect(tab.onTop, at).toBe(true)
           expect(tab.fontSize).toBe("12px")
           expect(tab.background).toBe("rgb(255, 255, 255)")
-          expect(tab.radius).toBe("4px")
         }
-        // turned -90°: the text runs up the edge, so "<" (where it starts) is at the bottom end
-        // and ">" (where it ends) at the top end
+        // turned -90°: the text runs up the edge, so "«" (where it starts) is at the bottom end
+        // and "»" (where it ends) at the top end
         expect(m.previous.text).toContain("go to previous day with a dream")
-        expect(m.previous.arrow).toBe("<")
+        expect(m.previous.arrow).toBe("«")
         expect(m.previous.arrowAt, at).toBeGreaterThan(0.9)
         expect(m.next.text).toContain("go to next day with a dream")
-        expect(m.next.arrow).toBe(">")
+        expect(m.next.arrow).toBe("»")
         expect(m.next.arrowAt, at).toBeLessThan(0.1)
         expect(m.scrollWidth, at).toBe(m.viewport)
       } finally {

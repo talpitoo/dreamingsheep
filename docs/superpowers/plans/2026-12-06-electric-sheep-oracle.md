@@ -138,3 +138,8 @@ constraints; the new public-page sheep say nothing about AI.
 - [x] **Verify**: unit, tsc, lint, prettier; the touched e2e files, offline and accessible names,
       then the full e2e; before/after measurements and screenshots at 1280 / 1000 / 600 / 375 / 320;
       commit, push, PR body.
+- [x] **The tabs after the maintainer's look**: square on the calendar side and tucked 3px over its
+      edge, greyed by the text only (the white stays), « » for < >. `day-jumps.e2e.test.ts` first
+      (corners, the 3px, on top of the calendar's edge, the white box unfaded): it failed; then
+      `DreamDayJumps.tsx`. Unit, tsc, lint, prettier; day jumps, offline, accessible names, dreams
+      e2e; screenshots at 1280 / 375 / 320.

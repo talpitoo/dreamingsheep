@@ -41,7 +41,8 @@ function useDreamDayAround(
 }
 
 // A tab like the wake-up/bedtime fields' labels: 12px text on white, rounded, 16px thick: on a
-// phone that is all the room beside the calendar.
+// phone that is all the room beside the calendar. Square on the side against the calendar and
+// tucked 3px over its edge, so tab and calendar read as one white shape (each tab's className).
 const TAB =
   "absolute m-0 border-0 bg-white rounded px-px py-[5px] text-xs leading-[14px] [font-family:inherit] text-black/60 enabled:cursor-pointer enabled:hover:text-mui-primary"
 // Its text, turned: writing-mode plus a half turn reads bottom to top, as at -90°, yet the box
@@ -69,10 +70,11 @@ function JumpTab({
       // navigates on this day's own answer only (the one kept on screen may be another day's)
       disabled={!around.fresh || !day}
       onClick={() => day && router.push(Routes.DreamsPage({ date: day }))}
-      // greyed when there is no dream that way, kept so while the next day's answer loads
-      className={classnames(TAB, day === null && "opacity-40", className)}
+      className={classnames(TAB, className)}
     >
-      <span className={TURNED}>{children}</span>
+      {/* greyed when there is no dream that way (the text only: the white stays), kept so while
+      the next day's answer loads */}
+      <span className={classnames(TURNED, day === null && "opacity-40")}>{children}</span>
     </button>
   )
 }
@@ -88,11 +90,15 @@ export function DreamDayJumps({ dateIso, zone }: { dateIso: string; zone: string
   if (!online) return null
   return (
     <Fragment>
-      <JumpTab name="previous" around={before} className="right-full bottom-0">
-        <span aria-hidden="true">{"<"}</span> go to previous day with a dream
+      <JumpTab
+        name="previous"
+        around={before}
+        className="right-full bottom-0 rounded-r-none -mr-[3px]"
+      >
+        <span aria-hidden="true">{"«"}</span> go to previous day with a dream
       </JumpTab>
-      <JumpTab name="next" around={after} className="left-full top-0">
-        go to next day with a dream <span aria-hidden="true">{">"}</span>
+      <JumpTab name="next" around={after} className="left-full top-0 rounded-l-none -ml-[3px]">
+        go to next day with a dream <span aria-hidden="true">{"»"}</span>
       </JumpTab>
     </Fragment>
   )
