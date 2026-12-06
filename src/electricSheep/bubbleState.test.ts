@@ -51,6 +51,15 @@ describe("nextBubble", () => {
       nextBubble({ open: true, asking: false, silence: "thin" }, { type: "openedElsewhere" })
     ).toEqual(CLOSED)
   })
+  it("show (on load) opens a saved interpretation", () => {
+    expect(nextBubble(CLOSED, { type: "show", hasReading: true })).toEqual(OPEN)
+  })
+  it("show without an interpretation, or while open or asking, changes nothing", () => {
+    expect(nextBubble(CLOSED, { type: "show", hasReading: false })).toEqual(CLOSED)
+    expect(nextBubble(ASKING, { type: "show", hasReading: true })).toEqual(ASKING)
+    const shrug = { open: true, asking: false, silence: "thin" as const }
+    expect(nextBubble(shrug, { type: "show", hasReading: true })).toEqual(shrug)
+  })
   it("another card's bubble opening leaves an ask in flight alone, and a closed bubble closed", () => {
     expect(nextBubble(ASKING, { type: "openedElsewhere" })).toEqual(ASKING)
     expect(nextBubble(CLOSED, { type: "openedElsewhere" })).toEqual(CLOSED)

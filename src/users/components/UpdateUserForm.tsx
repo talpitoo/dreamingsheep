@@ -25,7 +25,9 @@ import { changePassword } from "src/auth/client-mutations"
 import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
-import { SETTINGS_LABEL } from "src/electricSheep/copy"
+import { SETTINGS_LABEL, SETTINGS_SHEEP } from "src/electricSheep/copy"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 
 type FormType =
@@ -53,6 +55,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   const [deleteUserMutation] = useMutation(deleteUser)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [editForm, setEditForm] = useState<FormType | null>(null)
+  const user = useCurrentUser()
 
   // Every card submits the whole user row as this tab loaded it. The electric sheep opt-in is
   // consent, so only its own card sends it (`withConsent`): a tab opened before the box was
@@ -556,6 +559,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
+      {/* a preview of the bubble, hidden while the card above is edited (it widens by 16px) */}
+      {editForm !== "electric-sheep" && (
+        <SheepSays gap={12} className="mb-3">
+          <Typography variant="body2">
+            {user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+          </Typography>
+        </SheepSays>
+      )}
 
       <Card className="bg-mui-secondary-light">
         <CardHeader title="Your data" className="pb-0" component="h2" />

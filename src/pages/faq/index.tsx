@@ -20,6 +20,8 @@ import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { FAQ_SHEEP } from "src/electricSheep/copy"
 
 const FaqPage: BlitzPage = () => {
   return (
@@ -181,6 +183,10 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
+            {/* a public page: plain text, nothing about the visitor, no link */}
+            <SheepSays className="mb-4">
+              <Typography variant="body2">{FAQ_SHEEP}</Typography>
+            </SheepSays>
 
             <Card className="bg-mui-secondary-light mb-4">
               <CardHeader

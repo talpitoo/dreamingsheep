@@ -194,9 +194,11 @@ export const DreamsList = () => {
       : { where: { dreamAt: { gte: localToday, lt: localTomorrow } } }),
   }
   const hasCached = !!getQueryClient().getQueryData(queryKeyFor(getDreams, params))
-  const [data, { isLoading, refetch }] = usePaginatedQuery(getDreams, params, {
-    enabled: online || hasCached,
-  })
+  const [data, { isLoading, isFetching, isPreviousData, refetch }] = usePaginatedQuery(
+    getDreams,
+    params,
+    { enabled: online || hasCached }
+  )
 
   // offline, a day never fetched on this device has no data: `undefined` (no suspense), or — after
   // navigating from another day — that day's dreams, which keepPreviousData passes off as this one's
@@ -219,6 +221,9 @@ export const DreamsList = () => {
         count={data.count}
         refetchList={refetch}
         noDreamMessage={query ? "No dreams matching your query." : "No dreams on this day yet."}
+        // decided on the day's own rows, fresh from the server: a day switch first shows the
+        // previous day's (keepPreviousData), a reload first shows the device's offline snapshot
+        loadKey={isPreviousData || isFetching ? undefined : `${dateIso}|${query ?? ""}`}
       />
     </>
   )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { restingCardId, sheepStandsAt } from "./sheepPlacement"
+import { onLoad, restingCardId, sheepStandsAt } from "./sheepPlacement"
 
 describe("sheepPlacement", () => {
   it("rests on the second-to-last card, or the only one", () => {
@@ -13,5 +13,27 @@ describe("sheepPlacement", () => {
     expect(sheepStandsAt([5, 6, 7], 99)).toBe(6)
     expect(sheepStandsAt([5, 6, 7], null)).toBe(6)
     expect(sheepStandsAt([], 7)).toBeNull()
+  })
+
+  it("on load: nothing without cards", () => {
+    expect(onLoad([], true)).toBeNull()
+  })
+  it("on load: the bottom-most card with an interpretation opens it", () => {
+    const cards = [
+      { id: 1, hasReading: true },
+      { id: 2, hasReading: false },
+      { id: 3, hasReading: true },
+      { id: 4, hasReading: false },
+    ]
+    expect(onLoad(cards, true)).toEqual({ sheepAt: 3, open: "reading" })
+  })
+  it("on load: no interpretation anywhere, the teaser on the resting card", () => {
+    const none = [5, 6, 7].map((id) => ({ id, hasReading: false }))
+    expect(onLoad(none, true)).toEqual({ sheepAt: 6, open: "teaser" })
+    expect(onLoad([{ id: 5, hasReading: false }], true)).toEqual({ sheepAt: 5, open: "teaser" })
+  })
+  it("on load, not opted in: the teaser on the resting card, saved interpretations or not", () => {
+    const cards = [5, 6, 7].map((id) => ({ id, hasReading: true }))
+    expect(onLoad(cards, false)).toEqual({ sheepAt: 6, open: "teaser" })
   })
 })

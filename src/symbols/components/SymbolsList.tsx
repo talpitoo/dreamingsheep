@@ -8,7 +8,8 @@ import { ITEMS_PER_PAGE } from "src/core/constants/general"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
-import { sheepStandsAt } from "src/electricSheep/sheepPlacement"
+import { interpretationText } from "src/electricSheep/interpretation"
+import { useSheepPlacement } from "src/electricSheep/components/useSheepPlacement"
 
 export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
   const router = useRouter()
@@ -16,8 +17,6 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
   const [editSymbolId, setEditSymbolId] = useState<number | null>(null)
   const user = useCurrentUser()
   const sheepOn = !!user?.electricSheep
-  // the card whose reading was opened last; one sheep per page, offline none at all
-  const [calledTo, setCalledTo] = useState<number | null>(null)
   const page = Number(router.query.page) || 1
   const deepLinkedSymbolId = Number(router.query.id) || undefined
   const params = {
@@ -28,15 +27,29 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     customOnly,
   }
   const hasCached = !!getQueryClient().getQueryData(queryKeyFor(getSymbolsWithUsage, params))
-  const [data, { refetch, isLoading }] = usePaginatedQuery(getSymbolsWithUsage, params, {
-    enabled: online || hasCached,
-  })
+  const [data, { refetch, isLoading, isFetching, isPreviousData }] = usePaginatedQuery(
+    getSymbolsWithUsage,
+    params,
+    { enabled: online || hasCached }
+  )
   const symbols = data?.symbols ?? []
   const count = data?.count ?? 0
   const symbolPosition = data?.symbolPosition
-  // only the user's own symbols can be read, so the sheep stands among them only
-  const customIds = symbols.filter((s) => !s.builtIn).map((s) => s.id)
-  const sheepAt = sheepOn && online ? sheepStandsAt(customIds, calledTo) : null
+  // only the user's own symbols can be read, so the sheep stands among them only; one sheep per
+  // page, offline none at all. What opens is decided once per page (and filter), on that page's
+  // own rows fresh from the server: not on keepPreviousData's, not on the offline snapshot a
+  // reload starts from, not while a deep link still looks for its page
+  const sheepCardProps = useSheepPlacement({
+    cards: symbols
+      .filter((s) => !s.builtIn)
+      .map((s) => ({ id: s.id, hasReading: interpretationText(s.interpretation) !== null })),
+    optedIn: sheepOn,
+    online,
+    loadKey:
+      isLoading || isFetching || isPreviousData || params.positionOfId
+        ? undefined
+        : `${page}|${customOnly}`,
+  })
 
   function onPageChange(_, page: number) {
     router.push({ query: { page: page } })
@@ -114,9 +127,7 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
                 edit={editSymbolId === symbol.id}
                 onChangeEdit={(symbolId) => setEditSymbolId(symbolId)}
                 sheepOn={sheepOn}
-                hasSheep={sheepAt === symbol.id}
-                onCalled={setCalledTo}
-                lastOpened={calledTo}
+                sheepCard={sheepCardProps(symbol.id)}
               />
             ))
           )}

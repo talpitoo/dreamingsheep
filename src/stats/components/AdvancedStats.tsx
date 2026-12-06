@@ -33,6 +33,7 @@ import {
   resolveRangeBounds,
 } from "src/stats/helpers/range"
 import { getSymbols } from "src/symbols/client"
+import { StatsSheep } from "src/electricSheep/components/StatsSheep"
 
 interface AdvancedStatsFormValues {
   q: string
@@ -91,6 +92,13 @@ const AdvancedStatsQueryAndCharts = ({
     { keepPreviousData: true }
   )
 
+  const filtersActive =
+    !!values.q ||
+    !!values.favorite ||
+    [values.time, values.mood, values.recall, values.type, values.symbols].some(
+      (picked) => (picked?.length ?? 0) > 0
+    )
+
   // facet breakdowns of the filtered subset: "for these dreams, how do the
   // other dimensions distribute?" (e.g. symbol 'dao' -> mostly night? mostly lucid?)
   const facetsData = useMemo(() => {
@@ -129,6 +137,8 @@ const AdvancedStatsQueryAndCharts = ({
         <Grid item xs={12} sm={7}>
           <StatGoogleChart data={facetsData.type} type="type" />
         </Grid>
+
+        <StatsSheep count={dreams.length} range={range} filtersActive={filtersActive} />
 
         <Grid item xs={12} sm={7} className="chart-card">
           <StatSymbolChart data={facetsData.symbol} />

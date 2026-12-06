@@ -11,3 +11,19 @@ export function sheepStandsAt(ids: number[], calledTo: number | null): number | 
   if (calledTo !== null && ids.includes(calledTo)) return calledTo
   return restingCardId(ids)
 }
+
+export type LoadDecision = { sheepAt: number; open: "reading" | "teaser" }
+
+// What a freshly loaded day or page shows: the bottom-most saved interpretation, open, with the
+// sheep on it; with none (or for someone who has not opted in) the teaser on the resting card
+export function onLoad(
+  cards: { id: number; hasReading: boolean }[],
+  optedIn: boolean
+): LoadDecision | null {
+  if (cards.length === 0) return null
+  const withReading = optedIn ? cards.filter((card) => card.hasReading) : []
+  const last = withReading[withReading.length - 1]
+  if (last) return { sheepAt: last.id, open: "reading" }
+  const resting = restingCardId(cards.map((card) => card.id))
+  return resting === null ? null : { sheepAt: resting, open: "teaser" }
+}

@@ -36,6 +36,8 @@ import { useInterpretation } from "src/electricSheep/components/useInterpretatio
 import { InterpretButton } from "src/electricSheep/components/InterpretButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
+import { Teaser } from "src/electricSheep/components/Teaser"
+import type { SheepCardProps } from "src/electricSheep/components/useSheepPlacement"
 
 interface SymbolCardProps {
   symbol: SymbolWithUsage
@@ -43,16 +45,13 @@ interface SymbolCardProps {
   edit?: boolean
   onChangeEdit?: (symbolId: number | null) => void
   sheepOn: boolean // the user's electric sheep flag
-  hasSheep: boolean // the electric sheep stands on this card
-  onCalled: (symbolId: number) => void
-  lastOpened: number | null // the card whose reading opened last: only its bubble stays open
+  sheepCard: SheepCardProps // where the list's one sheep stands, and what opened on load
 }
 
 const SymbolCard = (props: SymbolCardProps) => {
   const router = useRouter()
   const symbolRef = useRef<null | HTMLDivElement>(null)
-  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, hasSheep, onCalled, lastOpened } =
-    props
+  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, sheepCard } = props
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)
@@ -71,9 +70,17 @@ const SymbolCard = (props: SymbolCardProps) => {
     interpret: interpretSymbol,
     forget: forgetSymbolInterpretation,
     onChanged: onAfterUpdate,
-    onCalled,
-    lastOpened,
+    onCalled: sheepCard.onCalled,
+    lastOpened: sheepCard.lastOpened,
+    openOnLoad: sheepCard.openOnLoad,
   })
+  // the teaser's card: the sheep folds and unfolds it; otherwise it shows or hides what is there
+  const onSheepClick =
+    sheepCard.teaser !== null
+      ? sheepCard.onToggleTeaser
+      : sheep.mode === "toggle" || sheep.open
+      ? sheep.onSheepClick
+      : undefined
 
   function changeEdit(e: boolean) {
     onChangeEdit?.(e ? symbol.id : null)
@@ -109,8 +116,8 @@ const SymbolCard = (props: SymbolCardProps) => {
       <div className="mb-3">
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
         <div className="relative">
-          {hasSheep && !isEdit && (
-            <ElectricSheep className="w-1/4" mode={sheep.mode} onClick={sheep.onButtonClick} />
+          {sheepCard.hasSheep && !isEdit && (
+            <ElectricSheep className="w-1/4" onClick={onSheepClick} />
           )}
           <Card
             ref={symbolRef}
@@ -266,6 +273,7 @@ const SymbolCard = (props: SymbolCardProps) => {
         <InterpretationBubble
           kind="symbol"
           className="mt-3 md:-ml-[12.5%] md:mr-[12.5%]"
+          teaser={sheepCard.teaser && !isEdit ? <Teaser kind="symbol" optedIn={sheepOn} /> : null}
           open={sheep.open}
           reading={sheep.reading}
           partial={sheep.partial}

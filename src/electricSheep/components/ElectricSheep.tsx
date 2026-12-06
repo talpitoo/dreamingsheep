@@ -1,7 +1,6 @@
 import Image from "next/image"
 import sheepElectric from "public/assets/sheep-electric.png"
 import classnames from "src/utils/classnames"
-import type { ButtonMode } from "src/electricSheep/bubbleState"
 
 // The drawing file is upright (the dialog and the blog show it as it is); on the card it lies on
 // its side, turned a quarter to the left, so its base rests against the card's left edge.
@@ -18,18 +17,19 @@ const DRAWING_OFFSET = "translate-x-[16.54%] translate-y-[13.23%]"
 const DRAWING_HIT_AREA = "[clip-path:inset(0_0_16.54%_13.23%)] transform-gpu"
 
 export interface ElectricSheepProps {
-  mode: ButtonMode // the card's interpret button's
-  onClick: () => void // the card's interpret button's
+  // set only while there is something to show or hide; without it clicks pass through
+  onClick?: () => void
   className?: string
 }
 
-// The sheep on the card, from md up. Rendered as a sibling of the card (MUI's Card clips its
-// overflow), inside the card's `relative` wrapper; the caller passes the width classes.
-// Clicking it is clicking the card's interpret button, whenever that button can be clicked. The
-// button stays the control for keyboards and screen readers: the sheep is aria-hidden and out of
-// the tab order, a mouse shortcut and not a second button.
-export function ElectricSheep({ mode, onClick, className }: ElectricSheepProps) {
-  const clickable = mode === "ask" || mode === "toggle"
+// The sheep, from md up, standing on whatever its `relative` parent is: on a card it is rendered
+// as the card's sibling (MUI's Card clips its overflow), inside the card's wrapper; the caller
+// passes the width classes. On a card, clicking it shows or hides what the card has to say (its
+// interpretation, a shrug, the teaser): it never asks, sending a dream stays a click on the card's
+// labeled button. That button stays the control for keyboards and screen readers: the sheep is
+// aria-hidden and out of the tab order, a mouse shortcut and not a second button.
+export function ElectricSheep({ onClick, className }: ElectricSheepProps) {
+  const clickable = !!onClick
   return (
     <Image
       src={sheepElectric}

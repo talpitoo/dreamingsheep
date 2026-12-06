@@ -51,7 +51,37 @@ export const PLACEHOLDER_READING =
   "the place felt familiar and still slightly wrong, like a house you grew up in with one extra door.\n\n" +
   "if this were a real interpretation i would now ask you something: which part of it were you still thinking about at breakfast? " +
   "“Is It Future Or Is It Past?”"
-export const BUBBLE_CAPTION = "written by the electric sheep, an AI · a mirror, not advice"
+export const BUBBLE_CAPTION =
+  "interpreted by the electric sheep, a dream oracle AI · take it lightly"
+// The teaser a freshly loaded day or symbols page opens when nothing there is interpreted yet
+// (desktop only; hardcoded, nothing is sent anywhere). Each is rendered as before + the card
+// button's own outlined speech bubble icon (or, for optIn, a link to Settings) + after.
+export const TEASER_COPY = {
+  dream: {
+    before: "psst: did you know that i can interpret your dreams? click the ",
+    after:
+      " on a dream and i will tell you what i see in it, right here. nothing leaves your journal before you click.",
+  },
+  symbol: {
+    before: "psst: i interpret your own symbols too. click the ",
+    after:
+      " on one of them and i will read the dreams that carry it and tell you what i see. nothing leaves your journal before you click.",
+  },
+  optIn: {
+    before:
+      "psst: i am the electric sheep, a dream oracle AI that interprets a dream or one of your symbols when you ask it to. i am asleep for now: wake me up in ",
+    after: " (opt-in, 18+, and nothing is sent before you click).",
+  },
+  iconName: "speech bubble", // the icon's accessible name
+}
+// The FAQ's sheep, under "What is the electric sheep?": a public page, so plain text only
+export const FAQ_SHEEP =
+  "like this, tada! on your dreams and symbols pages i stand on a card, and when you click its speech bubble button my interpretation appears in a bubble just like this one. (this one is hardcoded, no AI was asked. i only speak when spoken to.)"
+// The Settings page's sheep, under the electric sheep card (a preview, hardcoded)
+export const SETTINGS_SHEEP = {
+  off: "tick the box and it will look like this: i stand on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
+  on: "this is how it looks: i stand on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
+}
 export const BUTTON_LABELS = {
   ask: "ask the electric sheep",
   asking: "the electric sheep is interpreting",
@@ -67,3 +97,34 @@ export const FORGET_DIALOG = {
   button: "Forget",
 }
 export const EXPORT_LABEL = "the electric sheep (AI):"
+// The stats page's sheep (hardcoded, nothing is sent anywhere): one line picked by statsSheepLines
+// from what is in view, then a Settings tip while a stats setting is off
+export const STATS_COPY = {
+  noneFiltered:
+    "nothing matches these filters, so the charts have nothing to chew on. loosen one or two and i will have something to look at.",
+  noneInRange:
+    "no dreams in this range. the charts are as empty as a meadow at noon. try a wider range, or all of them.",
+  noneAtAll:
+    "no dreams yet, so nothing to chart. log a few and these charts will wake up, i promise.",
+  fewFiltered:
+    "only a handful of dreams match, the charts are still yawning. loosen the filters for a fuller picture.",
+  fewNarrow:
+    "a narrow window with only a few dreams in it. try month or all: patterns need room to graze.",
+  few: "the charts get more colourful with every dream you log. a dozen or so and patterns start to show.",
+  some: "patterns are starting to show. keep logging and watch the symbol bubbles grow.",
+  plenty: [
+    "plenty to chew on. the biggest bubble is the symbol your nights keep coming back to.",
+    "a good harvest. the mood line says how your nights felt, the type pie how lucid they were.",
+    "a well-fed chart. remember: patterns, not prophecies. your intuition does the interpreting.",
+  ],
+  // the tip is rendered as before + a link to Settings + after
+  tipAdvancedCharting: {
+    before: "psst: switch on advanced charting in ",
+    after:
+      " and this page grows filters: pick a mood, a symbol or a dream type and every chart redraws for those dreams only.",
+  },
+  tipSleepTracking: {
+    before: "psst: switch on bedtime tracking in ",
+    after: " and a sleep chart joins these, up top: when you fell asleep, when you woke up.",
+  },
+}

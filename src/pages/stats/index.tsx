@@ -30,6 +30,7 @@ import { StatGoogleChart } from "src/stats/components/StatGoogleChart"
 import { StatSymbolChart } from "src/stats/components/StatSymbolChart"
 import { AdvancedStats } from "src/stats/components/AdvancedStats"
 import { SleepChart } from "src/stats/components/SleepChart"
+import { StatsSheep } from "src/electricSheep/components/StatsSheep"
 import { DreamDatePicker } from "src/dreams/components/DreamDatePicker"
 import { setChartsData } from "src/stats/helpers/chartsData"
 import {
@@ -83,6 +84,8 @@ const StaticStatsCharts = ({ range, custom }: { range: Range; custom: CustomRang
       <Grid item xs={12} sm={7}>
         <StatGoogleChart data={chartsData.type} type="type" />
       </Grid>
+
+      <StatsSheep count={dreams.length} range={range} filtersActive={false} />
 
       <Grid item xs={12} sm={7} className="chart-card">
         <StatSymbolChart data={chartsData.symbol} />

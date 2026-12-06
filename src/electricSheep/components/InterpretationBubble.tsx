@@ -3,9 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardActions,
-  CardContent,
   Dialog,
   DialogActions,
   DialogContent,
@@ -14,11 +11,11 @@ import {
   useMediaQuery,
 } from "@mui/material"
 import { useTheme } from "@mui/material/styles"
-import { Fragment, useEffect, useId, useState } from "react"
+import { Fragment, useEffect, useId, useState, type ReactNode } from "react"
 import sheepElectric from "public/assets/sheep-electric.png"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
-import classnames from "src/utils/classnames"
+import { SheepBubble } from "src/electricSheep/components/SheepBubble"
 import {
   BUBBLE_CAPTION,
   BUTTON_LABELS,
@@ -38,10 +35,13 @@ export interface InterpretationBubbleProps {
   onForget: () => Promise<void>
   onClose: () => void
   className?: string // the card's, from md up
+  // shown from md up while nothing else is: what a freshly loaded page says on its resting card
+  teaser?: ReactNode
 }
 
-// The reading (or the sheep's shrug): from md up a card under the card, below md a dialog built
-// like the delete dialog. The text is a plain text node, never HTML.
+// The reading (or the sheep's shrug): from md up a speech bubble under the card, below md a dialog
+// built like the delete dialog. The text is a plain text node, never HTML. The teaser (hardcoded)
+// is desktop only: a dialog popping up on load would be awful.
 export function InterpretationBubble({
   kind,
   open,
@@ -51,6 +51,7 @@ export function InterpretationBubble({
   onForget,
   onClose,
   className,
+  teaser,
 }: InterpretationBubbleProps) {
   const theme = useTheme()
   // noSsr: the dream lists only render client-side, resolve the breakpoint on the first render
@@ -65,7 +66,12 @@ export function InterpretationBubble({
   useEffect(() => {
     if (!shown) setForgetDialogVisibility(false)
   }, [shown])
-  if (!shown) return null
+  if (!shown)
+    return isDesktop && teaser ? (
+      <SheepBubble kind="teaser" className={className}>
+        <Typography variant="body2">{teaser}</Typography>
+      </SheepBubble>
+    ) : null
   const note = silence ? null : partialNote(kind, partial)
   const canForget = !silence && reading !== null
 
@@ -97,24 +103,14 @@ export function InterpretationBubble({
     />
   )
 
-  // A speech bubble: the sheep above says this. The caret on its top edge, 16px in from the left,
-  // points up at the sheep. The card's own shadow would stop at the caret's base, so the card
-  // goes flat and one drop shadow (close to MUI's elevation 1) traces card and caret together.
   if (isDesktop) {
     return (
       <Fragment>
-        <div
-          className={classnames("relative drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.3)]", className)}
-        >
-          <div
-            aria-hidden
-            data-bubble-caret
-            // a border triangle (Preflight is off, so the border style is spelled out)
-            className="absolute bottom-full left-4 w-0 h-0 border-solid border-t-0 border-x-10 border-x-transparent border-b-10 border-b-mui-secondary-light"
-          />
-          <Card elevation={0} className="bg-mui-secondary-light rounded-lg">
-            <CardContent>{body}</CardContent>
-            <CardActions className="p-4">
+        <SheepBubble
+          kind="interpretation"
+          className={className}
+          footer={
+            <Fragment>
               <Typography variant="body2" className="text-gray-400">
                 {BUBBLE_CAPTION}
               </Typography>
@@ -128,9 +124,11 @@ export function InterpretationBubble({
                   <span className="lucidicon-trash"></span>
                 </LabeledIconButton>
               )}
-            </CardActions>
-          </Card>
-        </div>
+            </Fragment>
+          }
+        >
+          {body}
+        </SheepBubble>
         {forgetDialog}
       </Fragment>
     )

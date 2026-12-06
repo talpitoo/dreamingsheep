@@ -140,6 +140,11 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   error type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing
   key in production): never text.
 - **An interpretation is rendered as a plain text node** (`pre-wrap`), never as HTML.
+- **Clicking the sheep never asks**: it only shows or hides what a card already has. What opens on
+  its own is limited to a fresh load of a dreams day or a symbols page (desktop, online): the
+  bottom-most saved interpretation, or a hardcoded teaser. The other sheep (Stats, FAQ, Settings)
+  are hardcoded bubbles: nothing in them is sent anywhere, and the FAQ's (a public page) holds no
+  link and nothing about the visitor.
 - **A symbol's interpretation is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
   (it is fetched by its own card only). "No interpretation" is SQL NULL, not JSON null.
 - **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production

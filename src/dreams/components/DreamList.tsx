@@ -35,7 +35,12 @@ import DeletionConfirmationDialog from "src/core/components/DeletionConfirmation
 import { DateTime } from "luxon"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
-import { sheepStandsAt } from "src/electricSheep/sheepPlacement"
+import { interpretationText } from "src/electricSheep/interpretation"
+import {
+  useSheepPlacement,
+  type SheepCardProps,
+} from "src/electricSheep/components/useSheepPlacement"
+import { Teaser } from "src/electricSheep/components/Teaser"
 import { useInterpretation } from "src/electricSheep/components/useInterpretation"
 import { InterpretButton } from "src/electricSheep/components/InterpretButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
@@ -94,9 +99,7 @@ interface DreamItemProps {
   edit?: boolean
   onChangeEdit?: (dreamId: number | null) => void
   sheepOn: boolean // the user's electric sheep flag
-  hasSheep: boolean // the electric sheep stands on this card
-  onCalled: (dreamId: number) => void
-  lastOpened: number | null // the card whose reading opened last: only its bubble stays open
+  sheepCard: SheepCardProps // where the list's one sheep stands, and what opened on load
 }
 
 const DreamItem = ({
@@ -105,9 +108,7 @@ const DreamItem = ({
   edit,
   onChangeEdit,
   sheepOn,
-  hasSheep,
-  onCalled,
-  lastOpened,
+  sheepCard,
 }: DreamItemProps) => {
   const router = useRouter()
   const dreamRef = useRef<null | HTMLDivElement>(null)
@@ -126,9 +127,17 @@ const DreamItem = ({
     interpret: interpretDream,
     forget: forgetDreamInterpretation,
     onChanged: onAfterUpdate,
-    onCalled,
-    lastOpened,
+    onCalled: sheepCard.onCalled,
+    lastOpened: sheepCard.lastOpened,
+    openOnLoad: sheepCard.openOnLoad,
   })
+  // the teaser's card: the sheep folds and unfolds it; otherwise it shows or hides what is there
+  const onSheepClick =
+    sheepCard.teaser !== null
+      ? sheepCard.onToggleTeaser
+      : sheep.mode === "toggle" || sheep.open
+      ? sheep.onSheepClick
+      : undefined
 
   function changeEdit(e: boolean) {
     setFormValues(dream)
@@ -156,12 +165,8 @@ const DreamItem = ({
       <Grid item ref={dreamRef} xs={12}>
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
         <div className="relative">
-          {hasSheep && !isEdit && (
-            <ElectricSheep
-              className={isDreamPage ? "w-[18.75%] lg:w-1/4" : "w-1/4"}
-              mode={sheep.mode}
-              onClick={sheep.onButtonClick}
-            />
+          {sheepCard.hasSheep && !isEdit && (
+            <ElectricSheep className="w-1/4" onClick={onSheepClick} />
           )}
           <Card
             className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
@@ -323,12 +328,8 @@ const DreamItem = ({
         {/* shifted left by half the sheep's width, so the reading sits under the sheep */}
         <InterpretationBubble
           kind="dream"
-          className={
-            "mt-4 " +
-            (isDreamPage
-              ? "md:-ml-[9.375%] md:mr-[9.375%] lg:-ml-[12.5%] lg:mr-[12.5%]"
-              : "md:-ml-[12.5%] md:mr-[12.5%]")
-          }
+          className="mt-4 md:-ml-[12.5%] md:mr-[12.5%]"
+          teaser={sheepCard.teaser && !isEdit ? <Teaser kind="dream" optedIn={sheepOn} /> : null}
           open={sheep.open}
           reading={sheep.reading}
           partial={sheep.partial}
@@ -367,6 +368,9 @@ export interface DreamListProps {
   itemPerPage?: number
   onPageChange?: (_, page: number) => void
   noDreamMessage: string
+  // the day (and query) of the dreams page while the rows are its own: what opens on load is
+  // decided once per key. Search passes none: nothing opens, the sheep rests
+  loadKey?: string
 }
 
 export const DreamList = ({
@@ -378,15 +382,22 @@ export const DreamList = ({
   itemPerPage,
   onPageChange,
   noDreamMessage,
+  loadKey,
 }: DreamListProps) => {
   const [editDreamId, setEditDreamId] = useState<number | null>(null)
   const user = useCurrentUser()
   const online = useOnlineStatus()
   const sheepOn = !!user?.electricSheep
-  // the card whose reading was opened last; one sheep per list, offline none at all
-  const [calledTo, setCalledTo] = useState<number | null>(null)
-  const dreamIds = dreams.map((d) => d.id)
-  const sheepAt = sheepOn && online ? sheepStandsAt(dreamIds, calledTo) : null
+  // one sheep per list, offline none at all
+  const sheepCardProps = useSheepPlacement({
+    cards: dreams.map((d) => ({
+      id: d.id,
+      hasReading: interpretationText(d.interpretation) !== null,
+    })),
+    optedIn: sheepOn,
+    online,
+    loadKey: isLoading ? undefined : loadKey,
+  })
   return (
     <Fragment>
       {isLoading && (
@@ -419,9 +430,7 @@ export const DreamList = ({
                 edit={editDreamId === dream.id}
                 onChangeEdit={(dreamId) => setEditDreamId(dreamId)}
                 sheepOn={sheepOn}
-                hasSheep={sheepAt === dream.id}
-                onCalled={setCalledTo}
-                lastOpened={calledTo}
+                sheepCard={sheepCardProps(dream.id)}
               />
             ))}
           </Grid>

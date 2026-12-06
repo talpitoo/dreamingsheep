@@ -26,6 +26,7 @@ export interface InterpretationControls {
   partial: ReadingPartial | null
   silence: SheepSilence | null
   onButtonClick: () => void
+  onSheepClick: () => void // shows or hides what is there; never asks
   onClose: () => void
   onForget: () => Promise<void>
 }
@@ -41,6 +42,7 @@ export function useInterpretation({
   onChanged,
   onCalled,
   lastOpened,
+  openOnLoad,
 }: {
   id: number
   stored: unknown // the row's `interpretation`
@@ -50,6 +52,7 @@ export function useInterpretation({
   onChanged: () => unknown // the list's refetch; awaited
   onCalled: (id: number) => void // tells the list where the sheep goes
   lastOpened: number | null // the card of the list whose bubble opened last (what onCalled set)
+  openOnLoad: string | null // the list's load key when this card opens its saved interpretation
 }): InterpretationControls {
   const [interpretMutation] = useMutation(interpret)
   const [forgetMutation] = useMutation(forget)
@@ -98,6 +101,15 @@ export function useInterpretation({
     if (lastOpened !== null && lastOpened !== id) dispatch({ type: "openedElsewhere" })
   }, [lastOpened, id, dispatch])
 
+  // a freshly loaded day or page opens its bottom-most saved interpretation: once per load
+  // (a card in edit mode, deep-linked, stays closed: it must not pop open when the edit ends)
+  const latest = useRef({ hasReading, enabled })
+  latest.current = { hasReading, enabled }
+  useEffect(() => {
+    if (openOnLoad !== null && latest.current.enabled)
+      dispatch({ type: "show", hasReading: latest.current.hasReading })
+  }, [openOnLoad, dispatch])
+
   async function ask() {
     if (inFlight.current) return
     inFlight.current = true
@@ -122,6 +134,12 @@ export function useInterpretation({
     if (!before.asking && next.asking) void ask()
   }
 
+  // the sheep's click: a mouse shortcut to show or hide, never a way to send a dream
+  function onSheepClick() {
+    if (stateRef.current.open) dispatch({ type: "closed" })
+    else dispatch({ type: "show", hasReading })
+  }
+
   function onClose() {
     dispatch({ type: "closed" })
   }
@@ -141,6 +159,7 @@ export function useInterpretation({
     partial,
     silence: state.silence,
     onButtonClick,
+    onSheepClick,
     onClose,
     onForget,
   }

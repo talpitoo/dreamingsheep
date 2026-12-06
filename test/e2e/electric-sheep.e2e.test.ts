@@ -18,11 +18,17 @@ import {
 import {
   BUBBLE_CAPTION,
   BUTTON_LABELS,
+  FAQ_SHEEP,
   FORGET_DIALOG,
   partialNote,
+  SETTINGS_SHEEP,
   SILENCE_COPY,
   SILENCE_COPY_SYMBOL_THIN,
+  STATS_COPY,
+  TEASER_COPY,
 } from "src/electricSheep/copy"
+import { interpretationText } from "src/electricSheep/interpretation"
+import { onLoad } from "src/electricSheep/sheepPlacement"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
 
 // The dev server must run with BOTH ELECTRIC_SHEEP_STUB=1 (no real API call is made) and
@@ -373,6 +379,36 @@ function countOf(page: Page, selector: string): Promise<number> {
   return page.evaluate((selector) => document.querySelectorAll(selector).length, selector)
 }
 
+const TEASER = '[data-sheep-bubble="teaser"]'
+
+/** The text of each element matching the selector that takes up room on the page. */
+function visibleTexts(page: Page, selector: string): Promise<string[]> {
+  return page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)]
+        .filter((element) => element.getBoundingClientRect().width > 0)
+        .map((element) => element.textContent ?? ""),
+    selector
+  )
+}
+
+/** Counts the interpret requests the page sends from now on. */
+function countAsks(page: Page): { count: () => number; stop: () => void } {
+  let asks = 0
+  const listener = (request: HTTPRequest) => {
+    if (request.method() === "POST" && /\/api\/rpc\/interpret(Dream|Symbol)$/.test(request.url()))
+      asks++
+  }
+  page.on("request", listener)
+  return { count: () => asks, stop: () => page.off("request", listener) }
+}
+
+// real mouse clicks: in development Next's error overlay (the known hydration warning) lies open
+// over the page and would take them
+async function hideDevOverlay(page: Page) {
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important }" })
+}
+
 describe("on the dreams page (placeholder mode)", () => {
   const run = `${FIXTURE_PREFIX}${Date.now()}`
   const FIRST = `${run} first`
@@ -437,10 +473,31 @@ describe("on the dreams page (placeholder mode)", () => {
     await browser?.close()
   })
 
-  it("the sheep rests on the second-to-last card", async () => {
+  it("nothing read yet: the teaser opens on the second-to-last card", async () => {
     await openDreams()
     expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
     expect(await sheepCardText(page)).toContain(SECOND)
+    expect(await visibleTexts(page, TEASER)).toEqual([
+      expect.stringContaining(TEASER_COPY.dream.before),
+    ])
+    // the card's button still asks; the teaser points at it
+    expect(await hasButton(page, SECOND, ASK)).toBe(true)
+    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+  })
+
+  it("the sheep folds and unfolds the teaser, and asks nothing", async () => {
+    await hideDevOverlay(page)
+    const asks = countAsks(page)
+    try {
+      const sheep = await page.$("[data-electric-sheep]")
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before)
+      expect(asks.count()).toBe(0)
+    } finally {
+      asks.stop()
+    }
   })
 
   it("asks, and the bubble appears, with a note when the dream was cut", async () => {
@@ -451,6 +508,9 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(text).toContain("[placeholder interpretation")
     expect(text).toContain(CUT_NOTE)
     expect(await sheepCardText(page)).toContain(FIRST)
+    // another card opened: the teaser is gone, and the list's refetch (the answer was saved)
+    // did not bring it back
+    expect(await countOf(page, TEASER)).toBe(0)
   })
 
   it("one bubble at a time: a dream that fit opens with no note and folds the first", async () => {
@@ -470,11 +530,15 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await bodyText(page)).toContain(CUT_NOTE)
   })
 
-  it("reload: collapsed, and the button remembers", async () => {
+  it("reload: the bottom-most interpretation opens, the sheep on it", async () => {
     await reload()
-    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    // FIRST was opened last, but SECOND is lower on the page
+    await waitForButton(page, SECOND, HIDE)
     expect(await hasButton(page, FIRST, SHOW)).toBe(true)
     expect(await hasButton(page, FIRST, ASK)).toBe(false)
+    expect((await bodyText(page)).split(BUBBLE_CAPTION).length - 1).toBe(1)
+    expect(await sheepCardText(page)).toContain(SECOND)
+    expect(await countOf(page, TEASER)).toBe(0)
   })
 
   it("shows and hides", async () => {
@@ -484,12 +548,10 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, BUBBLE_CAPTION, { absent: true })
   })
 
-  it("clicking the sheep is clicking its card's button", async () => {
+  it("clicking the sheep shows and hides its card's interpretation", async () => {
     // it follows the reading opened last: FIRST's, collapsed again above
     expect(await sheepCardText(page)).toContain(FIRST)
-    // real mouse clicks below: in development Next's error overlay (the known hydration warning)
-    // lies open over the page and would take them
-    await page.addStyleTag({ content: "nextjs-portal { display: none !important }" })
+    await hideDevOverlay(page)
     const sheep = await page.$("[data-electric-sheep]")
     // a real mouse click on the drawing's middle, scrolled into view first: it has to win the
     // hit test (turned by `rotate`, older Chromium skipped it without a layer of its own)
@@ -522,6 +584,27 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await hasButton(page, LAST, ASK)).toBe(true)
   })
 
+  it("the sheep never asks: on a card with nothing to show its click does nothing", async () => {
+    await clickInCard(page, LAST, ASK)
+    await waitForText(page, SILENCE_COPY.thin)
+    expect(await sheepCardText(page)).toContain(LAST)
+    await hideDevOverlay(page)
+    const sheep = await page.$("[data-electric-sheep]")
+    // the shrug is something to hide
+    await sheep!.click()
+    await waitForText(page, SILENCE_COPY.thin, { absent: true })
+    const asks = countAsks(page)
+    try {
+      await sheep!.click()
+      await sleep(1000)
+      expect(asks.count()).toBe(0)
+      expect(await bodyText(page)).not.toContain(SILENCE_COPY.thin)
+      expect(await hasButton(page, LAST, ASK)).toBe(true)
+    } finally {
+      asks.stop()
+    }
+  })
+
   it("the server refuses: a shrug, not a crash", async () => {
     const refuse = (request: HTTPRequest) => {
       if (request.isInterceptResolutionHandled()) return
@@ -548,10 +631,13 @@ describe("on the dreams page (placeholder mode)", () => {
     }
   })
 
-  it("on a phone the reading opens in a dialog", async () => {
+  it("on a phone the reading opens in a dialog, and nothing opens on load", async () => {
     await page.setViewport({ width: 375, height: 800 })
     try {
       await reload()
+      await sleep(1000)
+      expect(await countOf(page, ".MuiDialog-root")).toBe(0)
+      expect(await countOf(page, TEASER)).toBe(0)
       await clickInCard(page, FIRST, SHOW)
       await page.waitForSelector(".MuiDialog-root", { timeout: 10_000 })
       const dialog = await page.evaluate(() => {
@@ -628,12 +714,31 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForButton(page, FIRST, ASK)
   })
 
-  it("switched off: nothing at all", async () => {
+  it("asking on the teaser's card replaces the teaser with the interpretation", async () => {
+    // nothing read again: the next load opens the teaser on SECOND
+    for (const id of dreamIds) await rpc(page, "forgetDreamInterpretation", { id })
+    await reload()
+    await waitForText(page, TEASER_COPY.dream.before)
+    expect(await sheepCardText(page)).toContain(SECOND)
+    await clickInCard(page, SECOND, ASK)
+    await waitForButton(page, SECOND, HIDE)
+    await waitForText(page, BUBBLE_CAPTION)
+    expect(await countOf(page, TEASER)).toBe(0)
+    expect(await sheepCardText(page)).toContain(SECOND)
+  })
+
+  it("switched off: no buttons, and the teaser invites to Settings", async () => {
     await setCheckboxSetting(page, "electric-sheep", false)
     await openDreams()
     expect(await countOf(page, 'button[aria-label*="electric sheep"]')).toBe(0)
-    expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    // SECOND's saved interpretation stays hidden: the sheep stands where it rests, inviting
+    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    expect(await sheepCardText(page)).toContain(SECOND)
+    expect(await visibleTexts(page, TEASER)).toEqual([
+      expect.stringContaining(TEASER_COPY.optIn.before),
+    ])
+    expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
   })
 })
 
@@ -660,7 +765,7 @@ function symbolCardHas(page: Page, name: string, selector: string): Promise<bool
   )
 }
 
-type ListedSymbol = { id: number; name: string; builtIn: boolean }
+type ListedSymbol = { id: number; name: string; builtIn: boolean; interpretation: unknown }
 
 describe("on the symbols page (placeholder mode)", () => {
   const run = `${FIXTURE_PREFIX}${Date.now()}`
@@ -759,8 +864,22 @@ describe("on the symbols page (placeholder mode)", () => {
     const custom = (await symbolsPage(pages)).symbols.filter((s) => !s.builtIn)
     expect(custom.map((s) => s.id)).toContain(mine)
     expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
-    // at rest on the second-to-last custom symbol (`mine`, when it is the only one there)
-    expect(await sheepCardText(page)).toContain(custom[Math.max(custom.length - 2, 0)]!.name)
+    // on load: on the bottom-most custom symbol with an interpretation, open; with none, on the
+    // second-to-last custom symbol (`mine`, when it is the only one there) with the teaser
+    const decision = onLoad(
+      custom.map((s) => ({ id: s.id, hasReading: interpretationText(s.interpretation) !== null })),
+      true
+    )!
+    const standsOn = custom.find((s) => s.id === decision.sheepAt)!
+    expect(await sheepCardText(page)).toContain(standsOn.name)
+    if (decision.open === "teaser") {
+      expect(await visibleTexts(page, TEASER)).toEqual([
+        expect.stringContaining(TEASER_COPY.symbol.before),
+      ])
+    } else {
+      expect(await countOf(page, TEASER)).toBe(0)
+      expect(await symbolCardHas(page, standsOn.name, `button[aria-label="${HIDE}"]`)).toBe(true)
+    }
 
     // and on a page of built-ins only, no sheep at all
     let bare: ListedSymbol[] = []
@@ -813,10 +932,86 @@ describe("on the symbols page (placeholder mode)", () => {
     await waitForButton(page, MINE, ASK)
   })
 
-  it("switched off: nothing at all", async () => {
+  it("switched off: no buttons, and the teaser invites to Settings", async () => {
     await setCheckboxSetting(page, "electric-sheep", false)
     await openSymbols(await pageOf(mine), MINE)
     expect(await countOf(page, ANY_SHEEP_BUTTON)).toBe(0)
-    expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    // `mine` is a custom symbol on this page, so the sheep has somewhere to stand
+    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    expect(await visibleTexts(page, TEASER)).toEqual([
+      expect.stringContaining(TEASER_COPY.optIn.before),
+    ])
+    expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
+  })
+})
+
+// The hardcoded sheep on Stats, FAQ and Settings: never clickable, nothing sent anywhere.
+describe("the sheep says (hardcoded)", () => {
+  const SAYS = "[data-sheep-says]"
+  let browser: Browser
+  let page: Page
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+  })
+  afterAll(async () => {
+    await page?.setViewport({ width: 1280, height: 900 }).catch(() => undefined)
+    await browser?.close()
+  })
+
+  it("FAQ, logged out: under the electric sheep card, plain text, desktop only", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    await waitForText(page, "What is the electric sheep?")
+    expect(await visibleTexts(page, SAYS)).toEqual([FAQ_SHEEP])
+    expect(await countOf(page, `${SAYS} a`)).toBe(0)
+    expect(await countOf(page, `${SAYS} img`)).toBe(1)
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await waitForText(page, "What is the electric sheep?")
+      expect(await visibleTexts(page, SAYS)).toEqual([])
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+
+  it("Stats: one line about the charts in view", async () => {
+    await login(page)
+    await page.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(SAYS, { timeout: 30_000 })
+    await sleep(500)
+    const said = await visibleTexts(page, SAYS)
+    expect(said).toHaveLength(1)
+    const lines = Object.values(STATS_COPY).flatMap((line) =>
+      typeof line === "string" ? [line] : Array.isArray(line) ? line : []
+    )
+    expect(lines.some((line) => said[0]!.startsWith(line))).toBe(true)
+  })
+
+  it("Settings: a preview under the electric sheep card, gone while it is edited", async () => {
+    await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(SAYS, { timeout: 30_000 })
+    await sleep(500)
+    const said = await visibleTexts(page, SAYS)
+    expect(said).toHaveLength(1)
+    expect([SETTINGS_SHEEP.on, SETTINGS_SHEEP.off]).toContain(said[0])
+    // right after the card
+    expect(
+      await page.evaluate(
+        (selector) => document.querySelector(selector)?.previousElementSibling?.id,
+        SAYS
+      )
+    ).toBe("electric-sheep")
+    await page.$eval('#electric-sheep button[aria-label="edit electric sheep"]', (button) =>
+      (button as HTMLElement).click()
+    )
+    await sleep(500)
+    expect(await countOf(page, SAYS)).toBe(0)
+    await page.$eval('button[type="reset"][form="electric-sheep"]', (button) =>
+      (button as HTMLElement).click()
+    )
+    await page.waitForSelector(SAYS, { timeout: 10_000 })
   })
 })
