@@ -274,7 +274,12 @@ const SymbolCard = (props: SymbolCardProps) => {
           kind="symbol"
           gap={12}
           onSheepClick={onSheepClick}
-          teaser={sheepCard.teaser && !isEdit ? <Teaser kind="symbol" optedIn={sheepOn} /> : null}
+          teaser={
+            sheepCard.teaser && !isEdit ? (
+              // a built-in carries the teaser only on the pages of someone with no symbol of their own
+              <Teaser kind={symbol.builtIn ? "builtInSymbol" : "symbol"} optedIn={sheepOn} />
+            ) : null
+          }
           open={sheep.open}
           reading={sheep.reading}
           partial={sheep.partial}

@@ -85,14 +85,14 @@ const StaticStatsCharts = ({ range, custom }: { range: Range; custom: CustomRang
         <StatGoogleChart data={chartsData.type} type="type" />
       </Grid>
 
-      <StatsSheep count={dreams.length} range={range} filtersActive={false} />
-
       <Grid item xs={12} sm={7} className="chart-card">
         <StatSymbolChart data={chartsData.symbol} />
       </Grid>
       <Grid item xs={12} sm={5}>
         <StatGoogleChart data={chartsData.recall} type="recall" />
       </Grid>
+
+      <StatsSheep count={dreams.length} range={range} filtersActive={false} />
     </Grid>
   )
 }

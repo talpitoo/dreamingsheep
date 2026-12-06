@@ -25,6 +25,10 @@ import { Fragment, Suspense } from "react"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { BLOG_PATREON_SHEEP } from "src/electricSheep/copy"
+
+const PATREON_POST = "support-us-on-patreon"
 
 const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = ({ blogs }) => {
   const router = useRouter()
@@ -70,48 +74,60 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
             <PageTitle image={titleBlog} text="Blog" width={63} height={55} />
 
             {blogs.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE).map((blog, index) => (
-              <Card key={index} className="bg-mui-secondary-light mb-4">
-                <CardHeader
-                  title={<Link href={`blog/${blog.href}`}>{blog.title}</Link>}
-                  className="pb-0"
-                  component="h2"
-                />
-                <CardHeader subheader={blog.date} className="py-0" />
+              <Fragment key={index}>
+                <Card className="bg-mui-secondary-light mb-4">
+                  <CardHeader
+                    title={<Link href={`blog/${blog.href}`}>{blog.title}</Link>}
+                    className="pb-0"
+                    component="h2"
+                  />
+                  <CardHeader subheader={blog.date} className="py-0" />
 
-                <CardContent>
-                  <Grid container>
-                    <Grid item xs sm={3}>
-                      {/* https://images.pexels.com/photos/5243591/pexels-photo-5243591.jpeg */}
-                      <Link href={`blog/${blog.href}`}>
-                        <div className="relative w-full h-full">
-                          <Image
-                            src={blog.imageUrl}
-                            alt={blog.title}
-                            width={184}
-                            height={184}
-                            className="object-cover cursor-pointer w-full h-auto aspect-square mb-2 sm:mb-0"
-                            onError={fallbackToOfflineCover}
-                            // fill
-                          />
-                        </div>
-                      </Link>
-                    </Grid>
-                    <Grid item sm={9}>
-                      {/* excerpts come from the articles' markdown and may contain a bare URL —
+                  <CardContent>
+                    <Grid container>
+                      <Grid item xs sm={3}>
+                        {/* https://images.pexels.com/photos/5243591/pexels-photo-5243591.jpeg */}
+                        <Link href={`blog/${blog.href}`}>
+                          <div className="relative w-full h-full">
+                            <Image
+                              src={blog.imageUrl}
+                              alt={blog.title}
+                              width={184}
+                              height={184}
+                              className="object-cover cursor-pointer w-full h-auto aspect-square mb-2 sm:mb-0"
+                              onError={fallbackToOfflineCover}
+                              // fill
+                            />
+                          </div>
+                        </Link>
+                      </Grid>
+                      <Grid item sm={9}>
+                        {/* excerpts come from the articles' markdown and may contain a bare URL —
                           "https://github.com/talpitoo/dreamingsheep" in the open-source post. An
                           unbreakable 41-character word sets this flex item's min-content width, and
                           a flex item never shrinks below that, so every card on the page grew to
                           335px and got clipped on a 320px screen. `anywhere` is the fix and
                           `break-word` is not: only `anywhere` counts the break opportunities it
                           introduces towards the intrinsic min-content size. */}
-                      <Typography variant="body1" className="ml-0 sm:ml-4 [overflow-wrap:anywhere]">
-                        {blog.content}
-                        <Link href={`blog/${blog.href}`}>Read more</Link>
-                      </Typography>
+                        <Typography
+                          variant="body1"
+                          className="ml-0 sm:ml-4 [overflow-wrap:anywhere]"
+                        >
+                          {blog.content}
+                          <Link href={`blog/${blog.href}`}>Read more</Link>
+                        </Typography>
+                      </Grid>
                     </Grid>
-                  </Grid>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+                {/* the blog's one sheep, under the Patreon post on whichever page it lands (a public
+                  page: plain text, no link, the card above has it) */}
+                {blog.href === PATREON_POST && (
+                  <SheepSays className="mb-4">
+                    <Typography variant="body2">{BLOG_PATREON_SHEEP}</Typography>
+                  </SheepSays>
+                )}
+              </Fragment>
             ))}
 
             <Paper className="inline-block">

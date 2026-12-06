@@ -142,11 +142,13 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
 - **An interpretation is rendered as a plain text node** (`pre-wrap`), never as HTML.
 - **Clicking the sheep never asks**: it only shows or hides what a card already has. What opens on
   its own is limited to a fresh load of a dreams day or a symbols page (online, every width): the
-  bottom-most saved interpretation, or a hardcoded teaser. The other sheep (home page, Stats, FAQ,
-  Settings) are hardcoded bubbles: nothing in them is sent anywhere. The two on public pages hold no
-  link and nothing about the visitor: the FAQ's is plain text, the home page's says the site's
-  aggregate numbers (already public there) and, on purpose, does not mention AI (maintainer: the AI
-  is described where it is switched on, and in the FAQ and the legal pages).
+  bottom-most saved interpretation, or a hardcoded teaser (on a symbols page of someone without a
+  single symbol of their own, one that explains the built-in symbols, opted in or not). The other
+  sheep (home page, blog, FAQ, privacy policy, terms of service, Stats, Settings) are hardcoded
+  bubbles: nothing in them is sent anywhere. The five on public pages are plain text with no link
+  and nothing about the visitor; the home page's says the site's aggregate numbers (already public
+  there), and only the FAQ's mentions AI, on purpose (maintainer: the AI is described where it is
+  switched on, and in the FAQ and the legal pages' own text).
 - **A symbol's interpretation is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
   (it is fetched by its own card only). "No interpretation" is SQL NULL, not JSON null.
 - **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production

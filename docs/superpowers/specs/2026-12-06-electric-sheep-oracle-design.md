@@ -220,3 +220,51 @@ Decisions:
   whole nav, measured before/after); no `<form>` wrapper (it would reshuffle the menu's flex/grid
   items for no gain).
 - The blog post's "on a narrow one it opens in a dialog" and the rules in `CLAUDE.md` follow.
+
+## Round 3 (2026-12-06): a sheep on more pages
+
+The maintainer, after round 2 (all in the same PR):
+
+1. **Stats**: the sheep moves from under the time/type row to under the symbols/recall row (glued to
+   the symbols card). Layout only.
+2. **Blog**: one hardcoded sheep under the "Support us on Patreon" card, wherever the pagination
+   puts it, with a funny line that makes it clear this is a pet project whose hosting comes out of
+   the maintainer's pocket.
+3. **Symbols**: a user without a single custom symbol (a fresh sign-up, but not only) sees pages of
+   built-in symbols and no sheep at all. Then the resting card (the second-to-last, as for the
+   teaser) gets a bubble explaining that these are the built-in symbols, chosen in Settings, and
+   that you can make your own.
+4. **Privacy Policy**: a sheep under the "Contact" card: the official policy ends here, what follows
+   ("The Fun Stuff") is just a fun interpretation.
+5. **Terms of Service**: left to me; with one there, every page has a sheep, to grow later into an
+   assistant (layout only for now).
+6. Not the sheep, same PR: two "day with a dream" buttons on the dreams calendar, see
+   `2026-12-06-dream-day-jumps-design.md`.
+
+Decisions:
+
+- **Stats**: the `StatsSheep` row comes after the symbols/recall row, in both grids (static and
+  advanced). From `sm` up the symbols chart is the left card of that row, so the standing sheep
+  leans on it; below `sm` the two cards stack and it hangs from the recall card, the last one
+  **(my call: "below the row" taken literally)**.
+- **Public pages** (blog, privacy, terms) follow the FAQ and home sheep: plain text, no link,
+  nothing about the visitor, and **no word about AI** **(my call, by the home page's reasoning)**.
+  Copy in `copy.ts`: `BLOG_PATREON_SHEEP`, `PRIVACY_SHEEP`, `TERMS_SHEEP` **(wording my call, first
+  drafts)**.
+- **Blog**: rendered after the card whose slug is `support-us-on-patreon`, on whichever page it
+  lands. The line nods to the post's own scenario of the site becoming lucid and paying its own
+  hosting.
+- **Privacy**: between "Contact" and "The Fun Stuff"; it says that only the part above is the
+  policy. The "Last updated" dates stay: no policy text changes.
+- **Terms**: one sheep under "10. Contact", the end of the terms: there is no fun version of these
+  **(placement my call)**.
+- **Symbols, "not a single custom symbol"** means the user has none at all, not "none on this
+  page": a user with custom symbols on another page sees no explanation **(my reading)**.
+  `getSymbolsWithUsage` counts them (`customCount`, one more COUNT in its parallel batch), so the
+  answer always comes with the page it is about **(my call: a second client query would go stale
+  after a create or a delete)**. A response without it (an older offline copy) counts as unknown;
+  offline the sheep is away anyway. With none, every card of the page may carry the sheep, and the
+  load decision is unchanged (`onLoad`: no built-in has an interpretation, so it is the teaser on
+  the resting card); that teaser is `TEASER_COPY.builtIn`, a link to Settings ("Predefined
+  symbols") and a pointer to "New symbol". It shows whether or not the user opted in **(my call: it
+  is about symbols, not the AI)**; online only, once per page load, like every teaser.

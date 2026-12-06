@@ -15,17 +15,20 @@ import {
   waitForText,
 } from "./helpers"
 import {
+  BLOG_PATREON_SHEEP,
   BUBBLE_CAPTION,
   BUTTON_LABELS,
   FAQ_SHEEP,
   FORGET_DIALOG,
   LANDING_SHEEP_SIGNATURE,
   partialNote,
+  PRIVACY_SHEEP,
   SETTINGS_SHEEP,
   SILENCE_COPY,
   SILENCE_COPY_SYMBOL_THIN,
   STATS_COPY,
   TEASER_COPY,
+  TERMS_SHEEP,
 } from "src/electricSheep/copy"
 import { interpretationText } from "src/electricSheep/interpretation"
 import { onLoad } from "src/electricSheep/sheepPlacement"
@@ -1042,6 +1045,21 @@ describe("on the symbols page (placeholder mode)", () => {
     await waitForButton(page, MINE, ASK)
   })
 
+  it("a page of built-in symbols has no sheep for someone with symbols of their own", async () => {
+    const { count } = await symbolsPage(1)
+    let builtInOnly: ListedSymbol[] | undefined
+    for (let n = 1; n <= Math.ceil(count / ITEMS_PER_PAGE) && !builtInOnly; n++) {
+      const { symbols } = await symbolsPage(n)
+      if (symbols.every((symbol) => symbol.builtIn)) {
+        builtInOnly = symbols
+        await openSymbols(n, symbols[0]!.name)
+      }
+    }
+    expect(builtInOnly).toBeDefined()
+    expect(await countOf(page, STANDING)).toBe(0)
+    expect(await countOf(page, "[data-sheep-bubble]")).toBe(0)
+  })
+
   it("switched off: no buttons, and the teaser invites to Settings", async () => {
     await setCheckboxSetting(page, "electric-sheep", false)
     await openSymbols(await pageOf(mine), MINE)
@@ -1056,8 +1074,88 @@ describe("on the symbols page (placeholder mode)", () => {
   })
 })
 
-// The hardcoded sheep on the home page, FAQ, Stats and Settings: never clickable, nothing sent
-// anywhere; from md up standing on what is above, below md hanging from it.
+// What a fresh sign-up sees: verifying an account switches every built-in symbol on, and there is
+// not a single symbol of their own yet. dalecooper has no symbols at all, so for this block they
+// get every built-in, the way verifyUser does it, and their own choice back afterwards.
+describe("on the symbols page without a symbol of one's own", () => {
+  let browser: Browser
+  let page: Page
+  let me: { id: number; email: string; username: string; trackSleepingTime: boolean }
+  let advancedCharting: boolean
+  let relatedBefore: { id: number }[] | undefined
+
+  async function relate(relatedSymbols: { id: number }[]) {
+    const { status } = await rpc(page, "updateUser", {
+      id: me.id,
+      email: me.email,
+      username: me.username,
+      trackSleepingTime: me.trackSleepingTime,
+      advancedCharting,
+      relatedSymbols,
+    })
+    if (status !== 200) throw new Error(`updateUser: ${status}`)
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await login(page, DALECOOPER)
+    const current = await rpc(page, "getCurrentUser", null)
+    me = current.result
+    advancedCharting = !!current.result.advancedCharting
+    const related: { id: number }[] = []
+    for (let skip = 0; ; skip += 100) {
+      const { result } = await rpc(page, "getSymbolsWithUsage", { skip, take: 100 })
+      for (const symbol of result.symbols as ListedSymbol[])
+        if (symbol.builtIn) related.push({ id: symbol.id })
+      if (!result.hasMore) break
+    }
+    relatedBefore = related
+    const builtIns = await rpc(page, "getSymbols", {
+      where: { builtIn: true },
+      orderBy: { id: "asc" },
+    })
+    await relate(builtIns.result.symbols.map((symbol: { id: number }) => ({ id: symbol.id })))
+  })
+  afterAll(async () => {
+    if (page && relatedBefore) await relate(relatedBefore).catch(() => undefined)
+    await page?.setViewport({ width: 1280, height: 900 }).catch(() => undefined)
+    await browser?.close()
+  })
+
+  it("the resting card explains the built-in symbols, with a link to Settings", async () => {
+    const own = await rpc(page, "getSymbolsWithUsage", { skip: 0, take: 1, customOnly: true })
+    expect(own.result.count).toBe(0)
+    const { result } = await rpc(page, "getSymbolsWithUsage", { skip: 0, take: ITEMS_PER_PAGE })
+    expect(result.customCount).toBe(0)
+    const resting = result.symbols[result.symbols.length - 2]!.name
+    await page.goto(`${BASE}/symbols`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(TEASER, { timeout: 30_000 })
+    await sleep(500)
+    expect(await visibleTexts(page, TEASER)).toEqual([
+      expect.stringContaining(TEASER_COPY.builtIn.before),
+    ])
+    expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
+    expect(await visibleCount(page, STANDING)).toBe(1)
+    expect(await sheepCardText(page)).toContain(resting)
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(TEASER, { timeout: 30_000 })
+      await sleep(500)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain(resting)
+      expectHangsUnder(hanging!)
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+})
+
+// The hardcoded sheep on the home page, the blog, FAQ, the privacy policy, the terms, Stats and
+// Settings: never clickable, nothing sent anywhere; from md up standing on what is above, below md
+// hanging from it.
 describe("the sheep says (hardcoded)", () => {
   const SAYS = "[data-sheep-says]"
   let browser: Browser
@@ -1123,7 +1221,63 @@ describe("the sheep says (hardcoded)", () => {
     }
   })
 
-  it("Stats: one line about the charts in view, on a phone too", async () => {
+  // A public page's sheep: this text only, no link, no word about AI; from md up standing on the
+  // card above it, on a phone hanging from it. Gives the titles of the cards around it.
+  async function publicSheep(url: string, waitFor: string, text: string) {
+    await page.goto(url, { waitUntil: "networkidle2" })
+    await waitForText(page, waitFor)
+    expect(await visibleTexts(page, SAYS)).toEqual([text])
+    expect(text).not.toMatch(/\bAI\b/)
+    expect(await countOf(page, `${SAYS} a`)).toBe(0)
+    expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(1)
+    const around = await page.$eval(SAYS, (says) => ({
+      above: says.previousElementSibling?.querySelector("h2")?.textContent ?? null,
+      below: says.nextElementSibling?.querySelector("h2")?.textContent ?? null,
+    }))
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await waitForText(page, waitFor)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain(around.above)
+      expectHangsUnder(hanging!)
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+    return around
+  }
+
+  it("blog, logged out: under the Patreon post's card, on whichever page it is", async () => {
+    let pageWithIt: number | undefined
+    for (let n = 1; n <= 5 && pageWithIt === undefined; n++) {
+      await page.goto(`${BASE}/blog?page=${n}`, { waitUntil: "networkidle2" })
+      if ((await countOf(page, 'h2 a[href$="support-us-on-patreon"]')) > 0) pageWithIt = n
+    }
+    expect(pageWithIt).toBeDefined()
+    const around = await publicSheep(
+      `${BASE}/blog?page=${pageWithIt}`,
+      "Support us on Patreon",
+      BLOG_PATREON_SHEEP
+    )
+    expect(around.above).toBe("Support us on Patreon")
+    // one sheep on the blog, not one a page
+    await page.goto(`${BASE}/blog?page=${pageWithIt === 1 ? 2 : 1}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("h2 a", { timeout: 30_000 })
+    expect(await countOf(page, SAYS)).toBe(0)
+  })
+
+  it("privacy policy, logged out: between Contact and The Fun Stuff", async () => {
+    const around = await publicSheep(`${BASE}/privacy-policy`, "The Fun Stuff", PRIVACY_SHEEP)
+    expect(around).toEqual({ above: "Contact", below: "The Fun Stuff" })
+  })
+
+  it("terms of service, logged out: under the last card", async () => {
+    const around = await publicSheep(`${BASE}/terms-of-service`, "10. Contact", TERMS_SHEEP)
+    expect(around).toEqual({ above: "10. Contact", below: null })
+  })
+
+  it("Stats: one line about the charts in view, under the symbols row, on a phone too", async () => {
     await login(page)
     await page.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
     await page.waitForSelector(SAYS, { timeout: 30_000 })
@@ -1134,6 +1288,22 @@ describe("the sheep says (hardcoded)", () => {
       typeof line === "string" ? [line] : Array.isArray(line) ? line : []
     )
     expect(lines.some((line) => said[0]!.startsWith(line))).toBe(true)
+    // the last row of the charts grid, right after the symbols chart and the one beside it
+    const place = () =>
+      page.evaluate((says) => {
+        const item = document.querySelector(says)!.closest(".MuiGrid-item")!
+        const symbols = document.querySelector(".chart-card")!
+        const beside = symbols.nextElementSibling!
+        return {
+          afterTheSymbolsRow: beside.nextElementSibling === item,
+          last: item.nextElementSibling === null,
+          below:
+            document.querySelector(says)!.getBoundingClientRect().top >
+            Math.max(symbols.getBoundingClientRect().bottom, beside.getBoundingClientRect().bottom),
+          besideBottom: beside.getBoundingClientRect().bottom,
+        }
+      }, SAYS)
+    expect(await place()).toMatchObject({ afterTheSymbolsRow: true, last: true, below: true })
     await page.setViewport({ width: 375, height: 800 })
     try {
       await page.reload({ waitUntil: "networkidle2" })
@@ -1143,6 +1313,9 @@ describe("the sheep says (hardcoded)", () => {
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
       expect(hanging!.rotate).toBe("180deg")
+      // the cards stack on a phone: it hangs from the last one, the chart beside the symbols one
+      const { besideBottom } = await place()
+      expectNear(hanging!.sheepTop + 0.1654 * hanging!.sheepHeight, besideBottom)
     } finally {
       await page.setViewport({ width: 1280, height: 900 })
     }

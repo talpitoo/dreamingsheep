@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { onLoad, restingCardId, sheepStandsAt } from "./sheepPlacement"
+import { onLoad, restingCardId, sheepStandsAt, sheepSymbols } from "./sheepPlacement"
 
 describe("sheepPlacement", () => {
   it("rests on the second-to-last card, or the only one", () => {
@@ -35,5 +35,24 @@ describe("sheepPlacement", () => {
   it("on load, not opted in: the teaser on the resting card, saved interpretations or not", () => {
     const cards = [5, 6, 7].map((id) => ({ id, hasReading: true }))
     expect(onLoad(cards, false)).toEqual({ sheepAt: 6, open: "teaser" })
+  })
+
+  describe("sheepSymbols", () => {
+    const page = [
+      { id: 1, builtIn: true },
+      { id: 2, builtIn: false },
+      { id: 3, builtIn: true },
+    ]
+    it("stands among the user's own symbols", () => {
+      expect(sheepSymbols(page, 4)).toEqual([{ id: 2, builtIn: false }])
+    })
+    it("with not a single symbol of the user's own, any card of the page will do", () => {
+      const builtIns = page.filter((symbol) => symbol.builtIn)
+      expect(sheepSymbols(builtIns, 0)).toEqual(builtIns)
+    })
+    it("does not guess when the count is unknown (an older offline copy)", () => {
+      expect(sheepSymbols(page, undefined)).toEqual([{ id: 2, builtIn: false }])
+      expect(sheepSymbols([{ id: 1, builtIn: true }], undefined)).toEqual([])
+    })
   })
 })

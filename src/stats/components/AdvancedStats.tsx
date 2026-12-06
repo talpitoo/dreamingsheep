@@ -138,14 +138,14 @@ const AdvancedStatsQueryAndCharts = ({
           <StatGoogleChart data={facetsData.type} type="type" />
         </Grid>
 
-        <StatsSheep count={dreams.length} range={range} filtersActive={filtersActive} />
-
         <Grid item xs={12} sm={7} className="chart-card">
           <StatSymbolChart data={facetsData.symbol} />
         </Grid>
         <Grid item xs={12} sm={5}>
           <StatGoogleChart data={facetsData.recall} type="recall" />
         </Grid>
+
+        <StatsSheep count={dreams.length} range={range} filtersActive={filtersActive} />
       </Grid>
       <Box className="mt-4 text-right">
         <Link

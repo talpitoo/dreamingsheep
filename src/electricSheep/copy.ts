@@ -72,6 +72,14 @@ export const TEASER_COPY = {
       "psst: i am the electric sheep, a dream oracle AI that interprets a dream or one of your symbols when you ask it to. i am asleep for now: wake me up in ",
     after: " (opt-in, 18+, and nothing is sent before you click).",
   },
+  // a symbols page of someone without a single symbol of their own (opted in or not): it is about
+  // the symbols, not the AI. Around a link to Settings, like optIn
+  builtIn: {
+    before:
+      "psst: these are the built-in symbols. which of them show up here, and in your dream form, you pick in ",
+    after:
+      ' (Predefined symbols). missing one, like the five (or six) senses? make your own with "New symbol" below: it can even carry your own drawing.',
+  },
   iconName: "speech bubble", // the icon's accessible name
 }
 // The FAQ's sheep, under "What is the electric sheep?": a public page, so plain text only
@@ -81,6 +89,17 @@ export const FAQ_SHEEP =
 // introduces it. It does not say it is an AI, on purpose (maintainer, 2026-12-06): a new visitor
 // should not take the journal for another AI app; Settings, the FAQ and the legal pages say it.
 export const LANDING_SHEEP_SIGNATURE = "i'm the electric sheep, a dream oracle, your assistant"
+// The other public pages' sheep follow the home page's: plain text, no link, nothing about the
+// visitor, and no word about AI. Under the "Support us on Patreon" card of the blog (the post
+// itself dreams of the site turning lucid and paying its own hosting):
+export const BLOG_PATREON_SHEEP =
+  "psst: this whole meadow is one shepherd's pet project. it is free forever, and every server bill comes out of that shepherd's own pocket. the post above dreams of the day the site turns lucid and pays its own hosting. i'm working on it. until then, a few coins on Patreon keep the meadow dreaming."
+// The privacy policy's, between "Contact" and "The Fun Stuff": only the part above is the policy
+export const PRIVACY_SHEEP =
+  "the official privacy policy ends here. what follows is just a fun interpretation of it, the human version: it does not change a word above."
+// The terms', under the last card
+export const TERMS_SHEEP =
+  "and that's the end of the terms. there is no fun version of these: i offered to write one, and the lawyers are still reading my offer. (the privacy policy has one.)"
 // The Settings page's sheep, under the electric sheep card (a preview, hardcoded)
 export const SETTINGS_SHEEP = {
   off: "tick the box and it will look like this: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",

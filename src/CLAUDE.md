@@ -282,7 +282,11 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `DreamList` and `SymbolsList`): **once per load key**, online only (every width), it opens the
   bottom-most saved interpretation (`openOnLoad` → the `show` event) or puts the hardcoded teaser
   (`Teaser.tsx`) on the resting card (second-to-last; for a user who has not opted in, an
-  invitation to Settings, the only time their list shows a sheep). The dreams page keys by day
+  invitation to Settings, the only time their list shows a sheep). The sheep stands among the
+  user's own symbols only, except for someone without a single one (`customCount`, counted on
+  the server by `getSymbolsWithUsage`; `sheepSymbols` in `sheepPlacement.ts`): then every card
+  qualifies and the teaser explains the built-in symbols, with the Settings link, opted in or not
+  (`TEASER_COPY.builtIn`, about the symbols, not the AI). The dreams page keys by day
   (+ query), the symbols list by page (+ custom-only); the key is withheld while the rows are not
   the load's own fresh ones (`isPreviousData`, `isFetching`: a reload first renders the device's
   offline snapshot, which may be stale), so a refetch never re-decides and a teaser that went
@@ -317,12 +321,18 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   FAQ and the home page are server-rendered). On the home page (logged out) under the "Join us"
   card: the site's numbers from `getServerSideProps` (last month's dreams, lucid ones, the top 3
   built-in symbols, unicorns so far; "No dreams last month" without any) and
-  `LANDING_SHEEP_SIGNATURE` in the footer, no link, and no word about AI (see the root rules). On Stats (`StatsSheep.tsx`, a row of both chart grids
-  between the 2nd and 3rd chart rows: a line from `statsSheepLines` in `statsLines.ts`, from the
-  dream count, the range and the filters, plus a Settings tip while advanced charting, then
-  bedtime tracking, is off), on the FAQ under "What is the electric sheep?" (a public page: plain
-  text, no link, nothing about the visitor; shown offline too, it is page content) and on Settings
-  under the electric sheep card (hidden while that card is edited). Nothing there is sent anywhere.
+  `LANDING_SHEEP_SIGNATURE` in the footer, no link, and no word about AI (see the root rules). The
+  other public pages' sheep are the same kind (plain text, no link, nothing about the visitor;
+  shown offline too, they are page content): on the FAQ under "What is the electric sheep?" (the
+  only one that says AI), on the blog index under the "Support us on Patreon" post's card, on
+  whichever page of the index it lands (`BLOG_PATREON_SHEEP`: a pet project, hosted from the
+  maintainer's pocket), on the privacy policy between "Contact" and "The Fun Stuff" (the policy
+  ends there, the rest is its playful version) and on the terms of service under the last card.
+  On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the symbols/recall row: a
+  line from `statsSheepLines` in `statsLines.ts`, from the dream count, the range and the filters,
+  plus a Settings tip while advanced charting, then bedtime tracking, is off; below `sm` it hangs
+  from the recall chart) and on Settings under the electric sheep card (hidden while that card is
+  edited). Nothing there is sent anywhere.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count

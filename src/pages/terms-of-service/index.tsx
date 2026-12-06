@@ -11,6 +11,8 @@ import titleTermsOfService from "public/assets/title-terms-of-service.png"
 import sheepSignup from "public/assets/sheep-signup.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { TERMS_SHEEP } from "src/electricSheep/copy"
 
 const TermsOfServicePage: BlitzPage = () => {
   return (
@@ -234,6 +236,11 @@ const TermsOfServicePage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
+
+            {/* the end of the terms (a public page: plain text, no link) */}
+            <SheepSays>
+              <Typography variant="body2">{TERMS_SHEEP}</Typography>
+            </SheepSays>
           </Grid>
         </Grid>
 

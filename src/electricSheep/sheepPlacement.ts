@@ -12,6 +12,17 @@ export function sheepStandsAt(ids: number[], calledTo: number | null): number | 
   return restingCardId(ids)
 }
 
+// The symbols a symbols page's sheep may stand on: the user's own, the only ones it interprets. For
+// a user without a single symbol of their own (a fresh sign-up sees pages of built-ins), any card
+// of the page will do, and its teaser explains the built-in symbols. A count that is not known (an
+// older offline copy of the page) keeps to the user's own.
+export function sheepSymbols<T extends { builtIn: boolean }>(
+  symbols: T[],
+  customCount: number | undefined
+): T[] {
+  return customCount === 0 ? symbols : symbols.filter((symbol) => !symbol.builtIn)
+}
+
 export type LoadDecision = { sheepAt: number; open: "reading" | "teaser" }
 
 // What a freshly loaded day or page shows: the bottom-most saved interpretation, open, with the

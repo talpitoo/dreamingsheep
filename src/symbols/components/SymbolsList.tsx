@@ -2,6 +2,7 @@ import { useRouter } from "next/router"
 import { getQueryClient, queryKeyFor, usePaginatedQuery } from "src/core/rpc-client"
 import { useEffect, useState } from "react"
 import { getSymbolsWithUsage } from "src/symbols/client"
+import type { SymbolWithUsage } from "src/symbols/queries/getSymbolsWithUsage"
 import SymbolCard from "src/symbols/components/SymbolCard"
 import { Alert, Pagination, Paper, Box, Typography } from "@mui/material"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
@@ -10,6 +11,7 @@ import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { interpretationText } from "src/electricSheep/interpretation"
 import { useSheepPlacement } from "src/electricSheep/components/useSheepPlacement"
+import { sheepSymbols } from "src/electricSheep/sheepPlacement"
 
 export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
   const router = useRouter()
@@ -32,17 +34,19 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     params,
     { enabled: online || hasCached }
   )
-  const symbols = data?.symbols ?? []
+  const symbols: SymbolWithUsage[] = data?.symbols ?? []
   const count = data?.count ?? 0
   const symbolPosition = data?.symbolPosition
-  // only the user's own symbols can be read, so the sheep stands among them only; one sheep per
-  // page, offline none at all. What opens is decided once per page (and filter), on that page's
-  // own rows fresh from the server: not on keepPreviousData's, not on the offline snapshot a
-  // reload starts from, not while a deep link still looks for its page
+  // only the user's own symbols can be read, so the sheep stands among them only (for someone
+  // without a single one, among the built-ins, to explain them); one sheep per page, offline none
+  // at all. What opens is decided once per page (and filter), on that page's own rows fresh from
+  // the server: not on keepPreviousData's, not on the offline snapshot a reload starts from, not
+  // while a deep link still looks for its page
   const sheepCardProps = useSheepPlacement({
-    cards: symbols
-      .filter((s) => !s.builtIn)
-      .map((s) => ({ id: s.id, hasReading: interpretationText(s.interpretation) !== null })),
+    cards: sheepSymbols(symbols, data?.customCount).map((s) => ({
+      id: s.id,
+      hasReading: interpretationText(s.interpretation) !== null,
+    })),
     optedIn: sheepOn,
     online,
     loadKey:
