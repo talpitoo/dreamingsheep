@@ -169,3 +169,54 @@ look like this") **(my call)**. First drafts in the site's voice; the maintainer
 
 Exact copy, the stats thresholds' fine print, the caret/bubble spacing on each page, and the order
 of tasks.
+
+## Round 2 (2026-12-06): phones, the landing page, the navbar search
+
+The maintainer, after seeing round 1:
+
+1. **The navbar search's magnifier becomes a button.** Typing and pressing Enter stays; clicking
+   the icon now submits too (same PR).
+2. **The sheep and its bubble on phones too, hanging.** Below `md` the sheep is glued to the bottom
+   edge of what it belongs to, at its left, turned 180° so it hangs from it; the bubble follows
+   below with no left shift, only 16px in on both sides (a little narrower than the cards), moved
+   down so the sheep has room and the caret sits just under it. The static sheep (Stats, FAQ,
+   Settings) show this way on phones. The same layout **replaces the phone dialog** everywhere, so
+   phones get the same onboarding as desktop: a fresh load opens the bottom-most interpretation or
+   the teaser there too. (Asked whether i agree: yes. A dialog was the reason nothing opened on
+   load on phones; an inline bubble removes it.)
+3. **The landing page (logged out) gets a sheep** under the "Join us…" card, saying the site's
+   numbers that used to open that card ("Last month we've collected N dreams…", or "No dreams last
+   month" when there are none), with the same logic. Its footer, in a darker grey where the caption
+   would be, introduces it ("i'm the electric sheep, a dream oracle, your assistant", or similar)
+   and **does not mention AI**: new visitors should not take the journal for another AI journal;
+   Settings, the Privacy Policy, the Terms and the FAQ describe the AI.
+
+Decisions:
+
+- **On phones a card's sheep hangs only while its bubble shows something** (an interpretation, a
+  shrug, the teaser) **(my call)**: a sheep hanging under a closed card would wedge ~60px between
+  cards and move the list each time it moves. Its click hides the bubble, and the sheep goes with
+  it. On desktop nothing changes: the sheep stands in the margin of the card opened last.
+- **Geometry.** The drawing file has transparent margins of 172 / 187 / 192 / 215 px (left, top,
+  right, bottom, of 1300). Hanging = `rotate-180`, shifted up by the turned top margin (the file's
+  bottom one, 16.54%) inside a frame exactly as tall as the drawing (`aspect-[1300/898]`), pulled
+  up across the gap so the base touches the edge above. Its click area is the drawing only: the
+  clip now cuts all four margins (it cut two), on both poses. The bubble below it gets `mx-4 mt-3`
+  (the caret's 10px plus a little air); on phones the caret moves under the drawing's middle
+  (`calc(12.69% - 22px)`: the drawing's centre is at 12.69% of the column, the bubble starts 16px
+  in, the caret is 20px wide).
+- **Both poses are in the page, CSS picks one** (`hidden md:block` / `md:hidden`): the FAQ and the
+  landing page are server-rendered. `data-electric-sheep` says which (`standing` / `hanging`).
+- **The phone dialog goes**, with its copy (`DIALOG`) and the cards' `onClose`. The bubble text is
+  14px on every width, like the desktop bubble.
+- **Footer text**: one darker grey for every bubble's footer (`text-gray-600`, about 6:1 on the
+  bubble), the interpretation caption included **(my call)**: the old `text-gray-400` was 2:1 on
+  the navbar grey.
+- **Landing copy**: the numbers' sentence moves as it is (body text 14px like every bubble);
+  the signature is `LANDING_SHEEP_SIGNATURE` in `copy.ts` **(wording my call, a first draft)**.
+- **The search button** is a `LabeledIconButton` ("search dreams") in the field's end adornment
+  calling the same submit as Enter, its 8px padding cancelled by `-mx-2` so the icon and the
+  field's width stay exactly as they were (`edge="end"` widened the field by 4px and nudged the
+  whole nav, measured before/after); no `<form>` wrapper (it would reshuffle the menu's flex/grid
+  items for no gain).
+- The blog post's "on a narrow one it opens in a dialog" and the rules in `CLAUDE.md` follow.

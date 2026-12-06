@@ -54,7 +54,7 @@ export const PLACEHOLDER_READING =
 export const BUBBLE_CAPTION =
   "interpreted by the electric sheep, a dream oracle AI · take it lightly"
 // The teaser a freshly loaded day or symbols page opens when nothing there is interpreted yet
-// (desktop only; hardcoded, nothing is sent anywhere). Each is rendered as before + the card
+// (every width; hardcoded, nothing is sent anywhere). Each is rendered as before + the card
 // button's own outlined speech bubble icon (or, for optIn, a link to Settings) + after.
 export const TEASER_COPY = {
   dream: {
@@ -76,11 +76,15 @@ export const TEASER_COPY = {
 }
 // The FAQ's sheep, under "What is the electric sheep?": a public page, so plain text only
 export const FAQ_SHEEP =
-  "like this, tada! on your dreams and symbols pages i stand on a card, and when you click its speech bubble button my interpretation appears in a bubble just like this one. (this one is hardcoded, no AI was asked. i only speak when spoken to.)"
+  "like this, tada! on your dreams and symbols pages i hang out on a card, and when you click its speech bubble button my interpretation appears in a bubble just like this one. (this one is hardcoded, no AI was asked. i only speak when spoken to.)"
+// The home page's sheep (logged out, a public page): it says the site's numbers, and its footer
+// introduces it. It does not say it is an AI, on purpose (maintainer, 2026-12-06): a new visitor
+// should not take the journal for another AI app; Settings, the FAQ and the legal pages say it.
+export const LANDING_SHEEP_SIGNATURE = "i'm the electric sheep, a dream oracle, your assistant"
 // The Settings page's sheep, under the electric sheep card (a preview, hardcoded)
 export const SETTINGS_SHEEP = {
-  off: "tick the box and it will look like this: i stand on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
-  on: "this is how it looks: i stand on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
+  off: "tick the box and it will look like this: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
+  on: "this is how it looks: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
 }
 export const BUTTON_LABELS = {
   ask: "ask the electric sheep",
@@ -89,7 +93,6 @@ export const BUTTON_LABELS = {
   hide: "hide the electric sheep's interpretation",
   forget: "forget this interpretation",
 }
-export const DIALOG = { title: "The electric sheep says", forget: "Forget", close: "Close" }
 export const FORGET_DIALOG = {
   title: "Forget this interpretation?",
   message:

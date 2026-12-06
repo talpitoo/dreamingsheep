@@ -12,7 +12,7 @@ export type BubbleEvent =
   | { type: "click"; hasReading: boolean; online: boolean }
   | { type: "answered"; result: InterpretResult }
   | { type: "failed" }
-  | { type: "closed" } // the dialog's Close, a forgotten reading, the card going offline or into edit mode
+  | { type: "closed" } // the sheep's click on an open bubble, a forgotten reading, the card going offline or into edit mode
   | { type: "openedElsewhere" } // another card of the same list opened its bubble: one at a time
   | { type: "show"; hasReading: boolean } // a freshly loaded page opens its saved interpretation
 

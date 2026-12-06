@@ -103,14 +103,14 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
                 <Typography variant="body1" className="mb-4">
                   Once it is on, every dream and every symbol you created yourself gets a small
                   chat-bubble button (the built-in symbols do not, they have no stories of their
-                  own). Click it and the sheep reads that one dream or that one symbol. On a wide
-                  screen the interpretation appears as a card under the dream, with the sheep
-                  standing on it; on a narrow one it opens in a dialog. The interpretation is saved
-                  next to the dream or the symbol, so asking again just shows it and sends nothing.
-                  The trash can on an interpretation deletes it, after a confirmation. Saved
-                  interpretations also go away with the dream, the symbol or the account, and a
-                  saved interpretation is printed in the PDF export after the dream&apos;s
-                  description.
+                  own). Click it and the sheep reads that one dream or that one symbol. The
+                  interpretation appears in a speech bubble under the dream, with the sheep standing
+                  on the dream&apos;s edge on a wide screen, or hanging from it, upside down, on a
+                  narrow one. The interpretation is saved next to the dream or the symbol, so asking
+                  again just shows it and sends nothing. The trash can on an interpretation deletes
+                  it, after a confirmation. Saved interpretations also go away with the dream, the
+                  symbol or the account, and a saved interpretation is printed in the PDF export
+                  after the dream&apos;s description.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   The sheep does not read what is not there: a dream shorter than 40 characters is

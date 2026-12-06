@@ -7,8 +7,8 @@ import { STATS_COPY } from "src/electricSheep/copy"
 import { statsSheepLines } from "src/electricSheep/statsLines"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
 
-// The stats page's sheep, a row of its own in the charts grid (spacing 3: 24px gaps), desktop
-// only. Hardcoded lines picked from what is in view; a logged-in page, so the tip may link to
+// The stats page's sheep, a row of its own in the charts grid (spacing 3: 24px gaps, on every
+// width). Hardcoded lines picked from what is in view; a logged-in page, so the tip may link to
 // Settings.
 export function StatsSheep({
   count,
@@ -34,7 +34,7 @@ export function StatsSheep({
       ? STATS_COPY.tipSleepTracking
       : null
   return (
-    <Grid item xs={12} className="hidden md:block">
+    <Grid item xs={12}>
       <SheepSays gap={24}>
         <Typography variant="body2">{line}</Typography>
         {tipCopy && (

@@ -27,7 +27,6 @@ export interface InterpretationControls {
   silence: SheepSilence | null
   onButtonClick: () => void
   onSheepClick: () => void // shows or hides what is there; never asks
-  onClose: () => void
   onForget: () => Promise<void>
 }
 
@@ -83,7 +82,7 @@ export function useInterpretation({
   const hasReading = reading !== null
   const open = enabled && state.open
 
-  // offline, edit mode or the flag switched off: an open bubble or dialog goes away
+  // offline, edit mode or the flag switched off: an open bubble goes away
   useEffect(() => {
     if (!enabled) dispatch({ type: "closed" })
   }, [enabled, dispatch])
@@ -140,10 +139,6 @@ export function useInterpretation({
     else dispatch({ type: "show", hasReading })
   }
 
-  function onClose() {
-    dispatch({ type: "closed" })
-  }
-
   async function onForget() {
     if (!isBrowserOnline()) return
     await forgetMutation({ id })
@@ -160,7 +155,6 @@ export function useInterpretation({
     silence: state.silence,
     onButtonClick,
     onSheepClick,
-    onClose,
     onForget,
   }
 }

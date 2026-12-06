@@ -2,27 +2,33 @@ import type { ReactNode } from "react"
 import classnames from "src/utils/classnames"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
 import { SheepBubble } from "src/electricSheep/components/SheepBubble"
-
-// the gap above, the one the caller's layout leaves after what the sheep stands on
-const STANDS_ON = { 12: "-top-3", 16: "-top-4", 24: "-top-6" }
+import {
+  BUBBLE_UNDER_SHEEP,
+  HANGS_FROM,
+  STANDS_ON,
+  type SheepGap,
+} from "src/electricSheep/components/sheepLayout"
 
 export interface SheepSaysProps {
   children: ReactNode
-  gap?: keyof typeof STANDS_ON // px between what is above and this, from the caller's layout
+  footer?: ReactNode // a line under the text (`SheepCaption`)
+  gap?: SheepGap // px between what is above and this, from the caller's layout
   className?: string
 }
 
-// A sheep standing on whatever is right above, one gap up, saying something hardcoded: the same
-// size and bubble as on the dream and symbol cards (a quarter of the column, the bubble shifted
-// left by half of that), never clickable, nothing sent anywhere. Desktop only, in CSS (the FAQ is
-// server-rendered: a media query hook would not match on hydration).
-export function SheepSays({ children, gap = 16, className }: SheepSaysProps) {
+// A sheep on whatever is right above, saying something hardcoded: the same size and bubble as on
+// the dream and symbol cards, never clickable, nothing sent anywhere. From md up it stands in the
+// margin, one gap up; below md it hangs from the bottom edge above, over the bubble. Both poses are
+// rendered and CSS picks one (the FAQ and the home page are server-rendered: a media query hook
+// would not match on hydration).
+export function SheepSays({ children, footer, gap = 16, className }: SheepSaysProps) {
   return (
-    <div data-sheep-says className={classnames("hidden md:block", className)}>
+    <div data-sheep-says className={className}>
       <div className={classnames("relative h-0", STANDS_ON[gap])}>
         <ElectricSheep className="w-1/4" />
       </div>
-      <SheepBubble kind="says" className="-ml-[12.5%] mr-[12.5%]">
+      <ElectricSheep pose="hanging" className={classnames("w-1/4", HANGS_FROM[gap])} />
+      <SheepBubble kind="says" footer={footer} className={BUBBLE_UNDER_SHEEP}>
         {children}
       </SheepBubble>
     </div>

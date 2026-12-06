@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useMediaQuery } from "@mui/material"
-import { useTheme } from "@mui/material/styles"
 import { onLoad, sheepStandsAt } from "src/electricSheep/sheepPlacement"
 
 export interface SheepCardProps {
@@ -12,8 +10,8 @@ export interface SheepCardProps {
   onToggleTeaser: () => void // the sheep's click on the teaser's card
 }
 
-// One sheep per list: where it stands, and what a freshly loaded day or page opens (desktop and
-// online only): the bottom-most saved interpretation, or the teaser on the resting card. Decided
+// One sheep per list: where it stands, and what a freshly loaded day or page opens (online only,
+// on every width): the bottom-most saved interpretation, or the teaser on the resting card. Decided
 // once per load key: a refetch (an edit, an ask, a delete, a new dream) keeps the key, so nothing
 // opens again and a teaser that went away stays away. Without a key (search results) nothing is
 // decided: the sheep rests on the second-to-last card, as it always did.
@@ -28,9 +26,6 @@ export function useSheepPlacement({
   online: boolean
   loadKey?: string // set only while the rows are this load's own (not keepPreviousData's)
 }): (id: number) => SheepCardProps {
-  const theme = useTheme()
-  // noSsr: the lists only render client-side, resolve the breakpoint on the first render
-  const isDesktop = useMediaQuery(theme.breakpoints.up("md"), { noSsr: true })
   const [calledTo, setCalledTo] = useState<number | null>(null)
   const [teaser, setTeaser] = useState<{ at: number; shown: boolean } | null>(null)
   const [openAt, setOpenAt] = useState<{ at: number; key: string } | null>(null)
@@ -41,8 +36,8 @@ export function useSheepPlacement({
     decidedFor.current = loadKey
     setTeaser(null)
     setOpenAt(null)
-    // phones: nothing opens on load (the bubble is a dialog there); offline the sheep is away
-    if (!isDesktop || !online) return
+    // offline the sheep is away (phones open the same as desktop: the bubble is inline there too)
+    if (!online) return
     const decision = onLoad(cards, optedIn)
     if (!decision) return
     setCalledTo(decision.sheepAt)

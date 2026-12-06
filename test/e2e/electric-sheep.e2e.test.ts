@@ -3,7 +3,6 @@ import { Browser, HTTPRequest, Page } from "puppeteer"
 import {
   BASE,
   bodyText,
-  clickButtonWithText,
   confirmDeletionDialog,
   gotoLastPaginationPage,
   launchBrowser,
@@ -20,6 +19,7 @@ import {
   BUTTON_LABELS,
   FAQ_SHEEP,
   FORGET_DIALOG,
+  LANDING_SHEEP_SIGNATURE,
   partialNote,
   SETTINGS_SHEEP,
   SILENCE_COPY,
@@ -368,15 +368,103 @@ async function waitForButton(page: Page, cardText: string, ariaLabel: string) {
   throw new Error(`Timed out waiting for "${ariaLabel}" in the card containing "${cardText}"`)
 }
 
-/** The text of the card the electric sheep stands on, or null when there is no sheep. */
+// From md up a card's sheep stands in its margin; below md it hangs from the card's bottom edge,
+// over the bubble, and only while there is one. Both can be in the page, CSS hides the other one
+const STANDING = '[data-electric-sheep="standing"]'
+const HANGING = '[data-electric-sheep="hanging"]'
+
+/** The text of the card the electric sheep stands on (md up), or null when there is no sheep. */
 function sheepCardText(page: Page): Promise<string | null> {
   return page.evaluate(
-    () => document.querySelector("[data-electric-sheep]")?.closest(".relative")?.textContent ?? null
+    (selector) => document.querySelector(selector)?.closest(".relative")?.textContent ?? null,
+    STANDING
   )
 }
 
 function countOf(page: Page, selector: string): Promise<number> {
   return page.evaluate((selector) => document.querySelectorAll(selector).length, selector)
+}
+
+/** How many elements matching the selector take up room on the page. */
+function visibleCount(page: Page, selector: string): Promise<number> {
+  return page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)].filter(
+        (element) => element.getBoundingClientRect().width > 0
+      ).length,
+    selector
+  )
+}
+
+interface Hanging {
+  above: string // the text of what it hangs from
+  aboveBottom: number
+  aboveLeft: number
+  aboveWidth: number
+  sheepTop: number // the turned image's box (the drawing's base is 16.54% of it lower)
+  sheepHeight: number
+  rotate: string
+  frameLeft: number
+  frameWidth: number
+  frameBottom: number
+  bubbleLeft: number
+  bubbleWidth: number
+  caretTop: number
+  caretCenter: number
+}
+
+/** Every hanging sheep on the page that shows, measured with what it hangs from and its bubble. */
+function hangingSheep(page: Page): Promise<Hanging[]> {
+  return page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)]
+        .filter((sheep) => sheep.getBoundingClientRect().width > 0)
+        .map((sheep) => {
+          const box = (element: Element | null | undefined) =>
+            element?.getBoundingClientRect() ?? new DOMRect(NaN, NaN, NaN, NaN)
+          const frame = sheep.parentElement!
+          const block = frame.parentElement!
+          const above = block.previousElementSibling
+          const bubble = block.querySelector("[data-sheep-bubble]")
+          const caret = bubble?.querySelector("[data-bubble-caret]")
+          return {
+            above: above?.textContent ?? "",
+            aboveBottom: box(above).bottom,
+            aboveLeft: box(above).left,
+            aboveWidth: box(above).width,
+            sheepTop: box(sheep).top,
+            sheepHeight: box(sheep).height,
+            rotate: getComputedStyle(sheep).rotate,
+            frameLeft: box(frame).left,
+            frameWidth: box(frame).width,
+            frameBottom: box(frame).bottom,
+            bubbleLeft: box(bubble).left,
+            bubbleWidth: box(bubble).width,
+            caretTop: box(caret).top,
+            caretCenter: box(caret).left + box(caret).width / 2,
+          }
+        }),
+    HANGING
+  )
+}
+
+function expectNear(actual: number, expected: number, tolerance = 1.5) {
+  expect(Math.abs(actual - expected), `${actual} vs ${expected}`).toBeLessThan(tolerance)
+}
+
+/** Turned upside down, its base on the bottom edge of what is above, at its left, a quarter of its
+ * width; the bubble below it 16px in on both sides, the caret just under the drawing. */
+function expectHangsUnder(hanging: Hanging) {
+  expect(hanging.rotate).toBe("180deg")
+  expectNear(hanging.sheepTop + 0.1654 * hanging.sheepHeight, hanging.aboveBottom)
+  expectNear(hanging.frameLeft, hanging.aboveLeft)
+  expectNear(hanging.frameWidth, hanging.aboveWidth / 4)
+  expectNear(hanging.bubbleLeft, hanging.aboveLeft + 16)
+  expectNear(hanging.bubbleWidth, hanging.aboveWidth - 32)
+  expect(hanging.caretTop).toBeGreaterThanOrEqual(hanging.frameBottom - 0.5)
+  expect(hanging.caretTop - hanging.frameBottom).toBeLessThan(8)
+  // under the drawing's middle (14.77%..86.77% of the turned file's width)
+  expectNear(hanging.caretCenter, hanging.frameLeft + 0.5077 * hanging.frameWidth, 4)
 }
 
 const TEASER = '[data-sheep-bubble="teaser"]'
@@ -475,7 +563,7 @@ describe("on the dreams page (placeholder mode)", () => {
 
   it("nothing read yet: the teaser opens on the second-to-last card", async () => {
     await openDreams()
-    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    expect(await countOf(page, STANDING)).toBe(1)
     expect(await sheepCardText(page)).toContain(SECOND)
     expect(await visibleTexts(page, TEASER)).toEqual([
       expect.stringContaining(TEASER_COPY.dream.before),
@@ -489,7 +577,7 @@ describe("on the dreams page (placeholder mode)", () => {
     await hideDevOverlay(page)
     const asks = countAsks(page)
     try {
-      const sheep = await page.$("[data-electric-sheep]")
+      const sheep = await page.$(STANDING)
       await sheep!.click()
       await waitForText(page, TEASER_COPY.dream.before, { absent: true })
       await sheep!.click()
@@ -552,7 +640,7 @@ describe("on the dreams page (placeholder mode)", () => {
     // it follows the reading opened last: FIRST's, collapsed again above
     expect(await sheepCardText(page)).toContain(FIRST)
     await hideDevOverlay(page)
-    const sheep = await page.$("[data-electric-sheep]")
+    const sheep = await page.$(STANDING)
     // a real mouse click on the drawing's middle, scrolled into view first: it has to win the
     // hit test (turned by `rotate`, older Chromium skipped it without a layer of its own)
     await sheep!.click()
@@ -560,13 +648,13 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await bodyText(page)).toContain(BUBBLE_CAPTION)
     // the image's box reaches below the card, over the gap and the bubble's top edge; the drawing
     // does not: a click in the gap under the card leaves the bubble alone
-    const gap = await page.evaluate(() => {
+    const gap = await page.evaluate((selector) => {
       const card = document
-        .querySelector("[data-electric-sheep]")!
+        .querySelector(selector)!
         .parentElement!.querySelector(".MuiCard-root")!
         .getBoundingClientRect()
       return { x: card.left - 10, y: card.bottom + 6 }
-    })
+    }, STANDING)
     await page.mouse.click(gap.x, gap.y)
     await sleep(300)
     expect(await hasButton(page, FIRST, HIDE)).toBe(true)
@@ -589,7 +677,7 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, SILENCE_COPY.thin)
     expect(await sheepCardText(page)).toContain(LAST)
     await hideDevOverlay(page)
-    const sheep = await page.$("[data-electric-sheep]")
+    const sheep = await page.$(STANDING)
     // the shrug is something to hide
     await sheep!.click()
     await waitForText(page, SILENCE_COPY.thin, { absent: true })
@@ -631,30 +719,38 @@ describe("on the dreams page (placeholder mode)", () => {
     }
   })
 
-  it("on a phone the reading opens in a dialog, and nothing opens on load", async () => {
+  it("on a phone the sheep hangs from the card over its bubble, and a load opens the same", async () => {
     await page.setViewport({ width: 375, height: 800 })
     try {
       await reload()
-      await sleep(1000)
+      // the bottom-most saved interpretation opened on load, as on desktop, and no dialog
+      await waitForButton(page, SECOND, HIDE)
+      await sleep(300)
       expect(await countOf(page, ".MuiDialog-root")).toBe(0)
-      expect(await countOf(page, TEASER)).toBe(0)
+      expect(await visibleCount(page, STANDING)).toBe(0)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain(SECOND)
+      expectHangsUnder(hanging!)
+      // its click hides the bubble, and the sheep goes with it; it never asks
+      await hideDevOverlay(page)
+      const asks = countAsks(page)
+      try {
+        await (await page.$(HANGING))!.click()
+        await waitForButton(page, SECOND, SHOW)
+        await sleep(300)
+        expect(await hangingSheep(page)).toEqual([])
+        expect(asks.count()).toBe(0)
+      } finally {
+        asks.stop()
+      }
+      // another card's bubble brings it back, under that card
       await clickInCard(page, FIRST, SHOW)
-      await page.waitForSelector(".MuiDialog-root", { timeout: 10_000 })
-      const dialog = await page.evaluate(() => {
-        const root = document.querySelector(".MuiDialog-root")
-        return { text: root?.textContent ?? "", images: root?.querySelectorAll("img").length ?? 0 }
-      })
-      expect(dialog.text).toContain(BUBBLE_CAPTION)
-      expect(dialog.images).toBeGreaterThan(0)
-      const visibleSheep = await page.evaluate(
-        () =>
-          [...document.querySelectorAll("[data-electric-sheep]")].filter(
-            (sheep) => sheep.getBoundingClientRect().width > 0
-          ).length
-      )
-      expect(visibleSheep).toBe(0)
-      await clickButtonWithText(page, "Close")
-      await sleep(500)
+      await waitForText(page, BUBBLE_CAPTION)
+      await sleep(300)
+      const [moved, ...others] = await hangingSheep(page)
+      expect(others).toEqual([])
+      expect(moved!.above).toContain(FIRST)
       expect(await countOf(page, ".MuiDialog-root")).toBe(0)
     } finally {
       await page.setViewport({ width: 1280, height: 900 })
@@ -733,12 +829,26 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await countOf(page, 'button[aria-label*="electric sheep"]')).toBe(0)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
     // SECOND's saved interpretation stays hidden: the sheep stands where it rests, inviting
-    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    expect(await countOf(page, STANDING)).toBe(1)
     expect(await sheepCardText(page)).toContain(SECOND)
     expect(await visibleTexts(page, TEASER)).toEqual([
       expect.stringContaining(TEASER_COPY.optIn.before),
     ])
     expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
+    // a phone gets the same invitation, the sheep hanging over it
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await openDreams()
+      expect(await visibleTexts(page, TEASER)).toEqual([
+        expect.stringContaining(TEASER_COPY.optIn.before),
+      ])
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain(SECOND)
+      expectHangsUnder(hanging!)
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
   })
 })
 
@@ -863,7 +973,7 @@ describe("on the symbols page (placeholder mode)", () => {
     const pages = Math.ceil(count / ITEMS_PER_PAGE)
     const custom = (await symbolsPage(pages)).symbols.filter((s) => !s.builtIn)
     expect(custom.map((s) => s.id)).toContain(mine)
-    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    expect(await countOf(page, STANDING)).toBe(1)
     // on load: on the bottom-most custom symbol with an interpretation, open; with none, on the
     // second-to-last custom symbol (`mine`, when it is the only one there) with the teaser
     const decision = onLoad(
@@ -938,7 +1048,7 @@ describe("on the symbols page (placeholder mode)", () => {
     expect(await countOf(page, ANY_SHEEP_BUTTON)).toBe(0)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
     // `mine` is a custom symbol on this page, so the sheep has somewhere to stand
-    expect(await countOf(page, "[data-electric-sheep]")).toBe(1)
+    expect(await countOf(page, STANDING)).toBe(1)
     expect(await visibleTexts(page, TEASER)).toEqual([
       expect.stringContaining(TEASER_COPY.optIn.before),
     ])
@@ -946,7 +1056,8 @@ describe("on the symbols page (placeholder mode)", () => {
   })
 })
 
-// The hardcoded sheep on Stats, FAQ and Settings: never clickable, nothing sent anywhere.
+// The hardcoded sheep on the home page, FAQ, Stats and Settings: never clickable, nothing sent
+// anywhere; from md up standing on what is above, below md hanging from it.
 describe("the sheep says (hardcoded)", () => {
   const SAYS = "[data-sheep-says]"
   let browser: Browser
@@ -961,23 +1072,58 @@ describe("the sheep says (hardcoded)", () => {
     await browser?.close()
   })
 
-  it("FAQ, logged out: under the electric sheep card, plain text, desktop only", async () => {
+  it("FAQ, logged out: under the electric sheep card, plain text, hanging on a phone", async () => {
     await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
     await waitForText(page, "What is the electric sheep?")
     expect(await visibleTexts(page, SAYS)).toEqual([FAQ_SHEEP])
     expect(await countOf(page, `${SAYS} a`)).toBe(0)
-    expect(await countOf(page, `${SAYS} img`)).toBe(1)
+    expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(1)
+    expect(await hangingSheep(page)).toEqual([])
     await page.setViewport({ width: 375, height: 800 })
     try {
       await page.reload({ waitUntil: "networkidle2" })
       await waitForText(page, "What is the electric sheep?")
-      expect(await visibleTexts(page, SAYS)).toEqual([])
+      expect(await visibleTexts(page, SAYS)).toEqual([FAQ_SHEEP])
+      expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(0)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain("What is the electric sheep?")
+      expectHangsUnder(hanging!)
     } finally {
       await page.setViewport({ width: 1280, height: 900 })
     }
   })
 
-  it("Stats: one line about the charts in view", async () => {
+  it("home, logged out: the site's numbers under the Join us card, no link, no AI", async () => {
+    await page.goto(BASE, { waitUntil: "networkidle2" })
+    await waitForText(page, "Join us")
+    const said = await visibleTexts(page, SAYS)
+    expect(said).toHaveLength(1)
+    expect(said[0]).toMatch(/^(Last month we've collected \d+ dreams|No dreams last month)/)
+    // the footer introduces the sheep, and nothing on this page says it is an AI
+    expect(said[0]).toContain(LANDING_SHEEP_SIGNATURE)
+    expect(said[0]).not.toMatch(/\bAI\b/)
+    expect(await countOf(page, `${SAYS} a`)).toBe(0)
+    // it stands on the Join us card, which no longer opens with the numbers
+    const above = await page.$eval(SAYS, (says) => says.previousElementSibling?.textContent ?? "")
+    expect(above).toContain("Join us")
+    expect(above).not.toContain("Last month")
+    expect(above).not.toContain("No dreams last month")
+    expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(1)
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await waitForText(page, "Join us")
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain("Join us")
+      expectHangsUnder(hanging!)
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+
+  it("Stats: one line about the charts in view, on a phone too", async () => {
     await login(page)
     await page.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
     await page.waitForSelector(SAYS, { timeout: 30_000 })
@@ -988,6 +1134,18 @@ describe("the sheep says (hardcoded)", () => {
       typeof line === "string" ? [line] : Array.isArray(line) ? line : []
     )
     expect(lines.some((line) => said[0]!.startsWith(line))).toBe(true)
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      expect(await visibleTexts(page, SAYS)).toEqual(said)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.rotate).toBe("180deg")
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
   })
 
   it("Settings: a preview under the electric sheep card, gone while it is edited", async () => {
@@ -1013,5 +1171,17 @@ describe("the sheep says (hardcoded)", () => {
       (button as HTMLElement).click()
     )
     await page.waitForSelector(SAYS, { timeout: 10_000 })
+    await page.setViewport({ width: 375, height: 800 })
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      expect(await visibleTexts(page, SAYS)).toEqual(said)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expectHangsUnder(hanging!)
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
   })
 })

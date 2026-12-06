@@ -89,3 +89,29 @@ Test `src/electricSheep/sheepPlacement.test.ts`, `src/electricSheep/bubbleState.
 
 - [x] `src/CLAUDE.md` + root `CLAUDE.md` electric sheep sections (load decision, teaser, sheep click never asks, static sheep, offline FAQ call); unit, tsc, lint, prettier, full e2e (offline included), browser check at 1000/1280 + 375.
 - [x] Commit by explicit paths on `electric-sheep`, push, update the PR body.
+
+---
+
+## Round 2 (phones hang the sheep, the landing sheep, the search button)
+
+Spec: the "Round 2" section of the design doc. Same constraints, except: phones are in scope now,
+and the landing page's sheep must not mention AI.
+
+- [x] **E2E first** (`test/e2e/electric-sheep.e2e.test.ts`, `test/e2e/search.e2e.test.ts`): the phone
+      dreams test (the load opens the bottom-most interpretation, one hanging sheep under that card:
+      `rotate` 180deg, base on the card's bottom edge, at its left, bubble 16px in each side, caret
+      just below; its click hides bubble and sheep; another card's bubble brings it back there; no
+      dialog); the switched-off teaser at 375; FAQ / Stats at 375; the landing sheep (logged out,
+      under the Join us card, the numbers moved out of the card, the signature, no link, no "AI",
+      hanging at 375); the navbar's magnifier button searches. Desktop selectors become
+      `[data-electric-sheep="standing"]`. Run: they fail.
+- [x] **Layout** (`sheepLayout.ts`: `STANDS_ON`, `HANGS_FROM`, `GAP_ABOVE`, `BUBBLE_UNDER_SHEEP`;
+      `ElectricSheep` `pose`; `SheepBubble` caret + `SheepCaption`; `SheepSays` both poses + `footer`).
+- [x] **Cards**: `InterpretationBubble` without the dialog (`gap`, `onSheepClick`), the hanging sheep
+      over any shown bubble; `useSheepPlacement` decides on phones too; `DreamList` / `SymbolCard`
+      pass `gap` and the sheep's click; `DIALOG` and `onClose` removed.
+- [x] **Pages**: Stats item visible on phones; the landing sheep (`LANDING_SHEEP_SIGNATURE`); the
+      navbar's search button.
+- [x] **Texts**: blog post, `CLAUDE.md`, `src/CLAUDE.md`.
+- [x] **Verify**: unit, tsc, lint, prettier; electric sheep + search + offline + accessible-names e2e,
+      then the full e2e; screenshots at 1280 / 1000 / 600 / 375 / 320; commit, push, PR body.

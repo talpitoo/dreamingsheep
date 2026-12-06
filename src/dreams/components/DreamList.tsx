@@ -325,17 +325,17 @@ const DreamItem = ({
             </CardActions>
           </Card>
         </div>
-        {/* shifted left by half the sheep's width, so the reading sits under the sheep */}
+        {/* under the card: from md up under the standing sheep, below md with it hanging over */}
         <InterpretationBubble
           kind="dream"
-          className="mt-4 md:-ml-[12.5%] md:mr-[12.5%]"
+          gap={16}
+          onSheepClick={onSheepClick}
           teaser={sheepCard.teaser && !isEdit ? <Teaser kind="dream" optedIn={sheepOn} /> : null}
           open={sheep.open}
           reading={sheep.reading}
           partial={sheep.partial}
           silence={sheep.silence}
           onForget={sheep.onForget}
-          onClose={sheep.onClose}
         />
       </Grid>
       <DeletionConfirmationDialog

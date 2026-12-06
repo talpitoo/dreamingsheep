@@ -48,4 +48,21 @@ describe("search", () => {
   it("combines keyword and type filters with AND semantics", async () => {
     expect(await resultCount("?q=butterfly&type=MEDITATION")).toBe(0)
   })
+
+  it("the navbar's magnifier is a button: a click searches, like Enter", async () => {
+    await page.goto(`${BASE}/dreams`, { waitUntil: "networkidle2" })
+    // a real mouse click: in development Next's error overlay could lie over the page
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important }" })
+    const field = await page.waitForSelector('header input[placeholder="Search..."]', {
+      timeout: 30_000,
+    })
+    await field!.type("butterfly")
+    await page.click('header button[aria-label="search dreams"]')
+    await page.waitForFunction(
+      () => location.pathname === "/search" && location.search.includes("q=butterfly"),
+      { timeout: 15_000 }
+    )
+    await sleep(2500)
+    expect(await bodyText(page)).toContain("The Butterfly Dream")
+  })
 })

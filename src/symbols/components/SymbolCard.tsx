@@ -269,17 +269,17 @@ const SymbolCard = (props: SymbolCardProps) => {
             </CardActions>
           </Card>
         </div>
-        {/* shifted left by half the sheep's width, so the reading sits under the sheep */}
+        {/* under the card: from md up under the standing sheep, below md with it hanging over */}
         <InterpretationBubble
           kind="symbol"
-          className="mt-3 md:-ml-[12.5%] md:mr-[12.5%]"
+          gap={12}
+          onSheepClick={onSheepClick}
           teaser={sheepCard.teaser && !isEdit ? <Teaser kind="symbol" optedIn={sheepOn} /> : null}
           open={sheep.open}
           reading={sheep.reading}
           partial={sheep.partial}
           silence={sheep.silence}
           onForget={sheep.onForget}
-          onClose={sheep.onClose}
         />
       </div>
       <DeletionConfirmationDialog

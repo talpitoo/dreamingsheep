@@ -279,7 +279,7 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   and what a fresh load opens (`onLoad`), and that card's bubble is the only one open in its list:
   the list passes `lastOpened` down and every other card folds (`openedElsewhere`; an ask in flight
   is left alone). `components/useSheepPlacement.ts` is the list's side (shared by
-  `DreamList` and `SymbolsList`): **once per load key**, desktop and online only, it opens the
+  `DreamList` and `SymbolsList`): **once per load key**, online only (every width), it opens the
   bottom-most saved interpretation (`openOnLoad` → the `show` event) or puts the hardcoded teaser
   (`Teaser.tsx`) on the resting card (second-to-last; for a user who has not opted in, an
   invitation to Settings, the only time their list shows a sheep). The dreams page keys by day
@@ -288,21 +288,36 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   offline snapshot, which may be stale), so a refetch never re-decides and a teaser that went
   away stays away. Search passes no key: nothing opens there, the sheep rests. Any bubble opening
   removes the teaser. `components/` also has `useInterpretation` (the mutations and the
-  offline/online guard), `InterpretButton`, `InterpretationBubble` (a dialog below `md`, a speech
-  bubble from `md` up; the teaser is desktop only) and `ElectricSheep`. The sheep's position is
-  tuned in `components/ElectricSheep.tsx` (`DRAWING_OFFSET`, the only knob; the drawing file is
-  upright and the card turns it with `DRAWING_TURN`, the dialog and the blog show it as it is).
+  offline/online guard), `InterpretButton`, `InterpretationBubble` (the interpretation, the shrug or
+  the teaser as a speech bubble under the card, on every width; no dialog) and `ElectricSheep`,
+  which has two poses: **standing** from `md` up, in the card's left margin, turned a quarter
+  (`DRAWING_TURN`, position knob `DRAWING_OFFSET`), always on the card opened last; **hanging**
+  below `md`, turned upside down (`HANGING_TURN`) under the card's bottom edge, inside a frame as
+  tall as the drawing (`HANGING_OFFSET`, `HANGING_FRAME`), and only while the card's bubble shows
+  something (`InterpretationBubble` renders it over the bubble). Both poses are in the page and CSS
+  picks one (the FAQ and the home page are server-rendered); `data-electric-sheep` says which. The
+  drawing file is upright, the blog shows it as it is; its transparent margins (172/187/192/215 px
+  of 1300, left/top/right/bottom) are what every offset and clip is computed from.
+  `sheepLayout.ts` holds the shared layout classes: `STANDS_ON` / `HANGS_FROM` (lift the sheep onto,
+  or pull it up to, what is above, by the gap), `GAP_ABOVE` (a card's bubble opens its own gap) and
+  `BUBBLE_UNDER_SHEEP`.
   **Clicking the sheep only shows or hides** what its card has (an interpretation, a shrug, the
   teaser) and **never asks**: sending a dream stays a click on the labeled button (the sheep is
   `aria-hidden`; with nothing to show it is not clickable at all). `DRAWING_HIT_AREA` clips its
   click area to the drawing, follow the file's transparent margins if the drawing changes.
-  `SheepBubble.tsx` is the look (desktop): the navbar's grey `bg-mui-secondary` and a caret of the
-  same colour 16px in from its top-left corner, an 8px radius, 14px text; the phone dialog keeps
-  16px. One sheep size everywhere: `w-1/4` of the `md={8}` column every page uses, the bubble
-  shifted left by half of that (`md:-ml-[12.5%] md:mr-[12.5%]`).
+  `SheepBubble.tsx` is the look: the navbar's grey `bg-mui-secondary`, a caret of the same colour
+  (16px in from the top-left corner from `md` up, under the hanging drawing's middle below `md`),
+  an 8px radius, 14px text on every width, and `SheepCaption`, the one darker grey
+  (`text-gray-600`) for a footer's line. One sheep size everywhere: `w-1/4` of the column (the
+  `md={8}` one from `md` up); the bubble is shifted left by half of that from `md` up and 16px in
+  on both sides below it (`BUBBLE_UNDER_SHEEP`).
 - **The sheep says (hardcoded, `SheepSays.tsx`)**: a non-clickable sheep standing on whatever is
-  right above, one gap up (`gap` = the px the caller's layout leaves), with a `says` bubble; desktop
-  only in CSS (the FAQ is server-rendered). On Stats (`StatsSheep.tsx`, a row of both chart grids
+  right above (from `md` up) or hanging from it (below), one gap up (`gap` = the px the caller's
+  layout leaves), with a `says` bubble and an optional `footer`; the layout switches in CSS (the
+  FAQ and the home page are server-rendered). On the home page (logged out) under the "Join us"
+  card: the site's numbers from `getServerSideProps` (last month's dreams, lucid ones, the top 3
+  built-in symbols, unicorns so far; "No dreams last month" without any) and
+  `LANDING_SHEEP_SIGNATURE` in the footer, no link, and no word about AI (see the root rules). On Stats (`StatsSheep.tsx`, a row of both chart grids
   between the 2nd and 3rd chart rows: a line from `statsSheepLines` in `statsLines.ts`, from the
   dream count, the range and the filters, plus a Settings tip while advanced charting, then
   bedtime tracking, is off), on the FAQ under "What is the electric sheep?" (a public page: plain
@@ -313,7 +328,8 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
   against the daily limiter). Its dreams-page fixtures get a day of their own (`emptyDay`), opened
   with `?date=`; the `[data-sheep-bubble]` attribute tells interpretation, teaser and `says`
-  bubbles apart, `[data-sheep-says]` marks a hardcoded sheep. Unit tests sit next to the code.
+  bubbles apart, `[data-sheep-says]` marks a hardcoded sheep, `[data-electric-sheep="standing"]` /
+  `"hanging"` the two poses (count only the visible ones: the other pose is in the page too). Unit tests sit next to the code.
 
 ## Testing
 
