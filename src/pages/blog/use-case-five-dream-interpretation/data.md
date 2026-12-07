@@ -7,7 +7,7 @@ related:
   - "the-brainstorming"
 ---
 
-Do androids dream of electric sheep? We can't say, but this electric sheep reads
-the dreams you hand it. Meet the newest sheep in the journal: an AI, not an
-oracle. No dream dictionary, no fallen-out teeth: it looks at what is odd and
-what repeats in a dream or one of your symbols, and asks you...
+Meet the electric sheep, the newest sheep in the journal: it interprets your
+dreams and your symbols, and it sleeps until you wake it up. Remember the
+"neu(t)ral tool" idea from The brainstorming? Less “fallen out tooth mean X,
+black crow means Y” and more statistical analysis...
