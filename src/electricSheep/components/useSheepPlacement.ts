@@ -13,8 +13,9 @@ export interface SheepCardProps {
 // One sheep per list: where it stands, and what a freshly loaded day or page opens (online only,
 // on every width): the bottom-most saved interpretation, or the teaser on the resting card. Decided
 // once per load key: a refetch (an edit, an ask, a delete, a new dream) keeps the key, so nothing
-// opens again and a teaser that went away stays away. Without a key (search results) nothing is
-// decided: the sheep rests on the second-to-last card, as it always did.
+// opens again and a teaser that went away stays away (going offline sends it away too: the
+// connection coming back is not a fresh load). Without a key (search results) nothing is decided:
+// the sheep rests on the second-to-last card, as it always did.
 export function useSheepPlacement({
   cards,
   optedIn,
@@ -47,6 +48,11 @@ export function useSheepPlacement({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadKey])
 
+  // offline the sheep is away, the teaser included (its bubble would show without a sheep)
+  useEffect(() => {
+    if (!online) setTeaser(null)
+  }, [online])
+
   const onCalled = useCallback((id: number) => {
     setCalledTo(id)
     setTeaser(null)
@@ -70,7 +76,7 @@ export function useSheepPlacement({
     onCalled,
     lastOpened: calledTo,
     openOnLoad: openAt?.at === id ? openAt.key : null,
-    teaser: teaser?.at === id ? teaser.shown : null,
+    teaser: online && teaser?.at === id ? teaser.shown : null,
     onToggleTeaser,
   })
 }

@@ -635,6 +635,26 @@ describe("on the dreams page (placeholder mode)", () => {
     }
   })
 
+  it("offline the teaser goes too, and the connection does not bring it back", async () => {
+    // unfolded by the test above
+    expect(await visibleTexts(page, TEASER)).toHaveLength(1)
+    await page.setOfflineMode(true)
+    try {
+      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      expect(await countOf(page, TEASER)).toBe(0)
+      expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+    } finally {
+      await page.setOfflineMode(false)
+    }
+    // back online the sheep returns to its card, the teaser does not: a reconnect is not a load
+    await page.waitForSelector(STANDING, { timeout: 30_000 })
+    await sleep(1000)
+    expect(await countOf(page, TEASER)).toBe(0)
+    // a fresh load brings it back, as the tests below expect
+    await reload()
+    await waitForText(page, TEASER_COPY.dream.before)
+  })
+
   it("asks, and the bubble appears, with a note when the dream was cut", async () => {
     await clickInCard(page, FIRST, ASK)
     await waitForText(page, BUBBLE_CAPTION)

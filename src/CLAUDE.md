@@ -305,7 +305,8 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   the load's own fresh ones (`isPreviousData`, `isFetching`: a reload first renders the device's
   offline snapshot, which may be stale), so a refetch never re-decides and a teaser that went
   away stays away. Search passes no key: nothing opens there, the sheep rests. Any bubble opening
-  removes the teaser. `components/` also has `useInterpretation` (the mutations and the
+  removes the teaser, and so does going offline (for good: the connection coming back is not a
+  fresh load). `components/` also has `useInterpretation` (the mutations and the
   offline/online guard), `InterpretButton`, `InterpretationBubble` (the interpretation, the shrug or
   the teaser as a speech bubble under the card, on every width; no dialog) and `ElectricSheep`,
   which has two poses: **standing** from `md` up, in the card's left margin, turned a quarter
