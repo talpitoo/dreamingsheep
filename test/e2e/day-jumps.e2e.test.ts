@@ -223,12 +223,13 @@ describe("dreams page: the day jumps", () => {
           NEXT
         )
         const at = `at ${width}px`
-        // previous outside the left edge at the bottom, next outside the right edge at the top,
-        // each tucked 3px over that edge and square on that side, so tab and box read as one
+        // previous outside the left edge 16px up from the bottom, next outside the right edge 16px
+        // down from the top, each tucked 3px over that edge and square on that side, so tab and
+        // box read as one
         expect(Math.abs(m.previous.right - (m.shown.left + 3)), at).toBeLessThan(0.5)
-        expect(Math.abs(m.previous.bottom - m.shown.bottom), at).toBeLessThan(0.5)
+        expect(Math.abs(m.previous.bottom - (m.shown.bottom - 16)), at).toBeLessThan(0.5)
         expect(Math.abs(m.next.left - (m.shown.right - 3)), at).toBeLessThan(0.5)
-        expect(Math.abs(m.next.top - m.shown.top), at).toBeLessThan(0.5)
+        expect(Math.abs(m.next.top - (m.shown.top + 16)), at).toBeLessThan(0.5)
         expect(m.previous.corners).toEqual(["4px", "0px", "0px", "4px"])
         expect(m.next.corners).toEqual(["0px", "4px", "4px", "0px"])
         for (const tab of [m.previous, m.next]) {

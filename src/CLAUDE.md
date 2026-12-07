@@ -74,8 +74,8 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
   two white tabs glued outside its white box (square on that side, tucked 3px over its edge),
-  "« previous day with a dream" on the left edge at the bottom, "next »" on the right edge at the
-  top, their text running up the edge. Each is one
+  "« previous day with a dream" on the left edge 16px up from the bottom, "next »" on the right
+  edge 16px down from the top, their text running up the edge. Each is one
   `getDreams` lookup (`take: 1`; the day's bounds in the browser's zone, `dreamDayAroundParams` in
   `src/dreams/utils/dreamDays.ts`) asked as soon as a day shows, under a query key of its own; a
   tab is disabled until this day's own answer is in, greyed when there is nothing that way (its

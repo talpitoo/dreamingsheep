@@ -80,9 +80,10 @@ function JumpTab({
 }
 
 // The dreams calendar's two day jumps, glued outside its white box: the nearest day with a dream
-// before the day shown (left edge, at the bottom) and after it (right edge, at the top). They ask
-// the server, so offline they are not there. Rendered in a `relative` box exactly as tall as the
-// calendar and outside the clip that trims the calendar's sides on a 320px screen.
+// before the day shown (left edge, 16px up from the bottom) and after it (right edge, 16px down
+// from the top). They ask the server, so offline they are not there. Rendered in a `relative` box
+// exactly as tall as the calendar and outside the clip that trims the calendar's sides on a 320px
+// screen.
 export function DreamDayJumps({ dateIso, zone }: { dateIso: string; zone: string }) {
   const online = useOnlineStatus()
   const before = useDreamDayAround(dateIso, "before", zone, online)
@@ -93,11 +94,11 @@ export function DreamDayJumps({ dateIso, zone }: { dateIso: string; zone: string
       <JumpTab
         name="previous"
         around={before}
-        className="right-full bottom-0 rounded-r-none -mr-[3px]"
+        className="right-full bottom-4 rounded-r-none -mr-[3px]"
       >
         <span aria-hidden="true">{"«"}</span> go to previous day with a dream
       </JumpTab>
-      <JumpTab name="next" around={after} className="left-full top-0 rounded-l-none -ml-[3px]">
+      <JumpTab name="next" around={after} className="left-full top-4 rounded-l-none -ml-[3px]">
         go to next day with a dream <span aria-hidden="true">{"»"}</span>
       </JumpTab>
     </Fragment>

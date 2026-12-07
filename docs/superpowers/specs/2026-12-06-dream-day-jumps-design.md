@@ -21,6 +21,9 @@ After the first look (the same day): each tab square on the side against the cal
 next); a greyed tab fades its text only, never its white; « and » (the raquo family) in place of
 < and >.
 
+The next day (2026-12-07): each tab 16px in from its corner of the calendar instead of flush with
+it (`bottom-4` on previous, `top-4` on next).
+
 ## Decisions
 
 - **No new endpoint.** `getDreams` with `{ where: { dreamAt: { lt: <the day's start> } }, orderBy: { dreamAt: "desc" }, take: 1 }`, and `gte: <the next day's start>` with `asc` **(my call:
@@ -40,7 +43,8 @@ next); a greyed tab fades its text only, never its white; « and » (the raquo f
 - **Layout.** The calendar's white box fills its column, and the column clips horizontally (at
   320px the 320px picker is wider than the column, its sides are clipped). The clip moves from the
   column to a wrapper around the calendar; the buttons sit outside it, in a `relative` box exactly
-  as tall as the calendar: previous `right-full bottom-0`, next `left-full top-0`. On phones the
+  as tall as the calendar: previous `right-full bottom-4`, next `left-full top-4`, 16px in from the
+  corners **(maintainer, 2026-12-07; first flush with them)**. On phones the
   room beside the white box is the container's 16px padding, so a button is 16px thick: 12px text
   on a 14px line, 1px padding across and 5px along (the label's `1px 5px`) **(my call)**. The turn
   is `writing-mode: vertical-rl` plus a half turn: the text reads bottom to top, as at −90°, but
@@ -56,5 +60,6 @@ next); a greyed tab fades its text only, never its white; « and » (the raquo f
   otherwise empty stretch of 2020, opening the day between them: previous and next land on them;
   "next" is greyed (its text fades, the tab keeps opacity 1 and its white) and disabled on today
   when no dream is after today; the geometry at 1280, 375 and 320 (tucked 3px over the edges,
-  square there and rounded outside, aligned, at most 16px thick, nothing of the page over them
+  square there and rounded outside, 16px in from the corners, at most 16px thick, nothing of the
+  page over them
   edge to edge, "«" at the bottom end and "»" at the top end, no horizontal scroll); offline, gone.
