@@ -306,6 +306,11 @@ describe("endpoints (placeholder mode)", () => {
   })
 
   it("forgets", async () => {
+    // asked here too (the stub answers at once), so there is something to forget even when this
+    // test runs on its own
+    await rpc(zhuangzi, "interpretDream", { id: rich })
+    const before = await rpc(zhuangzi, "getDreams", { where: { id: rich } })
+    expect(before.result.dreams[0].interpretation).not.toBeNull()
     const { result } = await rpc(zhuangzi, "forgetDreamInterpretation", { id: rich })
     expect(result).toEqual({ forgotten: true })
     const list = await rpc(zhuangzi, "getDreams", { where: { id: rich } })
@@ -1187,9 +1192,14 @@ describe("on the symbols page without a symbol of one's own", () => {
     await relate(builtIns.result.symbols.map((symbol: { id: number }) => ({ id: symbol.id })))
   })
   afterAll(async () => {
-    if (page && relatedBefore) await relate(relatedBefore).catch(() => undefined)
-    await page?.setViewport({ width: 1280, height: 900 }).catch(() => undefined)
-    await browser?.close()
+    // a failed restore fails the run (dalecooper would keep every built-in); the browser closes
+    // either way
+    try {
+      if (page && relatedBefore) await relate(relatedBefore)
+    } finally {
+      await page?.setViewport({ width: 1280, height: 900 }).catch(() => undefined)
+      await browser?.close()
+    }
   })
 
   it("the resting card explains the built-in symbols, with a link to Settings", async () => {

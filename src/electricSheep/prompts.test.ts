@@ -262,13 +262,21 @@ it("cuts a long tagged dream at SYMBOL_DREAM_EXCERPT_CHARS and reports it", () =
   expect(partial).toEqual({ cutText: true })
 })
 it("leaves out the oldest dreams beyond MAX_SYMBOL_DREAMS and reports how many", () => {
-  const { partial } = buildSymbolPrompt({
+  // one more than the cap, newest first: the builder cuts them itself, whatever it is given
+  const dreams = Array.from({ length: MAX_SYMBOL_DREAMS + 1 }, (_, i) => ({
+    ...TAGGED,
+    title: `T${i + 1}`,
+  }))
+  const { user, partial } = buildSymbolPrompt({
     id: 500,
     name: "red room",
     description: null,
     totalDreams: 41,
-    dreams: Array(MAX_SYMBOL_DREAMS).fill(TAGGED),
+    dreams,
   })
+  expect(user).toContain(`] T${MAX_SYMBOL_DREAMS} |`)
+  expect(user).not.toContain(`] T${MAX_SYMBOL_DREAMS + 1} |`)
+  expect(user).toContain(`The most recent ${MAX_SYMBOL_DREAMS} follow.`)
   expect(partial).toEqual({ skippedDreams: 11 })
 })
 it("two symbols with the same name keep their own counts (looked up by id, not by name)", () => {

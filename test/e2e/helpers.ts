@@ -5,8 +5,10 @@ import { COOKIE_CSRF } from "src/auth/session/public-data"
  * Shared plumbing for the puppeteer E2E suite.
  *
  * Prerequisites (local machine):
- *   1. `nvm use 22 && npm run dev` — app running (default http://localhost:3000,
- *      override with E2E_BASE_URL)
+ *   1. `nvm use 22 && ELECTRIC_SHEEP_STUB=1 ELECTRIC_SHEEP_DAILY_LIMIT=1000 npm run dev` — app
+ *      running (default http://localhost:3000, override with E2E_BASE_URL). The two variables
+ *      keep the electric sheep on its placeholder (no fixture dream reaches Anthropic, even with
+ *      ANTHROPIC_API_KEY set) and above the 20-a-day limit
  *   2. a seeded dev database (`npm run db:seed`) — the flows log in as the demo
  *      user zhuangzi and rely on the seeded dreams (e.g. "The Butterfly Dream")
  *
@@ -25,7 +27,8 @@ export async function ensureServerUp() {
   } catch (error) {
     throw new Error(
       `dreamingsheep is not running at ${BASE} — start it first:\n` +
-        `  nvm use 22 && npm run dev   (with a seeded DB: npm run db:seed)\n` +
+        `  nvm use 22 && ELECTRIC_SHEEP_STUB=1 ELECTRIC_SHEEP_DAILY_LIMIT=1000 npm run dev\n` +
+        `  (with a seeded DB: npm run db:seed)\n` +
         `or point E2E_BASE_URL at a running instance.`
     )
   }
