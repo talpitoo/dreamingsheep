@@ -120,7 +120,7 @@ const TermsOfServicePage: BlitzPage = () => {
                   you can trigger it: if you switch on the electric sheep in Settings and click its
                   button on a dream or a symbol, that entry (for a symbol, with excerpts of the
                   dreams tagged with it), together with a few counts from your journal, is sent to
-                  an AI provider to write the interpretation. See the{" "}
+                  an AI provider, Anthropic (Claude), to write the interpretation. See the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1">
