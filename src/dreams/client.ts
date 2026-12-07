@@ -10,6 +10,9 @@ import type forgetDreamInterpretationResolver from "src/dreams/mutations/forgetD
 import { rpcMutation, rpcQuery } from "src/core/rpc-client"
 
 export const getDreams = rpcQuery<typeof getDreamsResolver>("getDreams")
+// the query key prefix of the dreams calendar's day jumps (a getDreams lookup asked under a key of
+// its own, see DreamDayJumps), so whatever adds dreams behind a shown day can invalidate them too
+export const DREAM_DAY_AROUND_KEY = "dreamDayAround"
 export const getDream = rpcQuery<typeof getDreamResolver>("getDream")
 export const getDreamsByMonth = rpcQuery<typeof getDreamsByMonthResolver>("getDreamsByMonth")
 export const getDreamsGroupBy = rpcQuery<typeof getDreamsGroupByResolver>("getDreamsGroupBy")

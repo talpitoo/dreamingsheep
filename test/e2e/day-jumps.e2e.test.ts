@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
-import { Browser, Page } from "puppeteer"
-import { BASE, launchBrowser, login, newPage, rpc, waitForText } from "./helpers"
+import { Browser, HTTPRequest, Page } from "puppeteer"
+import superjson from "superjson"
+import { BASE, launchBrowser, login, newPage, rpc, sleep, waitForText } from "./helpers"
 
 // The dreams calendar's two day jumps: from the day shown to the nearest day with a dream before
 // or after it. Two fixture dreams fifteen days apart in a month of 2020 that holds nothing else
@@ -272,5 +273,67 @@ describe("dreams page: the day jumps", () => {
       await page.setOfflineMode(false)
     }
     await page.waitForSelector(PREVIOUS, { timeout: 30_000 })
+  })
+
+  it("a dream synced from the outbox moves the tab to its day", async () => {
+    // written offline for a day between the earlier dream and the one shown, seeded into Local
+    // Storage as the device keeps it. A fresh load syncs it at once, but its createDream is held
+    // back: the tab's own lookup answers first, without it
+    const synced = new Date(between.getFullYear(), between.getMonth(), 9)
+    const SYNCED = `${run} synced`
+    const me = await rpc(page, "getCurrentUser", null)
+    const outboxKey = `ds.outbox.${me.result.id}`
+    await page.evaluate(
+      (key: string, raw: string) => localStorage.setItem(key, raw),
+      outboxKey,
+      superjson.stringify([
+        {
+          clientId: `${run}-synced`,
+          userId: me.result.id,
+          values: {
+            dreamAt: new Date(synced.getFullYear(), synced.getMonth(), 9, 12).toISOString(),
+            title: SYNCED,
+            description: "a fixture of the day jumps, written offline",
+            type: "REGULAR",
+            time: "NIGHT",
+            recall: "N_A",
+            mood: 3,
+            favorite: false,
+            symbols: [],
+          },
+          queuedAt: new Date(),
+        },
+      ])
+    )
+    const held = (request: HTTPRequest) => {
+      if (request.url().endsWith("/api/rpc/createDream"))
+        setTimeout(() => void request.continue().catch(() => undefined), 3000)
+      else void request.continue().catch(() => undefined)
+    }
+    await page.setRequestInterception(true)
+    page.on("request", held)
+    try {
+      await openDay(between)
+      await page.waitForSelector(`${PREVIOUS}:not([disabled])`, { timeout: 30_000 })
+      // the dream is on the server once the outbox is empty; then give the tab's answer a moment
+      await page.waitForFunction(
+        (key) => {
+          const raw = localStorage.getItem(key)
+          return !raw || JSON.parse(raw).json.length === 0
+        },
+        { timeout: 30_000 },
+        outboxKey
+      )
+      await sleep(2500)
+      await jump(PREVIOUS, synced, SYNCED)
+    } finally {
+      page.off("request", held)
+      await page.setRequestInterception(false)
+      await page.evaluate((key: string) => localStorage.removeItem(key), outboxKey)
+      // the fixtures as the tests above found them
+      const left = await rpc(page, "getDreams", { where: { title: { startsWith: SYNCED } } })
+      for (const dream of left.result?.dreams ?? [])
+        await rpc(page, "deleteDream", { id: dream.id })
+    }
   })
 })

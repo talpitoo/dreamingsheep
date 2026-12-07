@@ -192,7 +192,8 @@ this is how it is built.
   the cookie user changes under an open tab. `getDreams` is kept only in its paginated form
   (`take` in the params): the whole-journal stats/search variants are never shown offline, and
   the dreams calendar's day jumps (`take: 1`) ask under a key of their own (`dreamDayAround`) so
-  they never crowd the cached days out. The dreams page prefetches the symbol picker's list once per session so symbols can be attached
+  they never crowd the cached days out; a sync that sent a dream invalidates them along with
+  `getDreams` (`DREAM_DAY_AROUND_KEY`, `src/dreams/client.ts`). The dreams page prefetches the symbol picker's list once per session so symbols can be attached
   offline even if the picker was never opened online. **react-query v4 offline semantics**: a paused query
   returns `data: undefined` WITHOUT suspending — every `useQuery` reachable offline needs the
   `hasCached` / `enabled: online || hasCached` guard and must tolerate `undefined`;

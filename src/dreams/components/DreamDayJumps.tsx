@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react"
 import { useRouter } from "next/router"
 import { useQuery } from "src/core/rpc-client"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
-import { getDreams } from "src/dreams/client"
+import { DREAM_DAY_AROUND_KEY, getDreams } from "src/dreams/client"
 import { Routes } from "src/routes"
 import classnames from "src/utils/classnames"
 import {
@@ -29,7 +29,7 @@ function useDreamDayAround(
     getDreams,
     dreamDayAroundParams(dateIso, direction, zone),
     {
-      queryKey: ["dreamDayAround", direction, dateIso],
+      queryKey: [DREAM_DAY_AROUND_KEY, direction, dateIso],
       suspense: false,
       keepPreviousData: true,
       enabled: online,
