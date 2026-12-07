@@ -30,7 +30,7 @@ export function SheepBubble({ kind, children, footer, className }: SheepBubblePr
       />
       <Card elevation={0} className="bg-mui-secondary rounded-lg">
         <CardContent>{children}</CardContent>
-        {footer && <CardActions className="p-4">{footer}</CardActions>}
+        {footer && <CardActions className="p-4 pt-0">{footer}</CardActions>}
       </Card>
     </div>
   )
