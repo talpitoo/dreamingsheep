@@ -288,7 +288,9 @@ export function Header() {
                     // variant="outlined"
                     placeholder="Search..."
                     onChange={(e) => setQuery(e.target.value)}
-                    onKeyPress={(e) => e.key === "Enter" && onSearchSubmit()}
+                    // on the input, not the field: Enter on the focused magnifier clicks it, and
+                    // bubbling up to the field it would search a second time
+                    inputProps={{ onKeyPress: (e) => e.key === "Enter" && onSearchSubmit() }}
                     InputProps={{
                       endAdornment: (
                         <InputAdornment position="end">
