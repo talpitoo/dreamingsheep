@@ -33,6 +33,11 @@ import {
 import { interpretationText } from "src/electricSheep/interpretation"
 import { onLoad } from "src/electricSheep/sheepPlacement"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
+import {
+  ADVANCED_STATS_FILTERS_STORAGE_KEY,
+  STATS_CUSTOM_RANGE_STORAGE_KEY,
+  STATS_RANGE_STORAGE_KEY,
+} from "src/stats/helpers/range"
 
 // The dev server must run with BOTH ELECTRIC_SHEEP_STUB=1 (no real API call is made) and
 // ELECTRIC_SHEEP_DAILY_LIMIT=1000 (placeholder readings still count against the 20-a-day
@@ -1382,6 +1387,60 @@ describe("the sheep says (hardcoded)", () => {
       expectNear(hanging!.sheepTop + 0.1654 * hanging!.sheepHeight, besideBottom)
     } finally {
       await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+
+  it("Stats, advanced: while the next charts load, the line stays the one of the charts in view", async () => {
+    // a week of 2020 with no dreams in it, then "all" while the next getDreams is held back (a
+    // range this page has not asked for yet, so nothing cached answers it): until that answer is
+    // in, the charts in view are still the empty week's, and "no dreams yet" would be a lie
+    const chartingBefore = await setCheckboxSetting(page, "advanced-charting", true)
+    const zeroLines = [STATS_COPY.noneFiltered, STATS_COPY.noneInRange, STATS_COPY.noneAtAll]
+    const line = async () => (await visibleTexts(page, SAYS))[0] ?? ""
+    const held = (request: HTTPRequest) => {
+      if (request.url().endsWith("/api/rpc/getDreams"))
+        setTimeout(() => void request.continue().catch(() => undefined), 3000)
+      else void request.continue().catch(() => undefined)
+    }
+    const remembered = [
+      STATS_RANGE_STORAGE_KEY,
+      STATS_CUSTOM_RANGE_STORAGE_KEY,
+      ADVANCED_STATS_FILTERS_STORAGE_KEY,
+    ]
+    try {
+      await page.evaluate(([range, custom, filters]) => {
+        sessionStorage.setItem(range!, "custom")
+        sessionStorage.setItem(custom!, JSON.stringify({ from: "2020-01-01", to: "2020-01-07" }))
+        sessionStorage.removeItem(filters!)
+      }, remembered)
+      await page.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await waitForText(page, STATS_COPY.noneInRange)
+      await hideDevOverlay(page)
+      await page.setRequestInterception(true)
+      page.on("request", held)
+      await page.click('button[value="all"]')
+      const seen = new Set<string>()
+      for (let sample = 0; sample < 14; sample++) {
+        await sleep(150)
+        seen.add(await line())
+      }
+      expect([...seen].filter((said) => !said.startsWith(STATS_COPY.noneInRange))).toEqual([])
+      // the answer in, the line follows the charts: the seeded journal has dreams
+      await waitForText(page, STATS_COPY.noneInRange, { absent: true })
+      const after = await line()
+      expect(
+        zeroLines.some((zero) => after.startsWith(zero)),
+        after
+      ).toBe(false)
+    } finally {
+      page.off("request", held)
+      await page.setRequestInterception(false)
+      await page.evaluate(
+        (keys) => keys.forEach((key) => sessionStorage.removeItem(key)),
+        remembered
+      )
+      await setCheckboxSetting(page, "advanced-charting", chartingBefore)
     }
   })
 

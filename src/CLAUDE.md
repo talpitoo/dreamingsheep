@@ -344,10 +344,11 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   maintainer's pocket), on the privacy policy between "Contact" and "The Fun Stuff" (the policy
   ends there, the rest is its playful version) and on the terms of service under the last card.
   On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the symbols/recall row: a
-  line from `statsSheepLines` in `statsLines.ts`, from the dream count, the range and the filters,
-  plus a Settings tip while advanced charting, then bedtime tracking, is off; below `sm` it hangs
-  from the recall chart) and on Settings under the electric sheep card (hidden while that card is
-  edited). Nothing there is sent anywhere.
+  line from `statsSheepLines` in `statsLines.ts`, from the dream count, the range and the filters
+  of the charts in view (the advanced view keeps the last ones while `isPreviousData`, and the
+  line stays theirs), plus a Settings tip while advanced charting, then bedtime tracking, is off;
+  below `sm` it hangs from the recall chart) and on Settings under the electric sheep card (hidden
+  while that card is edited). Nothing there is sent anywhere.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
