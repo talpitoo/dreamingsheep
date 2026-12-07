@@ -95,7 +95,51 @@ describe("electric sheep", () => {
     expect(await setCheckboxSetting(page, "electric-sheep")).toBe(false)
     await setCheckboxSetting(page, "advanced-charting", charting)
   })
+
+  // the box of a tab opened earlier shows the row as that tab loaded it: its own card sends the
+  // opt-in only after a click on the box in that edit
+  async function staleConsentSave(clicks: number) {
+    await setCheckboxSetting(page, "electric-sheep", true)
+    const stale = await newPage(browser) // same cookie jar, loaded while the opt-in is on
+    const sent = updateUserBodies(stale)
+    try {
+      await stale.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+      await stale.waitForSelector('#electric-sheep input[type="checkbox"]', { timeout: 30_000 })
+      await sleep(1000)
+      await setCheckboxSetting(page, "electric-sheep", false) // withdrawn in the other tab
+      await toggleCheckboxSetting(stale, "electric-sheep", clicks)
+    } finally {
+      sent.stop()
+      await stale.close()
+    }
+    return sent.bodies
+  }
+
+  it("a tab opened earlier cannot tick the opt-in again by saving its own card untouched", async () => {
+    const sent = await staleConsentSave(0) // pencil, Update: the stale tick never clicked
+    expect(sent).toHaveLength(1) // the save went through...
+    expect(sent[0]).not.toHaveProperty("electricSheep") // ...without the opt-in
+    expect(await setCheckboxSetting(page, "electric-sheep")).toBe(false)
+  })
+
+  it("unticking and ticking it again in such a tab is a click on the box: that one counts", async () => {
+    const sent = await staleConsentSave(2) // off and on again: back where it loaded, yet clicked
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ electricSheep: true })
+    expect(await setCheckboxSetting(page, "electric-sheep")).toBe(true)
+  })
 })
+
+// The plain-JSON part of every updateUser request a page sends from now on (what Settings saves).
+function updateUserBodies(page: Page): { bodies: Record<string, unknown>[]; stop: () => void } {
+  const bodies: Record<string, unknown>[] = []
+  const listener = (request: HTTPRequest) => {
+    if (request.url().endsWith("/api/rpc/updateUser"))
+      bodies.push(JSON.parse(request.postData() ?? "{}").json ?? {})
+  }
+  page.on("request", listener)
+  return { bodies, stop: () => page.off("request", listener) }
+}
 
 // The first day from 2020-01-15 on (the date picker's earliest year) without a single dream, at
 // noon local time. The dreams page shows only the first ITEMS_PER_PAGE dreams of a day, ordered by

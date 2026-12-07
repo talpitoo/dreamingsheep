@@ -323,25 +323,35 @@ git commit -m "feat(electric-sheep): consent flag and interpretation columns"
 
 **Interfaces:**
 
-- Produces: `UpdateUser` accepts `electricSheep: boolean` (default `false`); `getCurrentUser`
-  returns `electricSheep`; Settings form id `electric-sheep`, checkbox name `electricSheep`;
+- Produces: `UpdateUser` accepts an optional `electricSheep: boolean` (no default: absent stays
+  absent, and `updateUser` then keeps the stored value); `getCurrentUser` returns `electricSheep`; Settings form id `electric-sheep`, checkbox name `electricSheep`;
   `export const SETTINGS_LABEL: string` in `src/electricSheep/copy.ts`.
 
-- [ ] **Step 1: Write the failing unit tests** in `src/users/validations.test.ts`: rename the
-      first test to "defaults the three opt-in flags to false when omitted" and add
-      `expect(result.electricSheep).toBe(false)`; add
+> Corrected after review: the first version defaulted the flag to `false`, so saving any other
+> Settings card (each sends the whole user row as its tab loaded it) could overwrite the consent,
+> and a tab opened before the box was unticked elsewhere could tick it again. Fixed in c3f8bfb (the
+> field is optional, the other cards strip it) and after the next review (the card's own save sends
+> it only after a click on its box). The steps below describe the corrected version.
+
+- [ ] **Step 1: Write the failing unit test** in `src/users/validations.test.ts`: the opt-in is
+      consent, so an omitted value stays omitted and never defaults
 
 ```ts
-it("accepts the electric sheep opt-in", () => {
+it("the electric sheep opt-in is consent: omitted stays omitted, it never defaults", () => {
+  expect("electricSheep" in UpdateUser.parse(VALID)).toBe(false)
   expect(UpdateUser.parse({ ...VALID, electricSheep: true }).electricSheep).toBe(true)
+  expect(UpdateUser.parse({ ...VALID, electricSheep: false }).electricSheep).toBe(false)
+  expect(UpdateUser.safeParse({ ...VALID, electricSheep: null }).success).toBe(false)
 })
 ```
 
-- [ ] **Step 2: Run them.** `npx vitest run --config vitest.config.mts src/users/validations.test.ts`
-      Expected: FAIL (`electricSheep` is `undefined`).
-- [ ] **Step 3: Add the field** to `UpdateUser` (`electricSheep: z.boolean().default(false)`), to
-      the destructuring and the `data` of `updateUser`, and to the `select` of `getCurrentUser`.
-      (`getCurrentUser` is mirrored to `localStorage` for offline use; a boolean flag is fine there.)
+- [ ] **Step 2: Run it.** `npx vitest run --config vitest.config.mts src/users/validations.test.ts`
+      Expected: FAIL (zod strips the unknown `electricSheep`, so `true` comes back `undefined`).
+- [ ] **Step 3: Add the field** to `UpdateUser` as optional (`electricSheep: z.boolean().optional()`,
+      no default), to the destructuring and the `data` of `updateUser` (`undefined` when the request
+      did not carry it: Prisma then leaves the stored value alone), and to the `select` of
+      `getCurrentUser`. (`getCurrentUser` is mirrored to `localStorage` for offline use; a boolean
+      flag is fine there.)
 - [ ] **Step 4: Run them.** Expected: PASS.
 - [ ] **Step 5: Create `src/electricSheep/copy.ts`** with the label (placeholder copy; `[18+]` is
       the clause "that you are 18 or older and"):
@@ -359,7 +369,9 @@ export const SETTINGS_LABEL =
       `Electric sheep`, `<CheckboxField name="electricSheep" />`, label
       `{SETTINGS_LABEL} More in the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.`
       The label runs over several lines: align the checkbox with its first line, and check the card at
-      320 px and 1200 px.
+      320 px and 1200 px. Every other card strips `electricSheep` before it submits; this card sends
+      it only when its box was clicked since its pencil was (an untouched Update from a stale tab
+      must not tick it again; unticking and ticking it again is a click, and counts).
 - [ ] **Step 7: Start the e2e file** `test/e2e/electric-sheep.e2e.test.ts` (imports and the
       `beforeAll`/`afterAll` pattern as in `test/e2e/settings-stats.e2e.test.ts`). Header comment: the
       dev server must run with `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000`. First

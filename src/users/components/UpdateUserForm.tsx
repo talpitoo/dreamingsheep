@@ -10,7 +10,7 @@ import { Form, FormProps } from "src/core/components/Form"
 import { LabeledTextField } from "src/core/components/LabeledTextField"
 import { SymbolsRadioList } from "src/core/components/SymbolsRadioList"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
-import React, { Fragment, useState } from "react"
+import React, { Fragment, useRef, useState } from "react"
 import { Typography, FormControlLabel, Box } from "@mui/material"
 import { z } from "zod"
 
@@ -56,11 +56,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [editForm, setEditForm] = useState<FormType | null>(null)
   const user = useCurrentUser()
+  // whether the electric sheep card's box was clicked since its pencil was (see onSubmit)
+  const consentClicked = useRef(false)
 
   // Every card submits the whole user row as this tab loaded it. The electric sheep opt-in is
-  // consent, so only its own card sends it (`withConsent`): a tab opened before the box was
-  // unticked elsewhere must not tick it again by saving another card. updateUser keeps the stored
-  // value when the field is missing.
+  // consent, so only its own card sends it, and only after a click on its box in that edit
+  // (`withConsent`): a tab opened before the box was unticked elsewhere still shows it ticked, and
+  // must not tick it again by saving another card or that card untouched (unticking and ticking it
+  // again is a click: that counts). updateUser keeps the stored value when the field is missing.
   async function onSubmit(values: z.TypeOf<S>, closeForm: () => void, withConsent = false) {
     const { electricSheep, ...rest } = values
     try {
@@ -99,6 +102,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     if (currentFormType) {
       ;(document.getElementById(currentFormType) as HTMLFormElement).reset()
     }
+    if (newFormType === "electric-sheep") consentClicked.current = false
     setEditForm(newFormType)
   }
 
@@ -497,7 +501,11 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
       <Form<S>
         id="electric-sheep"
         {...props}
-        onSubmit={(values) => onSubmit(values, () => setEditForm(null), true)}
+        // a change bubbling up from the box, this card's only field (a reset fires none)
+        onChange={() => {
+          consentClicked.current = true
+        }}
+        onSubmit={(values) => onSubmit(values, () => setEditForm(null), consentClicked.current)}
         onAfterReset={() => setEditForm(null)}
       >
         <Card
