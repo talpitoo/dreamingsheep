@@ -175,7 +175,7 @@ const FaqPage: BlitzPage = () => {
                   It does not own a dream dictionary: it looks at what is odd, what repeats, and
                   asks you a question back. A mirror with a sense of humour, not advice. Its
                   interpretations are saved next to the dream; the trash can forgets them. More in{" "}
-                  <Link href={Routes.ArticlePageUseCaseFiveTheElectricSheep()}>
+                  <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation
                   </Link>
                   .

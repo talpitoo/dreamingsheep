@@ -40,7 +40,7 @@ export const Routes = {
   ArticlePageTheExplainerVideoIsStillInTheWorks: route(
     "/blog/the-explainer-video-is-still-in-the-works"
   ),
-  ArticlePageUseCaseFiveTheElectricSheep: route("/blog/use-case-five-the-electric-sheep"),
+  ArticlePageUseCaseFiveDreamInterpretation: route("/blog/use-case-five-dream-interpretation"),
   ArticlePageUseCaseFourDreamingOffline: route("/blog/use-case-four-dreaming-offline"),
   ArticlePageUseCaseOneCustomDrawing: route("/blog/use-case-one-custom-drawing"),
   ArticlePageUseCaseThreeOffTheCharts: route("/blog/use-case-three-off-the-charts"),

@@ -170,7 +170,7 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
 - **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; and 18+):
   the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the Privacy Policy (Third-Party Services,
   Offline storage), the Terms of Service, the FAQ card and the blog post
-  `src/pages/blog/use-case-five-the-electric-sheep/`. If `buildDreamPrompt`/`buildSymbolPrompt`
+  `src/pages/blog/use-case-five-dream-interpretation/`. If `buildDreamPrompt`/`buildSymbolPrompt`
   start sending something else, those texts change in the same commit.
 
 ## Commands

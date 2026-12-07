@@ -4,7 +4,7 @@ date: "Fri Oct 9 2026."
 imageUrl: "/assets/screenshot-use-case-four-dreaming-offline.png"
 related:
   - "use-case-two-add-to-home-screen"
-  - "use-case-five-the-electric-sheep"
+  - "use-case-five-dream-interpretation"
 ---
 
 Remember the parentheses in use case two — "(for this, you need to be online)"?

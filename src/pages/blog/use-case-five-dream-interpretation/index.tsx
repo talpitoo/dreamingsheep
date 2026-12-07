@@ -16,7 +16,7 @@ import Image from "next/image"
 import blogElectric from "public/assets/screenshot-use-case-five-electric-sheep.png"
 import Link from "next/link"
 
-const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> = ({ related }) => {
   return (
     <Fragment>
       <Container>
@@ -124,8 +124,8 @@ const ArticlePageUseCaseFiveTheElectricSheep: BlitzPage<{ related: Blog[] }> = (
   )
 }
 
-ArticlePageUseCaseFiveTheElectricSheep.authenticate = false
-ArticlePageUseCaseFiveTheElectricSheep.getLayout = (page) => (
+ArticlePageUseCaseFiveDreamInterpretation.authenticate = false
+ArticlePageUseCaseFiveDreamInterpretation.getLayout = (page) => (
   <Layout
     title="Use case five: Dream interpretation"
     description="Meet the electric sheep: an opt-in AI (18+) that interprets a dream or one of your symbols only when you ask. Not an oracle: it owns no dream dictionary."
@@ -139,7 +139,7 @@ ArticlePageUseCaseFiveTheElectricSheep.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("use-case-five-the-electric-sheep") },
+  props: { related: getRelatedBlogs("use-case-five-dream-interpretation") },
 })
 
-export default ArticlePageUseCaseFiveTheElectricSheep
+export default ArticlePageUseCaseFiveDreamInterpretation
