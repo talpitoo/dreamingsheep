@@ -187,7 +187,11 @@ this is how it is built.
   allowlisted react-query results are mirrored into `localStorage` `ds.queries.<userId>` (budget
   1.5 MB, 256 KB per entry, newest 50, priority keys first, debounced 1 s, written only while the
   cookie still names that user) and hydrated at boot from the **cookie's** userId — not
-  `useSession()`, whose store lags one render behind. Allowlisted keys get `cacheTime: Infinity`
+  `useSession()`, whose store lags one render behind. Boot comes before React hydrates, so an
+  allowlisted query (`getCurrentUser` first of all) can answer on the browser's first render while
+  the server rendered the page without it: markup that depends on it waits for mount, or every
+  logged-in load fails hydration (the footer's quote does, `Footer.tsx`). Allowlisted keys get
+  `cacheTime: Infinity`
   so a cached day never silently expires offline, and `OfflineSupport` clears the QueryClient when
   the cookie user changes under an open tab. `getDreams` is kept only in its paginated form
   (`take` in the params): the whole-journal stats/search variants are never shown offline, and

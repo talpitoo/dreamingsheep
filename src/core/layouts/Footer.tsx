@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Routes } from "src/routes"
-import React, { Fragment, Suspense } from "react"
+import React, { Fragment, Suspense, useEffect, useState } from "react"
 import { Typography, Container, Box } from "@mui/material"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { sheepQuotes } from "src/core/constants/quotes"
@@ -18,10 +18,17 @@ import { sheepQuotes } from "src/core/constants/quotes"
 
 const FooterTag = () => {
   const user = useCurrentUser()
-  const footerTag = sheepQuotes[Math.floor(Math.random() * sheepQuotes.length)]
+  // A user's quote waits for mount: the server renders every page without its user, and the first
+  // render in the browser must match it even when the user is already there (the device's offline
+  // snapshot hands it over before hydration). A pick during render would differ between the two
+  // anyway, and changed on every re-render.
+  const [footerTag, setFooterTag] = useState<typeof sheepQuotes[number] | null>(null)
+  useEffect(() => {
+    setFooterTag(sheepQuotes[Math.floor(Math.random() * sheepQuotes.length)] ?? null)
+  }, [])
   return (
     <Fragment>
-      {user ? (
+      {user && footerTag ? (
         <Box>
           <Typography
             variant="body1"
@@ -29,9 +36,9 @@ const FooterTag = () => {
             fontStyle="italic"
             className="text-center my-8 mx-auto sm:my-12"
           >
-            {footerTag?.quote}
+            {footerTag.quote}
             <br />
-            {footerTag?.source}
+            {footerTag.source}
           </Typography>
         </Box>
       ) : (
