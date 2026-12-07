@@ -171,13 +171,12 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">
                   An AI that reads a dream, or one of your own symbols, when you ask it to. It is
-                  off until you tick its box in <Link href={Routes.SettingsPage()}>Settings</Link>{" "}
-                  (and it is for dreamers aged 18 or older). It does not own a dream dictionary: it
-                  looks at what is odd, what repeats, and asks you a question back. A mirror with a
-                  sense of humour, not advice. Its interpretations are saved next to the dream; the
-                  trash can forgets them. More in{" "}
+                  off until you tick its box in Settings (and it is for dreamers aged 18 or older).
+                  It does not own a dream dictionary: it looks at what is odd, what repeats, and
+                  asks you a question back. A mirror with a sense of humour, not advice. Its
+                  interpretations are saved next to the dream; the trash can forgets them. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveTheElectricSheep()}>
-                    Use case five: The electric sheep
+                    Use case five: Dream interpretation
                   </Link>
                   .
                 </Typography>

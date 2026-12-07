@@ -1,12 +1,13 @@
 ---
-title: "Use case five: The electric sheep"
+title: "Use case five: Dream interpretation"
 date: "Sat Dec 5 2026."
-imageUrl: "/assets/sheep-electric.png"
+imageUrl: "/assets/screenshot-use-case-five-electric-sheep.png"
 related:
   - "use-case-four-dreaming-offline"
   - "the-brainstorming"
 ---
 
-Do dreaming sheep dream of electric sheep? This one does. There is a new sheep in the journal:
-ask it, and it reads a dream back to you. No dream dictionary, no fallen-out teeth, a few
-questions and the occasional "Meh!"...
+Do androids dream of electric sheep? We can't say, but this electric sheep reads
+the dreams you hand it. Meet the newest sheep in the journal: an AI, not an
+oracle. No dream dictionary, no fallen-out teeth: it looks at what is odd and
+what repeats in a dream or one of your symbols, and asks you...

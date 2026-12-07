@@ -320,8 +320,8 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   tall as the drawing (`HANGING_OFFSET`, `HANGING_FRAME`), and only while the card's bubble shows
   something (`InterpretationBubble` renders it over the bubble). Both poses are in the page and CSS
   picks one (the FAQ and the home page are server-rendered); `data-electric-sheep` says which. The
-  drawing file is upright, the blog shows it as it is; its transparent margins (172/187/192/215 px
-  of 1300, left/top/right/bottom) are what every offset and clip is computed from.
+  drawing file is upright; its transparent margins (172/187/192/215 px of 1300,
+  left/top/right/bottom) are what every offset and clip is computed from.
   `sheepLayout.ts` holds the shared layout classes: `STANDS_ON` / `HANGS_FROM` (lift the sheep onto,
   or pull it up to, what is above, by the gap), `GAP_ABOVE` (a card's bubble opens its own gap) and
   `BUBBLE_UNDER_SHEEP`.
