@@ -143,17 +143,16 @@ settings that are off by default (electric sheep, advanced charting, sleep track
 - `count < 5`: filters on → "only a handful match, loosen the filters…"; range `day`/`week` → "a
   narrow window, try month or all…"; else → "the charts get more colourful with every dream…";
 - `count < 20` → "patterns are starting to show…";
-- otherwise → `null`, and the sheep says one of `plentyLines(…)` instead: the fun lines plus
-  "did you know…?" tips about the journal's own features (the one about View as list only while
+- otherwise → `null`, and the sheep says one of `plentyLines(…)` instead: "did you know…?" tips
+  about the journal's own features (the one about View as list only while
   advanced charting is on, the one about the sleep chart's smooth box only while bedtime tracking
   is on). `StatsSheep` picks one at random when plenty begins and keeps it while plenty lasts,
   whatever the range or the filters; when the count drops below 20 and comes back, or on another
   visit, it picks again, never the line shown just before (kept in memory only, so a full reload
   may repeat it). **(maintainer, 2026-12-08: it was one of three lines by `count % n`, the same one
-  every visit)**
+  every visit; later the same day: tips only, the fun lines went)**
 - `tip`: `advancedCharting` off → advanced charting; else `trackSleepingTime` off → sleep chart;
-  else none. The tip renders as a second paragraph with a Settings link. (The sleep chart sits
-  above the charts, so its tip says "up top".)
+  else none. The tip renders as a second paragraph with a Settings link.
 
 ### Copy (`src/electricSheep/copy.ts`)
 

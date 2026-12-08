@@ -303,7 +303,8 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `DreamList` and `SymbolsList`): **once per load key**, online only (every width), it opens the
   bottom-most saved interpretation (`openOnLoad` → the `show` event) or puts the hardcoded teaser
   (`Teaser.tsx`) on the resting card (second-to-last; for a user who has not opted in, an
-  invitation to Settings, the only time their list shows a sheep). The sheep stands among the
+  invitation to Settings with a link to the Privacy Policy, the only time their list shows a
+  sheep). The sheep stands among the
   user's own symbols only, except for someone without a single one (`customCount`, counted on
   the server by `getSymbolsWithUsage`; `sheepSymbols` in `sheepPlacement.ts`): then every card
   qualifies and the teaser explains the built-in symbols, with the Settings link, opted in or not
@@ -347,18 +348,17 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   other public pages' sheep are the same kind (plain text, no link, nothing about the visitor;
   shown offline too, they are page content): on the FAQ under "What is the electric sheep?" (the
   only one that says AI), on the blog index under the "Support us on Patreon" post's card, on
-  whichever page of the index it lands (`BLOG_PATREON_SHEEP`: a pet project, hosted from the
-  maintainer's pocket), on the privacy policy between "Contact" and "The Fun Stuff" (the policy
-  ends there, the rest is its playful version) and on the terms of service under the last card.
-  On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the symbols/recall row: a
-  line from `statsSheepLines` in `statsLines.ts`, from the dream count, the range and the filters
-  of the charts in view (the advanced view keeps the last ones while `isPreviousData`, and the
-  line stays theirs; with 20 or more dreams in view, one of `plentyLines`, the fun lines and the
-  did-you-know tips, picked at random by `PlentyLine` when plenty begins, kept while it lasts and
+  whichever page of the index it lands (`BLOG_PATREON_SHEEP`: the post's dream of a site that
+  turns lucid and pays for its own hosting), on the privacy policy between "Contact" and "The Fun
+  Stuff" (the policy ends there, the rest is its playful version) and on the terms of service
+  under the last card. On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the
+  symbols/recall row: a line from `statsSheepLines` in `statsLines.ts`, from the dream count, the
+  range and the filters of the charts in view (the advanced view keeps the last ones while
+  `isPreviousData`, and the line stays theirs; with 20 or more dreams in view, a did-you-know tip
+  from `plentyLines`, picked at random by `PlentyLine` when plenty begins, kept while it lasts and
   never the one shown just before), plus a Settings tip while advanced charting, then bedtime
-  tracking, is off;
-  below `sm` it hangs from the recall chart) and on Settings under the electric sheep card (hidden
-  while that card is edited). Nothing there is sent anywhere.
+  tracking, is off; below `sm` it hangs from the recall chart) and on Settings under the electric
+  sheep card (hidden while that card is edited). Nothing there is sent anywhere.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count

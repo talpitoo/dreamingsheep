@@ -913,6 +913,7 @@ describe("on the dreams page (placeholder mode)", () => {
       expect.stringContaining(TEASER_COPY.optIn.before),
     ])
     expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
+    expect(await countOf(page, `${TEASER} a[href="/privacy-policy"]`)).toBe(1)
     // a phone gets the same invitation, the sheep hanging over it
     await page.setViewport({ width: 375, height: 800 })
     try {
@@ -1146,6 +1147,7 @@ describe("on the symbols page (placeholder mode)", () => {
       expect.stringContaining(TEASER_COPY.optIn.before),
     ])
     expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
+    expect(await countOf(page, `${TEASER} a[href="/privacy-policy"]`)).toBe(1)
   })
 })
 

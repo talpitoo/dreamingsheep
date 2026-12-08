@@ -46,31 +46,29 @@ export function partialNote(
   if (skippedDreams) return PARTIAL_COPY.symbolSkipped(skippedDreams)
   return cutText ? PARTIAL_COPY.symbolCut : null
 }
+// short, like the real ones since the prompt asks for one short answer (maintainer, 2026-12-08)
 export const PLACEHOLDER_READING =
-  "[placeholder interpretation, no AI was asked] baa. i read this twice, once forwards and once the way dreams are meant to be read. " +
-  "the place felt familiar and still slightly wrong, like a house you grew up in with one extra door.\n\n" +
-  "if this were a real interpretation i would now ask you something: which part of it were you still thinking about at breakfast? " +
-  "“Is It Future Or Is It Past?”"
+  "[placeholder interpretation, no AI was asked] baa. every dream has one door too many. which one did you leave closed?"
 export const BUBBLE_CAPTION =
   "interpreted by the electric sheep, a dream oracle AI · take it lightly"
 // The teaser a freshly loaded day or symbols page opens when nothing there is interpreted yet
 // (every width; hardcoded, nothing is sent anywhere). Each is rendered as before + the card
-// button's own outlined speech bubble icon (or, for optIn, a link to Settings) + after.
+// button's own outlined speech bubble icon + after; optIn as before + a link to Settings +
+// middle + a link to the Privacy Policy + after.
 export const TEASER_COPY = {
   dream: {
     before: "psst: did you know that i can interpret your dreams? click the ",
-    after:
-      " on a dream and i will tell you what i see in it, right here. nothing leaves your journal before you click.",
+    after: " on a dream and i will tell you the future.",
   },
   symbol: {
     before: "psst: i interpret your own symbols too. click the ",
-    after:
-      " on one of them and i will read the dreams that carry it and tell you what i see. nothing leaves your journal before you click.",
+    after: " on one of them and i will read the dreams that carry it and tell you your fortune.",
   },
   optIn: {
     before:
-      "psst: i am the electric sheep, a dream oracle AI that interprets a dream or one of your symbols when you ask it to. i am asleep for now: wake me up in ",
-    after: " (opt-in, 18+, and nothing is sent before you click).",
+      "psst: i am the electric sheep, a dream oracle AI that interprets a dream or one of your symbols. i am asleep for now: wake me up in ",
+    middle: " (opt-in, 18+, see the ",
+    after: ").",
   },
   // a symbols page of someone without a single symbol of their own (opted in or not): it is about
   // the symbols, not the AI. Around a link to Settings, like optIn
@@ -93,17 +91,17 @@ export const LANDING_SHEEP_SIGNATURE = "i'm the electric sheep, a dream oracle, 
 // visitor, and no word about AI. Under the "Support us on Patreon" card of the blog (the post
 // itself dreams of the site turning lucid and paying its own hosting):
 export const BLOG_PATREON_SHEEP =
-  "psst: this whole meadow is one shepherd's pet project. it is free forever, and every server bill comes out of that shepherd's own pocket. the post above dreams of the day the site turns lucid and pays its own hosting. i'm working on it. until then, a few coins on Patreon keep the meadow dreaming."
+  "psst: the post above dreams of the day the site becomes lucid, grows into a self-aware, self-sustaining entity in the ‘astral’ cloud and pays for its own hosting."
 // The privacy policy's, between "Contact" and "The Fun Stuff": only the part above is the policy
 export const PRIVACY_SHEEP =
   "the official privacy policy ends here. what follows is just a fun interpretation of it, the human version: it does not change a word above."
 // The terms', under the last card
 export const TERMS_SHEEP =
-  "and that's the end of the terms. there is no fun version of these: i offered to write one, and the lawyers are still reading my offer. (the privacy policy has one.)"
+  "and that's the end of the terms. i offered to write a fun version too, but the lawyers are still reading my offer."
 // The Settings page's sheep, under the electric sheep card (a preview, hardcoded)
 export const SETTINGS_SHEEP = {
-  off: "tick the box and it will look like this: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
-  on: "this is how it looks: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (only a preview, no AI was asked.)",
+  off: "tick the box and it will look like this: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
+  on: "this is how it looks: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
 }
 export const BUTTON_LABELS = {
   ask: "ask the electric sheep",
@@ -120,33 +118,26 @@ export const FORGET_DIALOG = {
 }
 export const EXPORT_LABEL = "the electric sheep (AI):"
 // The stats page's sheep (hardcoded, nothing is sent anywhere): one line picked by statsSheepLines
-// from what is in view (with plenty of dreams, one of plentyLines at random), then a Settings tip
-// while a stats setting is off
+// from what is in view (with plenty of dreams, a did-you-know tip at random: plentyLines), then a
+// Settings tip while a stats setting is off
 export const STATS_COPY = {
   noneFiltered:
-    "nothing matches these filters, so the charts have nothing to chew on. loosen one or two and i will have something to look at.",
+    "nothing matches these filters, so the charts have nothing to show. loosen one or two and i will have something to look at.",
   noneInRange:
-    "no dreams in this range. the charts are as empty as a meadow at noon. try a wider range, or all of them.",
-  noneAtAll:
-    "no dreams yet, so nothing to chart. log a few and these charts will wake up, i promise.",
+    "no dreams in this range. the charts are as empty as a meadow at noon. try a wider range.",
+  noneAtAll: "no dreams yet, so nothing to chart. log a few dreams first.",
   fewFiltered:
-    "only a handful of dreams match, the charts are still yawning. loosen the filters for a fuller picture.",
+    "only a handful of dreams match. loosen the filters for a fuller picture, or are you looking for something very specific?",
   fewNarrow:
     "a narrow window with only a few dreams in it. try month or all: patterns need room to graze.",
   few: "the charts get more colourful with every dream you log. a dozen or so and patterns start to show.",
   some: "patterns are starting to show. keep logging and watch the symbol bubbles grow.",
-  plenty: [
-    "plenty to chew on. the biggest bubble is the symbol your nights keep coming back to.",
-    "a good harvest. the mood line says how your nights felt, the type pie how lucid they were.",
-    "a well-fed chart. remember: patterns, not prophecies. your intuition does the interpreting.",
-  ],
-  // with plenty of dreams in view the sheep says a plenty line or one of these, at random: a new
-  // one on every visit, and whenever plenty comes back after a thinner stretch
+  // with plenty of dreams in view the sheep says one of these, at random: a new one on every
+  // visit, and whenever plenty comes back after a thinner stretch
   didYouKnow: [
-    "did you know the symbols chart has a custom only box? tick it and only the symbols you made yourself are left to bubble.",
+    "did you know the symbols chart has a custom only checkbox? tick it and only the symbols you made yourself are left to bubble.",
     "did you know you can chart any stretch of nights? pick from–to among the range buttons, then the first and the last day.",
     "did you know you can star a dream? search can then find your favorites in one go.",
-    "did you know the search box up top looks through every dream you ever logged, whatever range this page shows?",
     "did you know Settings can turn your dreams, symbols and these charts into a PDF, ready to print?",
     "did you know the dreams calendar has a tab on each side? they jump to the previous or the next day with a dream.",
     "did you know a symbol can carry your own drawing? make one on the symbols page and attach the picture.",
@@ -157,7 +148,7 @@ export const STATS_COPY = {
     "did you know View as list, just below, shows the very dreams behind these charts?",
   // only while bedtime tracking is on: the sleep chart is not there otherwise
   didYouKnowSleepTracking:
-    "did you know the sleep chart has a smooth box? tick it and your nights become one flowing line.",
+    "did you know the sleep chart has a smooth checkbox? tick it and your nights become one flowing line.",
   // the tip is rendered as before + a link to Settings + after
   tipAdvancedCharting: {
     before: "psst: switch on advanced charting in ",
@@ -166,6 +157,6 @@ export const STATS_COPY = {
   },
   tipSleepTracking: {
     before: "psst: switch on bedtime tracking in ",
-    after: " and a sleep chart joins these, up top: when you fell asleep, when you woke up.",
+    after: " and a sleep chart (bedtime/wake-up time) joins these.",
   },
 }

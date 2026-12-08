@@ -45,8 +45,8 @@ function lineFor(count: number, range: Range, filtersActive: boolean): string | 
   return null
 }
 
-// What the sheep may say with plenty of dreams in view: the plenty lines and the did-you-know
-// tips, plus the tip about a setting's own control while that setting is on
+// What the sheep may say with plenty of dreams in view: the did-you-know tips, plus the one about
+// a setting's own control while that setting is on
 export function plentyLines({
   advancedCharting,
   trackSleepingTime,
@@ -55,7 +55,6 @@ export function plentyLines({
   trackSleepingTime: boolean
 }): string[] {
   return [
-    ...STATS_COPY.plenty,
     ...STATS_COPY.didYouKnow,
     ...(advancedCharting ? [STATS_COPY.didYouKnowAdvancedCharting] : []),
     ...(trackSleepingTime ? [STATS_COPY.didYouKnowSleepTracking] : []),

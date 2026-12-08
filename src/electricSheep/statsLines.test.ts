@@ -50,8 +50,8 @@ describe("statsSheepLines", () => {
 
 describe("plentyLines", () => {
   const off = { advancedCharting: false, trackSleepingTime: false }
-  it("the plenty lines and the did-you-know tips", () => {
-    expect(plentyLines(off)).toEqual([...STATS_COPY.plenty, ...STATS_COPY.didYouKnow])
+  it("the did-you-know tips only", () => {
+    expect(plentyLines(off)).toEqual(STATS_COPY.didYouKnow)
   })
   it("a tip about a setting's own control only while that setting is on", () => {
     expect(plentyLines(off)).not.toContain(STATS_COPY.didYouKnowAdvancedCharting)
