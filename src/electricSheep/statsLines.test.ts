@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { FEW_DREAMS, SOME_DREAMS, pickPlentyLine, plentyLines, statsSheepLines } from "./statsLines"
+import {
+  FEW_DREAMS,
+  OFFLINE_TIP,
+  SOME_DREAMS,
+  lineText,
+  pickPlentyLine,
+  plentyLines,
+  statsSheepLines,
+} from "./statsLines"
 import { STATS_COPY } from "./copy"
 
 const base = {
@@ -50,8 +58,16 @@ describe("statsSheepLines", () => {
 
 describe("plentyLines", () => {
   const off = { advancedCharting: false, trackSleepingTime: false }
-  it("the did-you-know tips only", () => {
-    expect(plentyLines(off)).toEqual(STATS_COPY.didYouKnow)
+  it("the did-you-know tips only, the one about the home screen with a link to its post", () => {
+    expect(plentyLines(off)).toEqual([...STATS_COPY.didYouKnow, OFFLINE_TIP])
+    expect(OFFLINE_TIP.href).toEqual({ pathname: "/blog/use-case-four-dreaming-offline" })
+    expect(OFFLINE_TIP.link).toBe(STATS_COPY.didYouKnowOffline.link)
+  })
+  it("the same linked tip every time, so the one shown just before can be skipped", () => {
+    const linked = plentyLines(off).filter((line) => typeof line !== "string")
+    expect(linked).toEqual([OFFLINE_TIP])
+    expect(linked[0]).toBe(OFFLINE_TIP)
+    expect(pickPlentyLine([OFFLINE_TIP, "b"], OFFLINE_TIP, 0)).toBe("b")
   })
   it("a tip about a setting's own control only while that setting is on", () => {
     expect(plentyLines(off)).not.toContain(STATS_COPY.didYouKnowAdvancedCharting)
@@ -61,6 +77,17 @@ describe("plentyLines", () => {
     )
     expect(plentyLines({ ...off, trackSleepingTime: true })).toContain(
       STATS_COPY.didYouKnowSleepTracking
+    )
+  })
+})
+
+describe("lineText", () => {
+  it("a plain line as it is, a linked one as it reads", () => {
+    expect(lineText("baa.")).toBe("baa.")
+    expect(lineText(OFFLINE_TIP)).toBe(
+      STATS_COPY.didYouKnowOffline.before +
+        STATS_COPY.didYouKnowOffline.link +
+        STATS_COPY.didYouKnowOffline.after
     )
   })
 })

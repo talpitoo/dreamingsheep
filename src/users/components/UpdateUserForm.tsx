@@ -522,7 +522,9 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               slotProps={{ typography: { className: "pt-[9px]" } }}
               label={
                 <Fragment>
-                  {SETTINGS_LABEL} More in the{" "}
+                  {SETTINGS_LABEL.before}
+                  <strong>{SETTINGS_LABEL.never}</strong>
+                  {SETTINGS_LABEL.after} More in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Fragment>
               }

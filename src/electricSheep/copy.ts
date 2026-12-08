@@ -1,13 +1,18 @@
 import type { ReadingPartial, SheepSilence } from "./interpretation"
 
-export const SETTINGS_LABEL =
-  "Opt-in for the electric sheep, an AI that reads a dream or one of your own symbols when you ask it to. " +
-  "By ticking this you confirm that you are 18 or older and agree that what you ask it to read is sent to " +
-  "Anthropic's Claude: for a dream its title, text, date, time of day, mood, type, recall, the names of its symbols " +
-  "with how many of your dreams carry each, and how many dreams your journal holds; for a symbol its name, your note " +
-  "on it, how many of your dreams carry it, and from up to 30 of the most recent ones their date, title, mood, " +
-  "other symbol names and an excerpt of the text. Never your email or username. " +
-  "The interpretation is saved next to the dream or symbol."
+// The opt-in's label, rendered as before + never (bold) + after + "More in the Privacy Policy." (a
+// link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08).
+export const SETTINGS_LABEL = {
+  before:
+    "Opt-in for the electric sheep, an AI that reads a dream or one of your own symbols when you ask it to. " +
+    "By ticking this you confirm that you are 18 or older and agree that what you ask it to read is sent to " +
+    "our AI provider: for a dream its title, text, date, time of day, mood, type, recall, the names of its symbols " +
+    "with how many of your dreams carry each, and how many dreams your journal holds; for a symbol its name, your note " +
+    "on it, how many of your dreams carry it, and from up to 30 of the most recent ones their date, title, mood, " +
+    "other symbol names and an excerpt of the text. ",
+  never: "Your email and username are never sent.",
+  after: " The interpretation is saved next to the dream or symbol.",
+}
 
 export const SILENCE_COPY: Record<SheepSilence, string> = {
   thin: "that is barely a yawn of a dream. give me a few more lines, the odd details especially, and i will chew on it properly.",
@@ -82,7 +87,7 @@ export const TEASER_COPY = {
 }
 // The FAQ's sheep, under "What is the electric sheep?": a public page, so plain text only
 export const FAQ_SHEEP =
-  "like this, tada! on your dreams and symbols pages i hang out on a card, and when you click its speech bubble button my interpretation appears in a bubble just like this one. (this one is hardcoded, no AI was asked. i only speak when spoken to.)"
+  "like this, tada! i hang out on a card, and when you click its speech bubble button my interpretation appears in a bubble just like this one."
 // The home page's sheep (logged out, a public page): it says the site's numbers, and its footer
 // introduces it. It does not say it is an AI, on purpose (maintainer, 2026-12-06): a new visitor
 // should not take the journal for another AI app; Settings, the FAQ and the legal pages say it.
@@ -97,11 +102,11 @@ export const PRIVACY_SHEEP =
   "the official privacy policy ends here. what follows is just a fun interpretation of it, the human version: it does not change a word above."
 // The terms', under the last card
 export const TERMS_SHEEP =
-  "and that's the end of the terms. i offered to write a fun version too, but the lawyers are still reading my offer."
+  "and that's the end of the terms. i offered to write a fun version too, but the lawyers are still reading my essay."
 // The Settings page's sheep, under the electric sheep card (a preview, hardcoded)
 export const SETTINGS_SHEEP = {
-  off: "tick the box and it will look like this: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
-  on: "this is how it looks: i hang out on one of your dreams, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
+  off: "tick the box and it will look like this: i hang out on one of your dreams or symbols, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
+  on: "this is how it looks: i hang out on one of your dreams or symbols, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
 }
 export const BUTTON_LABELS = {
   ask: "ask the electric sheep",
@@ -141,8 +146,15 @@ export const STATS_COPY = {
     "did you know Settings can turn your dreams, symbols and these charts into a PDF, ready to print?",
     "did you know the dreams calendar has a tab on each side? they jump to the previous or the next day with a dream.",
     "did you know a symbol can carry your own drawing? make one on the symbols page and attach the picture.",
-    "did you know you can add dreamingsheep to your home screen and log a dream even without a connection?",
   ],
+  // one of the tips above too, with a link to the blog post on offline mode: rendered as before +
+  // the link + after
+  didYouKnowOffline: {
+    before:
+      "did you know you can add dreamingsheep to your home screen and log a dream even without a connection? ",
+    link: "read more on the blog",
+    after: ".",
+  },
   // only while advanced charting is on: the button is not there otherwise
   didYouKnowAdvancedCharting:
     "did you know View as list, just below, shows the very dreams behind these charts?",

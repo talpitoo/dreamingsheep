@@ -23,6 +23,7 @@ import {
   LANDING_SHEEP_SIGNATURE,
   partialNote,
   PRIVACY_SHEEP,
+  SETTINGS_LABEL,
   SETTINGS_SHEEP,
   SILENCE_COPY,
   SILENCE_COPY_SYMBOL_THIN,
@@ -32,7 +33,7 @@ import {
 } from "src/electricSheep/copy"
 import { interpretationText } from "src/electricSheep/interpretation"
 import { onLoad } from "src/electricSheep/sheepPlacement"
-import { plentyLines } from "src/electricSheep/statsLines"
+import { OFFLINE_TIP, lineText, plentyLines } from "src/electricSheep/statsLines"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
 import {
   ADVANCED_STATS_FILTERS_STORAGE_KEY,
@@ -1241,7 +1242,7 @@ describe("on the symbols page without a symbol of one's own", () => {
 describe("the sheep says (hardcoded)", () => {
   const SAYS = "[data-sheep-says]"
   // every line the Stats sheep may pick from with plenty of dreams in view, whatever the settings
-  const PLENTY = plentyLines({ advancedCharting: true, trackSleepingTime: true })
+  const PLENTY = plentyLines({ advancedCharting: true, trackSleepingTime: true }).map(lineText)
   const isPlenty = (said: string) => PLENTY.some((line) => said.startsWith(line))
   let browser: Browser
   let page: Page
@@ -1372,7 +1373,7 @@ describe("the sheep says (hardcoded)", () => {
     const lines = Object.values(STATS_COPY).flatMap((line) =>
       typeof line === "string" ? [line] : Array.isArray(line) ? line : []
     )
-    expect(lines.some((line) => said[0]!.startsWith(line))).toBe(true)
+    expect([...lines, ...PLENTY].some((line) => said[0]!.startsWith(line))).toBe(true)
     // the last row of the charts grid, right after the symbols chart and the one beside it
     const place = () =>
       page.evaluate((says) => {
@@ -1516,6 +1517,41 @@ describe("the sheep says (hardcoded)", () => {
     }
   })
 
+  it("Stats, plenty: the home screen tip links its blog post", async () => {
+    const chartingBefore = await setCheckboxSetting(page, "advanced-charting", false)
+    const { result: user } = await rpc(page, "getCurrentUser", null)
+    const pool = plentyLines({
+      advancedCharting: false,
+      trackSleepingTime: !!user.trackSleepingTime,
+    })
+    // a tab of its own (same login), so the pinned Math.random never reaches another test
+    const tab = await browser.newPage()
+    try {
+      await tab.setViewport({ width: 1280, height: 900 })
+      const random = (pool.indexOf(OFFLINE_TIP) + 0.5) / pool.length
+      await tab.evaluateOnNewDocument((value) => {
+        Math.random = () => value
+      }, random)
+      await tab.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
+      await tab.evaluate((key) => sessionStorage.setItem(key, "all"), STATS_RANGE_STORAGE_KEY)
+      await tab.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
+      await tab.waitForSelector(`${SAYS} a[href="/blog/use-case-four-dreaming-offline"]`, {
+        timeout: 30_000,
+      })
+      const said = await visibleTexts(tab, SAYS)
+      // the Settings tip follows it (advanced charting is off here)
+      expect(said[0]!.startsWith(lineText(OFFLINE_TIP))).toBe(true)
+      expect(
+        await tab.$eval(`${SAYS} a[href="/blog/use-case-four-dreaming-offline"]`, (a) =>
+          a.textContent?.trim()
+        )
+      ).toBe(OFFLINE_TIP.link)
+    } finally {
+      await tab.close()
+      await setCheckboxSetting(page, "advanced-charting", chartingBefore)
+    }
+  })
+
   it("Settings: a preview under the electric sheep card, gone while it is edited", async () => {
     await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
     await page.waitForSelector(SAYS, { timeout: 30_000 })
@@ -1530,6 +1566,11 @@ describe("the sheep says (hardcoded)", () => {
         SAYS
       )
     ).toBe("electric-sheep")
+    // the consent's own label: what is never sent in bold, the Privacy Policy a link
+    expect(await page.$eval("#electric-sheep label strong", (b) => b.textContent)).toBe(
+      SETTINGS_LABEL.never
+    )
+    expect(await countOf(page, '#electric-sheep label a[href="/privacy-policy"]')).toBe(1)
     await page.$eval('#electric-sheep button[aria-label="edit electric sheep"]', (button) =>
       (button as HTMLElement).click()
     )

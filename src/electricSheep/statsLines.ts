@@ -1,4 +1,5 @@
 import type { Range } from "src/stats/helpers/range"
+import { Routes, type RouteUrlObject } from "src/routes"
 import { STATS_COPY } from "./copy"
 
 // Below FEW_DREAMS the charts barely draw; below SOME_DREAMS patterns only start to show
@@ -45,6 +46,21 @@ function lineFor(count: number, range: Range, filtersActive: boolean): string | 
   return null
 }
 
+// A line with a link in it, rendered as before + the link + after
+export type LinkedLine = { before: string; link: string; after: string; href: RouteUrlObject }
+export type PlentyPick = string | LinkedLine
+
+// One object, built once: pickPlentyLine tells the line shown just before by identity
+export const OFFLINE_TIP: LinkedLine = {
+  ...STATS_COPY.didYouKnowOffline,
+  href: Routes.ArticlePageUseCaseFourDreamingOffline(),
+}
+
+// What a line reads as, its link included
+export function lineText(line: PlentyPick): string {
+  return typeof line === "string" ? line : line.before + line.link + line.after
+}
+
 // What the sheep may say with plenty of dreams in view: the did-you-know tips, plus the one about
 // a setting's own control while that setting is on
 export function plentyLines({
@@ -53,9 +69,10 @@ export function plentyLines({
 }: {
   advancedCharting: boolean
   trackSleepingTime: boolean
-}): string[] {
+}): PlentyPick[] {
   return [
     ...STATS_COPY.didYouKnow,
+    OFFLINE_TIP,
     ...(advancedCharting ? [STATS_COPY.didYouKnowAdvancedCharting] : []),
     ...(trackSleepingTime ? [STATS_COPY.didYouKnowSleepTracking] : []),
   ]
@@ -63,11 +80,11 @@ export function plentyLines({
 
 // One line of the pool at random (random in [0, 1), Math.random's), never the one shown just
 // before while there is another
-export function pickPlentyLine(
-  pool: readonly string[],
-  previous: string | null,
+export function pickPlentyLine<Line>(
+  pool: readonly Line[],
+  previous: Line | null,
   random: number
-): string {
+): Line {
   const others = pool.length > 1 ? pool.filter((line) => line !== previous) : pool
   return others[Math.min(Math.floor(random * others.length), others.length - 1)]!
 }

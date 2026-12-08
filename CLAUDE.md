@@ -150,8 +150,8 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   sheep (home page, blog, FAQ, privacy policy, terms of service, Stats, Settings) are hardcoded
   bubbles: nothing in them is sent anywhere. The five on public pages are plain text with no link
   and nothing about the visitor; the home page's says the site's aggregate numbers (already public
-  there), and only the FAQ's mentions AI, on purpose (maintainer: the AI is described where it is
-  switched on, and in the FAQ and the legal pages' own text).
+  there), and none of them says AI, on purpose (maintainer: the AI is described where it is
+  switched on, and in the FAQ card above the FAQ's sheep and the legal pages' own text).
 - **A symbol's interpretation is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
   (it is fetched by its own card only). "No interpretation" is SQL NULL, not JSON null.
 - **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production
@@ -167,7 +167,8 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   `getDreams` snapshot and is cleared by `forgetDeviceData`; symbol interpretations are not kept offline.
 - **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
   `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_STUB`.
-- **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; and 18+):
+- **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; and 18+;
+  the Settings label says "our AI provider" and links the Privacy Policy, which names it):
   the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the Privacy Policy (Third-Party Services,
   Offline storage), the Terms of Service, the FAQ card and the blog post
   `src/pages/blog/use-case-five-dream-interpretation/`. If `buildDreamPrompt`/`buildSymbolPrompt`

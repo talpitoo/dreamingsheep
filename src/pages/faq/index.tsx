@@ -284,11 +284,11 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">
                   A dream oracle: an AI that interprets a dream or one of your own symbols, but only
-                  when you ask it to. It is off until you opt in on the Settings page (and it is for
-                  dreamers aged 18 or older, see the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>). Its
-                  interpretations are saved next to the dream or symbol; the trash can forgets them.
-                  More in{" "}
+                  when you ask it to. It is off until you opt in on the Settings page, and it is for
+                  dreamers aged 18 or older: its AI provider&apos;s terms ask for extra safeguards
+                  for anyone younger. What is sent, and to whom, is in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Its interpretations
+                  are saved next to the dream or symbol, and you can ask it to forget them. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation
                   </Link>

@@ -347,7 +347,7 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `LANDING_SHEEP_SIGNATURE` in the footer, no link, and no word about AI (see the root rules). The
   other public pages' sheep are the same kind (plain text, no link, nothing about the visitor;
   shown offline too, they are page content): on the FAQ under "What is the electric sheep?" (the
-  only one that says AI), on the blog index under the "Support us on Patreon" post's card, on
+  card says AI, the bubble does not), on the blog index under the "Support us on Patreon" post's card, on
   whichever page of the index it lands (`BLOG_PATREON_SHEEP`: the post's dream of a site that
   turns lucid and pays for its own hosting), on the privacy policy between "Contact" and "The Fun
   Stuff" (the policy ends there, the rest is its playful version) and on the terms of service
@@ -355,10 +355,11 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   symbols/recall row: a line from `statsSheepLines` in `statsLines.ts`, from the dream count, the
   range and the filters of the charts in view (the advanced view keeps the last ones while
   `isPreviousData`, and the line stays theirs; with 20 or more dreams in view, a did-you-know tip
-  from `plentyLines`, picked at random by `PlentyLine` when plenty begins, kept while it lasts and
-  never the one shown just before), plus a Settings tip while advanced charting, then bedtime
-  tracking, is off; below `sm` it hangs from the recall chart) and on Settings under the electric
-  sheep card (hidden while that card is edited). Nothing there is sent anywhere.
+  from `plentyLines` (the home screen one, `OFFLINE_TIP`, links its blog post), picked at random
+  by `PlentyLine` when plenty begins, kept while it lasts and never the one shown just before),
+  plus a Settings tip while advanced charting, then bedtime tracking, is off; below `sm` it hangs
+  from the recall chart) and on Settings under the electric sheep card (hidden while that card is
+  edited). Nothing there is sent anywhere.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count

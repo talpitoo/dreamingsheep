@@ -144,7 +144,8 @@ settings that are off by default (electric sheep, advanced charting, sleep track
   narrow window, try month or all…"; else → "the charts get more colourful with every dream…";
 - `count < 20` → "patterns are starting to show…";
 - otherwise → `null`, and the sheep says one of `plentyLines(…)` instead: "did you know…?" tips
-  about the journal's own features (the one about View as list only while
+  about the journal's own features (the one about the home screen with a link to "Use case four:
+  Dreaming offline", "read more on the blog"; the one about View as list only while
   advanced charting is on, the one about the sleep chart's smooth box only while bedtime tracking
   is on). `StatsSheep` picks one at random when plenty begins and keeps it while plenty lasts,
   whatever the range or the filters; when the count drops below 20 and comes back, or on another

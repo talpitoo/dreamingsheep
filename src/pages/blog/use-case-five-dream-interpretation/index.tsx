@@ -74,16 +74,17 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                   dreams and your symbols, and it sleeps until you wake it up.
                 </Typography>
                 <Typography variant="h6" component="h2">
-                  An AI, not an oracle
+                  An oracle without a dream dictionary
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Remember the &quot;neu(t)ral tool&quot; idea from{" "}
                   <Link href={Routes.ArticlePageTheBrainstorming()}>The brainstorming</Link>? Less{" "}
                   <em>“fallen out tooth mean X, black crow means Y”</em>&#32;and more statistical
                   analysis. The electric sheep sticks to that: it owns no dream dictionary, it looks
-                  at what is odd and what repeats, and asks you a question back. It is an AI, so it
-                  can be wrong, and nothing it says is advice. Take what resonates, leave the rest
-                  in the meadow.
+                  at what is odd and what repeats, and asks you a question back. It does call itself
+                  a dream oracle and offer to tell your future, but that is sheep humour: it
+                  predicts nothing. It is an AI, so it can be wrong, and nothing it says is advice.
+                  Take what resonates, leave the rest in the meadow.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   What is sent to the AI provider
@@ -128,7 +129,7 @@ ArticlePageUseCaseFiveDreamInterpretation.authenticate = false
 ArticlePageUseCaseFiveDreamInterpretation.getLayout = (page) => (
   <Layout
     title="Use case five: Dream interpretation"
-    description="Meet the electric sheep: an opt-in AI (18+) that interprets a dream or one of your symbols only when you ask. Not an oracle: it owns no dream dictionary."
+    description="Meet the electric sheep: an opt-in AI (18+) that interprets a dream or one of your symbols only when you ask. It owns no dream dictionary and predicts nothing."
     ogCoverImage={blogElectric.src}
     ogCoverImageSecondary={ogCoverImageBlog.src}
   >
