@@ -59,7 +59,7 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 5 December 2026
+              <strong>Last updated:</strong> 8 December 2026
             </Alert>
 
             <Card className="bg-mui-secondary-light mb-4">

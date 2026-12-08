@@ -55,7 +55,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             <PageTitle image={titlePrivacyPolicy} text="Privacy policy" width={195} height={55} />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 5 December 2026, <strong> Data Controller:</strong>{" "}
+              <strong>Last updated:</strong> 8 December 2026, <strong> Data Controller:</strong>{" "}
               Tóth Tamás, Serbia
             </Alert>
 

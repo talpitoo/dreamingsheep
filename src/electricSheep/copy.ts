@@ -21,24 +21,29 @@ export const SILENCE_COPY: Record<SheepSilence, string> = {
   declined:
     "this one i would rather not read. no judgement, some dreams are simply above my pay grade (i am paid in grass). Meh!",
   unavailable:
-    "the electric sheep is unplugged. someone tripped over the cable, or it wandered off to count humans. try again in a bit.",
+    "the electric sheep is unplugged. someone tripped over the cable. try again in a bit.",
 }
 export const SILENCE_COPY_SYMBOL_THIN =
   "i have met this symbol in fewer than three of your dreams, and two is a coincidence. tag it a few more times and i will have a theory."
 export function silenceText(kind: "dream" | "symbol", reason: SheepSilence): string {
   return kind === "symbol" && reason === "thin" ? SILENCE_COPY_SYMBOL_THIN : SILENCE_COPY[reason]
 }
+const olderDreams = (count: number) => `${count} older ${count === 1 ? "dream" : "dreams"}`
 // cutText is set by any cut (the dream's text, but also a long title, a long symbol name, a long
 // note or a long list of symbols), so these lines must stay true for every one of them
 export const PARTIAL_COPY = {
   dreamCut:
     "psst: there was more in this dream than my attention span holds. the overlong parts were trimmed before i read them, so the interpretation only covers what i stayed awake for.",
   symbolCut:
-    "psst: some of what i was handed here was long, so i only read how the long parts begin.",
+    "psst: some of the text here was long, so i only read the beginning of the long parts.",
   symbolSkipped: (skipped: number) =>
-    `psst: this symbol lives in more dreams than i can chew at once. i read the most recent ones and left the older ${skipped} in the meadow.`,
+    `psst: this symbol is on more dreams than i can read at once, so i read the most recent ones and left out ${olderDreams(
+      skipped
+    )}.`,
   symbolBoth: (skipped: number) =>
-    `psst: this symbol lives in more dreams than i can chew at once. i read the most recent ones, only the beginnings of the long parts, and left the older ${skipped} in the meadow.`,
+    `psst: this symbol is on more dreams than i can read at once, so i read the most recent ones, only the beginning of the long parts, and left out ${olderDreams(
+      skipped
+    )}.`,
 }
 export function partialNote(
   kind: "dream" | "symbol",
@@ -78,10 +83,8 @@ export const TEASER_COPY = {
   // a symbols page of someone without a single symbol of their own (opted in or not): it is about
   // the symbols, not the AI. Around a link to Settings, like optIn
   builtIn: {
-    before:
-      "psst: these are the built-in symbols. which of them show up here, and in your dream form, you pick in ",
-    after:
-      ' (Predefined symbols). missing one, like the five (or six) senses? make your own with "New symbol" below: it can even carry your own drawing.',
+    before: "psst: these are the built-in symbols for an easier start, chosen in ",
+    after: ". you are free to create your own symbols too.",
   },
   iconName: "speech bubble", // the icon's accessible name
 }
@@ -164,8 +167,7 @@ export const STATS_COPY = {
   // the tip is rendered as before + a link to Settings + after
   tipAdvancedCharting: {
     before: "psst: switch on advanced charting in ",
-    after:
-      " and this page grows filters: pick a mood, a symbol or a dream type and every chart redraws for those dreams only.",
+    after: " to filter the charts and look for specific patterns.",
   },
   tipSleepTracking: {
     before: "psst: switch on bedtime tracking in ",

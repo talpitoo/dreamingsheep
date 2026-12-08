@@ -60,7 +60,7 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                 className="pb-0"
                 component="h1"
               />
-              <CardHeader subheader="Sat Dec 5 2026" className="py-0" />
+              <CardHeader subheader="Tue Dec 8 2026" className="py-0" />
               <CardContent>
                 <Image
                   src={blogElectric}
@@ -74,7 +74,7 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                   dreams and your symbols, and it sleeps until you wake it up.
                 </Typography>
                 <Typography variant="h6" component="h2">
-                  An oracle without a dream dictionary
+                  An AI, not an oracle
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Remember the &quot;neu(t)ral tool&quot; idea from{" "}

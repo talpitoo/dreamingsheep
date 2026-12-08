@@ -342,6 +342,11 @@ it("partialNote: a note only when something was left out", () => {
     PARTIAL_COPY.symbolBoth(11)
   )
 })
+it("partialNote: how many dreams were left out, one or more", () => {
+  expect(PARTIAL_COPY.symbolSkipped(1)).toMatch(/left out 1 older dream\.$/)
+  expect(PARTIAL_COPY.symbolSkipped(11)).toMatch(/left out 11 older dreams\.$/)
+  expect(PARTIAL_COPY.symbolBoth(2)).toMatch(/left out 2 older dreams\.$/)
+})
 it("enum values: N_A is sent as n/a, other underscores become spaces", () => {
   const { user } = buildDreamPrompt({ ...DREAM, recall: "N_A", type: "SLEEP_PARALYSIS" }, JOURNAL)
   expect(user).toContain("Recall: n/a")
