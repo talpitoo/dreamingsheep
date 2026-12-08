@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { FEW_DREAMS, SOME_DREAMS, statsSheepLines } from "./statsLines"
+import { FEW_DREAMS, SOME_DREAMS, pickPlentyLine, plentyLines, statsSheepLines } from "./statsLines"
 import { STATS_COPY } from "./copy"
 
 const base = {
@@ -32,14 +32,11 @@ describe("statsSheepLines", () => {
     expect(statsSheepLines({ ...base, count: FEW_DREAMS }).line).toBe(STATS_COPY.some)
     expect(statsSheepLines({ ...base, count: SOME_DREAMS - 1 }).line).toBe(STATS_COPY.some)
   })
-  it("plenty: a fun line, the same one for the same count", () => {
-    const line = statsSheepLines({ ...base, count: SOME_DREAMS }).line
-    expect(STATS_COPY.plenty).toContain(line)
-    expect(statsSheepLines({ ...base, count: SOME_DREAMS }).line).toBe(line)
-    const lines = new Set(
-      [0, 1, 2].map((i) => statsSheepLines({ ...base, count: SOME_DREAMS + i }).line)
-    )
-    expect(lines.size).toBe(STATS_COPY.plenty.length)
+  it("plenty: no fixed line, the sheep picks one of plentyLines instead", () => {
+    expect(statsSheepLines({ ...base, count: SOME_DREAMS }).line).toBeNull()
+    expect(
+      statsSheepLines({ ...base, count: 500, range: "day", filtersActive: true }).line
+    ).toBeNull()
   })
   it("the tip: advanced charting first, then bedtime tracking, then none", () => {
     expect(statsSheepLines({ ...base, advancedCharting: false }).tip).toBe("advancedCharting")
@@ -48,5 +45,44 @@ describe("statsSheepLines", () => {
     ).toBe("advancedCharting")
     expect(statsSheepLines({ ...base, trackSleepingTime: false }).tip).toBe("sleepTracking")
     expect(statsSheepLines(base).tip).toBeNull()
+  })
+})
+
+describe("plentyLines", () => {
+  const off = { advancedCharting: false, trackSleepingTime: false }
+  it("the plenty lines and the did-you-know tips", () => {
+    expect(plentyLines(off)).toEqual([...STATS_COPY.plenty, ...STATS_COPY.didYouKnow])
+  })
+  it("a tip about a setting's own control only while that setting is on", () => {
+    expect(plentyLines(off)).not.toContain(STATS_COPY.didYouKnowAdvancedCharting)
+    expect(plentyLines(off)).not.toContain(STATS_COPY.didYouKnowSleepTracking)
+    expect(plentyLines({ ...off, advancedCharting: true })).toContain(
+      STATS_COPY.didYouKnowAdvancedCharting
+    )
+    expect(plentyLines({ ...off, trackSleepingTime: true })).toContain(
+      STATS_COPY.didYouKnowSleepTracking
+    )
+  })
+})
+
+describe("pickPlentyLine", () => {
+  const pool = ["a", "b", "c"]
+  it("spreads the random number over the pool", () => {
+    expect(pickPlentyLine(pool, null, 0)).toBe("a")
+    expect(pickPlentyLine(pool, null, 0.5)).toBe("b")
+    expect(pickPlentyLine(pool, null, 0.999)).toBe("c")
+  })
+  it("never the line shown just before", () => {
+    expect(pickPlentyLine(pool, "a", 0)).toBe("b")
+    expect(pickPlentyLine(pool, "a", 0.999)).toBe("c")
+    for (const random of [0, 0.25, 0.5, 0.75, 0.999]) {
+      expect(pickPlentyLine(pool, "b", random)).not.toBe("b")
+    }
+  })
+  it("a line no longer in the pool skips nothing", () => {
+    expect(pickPlentyLine(pool, "z", 0.999)).toBe("c")
+  })
+  it("a pool of one gives that one, even again", () => {
+    expect(pickPlentyLine(["a"], "a", 0.5)).toBe("a")
   })
 })

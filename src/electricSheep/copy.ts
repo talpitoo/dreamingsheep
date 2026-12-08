@@ -120,7 +120,8 @@ export const FORGET_DIALOG = {
 }
 export const EXPORT_LABEL = "the electric sheep (AI):"
 // The stats page's sheep (hardcoded, nothing is sent anywhere): one line picked by statsSheepLines
-// from what is in view, then a Settings tip while a stats setting is off
+// from what is in view (with plenty of dreams, one of plentyLines at random), then a Settings tip
+// while a stats setting is off
 export const STATS_COPY = {
   noneFiltered:
     "nothing matches these filters, so the charts have nothing to chew on. loosen one or two and i will have something to look at.",
@@ -139,6 +140,24 @@ export const STATS_COPY = {
     "a good harvest. the mood line says how your nights felt, the type pie how lucid they were.",
     "a well-fed chart. remember: patterns, not prophecies. your intuition does the interpreting.",
   ],
+  // with plenty of dreams in view the sheep says a plenty line or one of these, at random: a new
+  // one on every visit, and whenever plenty comes back after a thinner stretch
+  didYouKnow: [
+    "did you know the symbols chart has a custom only box? tick it and only the symbols you made yourself are left to bubble.",
+    "did you know you can chart any stretch of nights? pick from–to among the range buttons, then the first and the last day.",
+    "did you know you can star a dream? search can then find your favorites in one go.",
+    "did you know the search box up top looks through every dream you ever logged, whatever range this page shows?",
+    "did you know Settings can turn your dreams, symbols and these charts into a PDF, ready to print?",
+    "did you know the dreams calendar has a tab on each side? they jump to the previous or the next day with a dream.",
+    "did you know a symbol can carry your own drawing? make one on the symbols page and attach the picture.",
+    "did you know you can add dreamingsheep to your home screen and log a dream even without a connection?",
+  ],
+  // only while advanced charting is on: the button is not there otherwise
+  didYouKnowAdvancedCharting:
+    "did you know View as list, just below, shows the very dreams behind these charts?",
+  // only while bedtime tracking is on: the sleep chart is not there otherwise
+  didYouKnowSleepTracking:
+    "did you know the sleep chart has a smooth box? tick it and your nights become one flowing line.",
   // the tip is rendered as before + a link to Settings + after
   tipAdvancedCharting: {
     before: "psst: switch on advanced charting in ",

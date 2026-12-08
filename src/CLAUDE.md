@@ -353,7 +353,10 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the symbols/recall row: a
   line from `statsSheepLines` in `statsLines.ts`, from the dream count, the range and the filters
   of the charts in view (the advanced view keeps the last ones while `isPreviousData`, and the
-  line stays theirs), plus a Settings tip while advanced charting, then bedtime tracking, is off;
+  line stays theirs; with 20 or more dreams in view, one of `plentyLines`, the fun lines and the
+  did-you-know tips, picked at random by `PlentyLine` when plenty begins, kept while it lasts and
+  never the one shown just before), plus a Settings tip while advanced charting, then bedtime
+  tracking, is off;
   below `sm` it hangs from the recall chart) and on Settings under the electric sheep card (hidden
   while that card is edited). Nothing there is sent anywhere.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.

@@ -32,6 +32,7 @@ import {
 } from "src/electricSheep/copy"
 import { interpretationText } from "src/electricSheep/interpretation"
 import { onLoad } from "src/electricSheep/sheepPlacement"
+import { plentyLines } from "src/electricSheep/statsLines"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
 import {
   ADVANCED_STATS_FILTERS_STORAGE_KEY,
@@ -1237,6 +1238,9 @@ describe("on the symbols page without a symbol of one's own", () => {
 // hanging from it.
 describe("the sheep says (hardcoded)", () => {
   const SAYS = "[data-sheep-says]"
+  // every line the Stats sheep may pick from with plenty of dreams in view, whatever the settings
+  const PLENTY = plentyLines({ advancedCharting: true, trackSleepingTime: true })
+  const isPlenty = (said: string) => PLENTY.some((line) => said.startsWith(line))
   let browser: Browser
   let page: Page
 
@@ -1388,7 +1392,10 @@ describe("the sheep says (hardcoded)", () => {
       await page.reload({ waitUntil: "networkidle2" })
       await page.waitForSelector(SAYS, { timeout: 30_000 })
       await sleep(500)
-      expect(await visibleTexts(page, SAYS)).toEqual(said)
+      // the same line, unless the charts have plenty of dreams: then every visit picks one
+      const again = await visibleTexts(page, SAYS)
+      if (isPlenty(said[0]!)) expect(again.map(isPlenty)).toEqual([true])
+      else expect(again).toEqual(said)
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
       expect(hanging!.rotate).toBe("180deg")
@@ -1446,6 +1453,59 @@ describe("the sheep says (hardcoded)", () => {
     } finally {
       page.off("request", held)
       await page.setRequestInterception(false)
+      await page.evaluate(
+        (keys) => keys.forEach((key) => sessionStorage.removeItem(key)),
+        remembered
+      )
+      await setCheckboxSetting(page, "advanced-charting", chartingBefore)
+    }
+  })
+
+  it("Stats, plenty: a random line that stays while plenty lasts, a new one after a thin stretch", async () => {
+    // the static charts (advanced charting off), whose grid suspends on every range change; "all"
+    // and the last year both hold plenty of the seeded dreams, a day holds a handful at most
+    const chartingBefore = await setCheckboxSetting(page, "advanced-charting", false)
+    const remembered = [STATS_RANGE_STORAGE_KEY, STATS_CUSTOM_RANGE_STORAGE_KEY]
+    const day = (date: Date) => date.toISOString().slice(0, 10)
+    const lastYear = { from: day(new Date(Date.now() - 365 * 86_400_000)), to: day(new Date()) }
+    const said = async () => (await visibleTexts(page, SAYS))[0] ?? ""
+    // the line in view once the charts in view have plenty of dreams, or once they do not
+    const lineWhen = async (plenty: boolean) => {
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const line = await said()
+        if (line && isPlenty(line) === plenty) return line
+        await sleep(500)
+      }
+      throw new Error(`still ${plenty ? "not " : ""}plenty: ${await said()}`)
+    }
+    try {
+      await page.evaluate(
+        ([range, custom, window]) => {
+          sessionStorage.setItem(range!, "all")
+          sessionStorage.setItem(custom!, window!)
+        },
+        [...remembered, JSON.stringify(lastYear)]
+      )
+      await page.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await hideDevOverlay(page)
+      const first = await lineWhen(true)
+      // another range with plenty in it: the same line, on the same element
+      await page.$eval(SAYS, (says) => says.querySelector("p")!.setAttribute("data-first", ""))
+      const answered = page.waitForResponse(
+        (response) => response.url().endsWith("/api/rpc/getDreams"),
+        { timeout: 30_000 }
+      )
+      await page.click('button[value="custom"]')
+      await answered
+      expect(await lineWhen(true)).toBe(first)
+      expect(await countOf(page, `${SAYS} [data-first]`)).toBe(1)
+      // a thin stretch, then plenty again: another line
+      await page.click('button[value="day"]')
+      await lineWhen(false)
+      await page.click('button[value="all"]')
+      expect(await lineWhen(true)).not.toBe(first)
+    } finally {
       await page.evaluate(
         (keys) => keys.forEach((key) => sessionStorage.removeItem(key)),
         remembered
