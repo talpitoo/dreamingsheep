@@ -167,27 +167,6 @@ const FaqPage: BlitzPage = () => {
             </Card>
 
             <Card className="bg-mui-secondary-light mb-4">
-              <CardHeader title="What is the electric sheep?" className="pb-0" component="h2" />
-              <CardContent>
-                <Typography variant="body1">
-                  An AI that reads a dream, or one of your own symbols, when you ask it to. It is
-                  off until you tick its box in Settings (and it is for dreamers aged 18 or older).
-                  It does not own a dream dictionary: it looks at what is odd, what repeats, and
-                  asks you a question back. A mirror with a sense of humour, not advice. Its
-                  interpretations are saved next to the dream; the trash can forgets them. More in{" "}
-                  <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
-                    Use case five: Dream interpretation
-                  </Link>
-                  .
-                </Typography>
-              </CardContent>
-            </Card>
-            {/* a public page: plain text, nothing about the visitor, no link */}
-            <SheepSays className="mb-4">
-              <Typography variant="body2">{FAQ_SHEEP}</Typography>
-            </SheepSays>
-
-            <Card className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="Can someone see the symbols I created?"
                 className="pb-0"
@@ -299,6 +278,27 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
+
+            <Card className="bg-mui-secondary-light mb-4">
+              <CardHeader title="What is the electric sheep?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  An AI that reads a dream, or one of your own symbols, when you ask it to. It is
+                  off until you tick its box in Settings (and it is for dreamers aged 18 or older).
+                  It does not own a dream dictionary: it looks at what is odd, what repeats, and
+                  asks you a question back. A mirror with a sense of humour, not advice. Its
+                  interpretations are saved next to the dream; the trash can forgets them. More in{" "}
+                  <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
+                    Use case five: Dream interpretation
+                  </Link>
+                  .
+                </Typography>
+              </CardContent>
+            </Card>
+            {/* a public page: plain text, nothing about the visitor, no link */}
+            <SheepSays className="mb-4">
+              <Typography variant="body2">{FAQ_SHEEP}</Typography>
+            </SheepSays>
 
             <Card className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />
