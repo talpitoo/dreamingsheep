@@ -324,6 +324,14 @@ it("the system prompt carries the house quotes and the fixed lines", () => {
 it("the system prompt no longer asks for the dreamer's language", () => {
   expect(SYSTEM_PROMPT).not.toContain("language the dreamer writes in")
 })
+it("the system prompt asks for one short answer, never a retelling (maintainer, 2026-12-08)", () => {
+  expect(SYSTEM_PROMPT).toContain("Never retell")
+  expect(SYSTEM_PROMPT).toContain('"Mu."')
+  expect(SYSTEM_PROMPT).toContain("never more than 60 words")
+  // the first real readings came back long, restating the dream, each with a "Meh!" and a
+  // question for breakfast: the lines that asked for those are gone
+  expect(SYSTEM_PROMPT).not.toMatch(/80 to 150 words|breakfast|Meh!|TODO/)
+})
 it("partialNote: a note only when something was left out", () => {
   expect(partialNote("dream", null)).toBeNull()
   expect(partialNote("dream", {})).toBeNull()
