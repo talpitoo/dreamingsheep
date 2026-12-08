@@ -5,7 +5,7 @@ import { DreamTime, DreamType, RecallTime, Symbol } from "db"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import moment from "moment"
-import React, { Fragment, ReactNode, Suspense, useEffect, useMemo, useState } from "react"
+import React, { Fragment, ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useDebounce } from "usehooks-ts"
 import Form from "src/core/components/Form"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
@@ -33,6 +33,7 @@ import {
   resolveRangeBounds,
 } from "src/stats/helpers/range"
 import { getSymbols } from "src/symbols/client"
+import { StatsSheep } from "src/electricSheep/components/StatsSheep"
 
 interface AdvancedStatsFormValues {
   q: string
@@ -69,7 +70,7 @@ const AdvancedStatsQueryAndCharts = ({
   onClearKeyword: () => void
 }) => {
   const bounds = resolveRangeBounds(range, custom)
-  const [{ dreams, count }] = useQuery(
+  const [{ dreams, count }, { isPreviousData }] = useQuery(
     getDreams,
     {
       orderBy: { dreamAt: "asc" },
@@ -90,6 +91,18 @@ const AdvancedStatsQueryAndCharts = ({
     },
     { keepPreviousData: true }
   )
+
+  const filtersActive =
+    !!values.q ||
+    !!values.favorite ||
+    [values.time, values.mood, values.recall, values.type, values.symbols].some(
+      (picked) => (picked?.length ?? 0) > 0
+    )
+  // keepPreviousData keeps the last answer's charts in view while the next one loads: until it is
+  // in, the sheep talks about those charts (the range and filters they were drawn for), not about
+  // the new selection ("no dreams yet" under charts that are only waiting would be a lie)
+  const inView = useRef({ count: dreams.length, range, filtersActive })
+  if (!isPreviousData) inView.current = { count: dreams.length, range, filtersActive }
 
   // facet breakdowns of the filtered subset: "for these dreams, how do the
   // other dimensions distribute?" (e.g. symbol 'dao' -> mostly night? mostly lucid?)
@@ -136,6 +149,8 @@ const AdvancedStatsQueryAndCharts = ({
         <Grid item xs={12} sm={5}>
           <StatGoogleChart data={facetsData.recall} type="recall" />
         </Grid>
+
+        <StatsSheep {...inView.current} />
       </Grid>
       <Box className="mt-4 text-right">
         <Link

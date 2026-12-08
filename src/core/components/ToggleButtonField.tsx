@@ -5,6 +5,8 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   ToggleButtonGroupProps,
+  ToggleButtonProps,
+  Tooltip,
 } from "@mui/material"
 import classnames from "src/utils/classnames"
 import React, { forwardRef, PropsWithoutRef } from "react"
@@ -17,12 +19,25 @@ function handleChanges(val: any, onChange: () => void, required = false, exclusi
   }
 }
 
+// A toggle with a tooltip. ToggleButtonGroup clones its direct children with `selected`,
+// `onChange`, `disabled`…, so the Tooltip lives inside this child and those props pass through
+// to the ToggleButton. A disabled button gets no mouse events, so no tooltip either.
+const TitledToggleButton = forwardRef<HTMLButtonElement, ToggleButtonProps & { title: string }>(
+  ({ title, ...props }, ref) => (
+    <Tooltip title={props.disabled ? "" : title}>
+      <ToggleButton ref={ref} aria-label={title} {...props} />
+    </Tooltip>
+  )
+)
+TitledToggleButton.displayName = "TitledToggleButton"
+
 export interface ToggleButtonFieldProps
   extends PropsWithoutRef<Omit<ToggleButtonGroupProps, "variant">> {
   /** Field name. */
   name: string
   label: string
-  buttons: { label?: string; value: string | number; icon?: string }[]
+  /** `title`: the name and tooltip of a button with no visible `label` (an icon alone). */
+  buttons: { label?: string; title?: string; value: string | number; icon?: string }[]
   required?: boolean
 }
 
@@ -58,8 +73,8 @@ export const ToggleButtonField = forwardRef<ToggleButtonGroupProps, ToggleButton
                 handleChanges(val, () => field.onChange(val), required, groupFieldProps.exclusive)
               }}
             >
-              {buttons.map((button) => (
-                <ToggleButton key={seed(button.value)} value={button.value}>
+              {buttons.map((button) => {
+                const content = (
                   <span className="flex flex-col items-center justify-center">
                     <span
                       className={classnames(
@@ -69,8 +84,21 @@ export const ToggleButtonField = forwardRef<ToggleButtonGroupProps, ToggleButton
                     />
                     {button.label}
                   </span>
-                </ToggleButton>
-              ))}
+                )
+                return button.title && !button.label ? (
+                  <TitledToggleButton
+                    key={seed(button.value)}
+                    value={button.value}
+                    title={button.title}
+                  >
+                    {content}
+                  </TitledToggleButton>
+                ) : (
+                  <ToggleButton key={seed(button.value)} value={button.value}>
+                    {content}
+                  </ToggleButton>
+                )
+              })}
             </ToggleButtonGroup>
           </div>
         )}

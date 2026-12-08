@@ -20,6 +20,8 @@ import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { FAQ_SHEEP } from "src/electricSheep/copy"
 
 const FaqPage: BlitzPage = () => {
   return (
@@ -132,6 +134,14 @@ const FaqPage: BlitzPage = () => {
                   interpret each other&apos;s public dreams (learn more in{" "}
                   <Link href={Routes.ArticlePageTheBrainstorming()}>The brainstorming</Link>), here,
                   no one has access to your dream garden. Just you.
+                </Typography>
+                <Typography variant="body1" className="mb-4">
+                  One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
+                  the dream or symbol you ask it to read is sent to Claude, Anthropic&apos;s AI, to
+                  be read (for a symbol, together with excerpts of the dreams tagged with it), plus
+                  a few numbers from your journal: how many dreams it holds and how many of them
+                  carry each symbol. Never your email or username, and never without your click. The
+                  full list is in the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Box className="ratio ratio-16x9">
                   <iframe
@@ -268,6 +278,28 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
+
+            <Card className="bg-mui-secondary-light mb-4">
+              <CardHeader title="What is the electric sheep?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  A dream oracle: an AI that interprets a dream or one of your own symbols, but only
+                  when you ask it to. It is off until you opt in on the Settings page, and it is for
+                  dreamers aged 18 or older: its AI provider&apos;s terms ask for extra safeguards
+                  for anyone younger. What is sent, and to whom, is in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Its interpretations
+                  are saved next to the dream or symbol, and you can ask it to forget them. More in{" "}
+                  <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
+                    Use case five: Dream interpretation
+                  </Link>
+                  .
+                </Typography>
+              </CardContent>
+            </Card>
+            {/* a public page: plain text, nothing about the visitor, no link */}
+            <SheepSays className="mb-4">
+              <Typography variant="body2">{FAQ_SHEEP}</Typography>
+            </SheepSays>
 
             <Card className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />

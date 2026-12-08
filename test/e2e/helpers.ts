@@ -5,8 +5,10 @@ import { COOKIE_CSRF } from "src/auth/session/public-data"
  * Shared plumbing for the puppeteer E2E suite.
  *
  * Prerequisites (local machine):
- *   1. `nvm use 22 && npm run dev` — app running (default http://localhost:3000,
- *      override with E2E_BASE_URL)
+ *   1. `nvm use 22 && ELECTRIC_SHEEP_STUB=1 ELECTRIC_SHEEP_DAILY_LIMIT=1000 npm run dev` — app
+ *      running (default http://localhost:3000, override with E2E_BASE_URL). The two variables
+ *      keep the electric sheep on its placeholder (no fixture dream reaches Anthropic, even with
+ *      ANTHROPIC_API_KEY set) and above the 20-a-day limit
  *   2. a seeded dev database (`npm run db:seed`) — the flows log in as the demo
  *      user zhuangzi and rely on the seeded dreams (e.g. "The Butterfly Dream")
  *
@@ -25,7 +27,8 @@ export async function ensureServerUp() {
   } catch (error) {
     throw new Error(
       `dreamingsheep is not running at ${BASE} — start it first:\n` +
-        `  nvm use 22 && npm run dev   (with a seeded DB: npm run db:seed)\n` +
+        `  nvm use 22 && ELECTRIC_SHEEP_STUB=1 ELECTRIC_SHEEP_DAILY_LIMIT=1000 npm run dev\n` +
+        `  (with a seeded DB: npm run db:seed)\n` +
         `or point E2E_BASE_URL at a running instance.`
     )
   }
@@ -131,7 +134,7 @@ export async function confirmDeletionDialog(page: Page) {
 
 /**
  * Read or change one of the Settings page checkbox cards (form ids:
- * "bedtime", "advanced-charting"). Returns the state found *before* any change,
+ * "bedtime", "advanced-charting", "electric-sheep"). Returns the state found *before* any change,
  * so callers can restore it afterwards.
  */
 export async function setCheckboxSetting(page: Page, formId: string, desired?: boolean) {
@@ -144,23 +147,33 @@ export async function setCheckboxSetting(page: Page, formId: string, desired?: b
     formId
   )
   if (desired === undefined || desired === before) return before
+  await toggleCheckboxSetting(page, formId)
+  return before
+}
 
-  // pencil -> toggle -> Update (the page reloads on success)
+/**
+ * Flip a Settings checkbox card on the page as it is loaded right now, without navigating first:
+ * pencil -> toggle -> Update (the page reloads on success). On its own it is how a tab that was
+ * opened a while ago saves a card. `clicks` is how often the box is clicked in between: 1 flips
+ * it, 0 presses Update with the box untouched, 2 turns it off and on again.
+ */
+export async function toggleCheckboxSetting(page: Page, formId: string, clicks = 1) {
   await page.evaluate((formId) => {
     const form = document.getElementById(formId)!
     ;(form.querySelector("button.MuiIconButton-root") as HTMLElement).click()
   }, formId)
   await sleep(500)
-  await page.evaluate((formId) => {
-    ;(document.querySelector(`#${formId} input[type="checkbox"]`) as HTMLElement).click()
-  }, formId)
-  await sleep(300)
+  for (let click = 0; click < clicks; click++) {
+    await page.evaluate((formId) => {
+      ;(document.querySelector(`#${formId} input[type="checkbox"]`) as HTMLElement).click()
+    }, formId)
+    await sleep(300)
+  }
   await submitForm(page, formId)
   await page
     .waitForNavigation({ waitUntil: "networkidle2", timeout: 60_000 })
     .catch(() => undefined)
   await sleep(2000)
-  return before
 }
 
 export type RpcError = { name: string; message: string; statusCode: number }

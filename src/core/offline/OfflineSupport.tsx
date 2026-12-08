@@ -21,7 +21,7 @@ import {
 import { registerServiceWorker } from "src/core/offline/swRegistration"
 import { setSyncAuthRequired } from "src/core/offline/syncStatus"
 import { getQueryClient, invalidateQuery } from "src/core/rpc-client"
-import { getDreams, getDreamsByMonth } from "src/dreams/client"
+import { DREAM_DAY_AROUND_KEY, getDreams, getDreamsByMonth } from "src/dreams/client"
 import type { SyncResult } from "src/dreams/offline/outbox"
 import { runSync } from "src/dreams/offline/syncRunner"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
@@ -160,6 +160,9 @@ export default function OfflineSupport() {
       if (result.synced > 0) {
         void invalidateQuery(getDreams)
         void invalidateQuery(getDreamsByMonth)
+        // the day jumps ask under a key of their own: one answered before this dream was in
+        // would jump past its day
+        void getQueryClient().invalidateQueries({ queryKey: [DREAM_DAY_AROUND_KEY] })
         showOfflineNotice({ kind: "synced", count: result.synced })
       }
       if (result.blocked && isBrowserOnline()) {

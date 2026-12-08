@@ -9,8 +9,9 @@ import { Routes } from "src/routes"
 import { Form, FormProps } from "src/core/components/Form"
 import { LabeledTextField } from "src/core/components/LabeledTextField"
 import { SymbolsRadioList } from "src/core/components/SymbolsRadioList"
-import React, { Fragment, useState } from "react"
-import { Typography, IconButton, FormControlLabel, Box } from "@mui/material"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
+import React, { Fragment, useRef, useState } from "react"
+import { Typography, FormControlLabel, Box } from "@mui/material"
 import { z } from "zod"
 
 import { Button, Card, CardActions, CardContent, CardHeader, Grid } from "@mui/material"
@@ -24,9 +25,18 @@ import { changePassword } from "src/auth/client-mutations"
 import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
+import { SETTINGS_LABEL, SETTINGS_SHEEP } from "src/electricSheep/copy"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 
-type FormType = "user" | "change-password" | "symbols" | "bedtime" | "advanced-charting"
+type FormType =
+  | "user"
+  | "change-password"
+  | "symbols"
+  | "bedtime"
+  | "advanced-charting"
+  | "electric-sheep"
 
 export interface UpdateUserFormProps<S extends z.ZodType<any, any>> extends Partial<FormProps<S>> {
   initialValues: UseFormProps<z.infer<S>>["defaultValues"]
@@ -45,10 +55,19 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   const [deleteUserMutation] = useMutation(deleteUser)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [editForm, setEditForm] = useState<FormType | null>(null)
+  const user = useCurrentUser()
+  // whether the electric sheep card's box was clicked since its pencil was (see onSubmit)
+  const consentClicked = useRef(false)
 
-  async function onSubmit(values: z.TypeOf<S>, closeForm: () => void) {
+  // Every card submits the whole user row as this tab loaded it. The electric sheep opt-in is
+  // consent, so only its own card sends it, and only after a click on its box in that edit
+  // (`withConsent`): a tab opened before the box was unticked elsewhere still shows it ticked, and
+  // must not tick it again by saving another card or that card untouched (unticking and ticking it
+  // again is a click: that counts). updateUser keeps the stored value when the field is missing.
+  async function onSubmit(values: z.TypeOf<S>, closeForm: () => void, withConsent = false) {
+    const { electricSheep, ...rest } = values
     try {
-      await updateUserMutation({ ...values })
+      await updateUserMutation(withConsent ? { ...rest, electricSheep } : rest)
       onSuccess?.()
       closeForm()
     } catch (error: any) {
@@ -83,6 +102,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     if (currentFormType) {
       ;(document.getElementById(currentFormType) as HTMLFormElement).reset()
     }
+    if (newFormType === "electric-sheep") consentClicked.current = false
     setEditForm(newFormType)
   }
 
@@ -156,13 +176,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Box>
             )}
             {editForm !== "user" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="edit account"
                 onClick={() => onClickEdit("user", editForm)}
                 className="ml-4"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
@@ -264,13 +285,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Fragment>
             )}
             {editForm !== "change-password" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="change password"
                 onClick={() => onClickEdit("change-password", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
@@ -344,13 +366,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
             )}
             {editForm !== "symbols" && (
               <Box className="flex flex-row ml-auto">
-                <IconButton
+                <LabeledIconButton
                   color="primary"
+                  label="edit predefined symbols"
                   onClick={() => onClickEdit("symbols", editForm)}
                   className="ml-auto"
                 >
                   <span className="lucidicon-pencil"></span>
-                </IconButton>
+                </LabeledIconButton>
               </Box>
             )}
           </CardActions>
@@ -403,13 +426,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Fragment>
             )}
             {editForm !== "bedtime" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="edit bedtime/wake-up time"
                 onClick={() => onClickEdit("bedtime", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
@@ -461,17 +485,98 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               </Fragment>
             )}
             {editForm !== "advanced-charting" && (
-              <IconButton
+              <LabeledIconButton
                 color="primary"
+                label="edit advanced charting"
                 onClick={() => onClickEdit("advanced-charting", editForm)}
                 className="ml-auto"
               >
                 <span className="lucidicon-pencil"></span>
-              </IconButton>
+              </LabeledIconButton>
             )}
           </CardActions>
         </Card>
       </Form>
+
+      <Form<S>
+        id="electric-sheep"
+        {...props}
+        // a change bubbling up from the box, this card's only field (a reset fires none)
+        onChange={() => {
+          consentClicked.current = true
+        }}
+        onSubmit={(values) => onSubmit(values, () => setEditForm(null), consentClicked.current)}
+        onAfterReset={() => setEditForm(null)}
+      >
+        <Card
+          className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
+            editForm !== "electric-sheep" ? "bg-mui-secondary-light" : "-mx-4"
+          }`}
+        >
+          <CardHeader title="Electric sheep" className="pb-0" component="h2" />
+          <CardContent>
+            <FormControlLabel
+              disabled={editForm !== "electric-sheep"}
+              control={<CheckboxField name="electricSheep" />}
+              className="items-start"
+              slotProps={{ typography: { className: "pt-[9px]" } }}
+              label={
+                <Fragment>
+                  {SETTINGS_LABEL.before}
+                  <strong>{SETTINGS_LABEL.never}</strong>
+                  {SETTINGS_LABEL.after} More in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                </Fragment>
+              }
+            />
+          </CardContent>
+          <CardActions className="p-4">
+            {editForm === "electric-sheep" && (
+              <Fragment>
+                <Button
+                  type="reset"
+                  form="electric-sheep"
+                  className="ml-auto"
+                  disabled={isUpdateUserLoading}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  color="primary"
+                  variant="contained"
+                  type="submit"
+                  form="electric-sheep"
+                  disabled={isUpdateUserLoading}
+                  className={`w-auto transition-all ease-in-out duration-300 ${
+                    isUpdateUserLoading ? "max-w-[113px]" : "max-w-[89px]"
+                  }`}
+                  endIcon={isUpdateUserLoading && <HourglassTopIcon className="opacity-50" />}
+                >
+                  Update
+                </Button>
+              </Fragment>
+            )}
+            {editForm !== "electric-sheep" && (
+              <LabeledIconButton
+                color="primary"
+                label="edit electric sheep"
+                onClick={() => onClickEdit("electric-sheep", editForm)}
+                className="ml-auto"
+              >
+                <span className="lucidicon-pencil"></span>
+              </LabeledIconButton>
+            )}
+          </CardActions>
+        </Card>
+      </Form>
+      {/* a preview of the bubble, hidden while the card above is edited (it widens by 16px) */}
+      {editForm !== "electric-sheep" && (
+        <SheepSays gap={12} className="mb-3">
+          <Typography variant="body2">
+            {user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+          </Typography>
+        </SheepSays>
+      )}
 
       <Card className="bg-mui-secondary-light">
         <CardHeader title="Your data" className="pb-0" component="h2" />

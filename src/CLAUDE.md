@@ -41,7 +41,7 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   not covered by the `userId` scope on the top-level `where`); `getDreams` fixes its include on
   the server. A mutation that links rows by a client-supplied id (a dream's symbols) links only
   rows the user may use (`allowedSymbolIds`); `updateUser` relates only built-in or own symbols,
-  and a mutation never returns a full user row (use the `getCurrentUser` select).
+  and a mutation never returns `hashedPassword` (`updateUser` uses the `getCurrentUser` select).
 - A resolver never passes a client-supplied `where` or `orderBy` to Prisma as it came. It goes
   through `src/core/clientFilter.ts` first (`dreamWhere`, `symbolWhere`, `sleepingTimeWhere`,
   `clientOrderBy`): a filter may name the model's own columns only, because a relation filter is
@@ -71,6 +71,18 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
 - Key pages: `dreams/` (journal + calendar), `search/` (advanced search),
   `stats/` (charts), `settings/`, `symbols/`, `blog/` + `faq/` (hardcoded TSX
   content, playful lowercase-"i" copy).
+- **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
+  [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
+  two white tabs glued outside its white box (square on that side, tucked 3px over its edge),
+  "« previous day with a dream" on the left edge 16px up from the bottom, "next »" on the right
+  edge 16px down from the top, their text running up the edge. Each is one
+  `getDreams` lookup (`take: 1`; the day's bounds in the browser's zone, `dreamDayAroundParams` in
+  `src/dreams/utils/dreamDays.ts`) asked as soon as a day shows, under a query key of its own; a
+  tab is disabled until this day's own answer is in, greyed when there is nothing that way (its
+  text only: the white stays), and hidden offline. The text is turned on a span inside the button: older browsers keep a button's
+  own `writing-mode` horizontal. The page's `overflow-x-hidden` (it trims the calendar's sides at
+  320px) wraps the calendar alone, so the tabs outside it are not cut. E2E:
+  `test/e2e/day-jumps.e2e.test.ts`, `[data-day-jump="previous"]` / `"next"`.
 - **Styling**: Tailwind classes for layout, spacing and responsive behaviour;
   `src/styles/Theme.ts` for how MUI components look; `style={}` only for values
   computed at runtime (one place: the measured scale in `SymbolsRadioList`).
@@ -79,6 +91,11 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   applies on touch too, both via `@custom-variant`. The important modifier is a
   suffix: `min-w-[48px]!`. Utilities reach inside MUI portals (dialogs, menus,
   poppers) — they did not under the old `important: "#__next"` scoping.
+- **Icon-only controls say what they do**: an icon button is a `LabeledIconButton`
+  (`src/core/components/`; `label` is its aria-label and its MUI Tooltip), an icon-only toggle
+  gets a `title` in its icon list (`MOOD_ICONS`), which `ToggleButtonField` turns into both.
+  Lowercase labels ("edit dream", "delete symbol"). `test/e2e/accessible-names.e2e.test.ts`
+  fails on any visible button or link without a name.
 - When replacing an `sx`, do not assume it was doing anything: `sx` lands in
   `@layer mui` where a more specific MUI rule can outrank it, and a utility never
   loses that contest. Two `sx` props in this codebase were dead and would have come
@@ -170,11 +187,17 @@ this is how it is built.
   allowlisted react-query results are mirrored into `localStorage` `ds.queries.<userId>` (budget
   1.5 MB, 256 KB per entry, newest 50, priority keys first, debounced 1 s, written only while the
   cookie still names that user) and hydrated at boot from the **cookie's** userId — not
-  `useSession()`, whose store lags one render behind. Allowlisted keys get `cacheTime: Infinity`
+  `useSession()`, whose store lags one render behind. Boot comes before React hydrates, so an
+  allowlisted query (`getCurrentUser` first of all) can answer on the browser's first render while
+  the server rendered the page without it: markup that depends on it waits for mount, or every
+  logged-in load fails hydration (the footer's quote does, `Footer.tsx`). Allowlisted keys get
+  `cacheTime: Infinity`
   so a cached day never silently expires offline, and `OfflineSupport` clears the QueryClient when
   the cookie user changes under an open tab. `getDreams` is kept only in its paginated form
-  (`take` in the params): the whole-journal stats/search variants are never shown offline. The
-  dreams page prefetches the symbol picker's list once per session so symbols can be attached
+  (`take` in the params): the whole-journal stats/search variants are never shown offline, and
+  the dreams calendar's day jumps (`take: 1`) ask under a key of their own (`dreamDayAround`) so
+  they never crowd the cached days out; a sync that sent a dream invalidates them along with
+  `getDreams` (`DREAM_DAY_AROUND_KEY`, `src/dreams/client.ts`). The dreams page prefetches the symbol picker's list once per session so symbols can be attached
   offline even if the picker was never opened online. **react-query v4 offline semantics**: a paused query
   returns `data: undefined` WITHOUT suspending — every `useQuery` reachable offline needs the
   `hasCached` / `enabled: online || hasCached` guard and must tolerate `undefined`;
@@ -196,7 +219,8 @@ this is how it is built.
   drop); `SymbolForm` hides the picture upload offline (it saves on its own); `SymbolsAutocomplete`
   offers no "create"; `SleepingTimeForm` is a disabled fieldset over cached values and its picker
   handlers (a portal, outside the fieldset) check `isBrowserOnline()`; the symbols page hides jump
-  box/filter/new; stats, settings and search render sheep + title + notice only.
+  box/filter/new; the dreams calendar hides its day jumps (they ask the server); stats, settings
+  and search render sheep + title + notice only.
 - **Forgetting**: `forgetDeviceData(userId)` (`deviceData.ts`) clears the QueryClient, both
   localStorage keys and tells the worker (`postMessage("ds-logout")`); used by `Header` logout
   (after a best-effort `syncNow`; refused offline, and refused with a notice while any dream is
@@ -232,6 +256,117 @@ this is how it is built.
   crash between the server's success and the outbox removal can duplicate a dream (a
   `clientId @unique` column would close it); the outbox's synchronous read→write is not locked
   across tabs (accepted, see `outbox.ts`).
+
+## Electric sheep (src/electricSheep/)
+
+Rules in the root [CLAUDE.md](../CLAUDE.md#electric-sheep-ai-dream-interpretations-opt-in--added-2026-12).
+Wording: everything a user reads calls the sheep's answer an **interpretation** (maintainer,
+2026-12-05). In code names and comments `reading` still means the text of one
+(`PLACEHOLDER_READING`, `readingForAuthorOnly`, the `reading` prop), and the system prompt in
+`prompts.ts` still says "reading" to the model. How it is built:
+
+- **Endpoints** (four, registry count is 36): `interpretDream` and `forgetDreamInterpretation`
+  (`src/dreams/mutations/`), `interpretSymbol` and `forgetSymbolInterpretation`
+  (`src/symbols/mutations/`). Each is `{ id }` in and scoped to `ctx.session.userId`. The two
+  interpret endpoints check the opt-in flag first (`consent.ts`); the two forget endpoints
+  deliberately do not: forgetting is always allowed.
+- **Server side** (`src/electricSheep/`): `interpretation.ts` the stored document
+  `{ v, model, messages, partial? }`; `prompts.ts` builds the dream and symbol prompts from the
+  caller's rows and holds the thresholds and the caps on every user-written field
+  (`MIN_DREAM_DESCRIPTION_CHARS` 40, `MIN_SYMBOL_DREAMS` 3, `MAX_SYMBOL_DREAMS` 30,
+  `SYMBOL_DREAM_EXCERPT_CHARS` 1,500, `MAX_DREAM_CHARS` 8,000, `MAX_TITLE_CHARS` 300,
+  `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
+  `MAX_SYMBOL_NOTE_CHARS` 2,000); every cut drops a split surrogate (half an emoji would make the
+  request invalid) and reports itself in `partial`; the interpret mutations apply the thin checks.
+  Symbols travel into the builders as `{ id, name }`: names are not unique (a built-in and an own
+  symbol can share one), so counts are looked up and the symbol itself is excluded by id, and an id
+  is never printed. `interpretDream` counts only the first `MAX_DREAM_SYMBOLS` symbols.
+  `limiter.ts` the per-day interpretation counter plus the attempt budget (`ATTEMPTS_PER_READING` 3 × the
+  limit, never refunded); `provider.ts` the one Anthropic call (never throws; a failure logs one
+  `[electric-sheep] provider failure` line with status, error type, stop reason and request id,
+  never text; a missing key in production logs `error=no_api_key`); `consult.ts` ties the canned answer for demo accounts, the limiter and the provider
+  together. The note shown when something was cut: `prompts.ts` reports it, `interpretation.ts`
+  keeps it in the document, its words are `partialNote` in `copy.ts`. `copy.ts` holds every UI
+  string as a plain string (no JSX entities).
+- **A symbol's interpretation goes to its author only**: `getSymbolsWithUsage` and `getSymbol` pass every
+  symbol through `readingForAuthorOnly` (`interpretation.ts`), so a symbol someone else can see
+  (a built-in, an old relation row) never carries the author's digest of their dreams.
+- **The stored document stays `v: 1`** for additive changes; a reader that meets an unknown `v`
+  treats the interpretation as absent (`parseInterpretation`). An interpretation is one `sheep`
+  message: the chat planned in #49 belongs to the sheep and keeps no history, so it adds nothing
+  to this document.
+- **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
+  (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened)
+  and what a fresh load opens (`onLoad`), and that card's bubble is the only one open in its list:
+  the list passes `lastOpened` down and every other card folds (`openedElsewhere`; an ask in flight
+  is left alone). `components/useSheepPlacement.ts` is the list's side (shared by
+  `DreamList` and `SymbolsList`): **once per load key**, online only (every width), it opens the
+  bottom-most saved interpretation (`openOnLoad` → the `show` event) or puts the hardcoded teaser
+  (`Teaser.tsx`) on the resting card (second-to-last; for a user who has not opted in, an
+  invitation to Settings with a link to the Privacy Policy, the only time their list shows a
+  sheep). The sheep stands among the
+  user's own symbols only, except for someone without a single one (`customCount`, counted on
+  the server by `getSymbolsWithUsage`; `sheepSymbols` in `sheepPlacement.ts`): then every card
+  qualifies and the teaser explains the built-in symbols, with the Settings link, opted in or not
+  (`TEASER_COPY.builtIn`, about the symbols, not the AI). The dreams page keys by day
+  (+ query), the symbols list by page (+ custom-only); the key is withheld while the rows are not
+  the load's own fresh ones (`isPreviousData`, `isFetching`: a reload first renders the device's
+  offline snapshot, which may be stale), so a refetch never re-decides and a teaser that went
+  away stays away. Search passes no key: nothing opens there, the sheep rests. Any bubble opening
+  removes the teaser, and so does going offline (for good: the connection coming back is not a
+  fresh load). `components/` also has `useInterpretation` (the mutations and the
+  offline/online guard), `InterpretButton`, `InterpretationBubble` (the interpretation, the shrug or
+  the teaser as a speech bubble under the card, on every width; no dialog) and `ElectricSheep`,
+  which has two poses: **standing** from `md` up, in the card's left margin, turned a quarter
+  (`DRAWING_TURN`, position knob `DRAWING_OFFSET`), always on the card opened last; **hanging**
+  below `md`, turned upside down (`HANGING_TURN`) under the card's bottom edge, inside a frame as
+  tall as the drawing (`HANGING_OFFSET`, `HANGING_FRAME`), and only while the card's bubble shows
+  something (`InterpretationBubble` renders it over the bubble). Both poses are in the page and CSS
+  picks one (the FAQ and the home page are server-rendered); `data-electric-sheep` says which. The
+  drawing file is upright; its transparent margins (172/187/192/215 px of 1300,
+  left/top/right/bottom) are what every offset and clip is computed from.
+  `sheepLayout.ts` holds the shared layout classes: `STANDS_ON` / `HANGS_FROM` (lift the sheep onto,
+  or pull it up to, what is above, by the gap), `GAP_ABOVE` (a card's bubble opens its own gap) and
+  `BUBBLE_UNDER_SHEEP`.
+  **Clicking the sheep only shows or hides** what its card has (an interpretation, a shrug, the
+  teaser) and **never asks**: sending a dream stays a click on the labeled button (the sheep is
+  `aria-hidden`; with nothing to show it is not clickable at all). `DRAWING_HIT_AREA` clips its
+  click area to the drawing, follow the file's transparent margins if the drawing changes.
+  `SheepBubble.tsx` is the look: the navbar's grey `bg-mui-secondary`, a caret of the same colour
+  (16px in from the top-left corner from `md` up, under the hanging drawing's middle below `md`),
+  an 8px radius, 14px text on every width, and `SheepCaption`, the one darker grey
+  (`text-gray-600`) for a footer's line. One sheep size everywhere: `w-1/4` of the column (the
+  `md={8}` one from `md` up); the bubble is shifted left by half of that from `md` up and 16px in
+  on both sides below it (`BUBBLE_UNDER_SHEEP`).
+- **The sheep says (hardcoded, `SheepSays.tsx`)**: a non-clickable sheep standing on whatever is
+  right above (from `md` up) or hanging from it (below), one gap up (`gap` = the px the caller's
+  layout leaves), with a `says` bubble and an optional `footer`; the layout switches in CSS (the
+  FAQ and the home page are server-rendered). On the home page (logged out) under the "Join us"
+  card: the site's numbers from `getServerSideProps` (last month's dreams, lucid ones, the top 3
+  built-in symbols, unicorns so far; "No dreams last month" without any) and
+  `LANDING_SHEEP_SIGNATURE` in the footer, no link, and no word about AI (see the root rules). The
+  other public pages' sheep are the same kind (plain text, no link, nothing about the visitor;
+  shown offline too, they are page content): on the FAQ under "What is the electric sheep?" (the
+  card says AI, the bubble does not), on the blog index under the "Support us on Patreon" post's card, on
+  whichever page of the index it lands (`BLOG_PATREON_SHEEP`: the post's dream of a site that
+  turns lucid and pays for its own hosting), on the privacy policy between "Contact" and "The Fun
+  Stuff" (the policy ends there, the rest is its playful version) and on the terms of service
+  under the last card. On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the
+  symbols/recall row: a line from `statsSheepLines` in `statsLines.ts`, from the dream count, the
+  range and the filters of the charts in view (the advanced view keeps the last ones while
+  `isPreviousData`, and the line stays theirs; with 20 or more dreams in view, a did-you-know tip
+  from `plentyLines` (the home screen one, `OFFLINE_TIP`, links its blog post), picked at random
+  by `PlentyLine` when plenty begins, kept while it lasts and never the one shown just before),
+  plus a Settings tip while advanced charting, then bedtime tracking, is off; below `sm` it hangs
+  from the recall chart) and on Settings under the electric sheep card (hidden while that card is
+  edited). Nothing there is sent anywhere.
+- A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
+- **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
+  `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
+  against the daily limiter). Its dreams-page fixtures get a day of their own (`emptyDay`), opened
+  with `?date=`; the `[data-sheep-bubble]` attribute tells interpretation, teaser and `says`
+  bubbles apart, `[data-sheep-says]` marks a hardcoded sheep, `[data-electric-sheep="standing"]` /
+  `"hanging"` the two poses (count only the visible ones: the other pose is in the page too). Unit tests sit next to the code.
 
 ## Testing
 

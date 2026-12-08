@@ -404,8 +404,10 @@ docker compose -f docker-compose.production.yml up -d postgres
 - `npm run test:e2e` — end-to-end tests (Vitest + puppeteer) driving the real app in
   headless Chromium: login, dream/symbol CRUD, search, settings toggles and their
   effect on the Stats page, public pages. Requires a **running dev server**
-  (`npm run dev`, or set `E2E_BASE_URL`) and a **seeded local DB** (`npm run db:seed`
-  — the flows log in as the demo user and clean up after themselves).
+  (`ELECTRIC_SHEEP_STUB=1 ELECTRIC_SHEEP_DAILY_LIMIT=1000 npm run dev`, or set `E2E_BASE_URL`)
+  and a **seeded local DB** (`npm run db:seed` — the flows log in as the demo user and clean up
+  after themselves). The two variables keep the electric sheep on its placeholder, so no fixture
+  dream reaches Anthropic even with `ANTHROPIC_API_KEY` set, and above the 20-a-day limit.
 - CI (`.github/workflows/test.yml`) runs lint, type-check and unit tests on every
   PR; the E2E suite is local-only for now.
 - Philosophy (see issue #2): test the things that actually break — edge cases over

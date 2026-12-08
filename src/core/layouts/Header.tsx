@@ -29,6 +29,7 @@ import { Routes } from "src/routes"
 import { Logout, Search, Settings, ExpandMore } from "@mui/icons-material"
 import { useTheme } from "@mui/material/styles"
 import classnames from "src/utils/classnames"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 
 const SQUARE_LOGO_SIZE = 150
 
@@ -287,11 +288,22 @@ export function Header() {
                     // variant="outlined"
                     placeholder="Search..."
                     onChange={(e) => setQuery(e.target.value)}
-                    onKeyPress={(e) => e.key === "Enter" && onSearchSubmit()}
+                    // on the input, not the field: Enter on the focused magnifier clicks it, and
+                    // bubbling up to the field it would search a second time
+                    inputProps={{ onKeyPress: (e) => e.key === "Enter" && onSearchSubmit() }}
                     InputProps={{
                       endAdornment: (
                         <InputAdornment position="end">
-                          <Search />
+                          {/* the same search as Enter, for the mouse. -mx-2 cancels the button's
+                              8px padding: the icon stays exactly where the plain icon was and the
+                              field keeps its width (edge="end" widened it, nudging the whole nav) */}
+                          <LabeledIconButton
+                            label="search dreams"
+                            className="-mx-2"
+                            onClick={onSearchSubmit}
+                          >
+                            <Search />
+                          </LabeledIconButton>
                         </InputAdornment>
                       ),
                     }}

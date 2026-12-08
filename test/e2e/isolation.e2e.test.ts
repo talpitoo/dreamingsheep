@@ -403,7 +403,14 @@ describe("cross-user isolation (dreams + symbols)", () => {
   it("a user cannot relate another user's private symbol to themselves", async () => {
     const symbolName = `e2e-private-${Date.now()}-related`
     const secret = `dalecooper's related note ${Date.now()}`
-    const fields = ["id", "email", "username", "trackSleepingTime", "advancedCharting"] as const
+    const fields = [
+      "id",
+      "email",
+      "username",
+      "trackSleepingTime",
+      "advancedCharting",
+      "electricSheep",
+    ] as const
     const pick = (user: any) => Object.fromEntries(fields.map((field) => [field, user?.[field]]))
     // the ids of the symbols zhuangzi has switched on, paged (getSymbols caps `take` at 250)
     const relatedIds = async () => {

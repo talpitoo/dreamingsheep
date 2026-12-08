@@ -7,12 +7,14 @@ export const TIME_ICONS = [
   { value: DreamTime.NIGHT, label: "night", icon: "lucidicon-starry-night" },
 ]
 
+// no visible label, the faces say it: `title` is the toggle's accessible name and tooltip (the
+// same words the electric sheep's prompt uses)
 export const MOOD_ICONS = [
-  { value: 1, icon: "lucidicon-smiley-scarry" },
-  { value: 2, icon: "lucidicon-smiley-sad" },
-  { value: 3, icon: "lucidicon-smiley-neutral" },
-  { value: 4, icon: "lucidicon-smiley-smiley" },
-  { value: 5, icon: "lucidicon-smiley-laugh" },
+  { value: 1, title: "scared", icon: "lucidicon-smiley-scarry" },
+  { value: 2, title: "sad", icon: "lucidicon-smiley-sad" },
+  { value: 3, title: "neutral", icon: "lucidicon-smiley-neutral" },
+  { value: 4, title: "happy", icon: "lucidicon-smiley-smiley" },
+  { value: 5, title: "laughing", icon: "lucidicon-smiley-laugh" },
 ]
 
 export const RECALL_ICONS = [

@@ -1,5 +1,6 @@
 import Image from "next/image"
-import { Typography, IconButton, Backdrop } from "@mui/material"
+import { Typography, Backdrop } from "@mui/material"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import { Box } from "@mui/system"
 import { useMemo } from "react"
 import { useFileUpload } from "use-file-upload"
@@ -54,9 +55,14 @@ export const Preview = (props: PreviewProps) => {
             {humanFileSize(size || 0, true)} of 3 MB quota used
           </Typography>
 
-          <IconButton color="primary" className="ml-2" onClick={() => props.onRemove?.()}>
+          <LabeledIconButton
+            color="primary"
+            label="remove picture"
+            className="ml-2"
+            onClick={() => props.onRemove?.()}
+          >
             <span className="lucidicon-trash"></span>
-          </IconButton>
+          </LabeledIconButton>
         </>
       )}
 

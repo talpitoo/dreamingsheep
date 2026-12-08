@@ -96,7 +96,9 @@ the rules every change must keep:
   `src/core/offline/persistedQueries.ts` is the entire list of react-query results mirrored to
   `localStorage`; `getUser` (the full row, `hashedPassword` included) must never be on it. A new
   query is not persisted unless added there on purpose, with its offline consumers guarded
-  (`enabled: online || hasCached`, data may be `undefined`).
+  (`enabled: online || hasCached`, data may be `undefined`). `getDreams` is on it in its paginated
+  form (`take` in the params), so a `getDreams` lookup that is not a page of the journal runs
+  under a query key of its own (the dreams calendar's day jumps do, and are hidden offline).
 - **The device forgets on logout and on account deletion** through `forgetDeviceData()`
   (`src/core/offline/deviceData.ts`): query cache, `ds.outbox.<userId>`, `ds.queries.<userId>`,
   the worker's page cache. At boot, snapshots of _other_ users are dropped too
@@ -119,6 +121,58 @@ the rules every change must keep:
 - **User-facing descriptions to keep in sync**: the blog post
   `src/pages/blog/use-case-four-dreaming-offline/`, the Privacy Policy "Offline storage" bullet
   and the Terms of Service availability bullet.
+
+## Electric sheep (AI dream interpretations, opt-in) — added 2026-12
+
+An opt-in AI that reads one dream or one of the user's own symbols on a click (chat-bubble button,
+interpretation saved next to it, trash can to forget it). Claude Haiku via the Anthropic API, free for the
+user, 18+ for this feature only (the site stays 16+). How it is built:
+[src/CLAUDE.md](src/CLAUDE.md#electric-sheep-srcelectricsheep). Rules every change must keep:
+
+- **The opt-in flag is enforced on the server** (`assertElectricSheepOn`), not only in the UI.
+- **The opt-in is consent and changes only from its own Settings card.** `UpdateUser.electricSheep`
+  is optional and never defaults: `updateUser` keeps the stored value when the field is absent, and
+  every other Settings card strips it before submitting (each card sends the whole user row as its
+  tab loaded it, so a stale tab would otherwise tick the box again). Its own card sends it only when
+  its box was clicked in that edit: an untouched Update from such a tab would tick it again too.
+- **An interpret endpoint's input is only `{ id }`.** The server builds the prompt itself from the
+  caller's own rows; nothing the client says becomes prompt text.
+- **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 2000).
+- **Dream text, prompts and interpretations never reach a log or an error message**: `rpc-server` logs
+  every thrown error, so the provider never throws. Its one failure line carries only the status,
+  error type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing
+  key in production): never text.
+- **An interpretation is rendered as a plain text node** (`pre-wrap`), never as HTML.
+- **Clicking the sheep never asks**: it only shows or hides what a card already has. What opens on
+  its own is limited to a fresh load of a dreams day or a symbols page (online, every width): the
+  bottom-most saved interpretation, or a hardcoded teaser (on a symbols page of someone without a
+  single symbol of their own, one that explains the built-in symbols, opted in or not). The other
+  sheep (home page, blog, FAQ, privacy policy, terms of service, Stats, Settings) are hardcoded
+  bubbles: nothing in them is sent anywhere. The five on public pages are plain text with no link
+  and nothing about the visitor; the home page's says the site's aggregate numbers (already public
+  there), and none of them says AI, on purpose (maintainer: the AI is described where it is
+  switched on, and in the FAQ card above the FAQ's sheep and the legal pages' own text).
+- **A symbol's interpretation is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
+  (it is fetched by its own card only). "No interpretation" is SQL NULL, not JSON null.
+- **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production
+  answers "not available"** (development and `ELECTRIC_SHEEP_STUB=1` answer with a placeholder).
+- **Limits**: 20 interpretations per user per UTC day (`ELECTRIC_SHEEP_DAILY_LIMIT`), dreams and symbols
+  together, kept in memory per process (`limiter.ts`); a failed ask is not counted as an interpretation, but
+  every ask takes one of 3 × the limit attempts a day, never given back. The hard money limit is the
+  Claude Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3
+  dreams are not read; the dream text, title, symbol names and the symbol's note are capped
+  (`prompts.ts`).
+- **Offline the feature is hidden completely** (button, bubble, sheep, saved interpretations). Nothing was
+  added to `PERSISTED_QUERY_KEYS`: a dream's saved interpretation rides inside the already-persisted
+  `getDreams` snapshot and is cleared by `forgetDeviceData`; symbol interpretations are not kept offline.
+- **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
+  `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_STUB`.
+- **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; and 18+;
+  the Settings label says "our AI provider" and links the Privacy Policy, which names it):
+  the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the Privacy Policy (Third-Party Services,
+  Offline storage), the Terms of Service, the FAQ card and the blog post
+  `src/pages/blog/use-case-five-dream-interpretation/`. If `buildDreamPrompt`/`buildSymbolPrompt`
+  start sending something else, those texts change in the same commit.
 
 ## Commands
 
@@ -169,5 +223,5 @@ DNS, backups) outside this repo — ask rather than guess for infra details.
 Phase 1: Tailwind-v4 migration of `sx={{}}` (maintainer-led), tests, TS strict (#3, now unblocked).
 Phase 2: Blitz removal **done** (2026-08); offline/PWA mode **done** (2026-10, PR #42); the
 Next.js App Router move remains (**not now**).
-Phase 3: interactive charts (in progress — issues #6/#7), AI dream interpreter,
-public export API.
+Phase 3: interactive charts (in progress — issues #6/#7), AI dream interpreter (**MVP done**
+2026-12: the electric sheep; later rounds in ROADMAP.md), public export API.

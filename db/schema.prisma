@@ -23,6 +23,7 @@ model User {
   role              Role     @default(USER)
   trackSleepingTime Boolean  @default(false)
   advancedCharting  Boolean  @default(false)
+  electricSheep     Boolean  @default(false)
 
   tokens   Token[]
   sessions Session[]
@@ -77,15 +78,16 @@ model Token {
 }
 
 model Symbol {
-  id          Int      @id @default(autoincrement())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  code        String   @unique
-  name        String
-  description String?
-  picture     String?
-  icon        String?
-  builtIn     Boolean
+  id             Int      @id @default(autoincrement())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  code           String   @unique
+  name           String
+  description    String?
+  picture        String?
+  icon           String?
+  interpretation Json?
+  builtIn        Boolean
 
   author   User? @relation(fields: [authorId], references: [id], name: "OwnSymbols", onDelete: Cascade)
   authorId Int?
@@ -98,19 +100,20 @@ model Symbol {
 }
 
 model Dream {
-  id          Int        @id @default(autoincrement())
-  dreamAt     DateTime
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  title       String
-  description String
-  notes       String?
-  type        DreamType  @default(REGULAR)
-  time        DreamTime  @default(NIGHT)
-  recall      RecallTime @default(N_A)
-  mood        Int
-  favorite    Boolean    @default(false)
-  public      Boolean?
+  id             Int        @id @default(autoincrement())
+  dreamAt        DateTime
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  title          String
+  description    String
+  notes          String?
+  interpretation Json?
+  type           DreamType  @default(REGULAR)
+  time           DreamTime  @default(NIGHT)
+  recall         RecallTime @default(N_A)
+  mood           Int
+  favorite       Boolean    @default(false)
+  public         Boolean?
 
   symbols Symbol[]
 

@@ -11,6 +11,8 @@ import titleTermsOfService from "public/assets/title-terms-of-service.png"
 import sheepSignup from "public/assets/sheep-signup.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { TERMS_SHEEP } from "src/electricSheep/copy"
 
 const TermsOfServicePage: BlitzPage = () => {
   return (
@@ -57,7 +59,7 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 9 October 2026
+              <strong>Last updated:</strong> 8 December 2026
             </Alert>
 
             <Card className="bg-mui-secondary-light mb-4">
@@ -96,6 +98,9 @@ const TermsOfServicePage: BlitzPage = () => {
                     <li>You are responsible for maintaining the security of your account</li>
                     <li>You must be at least 16 years old to use this service</li>
                     <li>One person, one account (no shared or automated accounts)</li>
+                    <li>
+                      The electric sheep (optional AI interpretations) is for users aged 18 or older
+                    </li>
                   </ul>
                 </Typography>
               </CardContent>
@@ -111,7 +116,12 @@ const TermsOfServicePage: BlitzPage = () => {
                 <Typography variant="body1" className="mb-4">
                   By using <em>dreamingsheep</em>, you grant us a limited license to store and
                   display your content back to you. We do not claim ownership of your content, and
-                  we do not sell, share, or analyze your dreams.
+                  we do not sell, share, or analyze your dreams. There is one exception, and only
+                  you can trigger it: if you switch on the electric sheep in Settings and click its
+                  button on a dream or a symbol, that entry (for a symbol, with excerpts of the
+                  dreams tagged with it), together with a few counts from your journal, is sent to
+                  an AI provider, Anthropic (Claude), to write the interpretation. See the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1">
                   You can export or delete your data at any time from the Settings page.
@@ -146,6 +156,10 @@ const TermsOfServicePage: BlitzPage = () => {
                   <ul className="mt-0">
                     <li>The service may be unavailable for maintenance or updates</li>
                     <li>Features may change or be removed</li>
+                    <li>
+                      The electric sheep may be limited to a number of interpretations per day, be
+                      unavailable, or be switched off at any time
+                    </li>
                     <li>We cannot guarantee 24/7 uptime or immediate bug fixes</li>
                     <li>Backups are performed regularly, but data loss is possible</li>
                     <li>
@@ -178,6 +192,11 @@ const TermsOfServicePage: BlitzPage = () => {
                       breaches beyond our reasonable control
                     </li>
                     <li>This service is not a substitute for professional mental health support</li>
+                    <li>
+                      The electric sheep&apos;s interpretations are written by an AI. They can be
+                      wrong, they are not advice of any kind, and nothing they state as fact should
+                      be relied on without checking it yourself
+                    </li>
                   </ul>
                 </Typography>
               </CardContent>
@@ -217,6 +236,11 @@ const TermsOfServicePage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
+
+            {/* the end of the terms (a public page: plain text, no link) */}
+            <SheepSays>
+              <Typography variant="body2">{TERMS_SHEEP}</Typography>
+            </SheepSays>
           </Grid>
         </Grid>
 

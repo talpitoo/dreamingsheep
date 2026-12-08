@@ -12,6 +12,8 @@ import titlePrivacyPolicy from "public/assets/title-privacy-policy.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import deleteCookies from "public/assets/delete-cookies-miguel-FERNANDEZ-gegen-den-strich.jpg"
+import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { PRIVACY_SHEEP } from "src/electricSheep/copy"
 
 const PrivacyPolicyPage: BlitzPage = () => {
   return (
@@ -53,8 +55,8 @@ const PrivacyPolicyPage: BlitzPage = () => {
             <PageTitle image={titlePrivacyPolicy} text="Privacy policy" width={195} height={55} />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 9 October 2026, <strong> Data Controller:</strong> Tóth
-              Tamás, Serbia
+              <strong>Last updated:</strong> 8 December 2026, <strong> Data Controller:</strong>{" "}
+              Tóth Tamás, Serbia
             </Alert>
 
             {/* ==================== LEGAL SECTION ==================== */}
@@ -81,6 +83,11 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       custom symbol images you upload (stored on AWS S3)
                     </li>
                     <li>
+                      <strong>Electric sheep interpretations</strong> — Only if you switch the
+                      electric sheep on in Settings: the interpretations an AI wrote for the dreams
+                      and symbols you asked it to read, saved next to them
+                    </li>
+                    <li>
                       <strong>Usage analytics</strong> — Anonymous data via Google Analytics
                     </li>
                   </ul>
@@ -100,6 +107,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       <strong>Dream journal data</strong> — To provide the core journaling service
                     </li>
                     <li>
+                      <strong>Electric sheep interpretations</strong> — To show you the
+                      interpretations you asked for
+                    </li>
+                    <li>
                       <strong>Analytics</strong> — To understand how people use the app and improve
                       it
                     </li>
@@ -113,8 +124,15 @@ const PrivacyPolicyPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">
                   We process your data based on: (a) <strong>Contract</strong> — to provide the
-                  service you signed up for, and (b) <strong>Legitimate interest</strong> — for
-                  anonymous analytics to improve the service.
+                  service you signed up for, (b) <strong>Legitimate interest</strong> — for
+                  anonymous analytics to improve the service, and (c) <strong>Consent</strong> — for
+                  the electric sheep, which is for users aged 18 or older and stays off until you
+                  tick its box in Settings (ticking it also confirms your age); untick it to
+                  withdraw. Unticking it stops new requests and hides the electric sheep (a request
+                  already on its way when you untick is still answered); interpretations already
+                  saved stay stored until you delete them, with the trash can on an interpretation
+                  (tick the box again to see it) or together with the dream, the symbol or the
+                  account.
                 </Typography>
               </CardContent>
             </Card>
@@ -128,6 +146,12 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       When you delete your account, your data is removed immediately. Automated
                       backups may retain data for up to 90 days before being overwritten.
+                    </li>
+                    <li>
+                      Electric sheep interpretations are kept until you delete them with the trash
+                      can on an interpretation (while the electric sheep is switched on), or until
+                      the dream, the symbol or the account they belong to is deleted; unticking the
+                      box does not delete them
                     </li>
                     <li>Inactive accounts may be deleted after 2 years (with notice)</li>
                   </ul>
@@ -182,6 +206,28 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       <strong>Gmail</strong> — Sends transactional emails (welcome, password reset)
                     </li>
+                    <li>
+                      <strong>Anthropic (Claude)</strong>&#32;(US) — Writes the electric
+                      sheep&apos;s interpretations. Nothing is sent unless you opted in (the opt-in
+                      is for users aged 18 or older) and then click its button on a dream or on one
+                      of your own symbols; one click sends one dream or one symbol. Sent for a
+                      dream: its title and text as you wrote it (text beyond 8,000 characters is cut
+                      off), date and time of day, type, recall, mood, the names of its symbols with
+                      how many of your dreams carry each, and the total number of dreams in your
+                      journal. Sent for a symbol: its name, your note on it, how many dreams it is
+                      on, and for up to the 30 most recent of those dreams: date, title, mood, the
+                      names of their other symbols and an excerpt of the text (up to 1,500
+                      characters each). Never sent: your email, username or any account identifier.
+                      Anthropic may not use it to train its models (its{" "}
+                      <Link href="https://www.anthropic.com/legal/commercial-terms">
+                        Commercial Terms
+                      </Link>
+                      ); what it keeps and for how long is described in its{" "}
+                      <Link href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">
+                        API data retention documentation
+                      </Link>
+                      .
+                    </li>
                   </ul>
                 </Typography>
               </CardContent>
@@ -192,8 +238,8 @@ const PrivacyPolicyPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">
                   Some data may be processed in the United States through our service providers
-                  (AWS, Google). These transfers are protected by Standard Contractual Clauses and
-                  the providers&apos; privacy frameworks.
+                  (AWS, Google, Anthropic). These transfers are protected by Standard Contractual
+                  Clauses and the providers&apos; privacy frameworks.
                 </Typography>
               </CardContent>
             </Card>
@@ -218,13 +264,14 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       <strong>Offline storage</strong> — So the journal works without a connection,
                       this browser keeps a local copy of your profile, your symbols, your bedtime
-                      and wake-up times and the dreams you recently viewed, plus any dreams written
-                      offline that are waiting to sync (essential, localStorage keys{" "}
-                      <code>ds.*</code>). The copies stay on your device and are removed when you
-                      log out or delete your account; dreams written offline are sent to our server
-                      once you reconnect, exactly as a dream saved online would be. The app&apos;s
-                      own pages, scripts and images, which contain no personal data, are cached by a
-                      service worker and stay cached.
+                      and wake-up times and the dreams you recently viewed (with any electric sheep
+                      interpretation saved on them), plus any dreams written offline that are
+                      waiting to sync (essential, localStorage keys <code>ds.*</code>). The copies
+                      stay on your device and are removed when you log out or delete your account;
+                      dreams written offline are sent to our server once you reconnect, exactly as a
+                      dream saved online would be. The app&apos;s own pages, scripts and images,
+                      which contain no personal data, are cached by a service worker and stay
+                      cached.
                     </li>
                   </ul>
                 </Typography>
@@ -252,6 +299,11 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
+
+            {/* the policy ends here, the sheep says so (a public page: plain text, no link) */}
+            <SheepSays className="mb-4">
+              <Typography variant="body2">{PRIVACY_SHEEP}</Typography>
+            </SheepSays>
 
             {/* ==================== FUN SECTION ==================== */}
             <Card className="bg-mui-secondary-light mb-4">
@@ -305,6 +357,15 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   too busy fulfilling our own dreams but if you are a Paranoid Android¹{" "}
                   <span className="lucidicon lucidicon-c-3po"></span>&#32;and don&apos;t trust us,
                   it&apos;s best to keep your journal in a notebook.
+                </Typography>
+
+                <Typography variant="h6" component="h3">
+                  The electric sheep
+                </Typography>
+                <Typography variant="body1" className="mb-6">
+                  It does not read over your shoulder. It sees a dream, or a symbol with the dreams
+                  tagged with it, only when you hand it one, and every interpretation it leaves
+                  behind comes with a trash can.
                 </Typography>
 
                 <Typography variant="h6" component="h3">

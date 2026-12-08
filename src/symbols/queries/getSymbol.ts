@@ -2,6 +2,7 @@ import { resolver } from "src/core/resolver"
 import { NotFoundError } from "src/core/errors"
 import db from "db"
 import { z } from "zod"
+import { readingForAuthorOnly } from "src/electricSheep/interpretation"
 
 const GetSymbol = z.object({
   // This accepts type of undefined, but is required at runtime
@@ -17,5 +18,5 @@ export default resolver.pipe(resolver.zod(GetSymbol), resolver.authorize(), asyn
 
   if (!symbol) throw new NotFoundError()
 
-  return symbol
+  return readingForAuthorOnly(symbol, ctx.session.userId!)
 })
