@@ -76,6 +76,9 @@ model Symbol { …  interpretation Json? }
 
 - The MVP writes exactly one message with `role: "sheep"`. A future chat appends
   `{ "role": "dreamer", … }` and further `"sheep"` messages to the same list.
+  _Superseded 2026-12-08 **(maintainer)**: the chat planned in
+  [#49](https://github.com/talpitoo/dreamingsheep/issues/49) belongs to the sheep, not to a
+  reading, and keeps no history. A reading stays one message; the list shape stays, unchanged._
 - An optional `"partial": { "cutText": true, "skippedDreams": 11 }` records what was left out of
   the request, for the note under the reading (see "The bubble").
 - "Has a reading" means the column is not null. Forgetting sets it back to SQL `NULL`

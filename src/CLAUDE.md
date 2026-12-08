@@ -291,8 +291,10 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
 - **A symbol's interpretation goes to its author only**: `getSymbolsWithUsage` and `getSymbol` pass every
   symbol through `readingForAuthorOnly` (`interpretation.ts`), so a symbol someone else can see
   (a built-in, an old relation row) never carries the author's digest of their dreams.
-- **The stored document stays `v: 1`** for additive changes (a later chat only appends messages);
-  a reader that meets an unknown `v` treats the interpretation as absent (`parseInterpretation`).
+- **The stored document stays `v: 1`** for additive changes; a reader that meets an unknown `v`
+  treats the interpretation as absent (`parseInterpretation`). An interpretation is one `sheep`
+  message: the chat planned in #49 belongs to the sheep and keeps no history, so it adds nothing
+  to this document.
 - **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
   (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened)
   and what a fresh load opens (`onLoad`), and that card's bubble is the only one open in its list:

@@ -53,5 +53,5 @@ comment there before starting work (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 ## Phase 3: Community features
 
 - [x] AI dream interpreter, MVP shipped as the electric sheep: opt-in, 18+, one dream or one own symbol per click ([#8](https://github.com/talpitoo/dreamingsheep/issues/8)) _(maintainer-led)_
-  - [ ] Later rounds: the shepherd on Stats (an interpretation of the patterns in the charts), chat
+  - [ ] Later rounds: the shepherd on Stats (an interpretation of the patterns in the charts), a chat that answers with links into the journal ([#49](https://github.com/talpitoo/dreamingsheep/issues/49))
 - [ ] Post-launch promotion ([#17](https://github.com/talpitoo/dreamingsheep/issues/17))
