@@ -22,6 +22,7 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { FAQ_SHEEP } from "src/electricSheep/copy"
+import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 
 const FaqPage: BlitzPage = () => {
   return (
@@ -296,9 +297,11 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </Card>
-            {/* a public page: plain text, nothing about the visitor, no link */}
+            {/* a public page: text and the button's own icon, nothing about the visitor, no link */}
             <SheepSays className="mb-4">
-              <Typography variant="body2">{FAQ_SHEEP}</Typography>
+              <Typography variant="body2">
+                <AroundSpeechBubble copy={FAQ_SHEEP} />
+              </Typography>
             </SheepSays>
 
             <Card className="bg-mui-secondary-light mb-4">

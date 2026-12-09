@@ -11,15 +11,16 @@ import {
   type DreamDayDirection,
 } from "src/dreams/utils/dreamDays"
 
-interface DayAround {
+export interface DayAround {
   day: string | null | undefined // the nearest day with a dream that way; null: none; undefined: not asked yet
   fresh: boolean // the answer is this day's own, not the last one kept on screen while it loads
 }
 
 // Asked as soon as a day shows, so a tab knows where it goes before it is clicked. The query key
 // is its own: under getDreams' key, `take` would put it in the offline snapshot
-// (persistedQueries' isAllowlisted), crowding out the cached days.
-function useDreamDayAround(
+// (persistedQueries' isAllowlisted), crowding out the cached days. The dreams page's list asks
+// the same two (one request each, the key is shared) to tell an empty journal from an empty day.
+export function useDreamDayAround(
   dateIso: string,
   direction: DreamDayDirection,
   zone: string,

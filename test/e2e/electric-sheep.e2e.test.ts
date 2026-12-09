@@ -15,6 +15,7 @@ import {
   waitForText,
 } from "./helpers"
 import {
+  aroundIconText,
   BLOG_PATREON_SHEEP,
   BUBBLE_CAPTION,
   BUTTON_LABELS,
@@ -30,6 +31,8 @@ import {
   STATS_COPY,
   TEASER_COPY,
   TERMS_SHEEP,
+  WELCOME_SHEEP,
+  welcomeText,
 } from "src/electricSheep/copy"
 import { interpretationText } from "src/electricSheep/interpretation"
 import { onLoad } from "src/electricSheep/sheepPlacement"
@@ -527,6 +530,8 @@ function expectHangsUnder(hanging: Hanging) {
 }
 
 const TEASER = '[data-sheep-bubble="teaser"]'
+// the card button's own outlined speech bubble, drawn inline in a line that points at the button
+const BUTTON_ICON = 'svg[data-testid="TextsmsOutlinedIcon"]'
 
 /** The text of each element matching the selector that takes up room on the page. */
 function visibleTexts(page: Page, selector: string): Promise<string[]> {
@@ -1301,7 +1306,9 @@ describe("the sheep says (hardcoded)", () => {
   it("FAQ, logged out: under the electric sheep card, plain text, hanging on a phone", async () => {
     await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
     await waitForText(page, "What is the electric sheep?")
-    expect(await visibleTexts(page, SAYS)).toEqual([FAQ_SHEEP])
+    // the button it talks about is shown, not only named: its icon sits in the line
+    expect(await visibleTexts(page, SAYS)).toEqual([aroundIconText(FAQ_SHEEP)])
+    expect(await countOf(page, `${SAYS} ${BUTTON_ICON}`)).toBe(1)
     expect(await countOf(page, `${SAYS} a`)).toBe(0)
     expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(1)
     expect(await hangingSheep(page)).toEqual([])
@@ -1309,7 +1316,7 @@ describe("the sheep says (hardcoded)", () => {
     try {
       await page.reload({ waitUntil: "networkidle2" })
       await waitForText(page, "What is the electric sheep?")
-      expect(await visibleTexts(page, SAYS)).toEqual([FAQ_SHEEP])
+      expect(await visibleTexts(page, SAYS)).toEqual([aroundIconText(FAQ_SHEEP)])
       expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(0)
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
@@ -1594,13 +1601,80 @@ describe("the sheep says (hardcoded)", () => {
     }
   })
 
+  it("Dreams: an empty journal is welcomed, an empty day of a full journal is not", async () => {
+    // an empty day of zhuangzi's journal: the day jumps' lookups find dreams on other days
+    await page.goto(`${BASE}/dreams?date=2001-01-01`, { waitUntil: "networkidle2" })
+    await waitForText(page, "No dreams on this day yet.")
+    await page.waitForSelector('[data-day-jump="next"]:not([disabled])', { timeout: 30_000 })
+    await sleep(500)
+    expect(await countOf(page, SAYS)).toBe(0)
+    // the same day of an empty journal: every getDreams answer says "none" (the seeded users'
+    // journals are not reliably empty, so the answers are, not the database)
+    const none = (request: HTTPRequest) => {
+      if (request.isInterceptResolutionHandled()) return
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/getDreams")) {
+        void request.respond({
+          status: 200,
+          contentType: "application/json",
+          body: '{"json":{"result":{"dreams":[],"nextPage":null,"hasMore":false,"count":0}}}',
+        })
+      } else {
+        void request.continue()
+      }
+    }
+    await page.setRequestInterception(true)
+    page.on("request", none)
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      expect(await visibleTexts(page, `${SAYS} [data-sheep-bubble="says"]`)).toEqual([
+        welcomeText(),
+      ])
+      const links = WELCOME_SHEEP.flatMap((part) => (typeof part === "string" ? [] : [part]))
+      expect(
+        await page.$$eval(`${SAYS} a`, (anchors) =>
+          anchors.map((a) => [a.textContent, a.getAttribute("href")])
+        )
+      ).toEqual(links.map((part) => [part.link, `/${part.to}`]))
+      // on the "no dreams" card, before the New dream button
+      expect(
+        await page.evaluate((says) => {
+          const text = document.body.innerText
+          return (
+            document.querySelector(says)!.previousElementSibling?.textContent ===
+              "No dreams on this day yet." &&
+            text.indexOf("welcome to dreamingsheep") < text.toUpperCase().indexOf("NEW DREAM")
+          )
+        }, SAYS)
+      ).toBe(true)
+      expect(await visibleCount(page, STANDING)).toBe(1)
+      // a phone: it hangs from that card
+      await page.setViewport({ width: 375, height: 800 })
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toBe("No dreams on this day yet.")
+      expectHangsUnder(hanging!)
+    } finally {
+      page.off("request", none)
+      await page.setRequestInterception(false)
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+
   it("Settings: a preview under the electric sheep card, gone while it is edited", async () => {
     await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
     await page.waitForSelector(SAYS, { timeout: 30_000 })
     await sleep(500)
     const said = await visibleTexts(page, SAYS)
     expect(said).toHaveLength(1)
-    expect([SETTINGS_SHEEP.on, SETTINGS_SHEEP.off]).toContain(said[0])
+    expect([aroundIconText(SETTINGS_SHEEP.on), aroundIconText(SETTINGS_SHEEP.off)]).toContain(
+      said[0]
+    )
+    expect(await countOf(page, `${SAYS} ${BUTTON_ICON}`)).toBe(1)
     // right after the card
     expect(
       await page.evaluate(

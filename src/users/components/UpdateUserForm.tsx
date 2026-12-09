@@ -26,6 +26,7 @@ import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
 import { SETTINGS_LABEL, SETTINGS_SHEEP } from "src/electricSheep/copy"
+import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
@@ -573,7 +574,9 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
       {editForm !== "electric-sheep" && (
         <SheepSays gap={12} className="mb-3">
           <Typography variant="body2">
-            {user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+            <AroundSpeechBubble
+              copy={user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+            />
           </Typography>
         </SheepSays>
       )}

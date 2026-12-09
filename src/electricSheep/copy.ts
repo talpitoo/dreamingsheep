@@ -88,9 +88,17 @@ export const TEASER_COPY = {
   },
   iconName: "speech bubble", // the icon's accessible name
 }
-// The FAQ's sheep, under "What is the electric sheep?": a public page, so plain text only
-export const FAQ_SHEEP =
-  "like this, tada! i hang out on a card, and when you click its speech bubble button my interpretation appears in a bubble just like this one."
+// A line that points at a card's button shows it: before + the button's own outlined speech bubble
+// icon + after (the teasers above, the FAQ's sheep, the Settings preview). What such a line reads
+// as, the icon by its name:
+export function aroundIconText(copy: { before: string; after: string }): string {
+  return copy.before + TEASER_COPY.iconName + copy.after
+}
+// The FAQ's sheep, under "What is the electric sheep?": a public page, so text and the icon only
+export const FAQ_SHEEP = {
+  before: "like this, tada! i hang out on a card, and when you click its ",
+  after: " button my interpretation appears in a bubble just like this one.",
+}
 // The home page's sheep (logged out, a public page): it says the site's numbers, and its footer
 // introduces it. It does not say it is an AI, on purpose (maintainer, 2026-12-06): a new visitor
 // should not take the journal for another AI app; Settings, the FAQ and the legal pages say it.
@@ -108,8 +116,35 @@ export const TERMS_SHEEP =
   "and that's the end of the terms. i offered to write a fun version too, but the lawyers are still reading my essay."
 // The Settings page's sheep, under the electric sheep card (a preview, hardcoded)
 export const SETTINGS_SHEEP = {
-  off: "tick the box and it will look like this: i hang out on one of your dreams or symbols, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
-  on: "this is how it looks: i hang out on one of your dreams or symbols, you click its speech bubble button, and my interpretation appears right under the card. (this is only a preview.)",
+  off: {
+    before:
+      "tick the box and it will look like this: i hang out on one of your dreams or symbols, you click its ",
+    after: " button, and my interpretation appears right under the card. (this is only a preview.)",
+  },
+  on: {
+    before: "this is how it looks: i hang out on one of your dreams or symbols, you click its ",
+    after: " button, and my interpretation appears right under the card. (this is only a preview.)",
+  },
+}
+// The dreams page's sheep for an empty journal (a fresh sign-up), under the "No dreams on this
+// day yet." card: hardcoded, a logged-in page, so it may link. Text and links in order; `to` is
+// the page's path
+export const WELCOME_SHEEP: (
+  | string
+  | { link: string; to: "symbols" | "settings" | "faq" | "blog" }
+)[] = [
+  "welcome to dreamingsheep! this is your dream journal, and it is still empty: add your first dream with the New dream button below. on the ",
+  { link: "symbols page", to: "symbols" },
+  " you can look through the built-in symbols and create your own. ",
+  { link: "Settings", to: "settings" },
+  " has a few extra features waiting to be switched on, and the ",
+  { link: "FAQ", to: "faq" },
+  " and the ",
+  { link: "blog", to: "blog" },
+  " walk you through the use cases, to give you a better idea of what is possible.",
+]
+export function welcomeText(): string {
+  return WELCOME_SHEEP.map((part) => (typeof part === "string" ? part : part.link)).join("")
 }
 export const BUTTON_LABELS = {
   ask: "ask the electric sheep",

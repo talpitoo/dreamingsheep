@@ -37,7 +37,7 @@ import {
 } from "@mui/material"
 import { PickersDayProps, StaticDatePicker } from "@mui/x-date-pickers"
 import { getDreamsByMonth } from "src/dreams/client"
-import { DreamDayJumps } from "src/dreams/components/DreamDayJumps"
+import { DreamDayJumps, useDreamDayAround } from "src/dreams/components/DreamDayJumps"
 import { renderDreamDay } from "src/dreams/components/DreamCalendarDay"
 import { DreamItemFooter, DreamList } from "src/dreams/components/DreamList"
 import { PendingDreamList } from "src/dreams/components/PendingDreamList"
@@ -50,6 +50,7 @@ import classnames from "src/utils/classnames"
 import { isBrowserOnline, useOnlineStatus } from "src/core/offline/onlineStatus"
 import { enqueueDream, OutboxWriteError } from "src/dreams/offline/outbox"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
+import { WelcomeSheep } from "src/electricSheep/components/WelcomeSheep"
 import { autocompleteSymbolsParams } from "src/dreams/components/SymbolsAutocomplete"
 import {
   AUTOCOMPLETE_SYMBOLS_QUERY_KEY,
@@ -200,6 +201,24 @@ export const DreamsList = () => {
     params,
     { enabled: online || hasCached }
   )
+  // an empty day of an empty journal (a fresh sign-up): no dream on any other day either, by the
+  // day jumps' own two lookups, and none waiting to sync. Online only: offline nobody can tell
+  const before = useDreamDayAround(dateIso, "before", userTimezone, online)
+  const after = useDreamDayAround(dateIso, "after", userTimezone, online)
+  const pending = usePendingDreams()
+  const journalIsEmpty =
+    online &&
+    !query &&
+    !!data &&
+    data.count === 0 &&
+    !isLoading &&
+    !isFetching &&
+    !isPreviousData &&
+    before.fresh &&
+    before.day === null &&
+    after.fresh &&
+    after.day === null &&
+    pending.length === 0
 
   // offline, a day never fetched on this device has no data: `undefined` (no suspense), or — after
   // navigating from another day — that day's dreams, which keepPreviousData passes off as this one's
@@ -226,6 +245,7 @@ export const DreamsList = () => {
         // previous day's (keepPreviousData), a reload first shows the device's offline snapshot
         loadKey={isPreviousData || isFetching ? undefined : `${dateIso}|${query ?? ""}`}
       />
+      {journalIsEmpty && <WelcomeSheep />}
     </>
   )
 }
