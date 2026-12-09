@@ -555,6 +555,25 @@ function countAsks(page: Page): { count: () => number; stop: () => void } {
   return { count: () => asks, stop: () => page.off("request", listener) }
 }
 
+// While the sheep thinks, its card's bubble is open already, with the page loader in it
+const WAITING = '[data-sheep-bubble="waiting"]'
+
+/** Holds the page's interpret requests back for `ms` (the placeholder answers at once); returns the undo. */
+async function holdAsks(page: Page, ms: number): Promise<() => Promise<void>> {
+  const onRequest = (request: HTTPRequest) => {
+    if (request.isInterceptResolutionHandled()) return
+    if (request.method() === "POST" && /\/api\/rpc\/interpret(Dream|Symbol)$/.test(request.url()))
+      setTimeout(() => void request.continue().catch(() => undefined), ms)
+    else void request.continue()
+  }
+  await page.setRequestInterception(true)
+  page.on("request", onRequest)
+  return async () => {
+    page.off("request", onRequest)
+    await page.setRequestInterception(false)
+  }
+}
+
 // real mouse clicks: in development Next's error overlay (the known hydration warning) lies open
 // over the page and would take them
 async function hideDevOverlay(page: Page) {
@@ -947,6 +966,59 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, BUBBLE_CAPTION)
     expect(await countOf(page, TEASER)).toBe(0)
     expect(await sheepCardText(page)).toContain(SECOND)
+  })
+
+  it("while the sheep thinks its bubble is already open, the page loader in it", async () => {
+    // SECOND's interpretation is open, FIRST has none; FIRST's answer is held back
+    const release = await holdAsks(page, 2500)
+    try {
+      await clickInCard(page, FIRST, ASK)
+      // long before the answer
+      await page.waitForSelector(WAITING, { timeout: 2000 })
+      await sleep(300)
+      expect(await countOf(page, `${WAITING} .loading-spiral`)).toBe(1)
+      // with the click the sheep is over there, SECOND's bubble has folded, the button waits
+      expect(await sheepCardText(page)).toContain(FIRST)
+      expect(await hasButton(page, SECOND, SHOW)).toBe(true)
+      expect(await hasButton(page, FIRST, BUTTON_LABELS.asking)).toBe(true)
+      expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+      // nothing to show or hide yet: the sheep is not clickable while it thinks
+      expect(
+        await page.$eval(STANDING, (sheep) => window.getComputedStyle(sheep).pointerEvents)
+      ).toBe("none")
+      // the answer takes the loader's place, in the same bubble
+      await waitForText(page, BUBBLE_CAPTION)
+      await sleep(300)
+      expect(await countOf(page, WAITING)).toBe(0)
+      expect(await hasButton(page, FIRST, HIDE)).toBe(true)
+      expect(await sheepCardText(page)).toContain(FIRST)
+      expect(await bodyText(page)).toContain(CUT_NOTE)
+    } finally {
+      await release()
+    }
+  })
+
+  it("on a phone the sheep hangs over the waiting bubble, and a shrug takes the loader's place", async () => {
+    await page.setViewport({ width: 375, height: 800 })
+    const release = await holdAsks(page, 2000)
+    try {
+      await reload()
+      await clickInCard(page, LAST, ASK)
+      await page.waitForSelector(WAITING, { timeout: 2000 })
+      await sleep(300)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain(LAST)
+      expectHangsUnder(hanging!)
+      // LAST is too thin to read
+      await waitForText(page, SILENCE_COPY.thin)
+      expect(await countOf(page, WAITING)).toBe(0)
+      await clickInCard(page, LAST, ASK)
+      await waitForText(page, SILENCE_COPY.thin, { absent: true })
+    } finally {
+      await release()
+      await page.setViewport({ width: 1280, height: 900 })
+    }
   })
 
   it("switched off: no buttons, and the teaser invites to Settings", async () => {

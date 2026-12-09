@@ -301,3 +301,11 @@ The maintainer's list after using the released sheep (the follow-up PR to #48).
 - Outside the sheep, same PR: the landing page's two posts are hand-picked (`LANDING_BLOGS`),
   part 2 of the backstory points to part 3, and the Predefined symbols card on Settings says what
   the built-in symbols are for.
+- **The bubble opens with the click, and waits** (the maintainer's idea, the same day the request
+  went to effort `medium` and an answer started taking 4 to 9 seconds instead of 2): the page
+  loader turns in the bubble until the answer or the shrug takes its place, and the button keeps
+  its hourglass ("both"). The sheep walks over, and the other bubbles and the teaser fold, at the
+  click. **My calls:** while it thinks the sheep is not clickable (the ask cannot be taken back);
+  a waiting bubble folded by another card's goes on asking and its answer opens it again, as an
+  ask in flight always did; the waiting bubble has no caption and no footer, and at 116px it is
+  about as tall as a short answer, so the page moves once for those.

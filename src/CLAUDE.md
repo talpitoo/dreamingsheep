@@ -305,8 +305,13 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
 - **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
   (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened)
   and what a fresh load opens (`onLoad`), and that card's bubble is the only one open in its list:
-  the list passes `lastOpened` down and every other card folds (`openedElsewhere`; an ask in flight
-  is left alone). `components/useSheepPlacement.ts` is the list's side (shared by
+  the list passes `lastOpened` down and every other card folds (`openedElsewhere`). **The bubble
+  opens with the click that asks**, the page loader (`LoadingSpiral`) turning in it until the
+  answer or the shrug takes its place, and the button is an hourglass meanwhile (`ASKING` is
+  `open: true`: an answer takes 4 to 9 seconds since the model thinks first, effort `medium`). So
+  the sheep walks over and the other bubbles fold at the click, not at the answer; a waiting
+  bubble folded by another card's goes on asking, and its answer opens it again.
+  `components/useSheepPlacement.ts` is the list's side (shared by
   `DreamList` and `SymbolsList`): **once per load key**, online only (every width), it opens the
   bottom-most saved interpretation (`openOnLoad` → the `show` event) or puts the hardcoded teaser
   (`Teaser.tsx`) on the resting card (second-to-last; for a user who has not opted in, an
@@ -340,7 +345,8 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   With nothing of the card's own to show, its click folds the teaser out and back (`teaserOn` /
   `toggledTeaser` in `sheepPlacement.ts`), so a sheep is never dead: on search results (where
   nothing opens on its own, on any page of them), after an interpretation was forgotten or a shrug
-  put away. `DRAWING_HIT_AREA` clips its
+  put away. While it thinks it is not clickable at all (nothing to show or hide yet, and an ask
+  on its way cannot be taken back: the `sheepClick` event is a no-op then). `DRAWING_HIT_AREA` clips its
   click area to the drawing, follow the file's transparent margins if the drawing changes.
   `SheepBubble.tsx` is the look: the navbar's grey `bg-mui-secondary`, a caret of the same colour
   (16px in from the top-left corner from `md` up, under the hanging drawing's middle below `md`),
@@ -385,8 +391,9 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
   against the daily limiter). Its dreams-page fixtures get a day of their own (`emptyDay`), opened
-  with `?date=`; the `[data-sheep-bubble]` attribute tells interpretation, teaser and `says`
-  bubbles apart, `[data-sheep-says]` marks a hardcoded sheep, `[data-electric-sheep="standing"]` /
+  with `?date=`; the `[data-sheep-bubble]` attribute tells interpretation, teaser, `says` and
+  `waiting` bubbles apart (the placeholder answers at once: a test that wants to see the waiting
+  bubble holds the interpret request back, `holdAsks`), `[data-sheep-says]` marks a hardcoded sheep, `[data-electric-sheep="standing"]` /
   `"hanging"` the two poses (count only the visible ones: the other pose is in the page too). Unit tests sit next to the code.
 
 ## Testing

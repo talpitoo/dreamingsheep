@@ -270,10 +270,15 @@ and once at `medium`:
 over the ten; 860 at most in one answer, well inside `max_tokens`), so a call costs about 1.6
 times as much. Its answers were shorter and denser and retold less; the one answer that gave an
 instruction away ("the system says not to name it") was a `low` one. All twenty were in English,
-none mentioned a language and none asked the either/or question. Not measured: the largest
-prompts (an 8,000-character dream, a symbol with its full budget of dreams). Thinking counts
-against `max_tokens`, and an answer cut off there is a shrug ("unplugged"), so the cap is worth a
-look on those before it is trusted.
+none mentioned a language and none asked the either/or question.
+
+The largest prompts, four more calls at `medium` the same day (dreams generated from made-up
+scenes): a dream cut at 8,000 characters took 5.9 s and 945 output tokens, one of 6,000
+characters 6.3 s and 1,015, a symbol with 60 dreams (20,400 input tokens) 7.2 s and 1,119, and a
+symbol with its full budget of 120,000 characters (39,600 input tokens, far under the 100,000
+where the price steps up) 9.1 s and 1,432. All four ended on their own. Thinking counts against
+`max_tokens` (2000), and an answer cut off there is a shrug ("unplugged"): the cap held, with
+about a quarter of it to spare on the largest read, one run each.
 
 ## Provider
 

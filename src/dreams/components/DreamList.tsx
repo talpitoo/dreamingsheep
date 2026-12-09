@@ -134,7 +134,9 @@ const DreamItem = ({
   // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
   // card's own, it folds the teaser out and back. Never a way to ask
   const onSheepClick =
-    sheep.mode === "toggle" || sheep.open
+    sheep.mode === "asking"
+      ? undefined // it thinks: nothing to show or hide yet, and the ask cannot be taken back
+      : sheep.mode === "toggle" || sheep.open
       ? sheep.onSheepClick
       : sheepCard.teaser !== null
       ? sheepCard.onToggleTeaser
@@ -333,6 +335,7 @@ const DreamItem = ({
           onSheepClick={onSheepClick}
           teaser={sheepCard.teaser && !isEdit ? <Teaser kind="dream" optedIn={sheepOn} /> : null}
           open={sheep.open}
+          waiting={sheep.waiting}
           reading={sheep.reading}
           partial={sheep.partial}
           silence={sheep.silence}
