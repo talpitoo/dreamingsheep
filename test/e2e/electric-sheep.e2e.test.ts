@@ -1283,6 +1283,76 @@ describe("on the symbols page without a symbol of one's own", () => {
   })
 })
 
+// The dreams page asks getDreams three ways: the day's list and the day jumps' two lookups (the
+// nearest dream before the day, and after it)
+type DreamsAsk = "list" | "before" | "after"
+const NO_DREAMS = '{"json":{"result":{"dreams":[],"nextPage":null,"hasMore":false,"count":0}}}'
+const oneDreamOn = (dayIso: string) =>
+  JSON.stringify({
+    json: {
+      result: {
+        dreams: [{ id: 1, dreamAt: `${dayIso}T10:00:00.000Z` }],
+        nextPage: null,
+        hasMore: false,
+        count: 1,
+      },
+    },
+    meta: { values: { "result.dreams.0.dreamAt": ["Date"] } },
+  })
+
+/**
+ * Answers every getDreams request of the page from `answer`, after `delay` ms: the seeded users'
+ * journals are not reliably empty, so the answers are, not the database. `asked` collects what
+ * was asked; `stop` puts the page back.
+ */
+async function fakeGetDreams(
+  page: Page,
+  answer: (ask: DreamsAsk) => { body: string; delay?: number }
+) {
+  const asked: DreamsAsk[] = []
+  const onRequest = (request: HTTPRequest) => {
+    if (request.isInterceptResolutionHandled()) return
+    if (request.method() !== "POST" || !request.url().endsWith("/api/rpc/getDreams")) {
+      void request.continue()
+      return
+    }
+    const params = JSON.parse(request.postData() || "{}").json ?? {}
+    const ask: DreamsAsk =
+      params.take !== 1 ? "list" : params.orderBy?.dreamAt === "desc" ? "before" : "after"
+    asked.push(ask)
+    const { body, delay = 0 } = answer(ask)
+    setTimeout(
+      () => void request.respond({ status: 200, contentType: "application/json", body }),
+      delay
+    )
+  }
+  await page.setRequestInterception(true)
+  page.on("request", onRequest)
+  return {
+    asked,
+    stop: async () => {
+      page.off("request", onRequest)
+      await page.setRequestInterception(false)
+    },
+  }
+}
+
+/** Clicks a day of the month the dreams calendar shows: a day switch that keeps the query cache. */
+async function clickCalendarDay(page: Page, dayIso: string) {
+  await page.evaluate((dayOfMonth) => {
+    const day = [...document.querySelectorAll<HTMLElement>("button.MuiPickersDay-root")].find(
+      (button) => button.textContent === dayOfMonth
+    )
+    if (!day) throw new Error(`no day ${dayOfMonth} in the calendar`)
+    day.click()
+  }, String(Number(dayIso.slice(8))))
+  await page.waitForFunction(
+    (day) => window.location.search.includes(`date=${day}`),
+    { timeout: 30_000 },
+    dayIso
+  )
+}
+
 // The hardcoded sheep on the home page, the blog, FAQ, the privacy policy, the terms, Stats and
 // Settings: never clickable, nothing sent anywhere; from md up standing on what is above, below md
 // hanging from it.
@@ -1608,22 +1678,8 @@ describe("the sheep says (hardcoded)", () => {
     await page.waitForSelector('[data-day-jump="next"]:not([disabled])', { timeout: 30_000 })
     await sleep(500)
     expect(await countOf(page, SAYS)).toBe(0)
-    // the same day of an empty journal: every getDreams answer says "none" (the seeded users'
-    // journals are not reliably empty, so the answers are, not the database)
-    const none = (request: HTTPRequest) => {
-      if (request.isInterceptResolutionHandled()) return
-      if (request.method() === "POST" && request.url().endsWith("/api/rpc/getDreams")) {
-        void request.respond({
-          status: 200,
-          contentType: "application/json",
-          body: '{"json":{"result":{"dreams":[],"nextPage":null,"hasMore":false,"count":0}}}',
-        })
-      } else {
-        void request.continue()
-      }
-    }
-    await page.setRequestInterception(true)
-    page.on("request", none)
+    // the same day of an empty journal: every getDreams answer says "none"
+    const fake = await fakeGetDreams(page, () => ({ body: NO_DREAMS }))
     try {
       await page.reload({ waitUntil: "networkidle2" })
       await page.waitForSelector(SAYS, { timeout: 30_000 })
@@ -1659,9 +1715,59 @@ describe("the sheep says (hardcoded)", () => {
       expect(hanging!.above).toBe("No dreams on this day yet.")
       expectHangsUnder(hanging!)
     } finally {
-      page.off("request", none)
-      await page.setRequestInterception(false)
+      await fake.stop()
       await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+
+  it("Dreams: answers kept from an earlier visit of a day do not bring the welcome", async () => {
+    // an empty journal looked at on two days, then its first dream lands on the second: back on
+    // the first day, the "none after this day" kept from before is older than that dream
+    const [first, second] = ["2001-01-01", "2001-01-05"]
+    let dreamOn: string | null = null
+    const fake = await fakeGetDreams(page, (ask) =>
+      ask === "after" && dreamOn ? { body: oneDreamOn(dreamOn), delay: 1500 } : { body: NO_DREAMS }
+    )
+    try {
+      await page.goto(`${BASE}/dreams?date=${first}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await clickCalendarDay(page, second)
+      await sleep(1000)
+      expect(await countOf(page, SAYS)).toBe(1)
+      dreamOn = second
+      fake.asked.length = 0
+      await clickCalendarDay(page, first)
+      // the day's list has answered "none" again, the lookup's fresh answer is still on its way
+      await sleep(700)
+      expect(fake.asked).toEqual(expect.arrayContaining(["list", "after"]))
+      expect(await countOf(page, SAYS)).toBe(0)
+      // it arrives (the next-day tab comes alive): a dream on the 5th, and still no welcome
+      await page.waitForSelector('[data-day-jump="next"]:not([disabled])', { timeout: 30_000 })
+      await sleep(300)
+      expect(await countOf(page, SAYS)).toBe(0)
+    } finally {
+      await fake.stop()
+    }
+  })
+
+  it("Dreams: the welcome stays while its answers are asked again", async () => {
+    let delay = 0
+    const fake = await fakeGetDreams(page, () => ({ body: NO_DREAMS, delay }))
+    try {
+      await page.goto(`${BASE}/dreams?date=2001-01-01`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      // coming back to the tab asks all three again; with nothing new they say the same
+      delay = 1000
+      fake.asked.length = 0
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+      await sleep(400)
+      expect(fake.asked).toEqual(expect.arrayContaining(["list", "before", "after"]))
+      expect(await countOf(page, SAYS)).toBe(1)
+      await sleep(1200)
+      expect(await countOf(page, SAYS)).toBe(1)
+    } finally {
+      await fake.stop()
     }
   })
 

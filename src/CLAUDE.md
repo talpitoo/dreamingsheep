@@ -376,7 +376,11 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   empty journal (`WelcomeSheep.tsx`, on the "No dreams on this day yet." card: a welcome with
   links to the symbols page, Settings, the FAQ and the blog; "empty" is an empty day with no
   dream on any other day, by the day jumps' own two lookups, and none waiting to sync; online
-  only). Nothing there is sent anywhere.
+  only. Only the day's settled answers have a say, and the day keeps their last word while they
+  are asked again, `emptyJournalDay` in `src/dreams/utils/emptyJournal.ts`: a lookup kept from an
+  earlier visit of the day may be older than the journal's first dream (an online create
+  invalidates `getDreams`, not the lookups' own key), and every return to the tab refetches all
+  three, which must not make the welcome blink). Nothing there is sent anywhere.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count

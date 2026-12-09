@@ -38,6 +38,7 @@ import {
 import { PickersDayProps, StaticDatePicker } from "@mui/x-date-pickers"
 import { getDreamsByMonth } from "src/dreams/client"
 import { DreamDayJumps, useDreamDayAround } from "src/dreams/components/DreamDayJumps"
+import { emptyJournalDay } from "src/dreams/utils/emptyJournal"
 import { renderDreamDay } from "src/dreams/components/DreamCalendarDay"
 import { DreamItemFooter, DreamList } from "src/dreams/components/DreamList"
 import { PendingDreamList } from "src/dreams/components/PendingDreamList"
@@ -202,23 +203,28 @@ export const DreamsList = () => {
     { enabled: online || hasCached }
   )
   // an empty day of an empty journal (a fresh sign-up): no dream on any other day either, by the
-  // day jumps' own two lookups, and none waiting to sync. Online only: offline nobody can tell
+  // day jumps' own two lookups, and none waiting to sync. Online only: offline nobody can tell.
+  // Said by the day's settled answers and kept while they are asked again (emptyJournalDay)
   const before = useDreamDayAround(dateIso, "before", userTimezone, online)
   const after = useDreamDayAround(dateIso, "after", userTimezone, online)
   const pending = usePendingDreams()
-  const journalIsEmpty =
-    online &&
-    !query &&
-    !!data &&
-    data.count === 0 &&
-    !isLoading &&
-    !isFetching &&
-    !isPreviousData &&
-    before.fresh &&
-    before.day === null &&
-    after.fresh &&
-    after.day === null &&
-    pending.length === 0
+  const [lastEmptyOn, setLastEmptyOn] = useState<string | null>(null)
+  const emptyOn = emptyJournalDay(lastEmptyOn, {
+    day: dateIso,
+    settled:
+      online &&
+      !query &&
+      !!data &&
+      !isLoading &&
+      !isFetching &&
+      !isPreviousData &&
+      before.settled &&
+      after.settled,
+    empty: data?.count === 0 && before.day === null && after.day === null,
+    waiting: pending.length,
+  })
+  useEffect(() => setLastEmptyOn(emptyOn), [emptyOn])
+  const journalIsEmpty = online && !query && emptyOn === dateIso
 
   // offline, a day never fetched on this device has no data: `undefined` (no suspense), or — after
   // navigating from another day — that day's dreams, which keepPreviousData passes off as this one's

@@ -14,6 +14,9 @@ import {
 export interface DayAround {
   day: string | null | undefined // the nearest day with a dream that way; null: none; undefined: not asked yet
   fresh: boolean // the answer is this day's own, not the last one kept on screen while it loads
+  // …and it is not being asked again: an answer kept from an earlier visit of the day shows at
+  // once (fresh), but a dream added since is only in the one on its way
+  settled: boolean
 }
 
 // Asked as soon as a day shows, so a tab knows where it goes before it is clicked. The query key
@@ -26,7 +29,7 @@ export function useDreamDayAround(
   zone: string,
   online: boolean
 ): DayAround {
-  const [data, { isPreviousData }] = useQuery(
+  const [data, { isPreviousData, isFetching, isSuccess }] = useQuery(
     getDreams,
     dreamDayAroundParams(dateIso, direction, zone),
     {
@@ -36,9 +39,13 @@ export function useDreamDayAround(
       enabled: online,
     }
   )
-  if (!data) return { day: undefined, fresh: false }
+  if (!data) return { day: undefined, fresh: false, settled: false }
   const dreamAt = data.dreams[0]?.dreamAt
-  return { day: dreamAt ? dreamDayOf(dreamAt, zone) : null, fresh: !isPreviousData }
+  return {
+    day: dreamAt ? dreamDayOf(dreamAt, zone) : null,
+    fresh: !isPreviousData,
+    settled: !isPreviousData && !isFetching && isSuccess,
+  }
 }
 
 // A tab like the wake-up/bedtime fields' labels: 12px text on white, rounded, 16px thick: on a
