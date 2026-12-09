@@ -2,6 +2,7 @@ import { expect, it } from "vitest"
 import { sheepQuotes } from "src/core/constants/quotes"
 import { PARTIAL_COPY, partialNote } from "./copy"
 import {
+  ANSWER_IN_ENGLISH,
   MAX_ALSO_TAGGED,
   MAX_DREAM_CHARS,
   MAX_DREAM_SYMBOLS,
@@ -9,7 +10,8 @@ import {
   MAX_SYMBOL_NAME_CHARS,
   MAX_SYMBOL_NOTE_CHARS,
   MAX_TITLE_CHARS,
-  SYMBOL_DREAM_EXCERPT_CHARS,
+  MIN_SYMBOL_DREAM_PIECE_CHARS,
+  SYMBOL_DREAMS_BUDGET_CHARS,
   SYSTEM_PROMPT,
   buildDreamPrompt,
   buildSymbolPrompt,
@@ -105,7 +107,7 @@ it("the caps on user-written fields", () => {
     MAX_SYMBOL_NOTE_CHARS,
   ]).toEqual([300, 100, 30, 10, 2000])
 })
-it("never cuts an emoji in half: not in a dream, not in a symbol's excerpt", () => {
+it("never cuts an emoji in half: not in a dream, not in a symbol's dreams", () => {
   const dream = buildDreamPrompt(
     { ...DREAM, description: "a".repeat(7999) + "😀" + " and more after it" },
     JOURNAL
@@ -115,11 +117,21 @@ it("never cuts an emoji in half: not in a dream, not in a symbol's excerpt", () 
   expect(dream.partial).toEqual({ cutText: true })
   const symbol = buildSymbolPrompt({
     ...SYMBOL,
-    dreams: [{ ...TAGGED, description: "b".repeat(1499) + "😀" + " and more after it" }],
+    dreams: [{ ...TAGGED, description: "b".repeat(7999) + "😀" + " and more after it" }],
   })
   expect(hasLoneSurrogate(symbol.user)).toBe(false)
-  expect(symbol.user).toContain("b".repeat(1499) + "…")
+  expect(symbol.user).toContain("b".repeat(7999) + "…")
   expect(symbol.partial).toEqual({ cutText: true })
+  // nor where the budget ends, wherever that falls in a run of emoji
+  for (const lead of [0, 1]) {
+    const emoji = buildSymbolPrompt({
+      ...SYMBOL,
+      totalDreams: 40,
+      dreams: titled(40, "x".repeat(lead) + "😀".repeat(3000)),
+    })
+    expect(hasLoneSurrogate(emoji.user)).toBe(false)
+    expect(emoji.partial?.cutText).toBe(true)
+  }
 })
 it("cuts a long title to 300 characters in both builders", () => {
   const title = "T".repeat(1000)
@@ -249,35 +261,100 @@ it("the symbol prompt lists its dreams whole when they fit", () => {
   expect(user).not.toContain("also tagged: red room")
   expect(partial).toBeNull()
 })
-it("cuts a long tagged dream at SYMBOL_DREAM_EXCERPT_CHARS and reports it", () => {
-  const long = { ...TAGGED, description: "b".repeat(SYMBOL_DREAM_EXCERPT_CHARS) + "TAIL" }
+// the dreams of a symbol prompt, as sent: everything between the tags
+const dreamsPart = (user: string) => user.slice(user.indexOf("<dreams>"), user.indexOf("</dreams>"))
+const titled = (count: number, description: string) =>
+  Array.from({ length: count }, (_, i) => ({ ...TAGGED, title: `T${i + 1}`, description }))
+it("a symbol's dreams are read whole, each cut only where a dream of its own would be", () => {
+  const whole = { ...TAGGED, description: "b".repeat(MAX_DREAM_CHARS - 4) + "TAIL" }
+  const long = { ...TAGGED, description: "c".repeat(MAX_DREAM_CHARS) + "GONE" }
+  const fits = buildSymbolPrompt({ ...SYMBOL, totalDreams: 2, dreams: [TAGGED, whole] })
+  expect(fits.user).toContain("TAIL")
+  expect(fits.partial).toBeNull()
+  const cut = buildSymbolPrompt({ ...SYMBOL, totalDreams: 3, dreams: [TAGGED, long, TAGGED] })
+  expect(cut.user).not.toContain("GONE")
+  expect(cut.partial).toEqual({ cutText: true })
+})
+it("short dreams: a symbol reading is not stopped at 30 of them (maintainer, 2026-12-09)", () => {
   const { user, partial } = buildSymbolPrompt({
-    id: 500,
-    name: "red room",
-    description: "mine",
-    totalDreams: 3,
-    dreams: [TAGGED, long, TAGGED],
+    ...SYMBOL,
+    totalDreams: 150,
+    dreams: titled(150, "a few words only."),
   })
-  expect(user).not.toContain("TAIL")
-  expect(partial).toEqual({ cutText: true })
+  expect(user).toContain("] T150 |")
+  expect(user).toContain("The most recent 150 follow.")
+  expect(partial).toBeNull()
+})
+it("long dreams: the most recent ones fill the budget, the one it ends in is cut, the older ones are left out", () => {
+  const { user, partial } = buildSymbolPrompt({
+    ...SYMBOL,
+    totalDreams: 40,
+    dreams: titled(30, "d".repeat(MAX_DREAM_CHARS)),
+  })
+  const full = Math.floor(SYMBOL_DREAMS_BUDGET_CHARS / (MAX_DREAM_CHARS + 100))
+  // the newest ones whole, in order, then one cut where the budget ends
+  expect(user).toContain(`] T${full} |`)
+  expect(user).toContain(`] T${full + 1} |`)
+  expect(user).not.toContain(`] T${full + 2} |`)
+  expect(user).toContain(`The most recent ${full + 1} follow.`)
+  expect(dreamsPart(user).length).toBeLessThanOrEqual(SYMBOL_DREAMS_BUDGET_CHARS + 20)
+  expect(dreamsPart(user).length).toBeGreaterThan(SYMBOL_DREAMS_BUDGET_CHARS - 20)
+  expect(partial).toEqual({ cutText: true, skippedDreams: 40 - (full + 1) })
+})
+it("the budget never ends in a scrap: a dream is sent whole, or a real piece of it, or not at all", () => {
+  // every block is the same size, so the room left for the last dream walks through every case
+  for (const size of [1000, 1500, 2345, 3999, 5000, 7777]) {
+    const { user, partial } = buildSymbolPrompt({
+      ...SYMBOL,
+      totalDreams: 300,
+      dreams: titled(200, "e".repeat(size)),
+    })
+    const pieces = dreamsPart(user)
+      .split("\n")
+      .filter((line) => line.startsWith("e"))
+      .map((line) => line.replace(/…$/, "").length)
+    expect(dreamsPart(user).length).toBeLessThanOrEqual(SYMBOL_DREAMS_BUDGET_CHARS + 20)
+    expect(Math.min(...pieces)).toBeGreaterThanOrEqual(Math.min(size, MIN_SYMBOL_DREAM_PIECE_CHARS))
+    expect(pieces.slice(0, -1).every((length) => length === size)).toBe(true)
+    expect(user).toContain(`The most recent ${pieces.length} follow.`)
+    expect(partial?.skippedDreams).toBe(300 - pieces.length)
+  }
 })
 it("leaves out the oldest dreams beyond MAX_SYMBOL_DREAMS and reports how many", () => {
   // one more than the cap, newest first: the builder cuts them itself, whatever it is given
-  const dreams = Array.from({ length: MAX_SYMBOL_DREAMS + 1 }, (_, i) => ({
-    ...TAGGED,
-    title: `T${i + 1}`,
-  }))
+  const dreams = titled(MAX_SYMBOL_DREAMS + 1, TAGGED.description)
   const { user, partial } = buildSymbolPrompt({
     id: 500,
     name: "red room",
     description: null,
-    totalDreams: 41,
+    totalDreams: MAX_SYMBOL_DREAMS + 11,
     dreams,
   })
   expect(user).toContain(`] T${MAX_SYMBOL_DREAMS} |`)
   expect(user).not.toContain(`] T${MAX_SYMBOL_DREAMS + 1} |`)
   expect(user).toContain(`The most recent ${MAX_SYMBOL_DREAMS} follow.`)
   expect(partial).toEqual({ skippedDreams: 11 })
+})
+it("a title cut in a dream that did not fit is not reported", () => {
+  // a size at which the budget ends between two dreams: nothing is cut, some are left out
+  const clean = [7000, 7100, 7200, 7300, 7400, 7500, 7600, 7700, 7800, 7900]
+    .map((size) => ({
+      size,
+      built: buildSymbolPrompt({
+        ...SYMBOL,
+        totalDreams: 30,
+        dreams: titled(30, "f".repeat(size)),
+      }),
+    }))
+    .find(({ built }) => built.partial && !built.partial.cutText)!
+  expect(clean).toBeDefined()
+  const sent = 30 - clean.built.partial!.skippedDreams!
+  // the first dream left out gets an over-long title: none of it was sent, so nothing was cut
+  const dreams = titled(30, "f".repeat(clean.size))
+  dreams[sent] = { ...dreams[sent]!, title: "x".repeat(MAX_TITLE_CHARS + 50) }
+  const { user, partial } = buildSymbolPrompt({ ...SYMBOL, totalDreams: 30, dreams })
+  expect(user).not.toContain("xxx")
+  expect(partial).toEqual({ skippedDreams: 30 - sent })
 })
 it("two symbols with the same name keep their own counts (looked up by id, not by name)", () => {
   const { user } = buildDreamPrompt(
@@ -324,13 +401,42 @@ it("the system prompt carries the house quotes and the fixed lines", () => {
 it("the system prompt no longer asks for the dreamer's language", () => {
   expect(SYSTEM_PROMPT).not.toContain("language the dreamer writes in")
 })
-it("the system prompt asks for one short answer, never a retelling (maintainer, 2026-12-08)", () => {
+it("the system prompt never asks for a retelling (maintainer, 2026-12-08)", () => {
   expect(SYSTEM_PROMPT).toContain("Never retell")
   expect(SYSTEM_PROMPT).toContain('"Mu."')
-  expect(SYSTEM_PROMPT).toContain("never more than 60 words")
   // the first real readings came back long, restating the dream, each with a "Meh!" and a
   // question for breakfast: the lines that asked for those are gone
   expect(SYSTEM_PROMPT).not.toMatch(/80 to 150 words|breakfast|Meh!|TODO/)
+})
+it("the system prompt after the first week of real dreams (maintainer, 2026-12-09)", () => {
+  for (const part of [
+    // what it is for, and that a long dream may get a closer look
+    "blind spot",
+    "Length follows the dream",
+    "never more than 150 words",
+    // the same either/or question came back too often, and a question is not owed
+    "a question is not owed",
+    "Were you X or Y?",
+    // a Hungarian dream was answered in Hungarian once, and its language was remarked on often
+    "always answer in English",
+    "Never mention what language",
+    // "the dreamer is…", "the sheep notices…"
+    'Speak to the dreamer as "you"',
+    "Twin Peaks",
+  ])
+    expect(SYSTEM_PROMPT).toContain(part)
+  // the one-paragraph cap of the round before
+  expect(SYSTEM_PROMPT).not.toContain("never more than 60 words")
+})
+it("both prompts end by asking for English: the last thing the model reads", () => {
+  const long = { ...DREAM, description: "a".repeat(MAX_DREAM_CHARS) + "TAIL" }
+  for (const { user } of [
+    buildDreamPrompt(DREAM, JOURNAL),
+    buildDreamPrompt(long, JOURNAL), // after the "it was cut" line too
+    buildSymbolPrompt(SYMBOL),
+  ])
+    expect(user.endsWith("\n\n" + ANSWER_IN_ENGLISH)).toBe(true)
+  expect(ANSWER_IN_ENGLISH).toMatch(/^Answer in English/)
 })
 it("partialNote: a note only when something was left out", () => {
   expect(partialNote("dream", null)).toBeNull()

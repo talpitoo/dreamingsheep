@@ -138,7 +138,7 @@ const FaqPage: BlitzPage = () => {
                 <Typography variant="body1" className="mb-4">
                   One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
                   the dream or symbol you ask it to read is sent to Claude, Anthropic&apos;s AI, to
-                  be read (for a symbol, together with excerpts of the dreams tagged with it), plus
+                  be read (for a symbol, together with the most recent dreams tagged with it), plus
                   a few numbers from your journal: how many dreams it holds and how many of them
                   carry each symbol. Never your email or username, and never without your click. The
                   full list is in the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.

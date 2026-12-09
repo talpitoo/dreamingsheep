@@ -8,8 +8,8 @@ export const SETTINGS_LABEL = {
     "By ticking this you confirm that you are 18 or older and agree that what you ask it to read is sent to " +
     "our AI provider: for a dream its title, text, date, time of day, mood, type, recall, the names of its symbols " +
     "with how many of your dreams carry each, and how many dreams your journal holds; for a symbol its name, your note " +
-    "on it, how many of your dreams carry it, and from up to 30 of the most recent ones their date, title, mood, " +
-    "other symbol names and an excerpt of the text. ",
+    "on it, how many of your dreams carry it, and from the most recent ones, as many as fit (up to 200), their date, " +
+    "title, mood, other symbol names and text. ",
   never: "Your email and username are never sent.",
   after: " The interpretation is saved next to the dream or symbol.",
 }

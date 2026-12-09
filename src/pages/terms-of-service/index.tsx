@@ -59,7 +59,7 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 8 December 2026
+              <strong>Last updated:</strong> 9 December 2026
             </Alert>
 
             <Card className="bg-mui-secondary-light mb-4">
@@ -118,7 +118,7 @@ const TermsOfServicePage: BlitzPage = () => {
                   display your content back to you. We do not claim ownership of your content, and
                   we do not sell, share, or analyze your dreams. There is one exception, and only
                   you can trigger it: if you switch on the electric sheep in Settings and click its
-                  button on a dream or a symbol, that entry (for a symbol, with excerpts of the
+                  button on a dream or a symbol, that entry (for a symbol, with the most recent
                   dreams tagged with it), together with a few counts from your journal, is sent to
                   an AI provider, Anthropic (Claude), to write the interpretation. See the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
