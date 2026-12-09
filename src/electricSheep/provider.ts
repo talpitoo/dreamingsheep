@@ -78,7 +78,10 @@ export async function askElectricSheep(
         max_tokens: MAX_TOKENS,
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
-        output_config: { effort: "low" },
+        // the model's own default, said out loud: at "low" it rarely thinks before answering and
+        // the answers retold more (compared 2026-12-09, numbers in the design spec). It about
+        // doubles the wait (4 to 6 s) and thinking counts against max_tokens
+        output_config: { effort: "medium" },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })

@@ -89,7 +89,7 @@ it("sends exactly the request the constraints describe", async () => {
     max_tokens: 2000,
     system: "SECRET-SYSTEM-TEXT",
     messages: [{ role: "user", content: "SECRET-DREAM-TEXT" }],
-    output_config: { effort: "low" },
+    output_config: { effort: "medium" },
   })
 })
 it("ELECTRIC_SHEEP_MODEL replaces the model and is what gets recorded", async () => {

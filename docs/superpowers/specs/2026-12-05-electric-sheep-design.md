@@ -262,19 +262,23 @@ sentences for a few lines, up to three short paragraphs and 150 words for a long
 the language of a dream is never mentioned, and both prompts end with a line of ours asking for
 English (`ANSWER_IN_ENGLISH`: the nearest instruction wins); Twin Peaks is described as a way of
 looking, and a line from it may be borrowed beyond the house quotes when it stands on its own.
-The request still runs at `effort: "low"` **(the maintainer's call)**. Compared on 2026-12-09 on
-ten made-up prompts (eight dreams, two symbols), each asked once at `low` and once at `medium`:
+The request runs at `effort: "medium"` since 2026-12-09 (it was `low`; the maintainer's decision
+after this comparison). Ten made-up prompts (eight dreams, two symbols), each asked once at `low`
+and once at `medium`:
 `medium` thought before answering on 8 of 10 (`low` on 1), took about 4.3 s against 1.8 s
 (median; the slowest 5.8 s), and billed about three times the output tokens (5,720 against 1,860
 over the ten; 860 at most in one answer, well inside `max_tokens`), so a call costs about 1.6
 times as much. Its answers were shorter and denser and retold less; the one answer that gave an
 instruction away ("the system says not to name it") was a `low` one. All twenty were in English,
-none mentioned a language and none asked the either/or question.
+none mentioned a language and none asked the either/or question. Not measured: the largest
+prompts (an 8,000-character dream, a symbol with its full budget of dreams). Thinking counts
+against `max_tokens`, and an answer cut off there is a shrug ("unplugged"), so the cap is worth a
+look on those before it is trusted.
 
 ## Provider
 
 - Claude Haiku 5.5 (`claude-haiku-5-5`), `POST https://api.anthropic.com/v1/messages`, headers
-  `x-api-key`, `anthropic-version: 2026-10-21`, one non-streaming request, `output_config.effort: "low"`, thinking left at its default, `max_tokens: 2000` (thinking counts toward it), 30 s
+  `x-api-key`, `anthropic-version: 2026-10-21`, one non-streaming request, `output_config.effort: "medium"`, thinking left at its default, `max_tokens: 2000` (thinking counts toward it), 30 s
   timeout, no retries, no `metadata.user_id`.
 - The text is the concatenation of the `text` blocks. `stop_reason: "refusal"` → `declined`;
   `max_tokens`, an empty text, any non-200, a timeout or a network error → `unavailable`.
