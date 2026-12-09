@@ -164,8 +164,9 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   Claude Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3
   dreams are not read; the dream text, title, symbol names and the symbol's note are capped, and
   a symbol is read with its most recent dreams, as many as fit into a budget of 120,000
-  characters, 200 at most (`prompts.ts`). Those numbers are in the Settings label's and the
-  Privacy Policy's wording: change them together.
+  characters, 200 at most (`prompts.ts`). Those numbers are in the Privacy Policy's wording; the
+  Settings label has only the one that bounds what is sent (the 200: the budget can only make it
+  less) and links the policy for the rest: change them together.
 - **Offline the feature is hidden completely** (button, bubble, sheep, saved interpretations). Nothing was
   added to `PERSISTED_QUERY_KEYS`: a dream's saved interpretation rides inside the already-persisted
   `getDreams` snapshot and is cleared by `forgetDeviceData`; symbol interpretations are not kept offline.
