@@ -36,9 +36,19 @@ describe("statsSheepLines", () => {
     expect(statsSheepLines({ ...base, count: few }).line).toBe(STATS_COPY.few)
     expect(statsSheepLines({ ...base, count: 1, range: "all" }).line).toBe(STATS_COPY.few)
   })
-  it("some: patterns are starting to show", () => {
-    expect(statsSheepLines({ ...base, count: FEW_DREAMS }).line).toBe(STATS_COPY.some)
-    expect(statsSheepLines({ ...base, count: SOME_DREAMS - 1 }).line).toBe(STATS_COPY.some)
+  it("some: patterns are starting to show, said of the whole journal only", () => {
+    const all = { ...base, range: "all" as const }
+    expect(statsSheepLines({ ...all, count: FEW_DREAMS }).line).toBe(STATS_COPY.some)
+    expect(statsSheepLines({ ...all, count: SOME_DREAMS - 1 }).line).toBe(STATS_COPY.some)
+  })
+  it("some dreams in a narrower range or behind a filter: a tip, the journal may be a full one", () => {
+    for (const range of ["day", "week", "month", "custom"] as const) {
+      expect(statsSheepLines({ ...base, count: FEW_DREAMS, range }).line).toBeNull()
+      expect(statsSheepLines({ ...base, count: SOME_DREAMS - 1, range }).line).toBeNull()
+    }
+    expect(
+      statsSheepLines({ ...base, count: FEW_DREAMS, range: "all", filtersActive: true }).line
+    ).toBeNull()
   })
   it("plenty: no fixed line, the sheep picks one of plentyLines instead", () => {
     expect(statsSheepLines({ ...base, count: SOME_DREAMS }).line).toBeNull()

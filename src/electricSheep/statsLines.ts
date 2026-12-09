@@ -11,6 +11,8 @@ export type StatsTip = "advancedCharting" | "sleepTracking" | null
 // What the stats page's sheep says, from what is in view only (hardcoded lines, nothing is sent
 // anywhere), and which stats setting it advertises while one is off. With plenty of dreams the line
 // is null: the sheep then says one of plentyLines, picked at random (pickPlentyLine, StatsSheep).
+// So it is with some dreams (5 to 19) in a narrower range or behind a filter: the journal may be a
+// full one there, and "patterns are starting to show" is said of a young journal only.
 export function statsSheepLines({
   count,
   range,
@@ -42,7 +44,7 @@ function lineFor(count: number, range: Range, filtersActive: boolean): string | 
     if (range === "day" || range === "week") return STATS_COPY.fewNarrow
     return STATS_COPY.few
   }
-  if (count < SOME_DREAMS) return STATS_COPY.some
+  if (count < SOME_DREAMS && range === "all" && !filtersActive) return STATS_COPY.some
   return null
 }
 
@@ -61,8 +63,9 @@ export function lineText(line: PlentyPick): string {
   return typeof line === "string" ? line : line.before + line.link + line.after
 }
 
-// What the sheep may say with plenty of dreams in view: the did-you-know tips, plus the one about
-// a setting's own control while that setting is on
+// What the sheep may say when it has no line about the dreams in view (plenty of them, or some in
+// a narrower range): the did-you-know tips, plus the one about a setting's own control while that
+// setting is on
 export function plentyLines({
   advancedCharting,
   trackSleepingTime,

@@ -140,8 +140,9 @@ export const STATS_COPY = {
     "a narrow window with only a few dreams in it. try month or all: patterns need room to graze.",
   few: "the charts get more colourful with every dream you log. a dozen or so and patterns start to show.",
   some: "patterns are starting to show. keep logging and watch the symbol bubbles grow.",
-  // with plenty of dreams in view the sheep says one of these, at random: a new one on every
-  // visit, and whenever plenty comes back after a thinner stretch
+  // with plenty of dreams in view (or some, in a narrower range or behind a filter) the sheep
+  // says one of these, at random: a new one on every visit, and whenever that comes back after a
+  // thinner stretch
   didYouKnow: [
     "did you know the symbols chart has a custom only checkbox? tick it and only the symbols you made yourself are left to bubble.",
     "did you know you can chart any stretch of nights? pick from–to among the range buttons, then the first and the last day.",
