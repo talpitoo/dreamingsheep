@@ -65,8 +65,8 @@ export const getBlogs = () => {
  * Whatever the list leaves open is filled with the most recent *other* articles, so a brand-new
  * post shows something sensible before anyone has linked it anywhere.
  *
- * `slug` is the article we are standing on, and is left empty on pages that are not an article
- * (the landing page) — those simply fall through to "the most recent posts".
+ * `slug` is the article we are standing on; left empty it simply falls through to "the most
+ * recent posts". The landing page has a list of its own: getLandingBlogs.
  */
 export const getRelatedBlogs = (slug = "", count = 2): Blog[] => {
   const blogs = getBlogs()
@@ -83,6 +83,28 @@ export const getRelatedBlogs = (slug = "", count = 2): Blog[] => {
   blogs.forEach(take) // already sorted newest-first, so the filler is the freshest news
 
   return related
+}
+
+/**
+ * The landing page's "More from the blog": hand-picked for the visitor who has not signed up yet
+ * (maintainer, 2026-12-09), not the newest posts. Edit this list to change them. A slug that no
+ * longer exists is skipped and the newest posts fill in, as in getRelatedBlogs.
+ */
+export const LANDING_BLOGS = ["use-case-two-add-to-home-screen", "backstory-the-beginnings"]
+
+export const getLandingBlogs = (picked: string[] = LANDING_BLOGS, count = 2): Blog[] => {
+  const blogs = getBlogs()
+  const bySlug = new Map(blogs.map((blog) => [blog.href, blog]))
+
+  const shown: Blog[] = []
+  const take = (blog?: Blog) => {
+    if (blog && !shown.includes(blog) && shown.length < count) shown.push(blog)
+  }
+
+  picked.forEach((href) => take(bySlug.get(href)))
+  blogs.forEach(take)
+
+  return shown
 }
 
 const handler: NextApiHandler = async (_, res) => {

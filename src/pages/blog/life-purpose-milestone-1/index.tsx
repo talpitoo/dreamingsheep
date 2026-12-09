@@ -73,7 +73,9 @@ const ArticlePageLifePurposeMilestoneOne: BlitzPage<{ related: Blog[] }> = ({ re
                   After more than 20+ years of hard procrastination and casual work²,{" "}
                   <strong>dreamingsheep</strong> is finally online!
                 </Typography>
-                <Typography variant="body1" className="mb-4">
+                {/* a div: a list inside a <p> is closed early by the browser, and the page then
+                    fails hydration */}
+                <Typography variant="body1" component="div" className="mb-4">
                   I am grateful to everyone who helped make this project a reality. Special thanks
                   to:
                   <ul>
@@ -142,6 +144,11 @@ const ArticlePageLifePurposeMilestoneOne: BlitzPage<{ related: Blog[] }> = ({ re
                   I never would have imagined what doors (of perception⁵) would open by following my
                   dreams over the years. Now, after milestone #1 has been completed, the journey has
                   just begun!
+                </Typography>
+                <Typography variant="body1" className="mb-4">
+                  To be continued in part 3:{" "}
+                  <Link href={Routes.ArticlePageTheBrainstorming()}>The brainstorming</Link>
+                  ...
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   <Link href="/">Sign up</Link> and follow your dreams!

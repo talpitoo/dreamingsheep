@@ -74,7 +74,7 @@ export const SymbolsRadioList = (props: SymbolsRadioListProps) => {
   return (
     <Fragment>
       <FormLabel disabled={isDisabled} className={`${isDisabled ? "" : "block -mx-4"}`}>
-        Pick predefined symbols (themes, characters, setting, etc.) to be used ouf of the box, or
+        Pick predefined symbols (themes, characters, setting, etc.) to be used out of the box, or
         opt-out completely by deselecting all¹.
       </FormLabel>
       {isLoading && (

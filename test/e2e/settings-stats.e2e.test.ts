@@ -81,4 +81,28 @@ describe("settings drive the stats page", () => {
     )
     expect(titles).not.toContain("sleep")
   })
+
+  it("the Predefined symbols card says what they are for, and where your own are made", async () => {
+    await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("#symbols", { timeout: 30_000 })
+    const intro = await page.evaluate(() => {
+      const card = document.querySelector("#symbols")!
+      const first = card.querySelector(".MuiCardContent-root p")
+      return {
+        text: first?.textContent ?? "",
+        links: [...(first?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href")),
+        // the first thing in the card's body, above the symbols themselves
+        aboveTheSymbols:
+          !!first &&
+          !!(
+            first.compareDocumentPosition(card.querySelector(".MuiCardContent-root label")!) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+          ),
+      }
+    })
+    expect(intro.text).toMatch(/^These built-in symbols are only examples/)
+    expect(intro.text).toContain("your own symbols")
+    expect(intro.links).toEqual(["/symbols"])
+    expect(intro.aboveTheSymbols).toBe(true)
+  })
 })
