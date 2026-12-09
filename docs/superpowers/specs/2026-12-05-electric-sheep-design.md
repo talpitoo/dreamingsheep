@@ -202,7 +202,12 @@ dream's symbols appears — so it can notice a pattern instead of reciting symbo
 
 **For a custom symbol**: its name and the user's own description, how many dreams carry it, and up
 to the 30 most recent of those dreams (date, title, mood, other symbols, description cut to
-1,500 characters).
+1,500 characters). **Changed 2026-12-09 (maintainer)**: a count of dreams reads little of a
+journal of short entries, so it is a budget in characters now: the most recent dreams, whole
+(each cut at 8,000 characters like a dream of its own), as many as fit into 120,000 characters,
+200 at most; the dream the budget ends in is cut there. The Settings label, the Privacy Policy,
+the Terms and the FAQ say so **(the numbers are my call: well under the 100,000 tokens where the
+model's price steps up)**.
 
 A dream text longer than 8,000 characters is cut there and the sheep is told it was cut
 **(my call)**: one reading can never become an expensive one. The dreamer is told too, by the
@@ -245,6 +250,20 @@ thread, or something the dreamer missed) and nudges with a question, a paradox o
 blunt rather than pleasing, one angle rather than three; the counts are background, used only when
 one changes everything; when nothing true comes it says so or answers "Mu."; no stock "Meh!", no
 breakfast; a house quote only when it truly fits. The language rule and the hard lines above stay.
+
+**Round of 2026-12-09 (maintainer)**, after a week of real dreams: the answers were good, but the
+same either/or question kept coming ("were you X or Y?", "who is the one dreaming?"), a dream's
+language was remarked on ("the dream is in Hungarian, so…"; one answer came back in Hungarian),
+and a long, detailed dream got the same one cryptic line as a short one. So: the reading is aimed
+at the **blind spot** ("a wise man really listening, and after a silence poking you where it pains
+the most"); a question is welcome but not owed, and the either/or one is kept for the rare dream
+that is about that; the dreamer is addressed as "you"; **length follows the dream** (one to three
+sentences for a few lines, up to three short paragraphs and 150 words for a long, detailed dream);
+the language of a dream is never mentioned, and both prompts end with a line of ours asking for
+English (`ANSWER_IN_ENGLISH`: the nearest instruction wins); Twin Peaks is described as a way of
+looking, and a line from it may be borrowed beyond the house quotes when it stands on its own.
+The request still runs at `effort: "low"` **(left as it is: raising it is the likeliest way to
+deeper answers, but it changes latency and needs real calls to judge)**.
 
 ## Provider
 

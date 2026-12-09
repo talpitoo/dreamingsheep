@@ -273,11 +273,18 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
 - **Server side** (`src/electricSheep/`): `interpretation.ts` the stored document
   `{ v, model, messages, partial? }`; `prompts.ts` builds the dream and symbol prompts from the
   caller's rows and holds the thresholds and the caps on every user-written field
-  (`MIN_DREAM_DESCRIPTION_CHARS` 40, `MIN_SYMBOL_DREAMS` 3, `MAX_SYMBOL_DREAMS` 30,
-  `SYMBOL_DREAM_EXCERPT_CHARS` 1,500, `MAX_DREAM_CHARS` 8,000, `MAX_TITLE_CHARS` 300,
-  `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
+  (`MIN_DREAM_DESCRIPTION_CHARS` 40, `MIN_SYMBOL_DREAMS` 3, `MAX_DREAM_CHARS` 8,000,
+  `MAX_TITLE_CHARS` 300, `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
   `MAX_SYMBOL_NOTE_CHARS` 2,000); every cut drops a split surrogate (half an emoji would make the
   request invalid) and reports itself in `partial`; the interpret mutations apply the thin checks.
+  A symbol is read with its most recent dreams, whole (each cut at `MAX_DREAM_CHARS`, like a dream
+  of its own), as many as fit into `SYMBOL_DREAMS_BUDGET_CHARS` (120,000 characters for all of
+  them, their date/title/mood/tags lines included; at most `MAX_SYMBOL_DREAMS` 200, which is also
+  what the mutation asks the database for): a budget in characters, not a number of dreams, so a
+  journal of short entries is read far back. The dream the budget ends in is cut there, or left
+  out when less than `MIN_SYMBOL_DREAM_PIECE_CHARS` (500) of it would fit. Both prompts end with
+  `ANSWER_IN_ENGLISH`, an instruction of ours after the dreamer's text (a dream in another
+  language pulls the answer into that language).
   Symbols travel into the builders as `{ id, name }`: names are not unique (a built-in and an own
   symbol can share one), so counts are looked up and the symbol itself is excluded by id, and an id
   is never printed. `interpretDream` counts only the first `MAX_DREAM_SYMBOLS` symbols.
@@ -328,9 +335,12 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `sheepLayout.ts` holds the shared layout classes: `STANDS_ON` / `HANGS_FROM` (lift the sheep onto,
   or pull it up to, what is above, by the gap), `GAP_ABOVE` (a card's bubble opens its own gap) and
   `BUBBLE_UNDER_SHEEP`.
-  **Clicking the sheep only shows or hides** what its card has (an interpretation, a shrug, the
-  teaser) and **never asks**: sending a dream stays a click on the labeled button (the sheep is
-  `aria-hidden`; with nothing to show it is not clickable at all). `DRAWING_HIT_AREA` clips its
+  **Clicking the sheep only shows or hides** what its card has (an interpretation, a shrug) and
+  **never asks**: sending a dream stays a click on the labeled button (the sheep is `aria-hidden`).
+  With nothing of the card's own to show, its click folds the teaser out and back (`teaserOn` /
+  `toggledTeaser` in `sheepPlacement.ts`), so a sheep is never dead: on search results (where
+  nothing opens on its own, on any page of them), after an interpretation was forgotten or a shrug
+  put away. `DRAWING_HIT_AREA` clips its
   click area to the drawing, follow the file's transparent margins if the drawing changes.
   `SheepBubble.tsx` is the look: the navbar's grey `bg-mui-secondary`, a caret of the same colour
   (16px in from the top-left corner from `md` up, under the hanging drawing's middle below `md`),
@@ -347,19 +357,26 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   `LANDING_SHEEP_SIGNATURE` in the footer, no link, and no word about AI (see the root rules). The
   other public pages' sheep are the same kind (plain text, no link, nothing about the visitor;
   shown offline too, they are page content): on the FAQ under "What is the electric sheep?" (the
-  card says AI, the bubble does not), on the blog index under the "Support us on Patreon" post's card, on
+  card says AI, the bubble does not; its line shows the card button's icon inline,
+  `AroundSpeechBubble`, as the teasers and the Settings preview do wherever a line points at that
+  button), on the blog index under the "Support us on Patreon" post's card, on
   whichever page of the index it lands (`BLOG_PATREON_SHEEP`: the post's dream of a site that
   turns lucid and pays for its own hosting), on the privacy policy between "Contact" and "The Fun
   Stuff" (the policy ends there, the rest is its playful version) and on the terms of service
   under the last card. On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the
   symbols/recall row: a line from `statsSheepLines` in `statsLines.ts`, from the dream count, the
   range and the filters of the charts in view (the advanced view keeps the last ones while
-  `isPreviousData`, and the line stays theirs; with 20 or more dreams in view, a did-you-know tip
-  from `plentyLines` (the home screen one, `OFFLINE_TIP`, links its blog post), picked at random
-  by `PlentyLine` when plenty begins, kept while it lasts and never the one shown just before),
-  plus a Settings tip while advanced charting, then bedtime tracking, is off; below `sm` it hangs
-  from the recall chart) and on Settings under the electric sheep card (hidden while that card is
-  edited). Nothing there is sent anywhere.
+  `isPreviousData`, and the line stays theirs; with 20 or more dreams in view, or 5 to 19 in a
+  narrower range or behind a filter, a did-you-know tip from `plentyLines` (the home screen one,
+  `OFFLINE_TIP`, links its blog post), picked at random by `PlentyLine` when that begins, kept
+  while it lasts and never the one shown just before; "patterns are starting to show" is said of
+  the whole journal only, the "all" range without filters), plus a Settings tip while advanced
+  charting, then bedtime tracking, is off; below `sm` it hangs from the recall chart), on Settings
+  under the electric sheep card (hidden while that card is edited), and on the dreams page for an
+  empty journal (`WelcomeSheep.tsx`, on the "No dreams on this day yet." card: a welcome with
+  links to the symbols page, Settings, the FAQ and the blog; "empty" is an empty day with no
+  dream on any other day, by the day jumps' own two lookups, and none waiting to sync; online
+  only). Nothing there is sent anywhere.
 - A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
 - **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
   `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
