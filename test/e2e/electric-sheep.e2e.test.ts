@@ -667,6 +667,43 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, TEASER_COPY.dream.before)
   })
 
+  it("search: nothing opens on its own, and the sheep's click folds the teaser out and back", async () => {
+    // the three fixture dreams, none of them read yet: the sheep rests with nothing of its card's
+    // own to show (it used to be a dead sheep there, on every page of the results)
+    await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(STANDING, { timeout: 30_000 })
+    await sleep(500)
+    expect(await visibleCount(page, STANDING)).toBe(1)
+    expect(await countOf(page, "[data-sheep-bubble]")).toBe(0)
+    await hideDevOverlay(page)
+    const asks = countAsks(page)
+    try {
+      const sheep = await page.$(STANDING)
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before)
+      expect(await visibleTexts(page, TEASER)).toHaveLength(1)
+      // still on the same card, the teaser right under it
+      expect(await visibleCount(page, STANDING)).toBe(1)
+      expect(
+        await page.evaluate(
+          (standing, teaser) =>
+            document.querySelector(standing)!.closest(".MuiGrid-item") ===
+            document.querySelector(teaser)!.closest(".MuiGrid-item"),
+          STANDING,
+          TEASER
+        )
+      ).toBe(true)
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      expect(asks.count()).toBe(0)
+    } finally {
+      asks.stop()
+    }
+    // back to the day, freshly loaded: its teaser is there for the tests below
+    await openDreams()
+    await waitForText(page, TEASER_COPY.dream.before)
+  })
+
   it("asks, and the bubble appears, with a note when the dream was cut", async () => {
     await clickInCard(page, FIRST, ASK)
     await waitForText(page, BUBBLE_CAPTION)
@@ -751,7 +788,7 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await hasButton(page, LAST, ASK)).toBe(true)
   })
 
-  it("the sheep never asks: on a card with nothing to show its click does nothing", async () => {
+  it("the sheep never asks: with nothing of its card's to show, its click brings the teaser", async () => {
     await clickInCard(page, LAST, ASK)
     await waitForText(page, SILENCE_COPY.thin)
     expect(await sheepCardText(page)).toContain(LAST)
@@ -763,10 +800,15 @@ describe("on the dreams page (placeholder mode)", () => {
     const asks = countAsks(page)
     try {
       await sheep!.click()
-      await sleep(1000)
+      await waitForText(page, TEASER_COPY.dream.before)
       expect(asks.count()).toBe(0)
       expect(await bodyText(page)).not.toContain(SILENCE_COPY.thin)
       expect(await hasButton(page, LAST, ASK)).toBe(true)
+      expect(await sheepCardText(page)).toContain(LAST)
+      // and folds it again
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      expect(asks.count()).toBe(0)
     } finally {
       asks.stop()
     }

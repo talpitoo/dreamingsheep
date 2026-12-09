@@ -74,12 +74,13 @@ const SymbolCard = (props: SymbolCardProps) => {
     lastOpened: sheepCard.lastOpened,
     openOnLoad: sheepCard.openOnLoad,
   })
-  // the teaser's card: the sheep folds and unfolds it; otherwise it shows or hides what is there
+  // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
+  // card's own, it folds the teaser out and back. Never a way to ask
   const onSheepClick =
-    sheepCard.teaser !== null
-      ? sheepCard.onToggleTeaser
-      : sheep.mode === "toggle" || sheep.open
+    sheep.mode === "toggle" || sheep.open
       ? sheep.onSheepClick
+      : sheepCard.teaser !== null
+      ? sheepCard.onToggleTeaser
       : undefined
 
   function changeEdit(e: boolean) {

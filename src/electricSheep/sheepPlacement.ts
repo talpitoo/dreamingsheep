@@ -12,6 +12,26 @@ export function sheepStandsAt(ids: number[], calledTo: number | null): number | 
   return restingCardId(ids)
 }
 
+export type TeaserState = { at: number; shown: boolean }
+
+// The teaser belongs to the card the sheep stands on, and to no other: shown (true), or folded and
+// a click on the sheep away (false). So a sheep is never dead: with nothing of its card's own to
+// show (search results, where nothing opens on its own; a forgotten interpretation; a shrug put
+// away) its click folds the teaser out and back. null: not the sheep's card.
+export function teaserOn(
+  id: number,
+  sheepAt: number | null,
+  teaser: TeaserState | null
+): boolean | null {
+  if (sheepAt !== id) return null
+  return teaser?.at === id ? teaser.shown : false
+}
+
+// the sheep's click on a card with nothing of its own to show
+export function toggledTeaser(id: number, teaser: TeaserState | null): TeaserState {
+  return teaser?.at === id ? { at: id, shown: !teaser.shown } : { at: id, shown: true }
+}
+
 // The symbols a symbols page's sheep may stand on: the user's own, the only ones it interprets. For
 // a user without a single symbol of their own (a fresh sign-up sees pages of built-ins), any card
 // of the page will do, and its teaser explains the built-in symbols. A count that is not known (an
