@@ -5,7 +5,10 @@ type Env = Record<string, string | undefined>
 export const API_URL = "https://api.anthropic.com/v1/messages"
 export const API_VERSION = "2026-10-21"
 export const DEFAULT_MODEL = "claude-haiku-5-5"
-export const MAX_TOKENS = 2000
+// A backstop, not a length: the model never sees it, the prompt sets how long an answer is, and
+// the thinking before the answer counts against it. The largest symbol read used 1,432 tokens at
+// effort "medium" (2026-12-09); an answer cut off here would be the "unplugged" shrug.
+export const MAX_TOKENS = 4000
 export const TIMEOUT_MS = 30_000
 export const PLACEHOLDER_MODEL = "placeholder"
 

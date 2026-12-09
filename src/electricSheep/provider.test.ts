@@ -86,7 +86,7 @@ it("sends exactly the request the constraints describe", async () => {
   expect(init.signal).toBeInstanceOf(AbortSignal)
   expect(JSON.parse(init.body)).toEqual({
     model: "claude-haiku-5-5",
-    max_tokens: 2000,
+    max_tokens: 4000,
     system: "SECRET-SYSTEM-TEXT",
     messages: [{ role: "user", content: "SECRET-DREAM-TEXT" }],
     output_config: { effort: "medium" },

@@ -137,7 +137,8 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   its box was clicked in that edit: an untouched Update from such a tab would tick it again too.
 - **An interpret endpoint's input is only `{ id }`.** The server builds the prompt itself from the
   caller's own rows; nothing the client says becomes prompt text.
-- **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 2000).
+- **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 4000: a
+  backstop, the thinking before an answer counts against it).
 - **Dream text, prompts and interpretations never reach a log or an error message**: `rpc-server` logs
   every thrown error, so the provider never throws. Its one failure line carries only the status,
   error type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing

@@ -277,13 +277,15 @@ scenes): a dream cut at 8,000 characters took 5.9 s and 945 output tokens, one o
 characters 6.3 s and 1,015, a symbol with 60 dreams (20,400 input tokens) 7.2 s and 1,119, and a
 symbol with its full budget of 120,000 characters (39,600 input tokens, far under the 100,000
 where the price steps up) 9.1 s and 1,432. All four ended on their own. Thinking counts against
-`max_tokens` (2000), and an answer cut off there is a shrug ("unplugged"): the cap held, with
-about a quarter of it to spare on the largest read, one run each.
+`max_tokens`, and an answer cut off there is a shrug ("unplugged"): the cap of 2000 held, with
+about a quarter of it to spare on the largest read, one run each. So the cap went to 4000 the
+same day (maintainer): it is a backstop the model never sees, the prompt sets an answer's length,
+and the worst case for one call goes from $0.001 to $0.002 of output.
 
 ## Provider
 
 - Claude Haiku 5.5 (`claude-haiku-5-5`), `POST https://api.anthropic.com/v1/messages`, headers
-  `x-api-key`, `anthropic-version: 2026-10-21`, one non-streaming request, `output_config.effort: "medium"`, thinking left at its default, `max_tokens: 2000` (thinking counts toward it), 30 s
+  `x-api-key`, `anthropic-version: 2026-10-21`, one non-streaming request, `output_config.effort: "medium"`, thinking left at its default, `max_tokens: 4000` (thinking counts toward it), 30 s
   timeout, no retries, no `metadata.user_id`.
 - The text is the concatenation of the `text` blocks. `stop_reason: "refusal"` → `declined`;
   `max_tokens`, an empty text, any non-200, a timeout or a network error → `unavailable`.
