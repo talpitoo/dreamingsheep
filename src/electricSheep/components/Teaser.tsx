@@ -1,8 +1,8 @@
 import Link from "next/link"
 import { Fragment } from "react"
-import TextsmsOutlinedIcon from "@mui/icons-material/TextsmsOutlined"
 import { Routes } from "src/routes"
 import { TEASER_COPY } from "src/electricSheep/copy"
+import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 
 function AroundSettings({ copy }: { copy: { before: string; after: string } }) {
   return (
@@ -42,19 +42,7 @@ export function Teaser({
 }) {
   if (kind === "builtInSymbol") return <AroundSettings copy={TEASER_COPY.builtIn} />
   if (!optedIn) return <OptIn />
-  const copy = TEASER_COPY[kind]
-  return (
-    <Fragment>
-      {copy.before}
-      <TextsmsOutlinedIcon
-        color="primary"
-        fontSize="inherit"
-        titleAccess={TEASER_COPY.iconName}
-        className="text-lg align-text-bottom"
-      />
-      {copy.after}
-    </Fragment>
-  )
+  return <AroundSpeechBubble copy={TEASER_COPY[kind]} />
 }
 
 export default Teaser

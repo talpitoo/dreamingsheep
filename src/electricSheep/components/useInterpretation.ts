@@ -22,6 +22,7 @@ import {
 export interface InterpretationControls {
   mode: ButtonMode
   open: boolean
+  waiting: boolean // open with nothing in it yet: the ask is on its way
   reading: string | null
   partial: ReadingPartial | null
   silence: SheepSilence | null
@@ -135,8 +136,7 @@ export function useInterpretation({
 
   // the sheep's click: a mouse shortcut to show or hide, never a way to send a dream
   function onSheepClick() {
-    if (stateRef.current.open) dispatch({ type: "closed" })
-    else dispatch({ type: "show", hasReading })
+    dispatch({ type: "sheepClick", hasReading })
   }
 
   async function onForget() {
@@ -150,6 +150,7 @@ export function useInterpretation({
   return {
     mode: buttonMode(state, { enabled, hasReading }),
     open,
+    waiting: open && state.asking,
     reading,
     partial,
     silence: state.silence,

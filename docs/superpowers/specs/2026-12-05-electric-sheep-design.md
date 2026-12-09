@@ -202,7 +202,12 @@ dream's symbols appears — so it can notice a pattern instead of reciting symbo
 
 **For a custom symbol**: its name and the user's own description, how many dreams carry it, and up
 to the 30 most recent of those dreams (date, title, mood, other symbols, description cut to
-1,500 characters).
+1,500 characters). **Changed 2026-12-09 (maintainer)**: a count of dreams reads little of a
+journal of short entries, so it is a budget in characters now: the most recent dreams, whole
+(each cut at 8,000 characters like a dream of its own), as many as fit into 120,000 characters,
+200 at most; the dream the budget ends in is cut there. The Settings label, the Privacy Policy,
+the Terms and the FAQ say so **(the numbers are my call: well under the 100,000 tokens where the
+model's price steps up)**.
 
 A dream text longer than 8,000 characters is cut there and the sheep is told it was cut
 **(my call)**: one reading can never become an expensive one. The dreamer is told too, by the
@@ -246,10 +251,41 @@ blunt rather than pleasing, one angle rather than three; the counts are backgrou
 one changes everything; when nothing true comes it says so or answers "Mu."; no stock "Meh!", no
 breakfast; a house quote only when it truly fits. The language rule and the hard lines above stay.
 
+**Round of 2026-12-09 (maintainer)**, after a week of real dreams: the answers were good, but the
+same either/or question kept coming ("were you X or Y?", "who is the one dreaming?"), a dream's
+language was remarked on ("the dream is in Hungarian, so…"; one answer came back in Hungarian),
+and a long, detailed dream got the same one cryptic line as a short one. So: the reading is aimed
+at the **blind spot** ("a wise man really listening, and after a silence poking you where it pains
+the most"); a question is welcome but not owed, and the either/or one is kept for the rare dream
+that is about that; the dreamer is addressed as "you"; **length follows the dream** (one to three
+sentences for a few lines, up to three short paragraphs and 150 words for a long, detailed dream);
+the language of a dream is never mentioned, and both prompts end with a line of ours asking for
+English (`ANSWER_IN_ENGLISH`: the nearest instruction wins); Twin Peaks is described as a way of
+looking, and a line from it may be borrowed beyond the house quotes when it stands on its own.
+The request runs at `effort: "medium"` since 2026-12-09 (it was `low`; the maintainer's decision
+after this comparison). Ten made-up prompts (eight dreams, two symbols), each asked once at `low`
+and once at `medium`:
+`medium` thought before answering on 8 of 10 (`low` on 1), took about 4.3 s against 1.8 s
+(median; the slowest 5.8 s), and billed about three times the output tokens (5,720 against 1,860
+over the ten; 860 at most in one answer, well inside `max_tokens`), so a call costs about 1.6
+times as much. Its answers were shorter and denser and retold less; the one answer that gave an
+instruction away ("the system says not to name it") was a `low` one. All twenty were in English,
+none mentioned a language and none asked the either/or question.
+
+The largest prompts, four more calls at `medium` the same day (dreams generated from made-up
+scenes): a dream cut at 8,000 characters took 5.9 s and 945 output tokens, one of 6,000
+characters 6.3 s and 1,015, a symbol with 60 dreams (20,400 input tokens) 7.2 s and 1,119, and a
+symbol with its full budget of 120,000 characters (39,600 input tokens, far under the 100,000
+where the price steps up) 9.1 s and 1,432. All four ended on their own. Thinking counts against
+`max_tokens`, and an answer cut off there is a shrug ("unplugged"): the cap of 2000 held, with
+about a quarter of it to spare on the largest read, one run each. So the cap went to 4000 the
+same day (maintainer): it is a backstop the model never sees, the prompt sets an answer's length,
+and the worst case for one call goes from $0.001 to $0.002 of output.
+
 ## Provider
 
 - Claude Haiku 5.5 (`claude-haiku-5-5`), `POST https://api.anthropic.com/v1/messages`, headers
-  `x-api-key`, `anthropic-version: 2026-10-21`, one non-streaming request, `output_config.effort: "low"`, thinking left at its default, `max_tokens: 2000` (thinking counts toward it), 30 s
+  `x-api-key`, `anthropic-version: 2026-10-21`, one non-streaming request, `output_config.effort: "medium"`, thinking left at its default, `max_tokens: 4000` (thinking counts toward it), 30 s
   timeout, no retries, no `metadata.user_id`.
 - The text is the concatenation of the `text` blocks. `stop_reason: "refusal"` → `declined`;
   `max_tokens`, an empty text, any non-200, a timeout or a network error → `unavailable`.

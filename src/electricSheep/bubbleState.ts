@@ -5,14 +5,17 @@ import type { InterpretResult, SheepSilence } from "./interpretation"
 export type BubbleState = { open: boolean; asking: boolean; silence: SheepSilence | null }
 
 export const CLOSED: BubbleState = { open: false, asking: false, silence: null }
-const ASKING: BubbleState = { open: false, asking: true, silence: null }
+// the bubble opens with the click, to wait in: with the model thinking first, an answer takes
+// 4 to 9 seconds, and the place it will appear is where the eye already is
+const ASKING: BubbleState = { open: true, asking: true, silence: null }
 const OPEN: BubbleState = { open: true, asking: false, silence: null }
 
 export type BubbleEvent =
   | { type: "click"; hasReading: boolean; online: boolean }
   | { type: "answered"; result: InterpretResult }
   | { type: "failed" }
-  | { type: "closed" } // the sheep's click on an open bubble, a forgotten reading, the card going offline or into edit mode
+  | { type: "sheepClick"; hasReading: boolean } // shows or hides what is there; never asks
+  | { type: "closed" } // a forgotten reading, the card going offline or into edit mode
   | { type: "openedElsewhere" } // another card of the same list opened its bubble: one at a time
   | { type: "show"; hasReading: boolean } // a freshly loaded page opens its saved interpretation
 
@@ -30,11 +33,17 @@ export function nextBubble(state: BubbleState, event: BubbleEvent): BubbleState 
       return event.result.ok ? OPEN : { open: true, asking: false, silence: event.result.reason }
     case "failed":
       return state.asking ? { open: true, asking: false, silence: "unavailable" } : state
+    // while the sheep thinks its click does nothing: the ask is on its way and cannot be taken back
+    case "sheepClick":
+      if (state.asking) return state
+      if (state.open) return CLOSED
+      return event.hasReading ? OPEN : state
     case "closed":
       return CLOSED
-    // an ask in flight is left alone: its answer then opens this bubble and closes the other one
+    // a waiting bubble folds like any other, and its ask goes on: the answer then opens this
+    // bubble again and closes the other one
     case "openedElsewhere":
-      return state.open ? CLOSED : state
+      return state.open ? { ...CLOSED, asking: state.asking } : state
     case "show":
       return !state.open && !state.asking && event.hasReading ? OPEN : state
   }

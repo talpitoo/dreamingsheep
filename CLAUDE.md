@@ -137,19 +137,22 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   its box was clicked in that edit: an untouched Update from such a tab would tick it again too.
 - **An interpret endpoint's input is only `{ id }`.** The server builds the prompt itself from the
   caller's own rows; nothing the client says becomes prompt text.
-- **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 2000).
+- **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 4000: a
+  backstop, the thinking before an answer counts against it).
 - **Dream text, prompts and interpretations never reach a log or an error message**: `rpc-server` logs
   every thrown error, so the provider never throws. Its one failure line carries only the status,
   error type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing
   key in production): never text.
 - **An interpretation is rendered as a plain text node** (`pre-wrap`), never as HTML.
-- **Clicking the sheep never asks**: it only shows or hides what a card already has. What opens on
+- **Clicking the sheep never asks**: it only shows or hides what a card already has, or, with
+  nothing of the card's own, the hardcoded teaser (so the sheep is never dead). What opens on
   its own is limited to a fresh load of a dreams day or a symbols page (online, every width): the
   bottom-most saved interpretation, or a hardcoded teaser (on a symbols page of someone without a
   single symbol of their own, one that explains the built-in symbols, opted in or not). The other
-  sheep (home page, blog, FAQ, privacy policy, terms of service, Stats, Settings) are hardcoded
-  bubbles: nothing in them is sent anywhere. The five on public pages are plain text with no link
-  and nothing about the visitor; the home page's says the site's aggregate numbers (already public
+  sheep (home page, blog, FAQ, privacy policy, terms of service, Stats, Settings, and the dreams
+  page's welcome for an empty journal) are hardcoded bubbles: nothing in them is sent anywhere.
+  The five on public pages are plain text (the FAQ's with the button's icon) with no link and
+  nothing about the visitor; the home page's says the site's aggregate numbers (already public
   there), and none of them says AI, on purpose (maintainer: the AI is described where it is
   switched on, and in the FAQ card above the FAQ's sheep and the legal pages' own text).
 - **A symbol's interpretation is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
@@ -160,8 +163,11 @@ user, 18+ for this feature only (the site stays 16+). How it is built:
   together, kept in memory per process (`limiter.ts`); a failed ask is not counted as an interpretation, but
   every ask takes one of 3 × the limit attempts a day, never given back. The hard money limit is the
   Claude Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3
-  dreams are not read; the dream text, title, symbol names and the symbol's note are capped
-  (`prompts.ts`).
+  dreams are not read; the dream text, title, symbol names and the symbol's note are capped, and
+  a symbol is read with its most recent dreams, as many as fit into a budget of 120,000
+  characters, 200 at most (`prompts.ts`). Those numbers are in the Privacy Policy's wording; the
+  Settings label has only the one that bounds what is sent (the 200: the budget can only make it
+  less) and links the policy for the rest: change them together.
 - **Offline the feature is hidden completely** (button, bubble, sheep, saved interpretations). Nothing was
   added to `PERSISTED_QUERY_KEYS`: a dream's saved interpretation rides inside the already-persisted
   `getDreams` snapshot and is cleared by `forgetDeviceData`; symbol interpretations are not kept offline.

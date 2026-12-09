@@ -275,3 +275,37 @@ Decisions:
   the resting card); that teaser is `TEASER_COPY.builtIn`, a link to Settings ("Predefined
   symbols") and a pointer to "New symbol". It shows whether or not the user opted in **(my call: it
   is about symbols, not the AI)**; online only, once per page load, like every teaser.
+
+## Round 4 (2026-12-09): after the first days of v6.1.0
+
+The maintainer's list after using the released sheep (the follow-up PR to #48).
+
+- **A sheep is never dead.** On search results the sheep rests and nothing opens on its own, so on
+  a card without an interpretation its click did nothing ("it is not working like usually the
+  toggling"; it looked like a pagination bug, and was the same on every page). Now the sheep's
+  card always has the teaser: shown, or folded and a click away (`teaserOn`, `toggledTeaser`).
+  The card's own bubble (an interpretation, a shrug) still comes first. What opens on its own is
+  unchanged **(the rule is my call; the bug report is the maintainer's)**.
+- **Stats: "patterns are starting to show" is said of the whole journal only** (the "all" range,
+  no filter). With 5 to 19 dreams in a narrower range or behind a filter the journal may be a full
+  one, so the sheep says a did-you-know tip there, as with plenty **(my call: the page does not
+  know how big the journal is, and one more query for a line of copy is not worth it)**.
+- **A welcome on an empty journal**: the dreams page's "No dreams on this day yet." card gets a
+  hardcoded sheep with links to the symbols page, Settings, the FAQ and the blog
+  (`WELCOME_SHEEP`, `WelcomeSheep.tsx`). "Empty journal" is an empty day with no dream on any other
+  day (the day jumps' own two lookups, shared by query key) and none waiting to sync; online only
+  **(the detection is my call; the maintainer asked for "freshly signed up users")**.
+- **A line that names the button shows it**: the FAQ's sheep and the Settings preview carry the
+  card button's outlined speech bubble icon inline, as the teasers do (`AroundSpeechBubble`). The
+  blog post's own text is left as it is **(my call: an article, not a placeholder)**.
+- Outside the sheep, same PR: the landing page's two posts are hand-picked (`LANDING_BLOGS`),
+  part 2 of the backstory points to part 3, and the Predefined symbols card on Settings says what
+  the built-in symbols are for.
+- **The bubble opens with the click, and waits** (the maintainer's idea, the same day the request
+  went to effort `medium` and an answer started taking 4 to 9 seconds instead of 2): the page
+  loader turns in the bubble until the answer or the shrug takes its place, and the button keeps
+  its hourglass ("both"). The sheep walks over, and the other bubbles and the teaser fold, at the
+  click. **My calls:** while it thinks the sheep is not clickable (the ask cannot be taken back);
+  a waiting bubble folded by another card's goes on asking and its answer opens it again, as an
+  ask in flight always did; the waiting bubble has no caption and no footer, and at 116px it is
+  about as tall as a short answer, so the page moves once for those.

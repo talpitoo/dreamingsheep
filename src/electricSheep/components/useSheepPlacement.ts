@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { onLoad, sheepStandsAt } from "src/electricSheep/sheepPlacement"
+import {
+  onLoad,
+  sheepStandsAt,
+  teaserOn,
+  toggledTeaser,
+  type TeaserState,
+} from "src/electricSheep/sheepPlacement"
 
 export interface SheepCardProps {
   hasSheep: boolean // the electric sheep stands on this card
   onCalled: (id: number) => void // this card's bubble opened
   lastOpened: number | null // the card whose bubble opened last: only its bubble stays open
   openOnLoad: string | null // the load this card opens its saved interpretation for
-  teaser: boolean | null // null: not the teaser's card; true: the teaser shows; false: folded
-  onToggleTeaser: () => void // the sheep's click on the teaser's card
+  teaser: boolean | null // null: not the sheep's card; true: the teaser shows; false: folded
+  onToggleTeaser: () => void // the sheep's click on a card with nothing of its own to show
 }
 
 // One sheep per list: where it stands, and what a freshly loaded day or page opens (online only,
@@ -15,7 +21,8 @@ export interface SheepCardProps {
 // once per load key: a refetch (an edit, an ask, a delete, a new dream) keeps the key, so nothing
 // opens again and a teaser that went away stays away (going offline sends it away too: the
 // connection coming back is not a fresh load). Without a key (search results) nothing is decided:
-// the sheep rests on the second-to-last card, as it always did.
+// the sheep rests on the second-to-last card, as it always did. Wherever it stands, its click
+// folds the teaser out and back when its card has nothing of its own to show (teaserOn).
 export function useSheepPlacement({
   cards,
   optedIn,
@@ -28,7 +35,7 @@ export function useSheepPlacement({
   loadKey?: string // set only while the rows are this load's own (not keepPreviousData's)
 }): (id: number) => SheepCardProps {
   const [calledTo, setCalledTo] = useState<number | null>(null)
-  const [teaser, setTeaser] = useState<{ at: number; shown: boolean } | null>(null)
+  const [teaser, setTeaser] = useState<TeaserState | null>(null)
   const [openAt, setOpenAt] = useState<{ at: number; key: string } | null>(null)
   const decidedFor = useRef<string | null>(null)
 
@@ -57,8 +64,10 @@ export function useSheepPlacement({
     setCalledTo(id)
     setTeaser(null)
   }, [])
-  const onToggleTeaser = useCallback(() => {
-    setTeaser((current) => current && { ...current, shown: !current.shown })
+  const toggleTeaser = useCallback((id: number) => {
+    setTeaser((current) => toggledTeaser(id, current))
+    // the sheep stays with its teaser, whatever the list does next (a refetch, a deleted card)
+    setCalledTo(id)
   }, [])
 
   const ids = cards.map((card) => card.id)
@@ -76,7 +85,7 @@ export function useSheepPlacement({
     onCalled,
     lastOpened: calledTo,
     openOnLoad: openAt?.at === id ? openAt.key : null,
-    teaser: online && teaser?.at === id ? teaser.shown : null,
-    onToggleTeaser,
+    teaser: teaserOn(id, sheepAt, teaser),
+    onToggleTeaser: () => toggleTeaser(id),
   })
 }

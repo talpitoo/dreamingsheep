@@ -15,6 +15,7 @@ import {
   waitForText,
 } from "./helpers"
 import {
+  aroundIconText,
   BLOG_PATREON_SHEEP,
   BUBBLE_CAPTION,
   BUTTON_LABELS,
@@ -30,6 +31,8 @@ import {
   STATS_COPY,
   TEASER_COPY,
   TERMS_SHEEP,
+  WELCOME_SHEEP,
+  welcomeText,
 } from "src/electricSheep/copy"
 import { interpretationText } from "src/electricSheep/interpretation"
 import { onLoad } from "src/electricSheep/sheepPlacement"
@@ -527,6 +530,8 @@ function expectHangsUnder(hanging: Hanging) {
 }
 
 const TEASER = '[data-sheep-bubble="teaser"]'
+// the card button's own outlined speech bubble, drawn inline in a line that points at the button
+const BUTTON_ICON = 'svg[data-testid="TextsmsOutlinedIcon"]'
 
 /** The text of each element matching the selector that takes up room on the page. */
 function visibleTexts(page: Page, selector: string): Promise<string[]> {
@@ -548,6 +553,25 @@ function countAsks(page: Page): { count: () => number; stop: () => void } {
   }
   page.on("request", listener)
   return { count: () => asks, stop: () => page.off("request", listener) }
+}
+
+// While the sheep thinks, its card's bubble is open already, with the page loader in it
+const WAITING = '[data-sheep-bubble="waiting"]'
+
+/** Holds the page's interpret requests back for `ms` (the placeholder answers at once); returns the undo. */
+async function holdAsks(page: Page, ms: number): Promise<() => Promise<void>> {
+  const onRequest = (request: HTTPRequest) => {
+    if (request.isInterceptResolutionHandled()) return
+    if (request.method() === "POST" && /\/api\/rpc\/interpret(Dream|Symbol)$/.test(request.url()))
+      setTimeout(() => void request.continue().catch(() => undefined), ms)
+    else void request.continue()
+  }
+  await page.setRequestInterception(true)
+  page.on("request", onRequest)
+  return async () => {
+    page.off("request", onRequest)
+    await page.setRequestInterception(false)
+  }
 }
 
 // real mouse clicks: in development Next's error overlay (the known hydration warning) lies open
@@ -667,6 +691,43 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, TEASER_COPY.dream.before)
   })
 
+  it("search: nothing opens on its own, and the sheep's click folds the teaser out and back", async () => {
+    // the three fixture dreams, none of them read yet: the sheep rests with nothing of its card's
+    // own to show (it used to be a dead sheep there, on every page of the results)
+    await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(STANDING, { timeout: 30_000 })
+    await sleep(500)
+    expect(await visibleCount(page, STANDING)).toBe(1)
+    expect(await countOf(page, "[data-sheep-bubble]")).toBe(0)
+    await hideDevOverlay(page)
+    const asks = countAsks(page)
+    try {
+      const sheep = await page.$(STANDING)
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before)
+      expect(await visibleTexts(page, TEASER)).toHaveLength(1)
+      // still on the same card, the teaser right under it
+      expect(await visibleCount(page, STANDING)).toBe(1)
+      expect(
+        await page.evaluate(
+          (standing, teaser) =>
+            document.querySelector(standing)!.closest(".MuiGrid-item") ===
+            document.querySelector(teaser)!.closest(".MuiGrid-item"),
+          STANDING,
+          TEASER
+        )
+      ).toBe(true)
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      expect(asks.count()).toBe(0)
+    } finally {
+      asks.stop()
+    }
+    // back to the day, freshly loaded: its teaser is there for the tests below
+    await openDreams()
+    await waitForText(page, TEASER_COPY.dream.before)
+  })
+
   it("asks, and the bubble appears, with a note when the dream was cut", async () => {
     await clickInCard(page, FIRST, ASK)
     await waitForText(page, BUBBLE_CAPTION)
@@ -751,7 +812,7 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await hasButton(page, LAST, ASK)).toBe(true)
   })
 
-  it("the sheep never asks: on a card with nothing to show its click does nothing", async () => {
+  it("the sheep never asks: with nothing of its card's to show, its click brings the teaser", async () => {
     await clickInCard(page, LAST, ASK)
     await waitForText(page, SILENCE_COPY.thin)
     expect(await sheepCardText(page)).toContain(LAST)
@@ -763,10 +824,15 @@ describe("on the dreams page (placeholder mode)", () => {
     const asks = countAsks(page)
     try {
       await sheep!.click()
-      await sleep(1000)
+      await waitForText(page, TEASER_COPY.dream.before)
       expect(asks.count()).toBe(0)
       expect(await bodyText(page)).not.toContain(SILENCE_COPY.thin)
       expect(await hasButton(page, LAST, ASK)).toBe(true)
+      expect(await sheepCardText(page)).toContain(LAST)
+      // and folds it again
+      await sheep!.click()
+      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      expect(asks.count()).toBe(0)
     } finally {
       asks.stop()
     }
@@ -900,6 +966,59 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, BUBBLE_CAPTION)
     expect(await countOf(page, TEASER)).toBe(0)
     expect(await sheepCardText(page)).toContain(SECOND)
+  })
+
+  it("while the sheep thinks its bubble is already open, the page loader in it", async () => {
+    // SECOND's interpretation is open, FIRST has none; FIRST's answer is held back
+    const release = await holdAsks(page, 2500)
+    try {
+      await clickInCard(page, FIRST, ASK)
+      // long before the answer
+      await page.waitForSelector(WAITING, { timeout: 2000 })
+      await sleep(300)
+      expect(await countOf(page, `${WAITING} .loading-spiral`)).toBe(1)
+      // with the click the sheep is over there, SECOND's bubble has folded, the button waits
+      expect(await sheepCardText(page)).toContain(FIRST)
+      expect(await hasButton(page, SECOND, SHOW)).toBe(true)
+      expect(await hasButton(page, FIRST, BUTTON_LABELS.asking)).toBe(true)
+      expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+      // nothing to show or hide yet: the sheep is not clickable while it thinks
+      expect(
+        await page.$eval(STANDING, (sheep) => window.getComputedStyle(sheep).pointerEvents)
+      ).toBe("none")
+      // the answer takes the loader's place, in the same bubble
+      await waitForText(page, BUBBLE_CAPTION)
+      await sleep(300)
+      expect(await countOf(page, WAITING)).toBe(0)
+      expect(await hasButton(page, FIRST, HIDE)).toBe(true)
+      expect(await sheepCardText(page)).toContain(FIRST)
+      expect(await bodyText(page)).toContain(CUT_NOTE)
+    } finally {
+      await release()
+    }
+  })
+
+  it("on a phone the sheep hangs over the waiting bubble, and a shrug takes the loader's place", async () => {
+    await page.setViewport({ width: 375, height: 800 })
+    const release = await holdAsks(page, 2000)
+    try {
+      await reload()
+      await clickInCard(page, LAST, ASK)
+      await page.waitForSelector(WAITING, { timeout: 2000 })
+      await sleep(300)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toContain(LAST)
+      expectHangsUnder(hanging!)
+      // LAST is too thin to read
+      await waitForText(page, SILENCE_COPY.thin)
+      expect(await countOf(page, WAITING)).toBe(0)
+      await clickInCard(page, LAST, ASK)
+      await waitForText(page, SILENCE_COPY.thin, { absent: true })
+    } finally {
+      await release()
+      await page.setViewport({ width: 1280, height: 900 })
+    }
   })
 
   it("switched off: no buttons, and the teaser invites to Settings", async () => {
@@ -1236,6 +1355,76 @@ describe("on the symbols page without a symbol of one's own", () => {
   })
 })
 
+// The dreams page asks getDreams three ways: the day's list and the day jumps' two lookups (the
+// nearest dream before the day, and after it)
+type DreamsAsk = "list" | "before" | "after"
+const NO_DREAMS = '{"json":{"result":{"dreams":[],"nextPage":null,"hasMore":false,"count":0}}}'
+const oneDreamOn = (dayIso: string) =>
+  JSON.stringify({
+    json: {
+      result: {
+        dreams: [{ id: 1, dreamAt: `${dayIso}T10:00:00.000Z` }],
+        nextPage: null,
+        hasMore: false,
+        count: 1,
+      },
+    },
+    meta: { values: { "result.dreams.0.dreamAt": ["Date"] } },
+  })
+
+/**
+ * Answers every getDreams request of the page from `answer`, after `delay` ms: the seeded users'
+ * journals are not reliably empty, so the answers are, not the database. `asked` collects what
+ * was asked; `stop` puts the page back.
+ */
+async function fakeGetDreams(
+  page: Page,
+  answer: (ask: DreamsAsk) => { body: string; delay?: number }
+) {
+  const asked: DreamsAsk[] = []
+  const onRequest = (request: HTTPRequest) => {
+    if (request.isInterceptResolutionHandled()) return
+    if (request.method() !== "POST" || !request.url().endsWith("/api/rpc/getDreams")) {
+      void request.continue()
+      return
+    }
+    const params = JSON.parse(request.postData() || "{}").json ?? {}
+    const ask: DreamsAsk =
+      params.take !== 1 ? "list" : params.orderBy?.dreamAt === "desc" ? "before" : "after"
+    asked.push(ask)
+    const { body, delay = 0 } = answer(ask)
+    setTimeout(
+      () => void request.respond({ status: 200, contentType: "application/json", body }),
+      delay
+    )
+  }
+  await page.setRequestInterception(true)
+  page.on("request", onRequest)
+  return {
+    asked,
+    stop: async () => {
+      page.off("request", onRequest)
+      await page.setRequestInterception(false)
+    },
+  }
+}
+
+/** Clicks a day of the month the dreams calendar shows: a day switch that keeps the query cache. */
+async function clickCalendarDay(page: Page, dayIso: string) {
+  await page.evaluate((dayOfMonth) => {
+    const day = [...document.querySelectorAll<HTMLElement>("button.MuiPickersDay-root")].find(
+      (button) => button.textContent === dayOfMonth
+    )
+    if (!day) throw new Error(`no day ${dayOfMonth} in the calendar`)
+    day.click()
+  }, String(Number(dayIso.slice(8))))
+  await page.waitForFunction(
+    (day) => window.location.search.includes(`date=${day}`),
+    { timeout: 30_000 },
+    dayIso
+  )
+}
+
 // The hardcoded sheep on the home page, the blog, FAQ, the privacy policy, the terms, Stats and
 // Settings: never clickable, nothing sent anywhere; from md up standing on what is above, below md
 // hanging from it.
@@ -1259,7 +1448,9 @@ describe("the sheep says (hardcoded)", () => {
   it("FAQ, logged out: under the electric sheep card, plain text, hanging on a phone", async () => {
     await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
     await waitForText(page, "What is the electric sheep?")
-    expect(await visibleTexts(page, SAYS)).toEqual([FAQ_SHEEP])
+    // the button it talks about is shown, not only named: its icon sits in the line
+    expect(await visibleTexts(page, SAYS)).toEqual([aroundIconText(FAQ_SHEEP)])
+    expect(await countOf(page, `${SAYS} ${BUTTON_ICON}`)).toBe(1)
     expect(await countOf(page, `${SAYS} a`)).toBe(0)
     expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(1)
     expect(await hangingSheep(page)).toEqual([])
@@ -1267,7 +1458,7 @@ describe("the sheep says (hardcoded)", () => {
     try {
       await page.reload({ waitUntil: "networkidle2" })
       await waitForText(page, "What is the electric sheep?")
-      expect(await visibleTexts(page, SAYS)).toEqual([FAQ_SHEEP])
+      expect(await visibleTexts(page, SAYS)).toEqual([aroundIconText(FAQ_SHEEP)])
       expect(await visibleCount(page, `${SAYS} ${STANDING}`)).toBe(0)
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
@@ -1552,13 +1743,116 @@ describe("the sheep says (hardcoded)", () => {
     }
   })
 
+  it("Dreams: an empty journal is welcomed, an empty day of a full journal is not", async () => {
+    // an empty day of zhuangzi's journal: the day jumps' lookups find dreams on other days
+    await page.goto(`${BASE}/dreams?date=2001-01-01`, { waitUntil: "networkidle2" })
+    await waitForText(page, "No dreams on this day yet.")
+    await page.waitForSelector('[data-day-jump="next"]:not([disabled])', { timeout: 30_000 })
+    await sleep(500)
+    expect(await countOf(page, SAYS)).toBe(0)
+    // the same day of an empty journal: every getDreams answer says "none"
+    const fake = await fakeGetDreams(page, () => ({ body: NO_DREAMS }))
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      expect(await visibleTexts(page, `${SAYS} [data-sheep-bubble="says"]`)).toEqual([
+        welcomeText(),
+      ])
+      const links = WELCOME_SHEEP.flatMap((part) => (typeof part === "string" ? [] : [part]))
+      expect(
+        await page.$$eval(`${SAYS} a`, (anchors) =>
+          anchors.map((a) => [a.textContent, a.getAttribute("href")])
+        )
+      ).toEqual(links.map((part) => [part.link, `/${part.to}`]))
+      // on the "no dreams" card, before the New dream button
+      expect(
+        await page.evaluate((says) => {
+          const text = document.body.innerText
+          return (
+            document.querySelector(says)!.previousElementSibling?.textContent ===
+              "No dreams on this day yet." &&
+            text.indexOf("welcome to dreamingsheep") < text.toUpperCase().indexOf("NEW DREAM")
+          )
+        }, SAYS)
+      ).toBe(true)
+      expect(await visibleCount(page, STANDING)).toBe(1)
+      // a phone: it hangs from that card
+      await page.setViewport({ width: 375, height: 800 })
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      const [hanging, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(hanging!.above).toBe("No dreams on this day yet.")
+      expectHangsUnder(hanging!)
+    } finally {
+      await fake.stop()
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+  })
+
+  it("Dreams: answers kept from an earlier visit of a day do not bring the welcome", async () => {
+    // an empty journal looked at on two days, then its first dream lands on the second: back on
+    // the first day, the "none after this day" kept from before is older than that dream
+    const [first, second] = ["2001-01-01", "2001-01-05"]
+    let dreamOn: string | null = null
+    const fake = await fakeGetDreams(page, (ask) =>
+      ask === "after" && dreamOn ? { body: oneDreamOn(dreamOn), delay: 1500 } : { body: NO_DREAMS }
+    )
+    try {
+      await page.goto(`${BASE}/dreams?date=${first}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await clickCalendarDay(page, second)
+      await sleep(1000)
+      expect(await countOf(page, SAYS)).toBe(1)
+      dreamOn = second
+      fake.asked.length = 0
+      await clickCalendarDay(page, first)
+      // the day's list has answered "none" again, the lookup's fresh answer is still on its way
+      await sleep(700)
+      expect(fake.asked).toEqual(expect.arrayContaining(["list", "after"]))
+      expect(await countOf(page, SAYS)).toBe(0)
+      // it arrives (the next-day tab comes alive): a dream on the 5th, and still no welcome
+      await page.waitForSelector('[data-day-jump="next"]:not([disabled])', { timeout: 30_000 })
+      await sleep(300)
+      expect(await countOf(page, SAYS)).toBe(0)
+    } finally {
+      await fake.stop()
+    }
+  })
+
+  it("Dreams: the welcome stays while its answers are asked again", async () => {
+    let delay = 0
+    const fake = await fakeGetDreams(page, () => ({ body: NO_DREAMS, delay }))
+    try {
+      await page.goto(`${BASE}/dreams?date=2001-01-01`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(500)
+      // coming back to the tab asks all three again; with nothing new they say the same
+      delay = 1000
+      fake.asked.length = 0
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+      await sleep(400)
+      expect(fake.asked).toEqual(expect.arrayContaining(["list", "before", "after"]))
+      expect(await countOf(page, SAYS)).toBe(1)
+      await sleep(1200)
+      expect(await countOf(page, SAYS)).toBe(1)
+    } finally {
+      await fake.stop()
+    }
+  })
+
   it("Settings: a preview under the electric sheep card, gone while it is edited", async () => {
     await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
     await page.waitForSelector(SAYS, { timeout: 30_000 })
     await sleep(500)
     const said = await visibleTexts(page, SAYS)
     expect(said).toHaveLength(1)
-    expect([SETTINGS_SHEEP.on, SETTINGS_SHEEP.off]).toContain(said[0])
+    expect([aroundIconText(SETTINGS_SHEEP.on), aroundIconText(SETTINGS_SHEEP.off)]).toContain(
+      said[0]
+    )
+    expect(await countOf(page, `${SAYS} ${BUTTON_ICON}`)).toBe(1)
     // right after the card
     expect(
       await page.evaluate(

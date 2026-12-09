@@ -20,7 +20,7 @@ import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { Fragment, Suspense } from "react"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs } from "src/pages/api/blog/get-blogs"
+import { getLandingBlogs } from "src/pages/api/blog/get-blogs"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { SheepCaption } from "src/electricSheep/components/SheepBubble"
 import { LANDING_SHEEP_SIGNATURE } from "src/electricSheep/copy"
@@ -279,8 +279,8 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
       lastMonthLucidCount,
       topSymbols,
       unicornDreamsCount,
-      // no article to be "related" to out here, so this is simply the two freshest posts
-      relatedBlogs: getRelatedBlogs(),
+      // no article to be "related" to out here: two posts hand-picked for a first-time visitor
+      relatedBlogs: getLandingBlogs(),
     },
   }
 }

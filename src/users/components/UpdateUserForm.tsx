@@ -26,6 +26,7 @@ import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
 import { SETTINGS_LABEL, SETTINGS_SHEEP } from "src/electricSheep/copy"
+import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
@@ -315,6 +316,20 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
             className={classnames("pb-0", editForm !== "symbols" ? "" : "-mx-4")}
           />
           <CardContent>
+            {/* what the built-in symbols are for, on the resting card too (the picker's own label,
+                how to pick them, shows only while the card is edited). Greyed like a disabled
+                label until then, as the other cards' first sentences are; the link keeps its
+                colour. In edit mode the card is 16px wider on both sides: -mx-4, like that label */}
+            <Typography
+              variant="body1"
+              className={classnames("mb-4", editForm !== "symbols" ? "text-black/[.38]" : "-mx-4")}
+            >
+              These built-in symbols are only examples, for an easier start and for the fun of it
+              (nobody expects you to dream of Dracula), though some may fit your nights well. The
+              real power lies in your own symbols, which you create on the{" "}
+              <Link href={Routes.SymbolsPage()}>Symbols page</Link> or on the fly while writing a
+              dream.
+            </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12}>
                 <SymbolsRadioList isDisabled={editForm !== "symbols"} />
@@ -573,7 +588,9 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
       {editForm !== "electric-sheep" && (
         <SheepSays gap={12} className="mb-3">
           <Typography variant="body2">
-            {user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+            <AroundSpeechBubble
+              copy={user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+            />
           </Typography>
         </SheepSays>
       )}

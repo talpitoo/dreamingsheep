@@ -55,7 +55,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             <PageTitle image={titlePrivacyPolicy} text="Privacy policy" width={195} height={55} />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 8 December 2026, <strong> Data Controller:</strong>{" "}
+              <strong>Last updated:</strong> 9 December 2026, <strong> Data Controller:</strong>{" "}
               Tóth Tamás, Serbia
             </Alert>
 
@@ -215,10 +215,11 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       off), date and time of day, type, recall, mood, the names of its symbols with
                       how many of your dreams carry each, and the total number of dreams in your
                       journal. Sent for a symbol: its name, your note on it, how many dreams it is
-                      on, and for up to the 30 most recent of those dreams: date, title, mood, the
-                      names of their other symbols and an excerpt of the text (up to 1,500
-                      characters each). Never sent: your email, username or any account identifier.
-                      Anthropic may not use it to train its models (its{" "}
+                      on, and for the most recent of those dreams, as many as fit into 120,000
+                      characters (200 dreams at most): date, title, mood, the names of their other
+                      symbols and the text (cut off beyond 8,000 characters, as for a dream of its
+                      own). Never sent: your email, username or any account identifier. Anthropic
+                      may not use it to train its models (its{" "}
                       <Link href="https://www.anthropic.com/legal/commercial-terms">
                         Commercial Terms
                       </Link>
