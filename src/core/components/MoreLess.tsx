@@ -1,3 +1,4 @@
+import { forwardRef, type CSSProperties } from "react"
 import classnames from "src/utils/classnames"
 
 export interface MoreLessProps {
@@ -7,6 +8,8 @@ export interface MoreLessProps {
   // in the grey of a symbol's note, where that is the text it ends
   muted?: boolean
   className?: string
+  // a place measured at runtime: where a cut text's last word ends
+  style?: CSSProperties
 }
 
 // "… more" where a card has more to show than fits, "less" while it shows it all. It reads as the
@@ -15,9 +18,14 @@ export interface MoreLessProps {
 // is its own, so the text before it is cut without one. What it does is the caller's: on the
 // dream and symbol cards it names the card in the address, which expands it exactly as a link to
 // it does.
-export function MoreLess({ expanded, onMore, onLess, muted, className }: MoreLessProps) {
+export const MoreLess = forwardRef<HTMLButtonElement, MoreLessProps>(function MoreLess(
+  { expanded, onMore, onLess, muted, className, style },
+  ref
+) {
   return (
     <button
+      ref={ref}
+      style={style}
       type="button"
       data-card-more
       aria-expanded={expanded}
@@ -32,6 +40,6 @@ export function MoreLess({ expanded, onMore, onLess, muted, className }: MoreLes
       {expanded ? "less" : "…\u00a0more"}
     </button>
   )
-}
+})
 
 export default MoreLess

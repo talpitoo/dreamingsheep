@@ -382,6 +382,92 @@ describe("card links", () => {
     expect(await countOf(page, EXPANDED)).toBe(1)
   })
 
+  // "… more" ends the text where the text ends (maintainer, 2026-12-10: "inline next to the last
+  // word, just like less"): a third line that stops midway has it right after its last word, in
+  // place of the cut's own ellipsis; only a third line that is full keeps it at the right edge.
+  it("more follows the last word of a third line that ends midway, and a full line's right edge", async () => {
+    const SHORT = `${run}-short`
+    const made: number[] = []
+    // where the folded cards' "… more" sit, against the text they end
+    const mores = (text: string, lastWord: string | null) =>
+      page.evaluate(
+        (text, lastWord) =>
+          [...document.querySelectorAll<HTMLElement>(".MuiCard-root")]
+            .filter(
+              (card) => card.textContent?.includes(text) && !card.closest("[data-card-expanded]")
+            )
+            .map((card) => {
+              const more = card.querySelector<HTMLElement>("[data-card-more]")
+              const paragraph = card.querySelector<HTMLElement>(".line-clamp")
+              if (!more || !paragraph) return null
+              const moreBox = more.getBoundingClientRect()
+              const textBox = paragraph.getBoundingClientRect()
+              // the last word of the third line, measured where it is drawn
+              let word: DOMRect | null = null
+              const node = paragraph.firstChild
+              const at = lastWord ? node?.textContent?.indexOf(lastWord) ?? -1 : -1
+              if (node && lastWord && at >= 0) {
+                const range = document.createRange()
+                range.setStart(node, at)
+                range.setEnd(node, at + lastWord.length)
+                word = range.getBoundingClientRect()
+              }
+              return {
+                afterWord: word ? Math.round(moreBox.left - word.right) : null,
+                onWordsLine: word ? Math.abs(moreBox.bottom - word.bottom) < 8 : null,
+                toRightEdge: Math.round(textBox.right - moreBox.right),
+                leftHalf: moreBox.left < textBox.left + textBox.width / 2,
+              }
+            }),
+        text,
+        lastWord
+      )
+    try {
+      for (const title of ["one", "two", "three"]) {
+        const dream = await rpc(page, "createDream", {
+          dreamAt: new Date(2017, 0, 16, 12).toISOString(),
+          title: `${SHORT} ${title}`,
+          description: `${SHORT} walked in.\nthe room was quiet.\nthirdly\nand then the rest of it,\nwhich nobody sees before more.`,
+          type: "REGULAR",
+          time: "NIGHT",
+          recall: "N_A",
+          mood: 3,
+          favorite: false,
+          symbols: [],
+        })
+        if (dream.status !== 200) throw new Error(`createDream: ${dream.status}`)
+        made.push(dream.result.id)
+      }
+      await page.goto(`${BASE}/search?q=${encodeURIComponent(SHORT)}`, {
+        waitUntil: "networkidle2",
+      })
+      await waitForText(page, `${SHORT} three`)
+      await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+      await sleep(800)
+      // three results, the sheep's one expanded: two are folded
+      const short = await mores(SHORT, "thirdly")
+      expect(short).toHaveLength(2)
+      for (const more of short) {
+        expect(more).not.toBeNull()
+        expect(more!.onWordsLine).toBe(true)
+        // right after the word, where the cut's own ellipsis would be
+        expect(more!.afterWord).toBeGreaterThanOrEqual(0)
+        expect(more!.afterWord).toBeLessThan(8)
+        expect(more!.leftHalf).toBe(true)
+      }
+    } finally {
+      for (const id of made) await rpc(page, "deleteDream", { id })
+    }
+    // a text that fills its third line: "… more" is laid over that line's end, as before
+    await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+    await waitForText(page, SECOND)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await sleep(800)
+    const full = await mores(LONG.slice(0, 40), null)
+    expect(full).toHaveLength(1)
+    expect(Math.abs(full[0]!.toRightEdge)).toBeLessThan(3)
+  })
+
   it("a search result's title leads to the dream's day, where it is expanded and not edited", async () => {
     await clickInCard(page, FIRST, "a")
     await page.waitForFunction((day) => window.location.search.includes(day), {}, day.param)

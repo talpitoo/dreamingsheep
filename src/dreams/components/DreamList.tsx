@@ -100,6 +100,29 @@ interface DreamItemProps {
   sheepCard: SheepCardProps // where the list's one sheep stands, and its conversation
 }
 
+// what "… more" needs after a last word before it has been measured: about its own width
+const MORE_ROOM = 56
+
+// Where a cut text's last line that shows ends, from the text's left edge: the right end of the
+// last word on it, or 0 when that line is an empty one (a blank line in the dream: the cut's
+// ellipsis stands at its start). null when nothing can be measured. The lines the cut hides are
+// still laid out, below the box: they are not counted.
+function lastLineEnd(text: HTMLElement): number | null {
+  const box = text.getBoundingClientRect()
+  const lineHeight = parseFloat(getComputedStyle(text).lineHeight)
+  if (!(lineHeight > 0)) return null
+  const range = document.createRange()
+  range.selectNodeContents(text)
+  let right: number | null = null
+  for (const line of Array.from(range.getClientRects())) {
+    // only what is drawn on the last line that shows
+    if (line.width === 0 || line.bottom > box.bottom + 1) continue
+    if (line.bottom <= box.bottom - lineHeight / 2) continue
+    if (line.right > (right ?? -Infinity)) right = line.right
+  }
+  return right === null ? 0 : Math.max(0, right - box.left)
+}
+
 const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: DreamItemProps) => {
   const router = useRouter()
   // a link to this card (`?id=`), or its own "more": shown expanded, never opened for editing.
@@ -124,12 +147,31 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
     setEdit(e)
   }
 
-  // off the dreams page a description is cut to three lines: "more" only where it really is
+  // Off the dreams page a description is cut to three lines: "more" only where it really is,
+  // and where the text ends. A third line that stops midway (a line break in the dream) has
+  // "… more" right after its last word; only a full one has it at the right edge. `moreAt` is
+  // that last word's end, from the text's left edge; null for the right edge. Measured again
+  // when the card's width changes: the lines break elsewhere.
   const descriptionRef = useRef<HTMLElement | null>(null)
+  const moreRef = useRef<HTMLButtonElement | null>(null)
   const [isCut, setCut] = useState(false)
+  const [moreAt, setMoreAt] = useState<number | null>(null)
   useEffect(() => {
     const text = descriptionRef.current
-    if (text) setCut(text.scrollHeight > text.clientHeight + 1)
+    if (!text) return
+    const measure = () => {
+      const cut = text.scrollHeight > text.clientHeight + 1
+      setCut(cut)
+      const end = cut ? lastLineEnd(text) : null
+      // room for "… more" itself after the word: without it, the right edge as before
+      const room = moreRef.current?.offsetWidth ?? MORE_ROOM
+      setMoreAt(end !== null && end + room <= text.clientWidth ? end : null)
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(text)
+    return () => observer.disconnect()
   }, [dream.description, expanded, isEdit])
 
   useEffect(() => {
@@ -212,10 +254,22 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
                     line: laid over it, fading in from the card's grey */}
                 {!isDreamPage && !expanded && isCut && (
                   <MoreLess
+                    ref={moreRef}
                     expanded={false}
                     onMore={link.expand}
                     onLess={link.fold}
-                    className="absolute right-4 bottom-4 pl-8 leading-6 [background-image:linear-gradient(to_right,transparent,var(--color-mui-secondary-light)_1.5rem)]"
+                    // after the last word it covers the cut's ellipsis with its own; at the
+                    // right edge it fades in over the end of a full line. Both as a background
+                    // image: the button's own transparent background colour would win over
+                    // another colour utility
+                    className={classnames(
+                      "absolute bottom-4 leading-6",
+                      moreAt === null
+                        ? "right-4 pl-8 [background-image:linear-gradient(to_right,transparent,var(--color-mui-secondary-light)_1.5rem)]"
+                        : "[background-image:linear-gradient(var(--color-mui-secondary-light),var(--color-mui-secondary-light))]"
+                    )}
+                    // the text starts at the card's own 16px padding
+                    style={moreAt === null ? undefined : { left: moreAt + 16 }}
                   />
                 )}
               </CardContent>
