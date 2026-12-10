@@ -1,0 +1,99 @@
+import type { RouteUrlObject } from "src/routes"
+import type { SheepSilence } from "src/electricSheep/interpretation"
+
+// The conversation with the electric sheep, as a pure state machine (issue #49). It lives in the
+// browser tab only: nothing of it is stored on the server, and the tab forgets it on ✕, on a new
+// speech bubble click and on logout. Shared by client and server: types, limits and pure helpers.
+
+export const MAX_MESSAGE_CHARS = 1000 // of one typed message
+export const MAX_EXCHANGES = 10 // sent along with a message
+export const MAX_HISTORY_TEXT_CHARS = 4000 // of one earlier message, when sent along
+
+// The card a conversation is about: the dream or symbol whose speech bubble button started it.
+// Only that button sends a card; a conversation that was typed from the start is about none.
+export type About = { kind: "dream" | "symbol"; id: number }
+// A link under an answer. Address and label are built by our code (links.ts), never by the model
+export type ChatLink = { href: RouteUrlObject; label: string }
+export type ChatMessage =
+  | { from: "you"; text: string }
+  | { from: "sheep"; text: string; links: ChatLink[]; note: string | null }
+  | { from: "sheep"; silence: SheepSilence } // a shrug: no answer, and why
+export interface Conversation {
+  about: About | null
+  messages: ChatMessage[]
+  pending: boolean // an answer is on its way: one thing is asked at a time
+}
+export const NO_CONVERSATION: Conversation = { about: null, messages: [], pending: false }
+
+export type ConversationEvent =
+  | { type: "started"; about: About } // a speech bubble click: forgets what was there
+  | { type: "said"; text: string }
+  | { type: "answered"; message: ChatMessage }
+  | { type: "failed" } // the unavailable shrug
+  | { type: "forgotten" } // ✕, logout
+
+export function nextConversation(state: Conversation, event: ConversationEvent): Conversation {
+  switch (event.type) {
+    // while an answer is on its way nothing else is asked: that ask cannot be taken back
+    case "started":
+      return state.pending ? state : { about: event.about, messages: [], pending: true }
+    case "said":
+      if (state.pending) return state
+      return {
+        about: state.about,
+        messages: [...state.messages, { from: "you", text: event.text }],
+        pending: true,
+      }
+    // an answer nobody waits for (✕ came first) is dropped
+    case "answered":
+      if (!state.pending) return state
+      return { about: state.about, messages: [...state.messages, event.message], pending: false }
+    case "failed":
+      if (!state.pending) return state
+      return {
+        about: state.about,
+        messages: [...state.messages, { from: "sheep", silence: "unavailable" }],
+        pending: false,
+      }
+    case "forgotten":
+      return NO_CONVERSATION
+  }
+}
+
+// Cuts at `max` UTF-16 units and drops a high surrogate left dangling at the end (half an emoji):
+// a lone surrogate makes a request invalid for the API
+function cut(text: string, max: number): string {
+  if (text.length <= max) return text
+  const end = text.charCodeAt(max - 1)
+  return text.slice(0, end >= 0xd800 && end <= 0xdbff ? max - 1 : max)
+}
+
+// What is sent of a typed message: trimmed and cut at MAX_MESSAGE_CHARS. null: nothing to send
+export function cleanMessage(text: string): string | null {
+  const clean = cut(text.trim(), MAX_MESSAGE_CHARS).trim()
+  return clean === "" ? null : clean
+}
+
+// What goes along with a new message: the last MAX_EXCHANGES exchanges, who said what and nothing
+// else (no links, no notes), each text cut. A shrug is no answer, so it is left out together with
+// the question it was the answer to; the question still waiting for its answer is the message
+// being sent, not history. The answer to a speech bubble click has no question before it and is
+// kept while it fits.
+export function history(messages: ChatMessage[]): { from: "you" | "sheep"; text: string }[] {
+  const said: { from: "you" | "sheep"; text: string }[] = []
+  const dropQuestion = () => {
+    if (said[said.length - 1]?.from === "you") said.pop()
+  }
+  for (const message of messages) {
+    if (message.from === "you") {
+      dropQuestion() // two questions in a row: the first one never got an answer
+      said.push({ from: "you", text: cut(message.text, MAX_HISTORY_TEXT_CHARS) })
+    } else if ("silence" in message) {
+      dropQuestion()
+    } else {
+      said.push({ from: "sheep", text: cut(message.text, MAX_HISTORY_TEXT_CHARS) })
+    }
+  }
+  dropQuestion()
+  return said.slice(-2 * MAX_EXCHANGES)
+}
