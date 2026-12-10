@@ -52,6 +52,11 @@ describe("the system prompt of a typed message", () => {
     expect(SYSTEM).toMatch(/Never write an address/)
   })
 
+  // real answers, 2026-12-10: asked "why do you think…" about a dream, it added the FAQ's "Why?"
+  it("says that talking about a dream or a symbol usually needs no link", () => {
+    expect(SYSTEM).toMatch(/usually needs no link: leave "links" empty unless they ask where/)
+  })
+
   it("keeps the fixed lines of the interpretation prompt, word for word", () => {
     expect(FIXED_LINES.length).toBeGreaterThan(2)
     for (const line of FIXED_LINES) {
