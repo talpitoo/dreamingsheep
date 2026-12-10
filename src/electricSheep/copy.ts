@@ -25,7 +25,17 @@ export const SILENCE_COPY: Record<SheepSilence, string> = {
 }
 export const SILENCE_COPY_SYMBOL_THIN =
   "i have met this symbol in fewer than three of your dreams, and two is a coincidence. tag it a few more times and i will have a theory."
-export function silenceText(kind: "dream" | "symbol", reason: SheepSilence): string {
+// A typed message's own shrugs, where a card's line would mislead: its day's limit is counted
+// apart from the interpretations' (a card's button may still work, so not "all i can do"), and
+// nothing was "read". The rest are the card's lines.
+export const SILENCE_COPY_TYPED: Partial<Record<SheepSilence, string>> = {
+  limit:
+    "i am all talked out for today. even electric sheep run out of battery. plug me in overnight and we can chat again tomorrow.",
+  declined:
+    "this one i would rather not answer. no judgement, some questions are simply above my pay grade (i am paid in grass). Meh!",
+}
+export function silenceText(kind: "dream" | "symbol" | "typed", reason: SheepSilence): string {
+  if (kind === "typed") return SILENCE_COPY_TYPED[reason] ?? SILENCE_COPY[reason]
   return kind === "symbol" && reason === "thin" ? SILENCE_COPY_SYMBOL_THIN : SILENCE_COPY[reason]
 }
 const olderDreams = (count: number) => `${count} older ${count === 1 ? "dream" : "dreams"}`

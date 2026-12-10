@@ -2,19 +2,18 @@ import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { Alert, Typography } from "@mui/material"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
-import type { Conversation } from "src/electricSheep/conversation"
+import { silenceKind, type Conversation } from "src/electricSheep/conversation"
 import { BUBBLE_CAPTION, BUTTON_LABELS, silenceText } from "src/electricSheep/copy"
 import { ChatBox } from "src/electricSheep/components/ChatBox"
 import { SheepCaption, type SheepBubbleProps } from "src/electricSheep/components/SheepBubble"
 import type { Copilot } from "src/electricSheep/components/useCopilot"
 
-// A shrug's line. The answer to a card's button is the first thing said, and its "too thin" names
-// what was thin (a dream's text, or a symbol's three dreams); a typed message is never too thin.
+// A shrug's line: a card's button and a typed message each have their own (the card's "too thin"
+// names what was thin, a typed message's limit is its own day's count)
 function shrug(conversation: Conversation, index: number): string {
   const message = conversation.messages[index]
   if (!message || message.from !== "sheep" || !("silence" in message)) return ""
-  const kind = index === 0 && conversation.about ? conversation.about.kind : "dream"
-  return silenceText(kind, message.silence)
+  return silenceText(silenceKind(conversation, index), message.silence)
 }
 
 // The conversation, oldest first: what you typed and what the sheep said, each as a plain text

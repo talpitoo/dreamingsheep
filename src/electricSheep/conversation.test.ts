@@ -10,6 +10,7 @@ import {
   linkPageOf,
   localDay,
   nextConversation,
+  silenceKind,
   type ChatMessage,
   type Conversation,
 } from "./conversation"
@@ -254,5 +255,27 @@ describe("the browser's own day", () => {
     expect(localDay(new Date(2026, 11, 10, 23, 59))).toBe("2026-12-10")
     expect(localDay(new Date(2026, 11, 10, 0, 1))).toBe("2026-12-10")
     expect(localDay(new Date(2027, 0, 5, 12))).toBe("2027-01-05")
+  })
+})
+
+describe("silenceKind", () => {
+  const shrug: ChatMessage = { from: "sheep", silence: "limit" }
+
+  it("a card's button was not answered: the shrug is about that dream or symbol", () => {
+    expect(silenceKind({ about: { kind: "dream", id: 1 }, messages: [shrug] }, 0)).toBe("dream")
+    expect(silenceKind({ about: { kind: "symbol", id: 2 }, messages: [shrug] }, 0)).toBe("symbol")
+  })
+
+  it("a typed message was not answered: the shrug is about what was typed", () => {
+    expect(silenceKind({ about: null, messages: [you("hi"), shrug] }, 1)).toBe("typed")
+    // in a conversation about a card too
+    const about = { kind: "symbol" as const, id: 2 }
+    expect(silenceKind({ about, messages: [sheep("baa"), you("and?"), shrug] }, 2)).toBe("typed")
+    // the card's own shrug stays the card's, whatever is typed after it
+    expect(silenceKind({ about, messages: [shrug, you("and?"), shrug] }, 0)).toBe("symbol")
+  })
+
+  it("a shrug out of nowhere reads as a dream's", () => {
+    expect(silenceKind({ about: null, messages: [shrug] }, 0)).toBe("dream")
   })
 })

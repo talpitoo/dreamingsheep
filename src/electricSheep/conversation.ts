@@ -102,6 +102,18 @@ export function nextConversation(state: Conversation, event: ConversationEvent):
   }
 }
 
+// What a shrug of the sheep's answered, by its place in the conversation: a typed message (the one
+// right before it), or a card's button (the first thing in a conversation about that card). The
+// two have lines of their own in copy.ts: a typed message is counted apart from an interpretation
+// and is never "too thin".
+export function silenceKind(
+  conversation: Pick<Conversation, "about" | "messages">,
+  index: number
+): "dream" | "symbol" | "typed" {
+  if (conversation.messages[index - 1]?.from === "you") return "typed"
+  return conversation.about?.kind ?? "dream"
+}
+
 // Cuts at `max` UTF-16 units and drops a high surrogate left dangling at the end (half an emoji):
 // a lone surrogate makes a request invalid for the API
 function cut(text: string, max: number): string {

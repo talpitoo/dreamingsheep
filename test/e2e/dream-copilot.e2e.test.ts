@@ -19,6 +19,8 @@ import {
   PLACEHOLDER_ANSWER,
   PLACEHOLDER_READING,
   SETTINGS_SHEEP,
+  SILENCE_COPY,
+  silenceText,
   STATS_COPY,
 } from "src/electricSheep/copy"
 import { MAX_EXCHANGES, MAX_MESSAGE_CHARS } from "src/electricSheep/conversation"
@@ -1176,5 +1178,286 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     expect(sent.bodies).toHaveLength(1)
     sent.stop()
     await click(page, FORGET)
+  })
+
+  // ---- offline, and the edges ---------------------------------------------------------------
+
+  it("offline there is no chat box and no thread anywhere; back online the conversation is there again", async () => {
+    // a hand-written page: its own hardcoded line stays (it is page content), the chat goes
+    await open("/faq")
+    await say(page, "are you there?")
+    await waitForAnswers(page, 1)
+    const before = await thread(page)
+    expect(before.map((said) => said.by)).toEqual(["you", "sheep"])
+    const sent = typedMessages(page)
+    try {
+      await page.setOfflineMode(true)
+      try {
+        await page.waitForFunction(
+          (chat) => !document.querySelector(chat),
+          { timeout: 30_000 },
+          CHAT
+        )
+        await page.waitForSelector(SAYS, { timeout: 30_000 })
+        expect(await thread(page)).toEqual([])
+        expect(await page.$("[data-sheep-thread]")).toBeNull()
+        expect(await page.$(FORGET)).toBeNull()
+        expect(await visibleCount(page, "[data-sheep-bubble]")).toBe(1)
+        expect(await said(page, SAYS)).toBe(aroundIconText(FAQ_SHEEP))
+        const text = await page.evaluate(() => document.body.innerText)
+        expect(text).not.toContain("are you there?")
+        expect(text).not.toContain(PLACEHOLDER_ANSWER)
+        expect(text).not.toContain(BUBBLE_CAPTION)
+      } finally {
+        await page.setOfflineMode(false)
+      }
+      await waitForAnswers(page, 1)
+      expect(await thread(page)).toEqual(before)
+      expect(await visibleCount(page, CHAT)).toBe(1)
+
+      // a list: no sheep at all offline, and the conversation under it again with the connection
+      await open(dayPath())
+      await waitForAnswers(page, 1)
+      expect((await sheepSpot(page)).bubbles.map((bubble) => bubble.kind)).toEqual(["thread"])
+      await page.setOfflineMode(true)
+      try {
+        await page.waitForFunction(() => !document.querySelector("[data-electric-sheep]"), {
+          timeout: 30_000,
+        })
+        expect(await page.$$eval("[data-sheep-bubble]", (list) => list.length)).toBe(0)
+        expect(await page.$(CHAT)).toBeNull()
+        expect(await thread(page)).toEqual([])
+        // nor a button on a card to ask with
+        expect(await page.$(ASK)).toBeNull()
+      } finally {
+        await page.setOfflineMode(false)
+      }
+      await waitForAnswers(page, 1)
+      expect(await thread(page)).toEqual(before)
+      expect((await sheepSpot(page)).sheep).toBe(1)
+      // coming and going asked nothing
+      expect(sent.bodies).toEqual([])
+    } finally {
+      sent.stop()
+    }
+    await click(page, FORGET)
+
+    // a visitor's public page keeps its hardcoded sheep offline, as before
+    const context = await browser.createIncognitoBrowserContext()
+    try {
+      const visitor = await context.newPage()
+      await visitor.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+      await visitor.waitForSelector(SAYS, { timeout: 30_000 })
+      await visitor.setOfflineMode(true)
+      await sleep(1000)
+      expect(await visibleCount(visitor, SAYS)).toBe(1)
+      expect(await said(visitor, SAYS)).toBe(aroundIconText(FAQ_SHEEP))
+      expect(await visitor.$(CHAT)).toBeNull()
+    } finally {
+      await context.close()
+    }
+  })
+
+  it("a message sent in the instant the connection drops goes nowhere, then or on reconnect", async () => {
+    await open("/faq")
+    const sent = typedMessages(page)
+    try {
+      // The instant itself: the browser knows the connection is gone and the page has not drawn
+      // itself without the box yet (it does within a few milliseconds, so the press and the drop
+      // are made one step here: the browser says "offline" to whoever asks during the press).
+      await page.focus(FIELD)
+      await page.keyboard.type("into the void")
+      const pressed = await page.evaluate((chat) => {
+        const form = document.querySelector(chat) as HTMLFormElement
+        const field = form.querySelector("input") as HTMLInputElement
+        Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false })
+        try {
+          form.requestSubmit()
+          return { online: navigator.onLine, field: field.value }
+        } finally {
+          delete (navigator as any).onLine
+        }
+      }, CHAT)
+      // nothing went out, and what was typed is still in the field
+      expect(pressed).toEqual({ online: false, field: "into the void" })
+      expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+      await sleep(500)
+      expect(await thread(page)).toEqual([])
+      expect(await chatKeys(page)).toEqual([])
+      // the connection really goes, and comes back: nothing was waiting to be sent
+      await page.setOfflineMode(true)
+      try {
+        await page.waitForFunction(
+          (chat) => !document.querySelector(chat),
+          { timeout: 30_000 },
+          CHAT
+        )
+      } finally {
+        await page.setOfflineMode(false)
+      }
+      await page.waitForSelector(CHAT, { timeout: 30_000 })
+      await sleep(2500)
+      expect(sent.bodies).toEqual([])
+      expect(await thread(page)).toEqual([])
+      expect(await chatKeys(page)).toEqual([])
+    } finally {
+      sent.stop()
+    }
+  })
+
+  it("a message whose request the dropped connection cut is the unplugged shrug, and is not sent again", async () => {
+    await open("/faq")
+    const cut = (request: HTTPRequest) => {
+      if (request.isInterceptResolutionHandled()) return
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/sayToElectricSheep"))
+        void request.abort("internetdisconnected")
+      else void request.continue()
+    }
+    const sent = typedMessages(page)
+    try {
+      await page.setRequestInterception(true)
+      page.on("request", cut)
+      try {
+        await say(page, "are you still there?")
+        await waitForAnswers(page, 1)
+      } finally {
+        page.off("request", cut)
+        await page.setRequestInterception(false)
+      }
+      expect(await thread(page)).toEqual([
+        { by: "you", text: "are you still there?", links: [] },
+        { by: "sheep", text: SILENCE_COPY.unavailable, links: [] },
+      ])
+      await sleep(2000)
+      expect(sent.bodies).toHaveLength(1) // the one that was cut, and nothing after it
+      // the next message is a new one: the question that got no answer does not go along
+      await say(page, "hello again")
+      await waitForAnswers(page, 2)
+      expect(sent.bodies).toHaveLength(2)
+      expect(sent.bodies[1]).toMatchObject({ text: "hello again", history: [] })
+    } finally {
+      sent.stop()
+    }
+    await click(page, FORGET)
+  })
+
+  it("a double press on send makes one request, and so does a double click on a card's button", async () => {
+    await open(dayPath())
+    const sent = typedMessages(page)
+    const asked: unknown[] = []
+    const listener = (request: HTTPRequest) => {
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/interpretDream"))
+        asked.push(JSON.parse(request.postData() ?? "{}").json)
+    }
+    page.on("request", listener)
+    try {
+      await page.focus(FIELD)
+      await page.keyboard.type("twice?")
+      await page.$eval(CHAT, (form) => {
+        ;(form as HTMLFormElement).requestSubmit()
+        ;(form as HTMLFormElement).requestSubmit()
+      })
+      await waitForAnswers(page, 1)
+      await sleep(800)
+      expect(sent.bodies).toHaveLength(1)
+      expect((await thread(page)).map((said) => said.by)).toEqual(["you", "sheep"])
+
+      const clicked = await page.evaluate(
+        (title, ask) => {
+          const card = [...document.querySelectorAll(".MuiCard-root")].find((candidate) =>
+            candidate.textContent?.includes(title)
+          )
+          const button = card?.querySelector(ask) as HTMLElement | null
+          button?.click()
+          button?.click()
+          return !!button
+        },
+        ONE,
+        ASK
+      )
+      expect(clicked).toBe(true)
+      await page.waitForFunction(() => !document.querySelector('[data-said-by="you"]'), {
+        timeout: 30_000,
+      })
+      await waitForAnswers(page, 1)
+      await sleep(800)
+      expect(asked).toEqual([{ id: dreams[ONE] }])
+      expect(await thread(page)).toEqual([{ by: "sheep", text: PLACEHOLDER_READING, links: [] }])
+    } finally {
+      page.off("request", listener)
+      sent.stop()
+    }
+    await click(page, FORGET)
+  })
+
+  it("the day's limit of typed messages is a shrug of its own in the thread, and a card's button still asks", async () => {
+    await open(dayPath())
+    const stop = await fakeRpc(
+      page,
+      "sayToElectricSheep",
+      '{"json":{"result":{"ok":false,"reason":"limit"}}}'
+    )
+    try {
+      await say(page, "one more?")
+      await waitForAnswers(page, 1)
+    } finally {
+      await stop()
+    }
+    // the line is about talking: reading a dream is counted on its own, and may still be had
+    const talkedOut = silenceText("typed", "limit")
+    expect(talkedOut).not.toBe(SILENCE_COPY.limit)
+    expect(await thread(page)).toEqual([
+      { by: "you", text: "one more?", links: [] },
+      { by: "sheep", text: talkedOut, links: [] },
+    ])
+    // the box is still there, and so is the card's button, which asks and is answered
+    expect(await visibleCount(page, CHAT)).toBe(1)
+    await clickInCard(page, TWO, ASK)
+    await page.waitForFunction(() => !document.querySelector('[data-said-by="you"]'), {
+      timeout: 30_000,
+    })
+    await waitForAnswers(page, 1)
+    expect(await thread(page)).toEqual([{ by: "sheep", text: PLACEHOLDER_READING, links: [] }])
+    // in a conversation about a card too, a typed message's limit is the typed one
+    const again = await fakeRpc(
+      page,
+      "sayToElectricSheep",
+      '{"json":{"result":{"ok":false,"reason":"limit"}}}'
+    )
+    try {
+      await say(page, "and now?")
+      await waitForAnswers(page, 2)
+    } finally {
+      await again()
+    }
+    expect((await thread(page))[2]).toEqual({ by: "sheep", text: talkedOut, links: [] })
+    await click(page, FORGET)
+  })
+
+  it("the chat box is a form of its own on every page, never inside another form", async () => {
+    for (const path of [
+      "/faq",
+      "/faq?id=export",
+      "/blog/the-brainstorming",
+      "/privacy-policy",
+      "/terms-of-service",
+      dayPath(),
+      "/symbols",
+      "/search",
+      "/stats",
+      "/settings",
+      "/settings?id=advanced-charting",
+    ]) {
+      await open(path)
+      expect(await visibleCount(page, CHAT), path).toBe(1)
+      // a form inside a form is not HTML: Enter in the field would submit the outer one
+      expect(await page.$$eval("form form", (nested) => nested.length), path).toBe(0)
+      expect(
+        await page.$eval(SEND, (send) =>
+          (send as HTMLButtonElement).form?.hasAttribute("data-chat-box")
+        ),
+        path
+      ).toBe(true)
+    }
   })
 })
