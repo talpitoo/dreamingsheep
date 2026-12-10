@@ -19,13 +19,16 @@ function shrug(conversation: Conversation, index: number): string {
 // The conversation, oldest first: what you typed and what the sheep said, each as a plain text
 // node (never HTML: an answer is the model's words), a sheep's links under its answer (address
 // and words written by our code, links.ts), its note when something was cut, a shrug as its line,
-// and the page loader while an answer is on its way. It scrolls inside itself, in a box no taller
-// than half the window, so the chat box under it stays where it is.
+// and the page loader while an answer is on its way. From md up it scrolls inside itself, in a box
+// no taller than half the window, so the chat box under it stays where it is. On a phone the
+// whole conversation shows and the bubble grows with it (maintainer, 2026-12-10): a box that
+// scrolls inside a page that scrolls is two scrollbars under one thumb.
 export function SheepThread({ conversation }: { conversation: Conversation }) {
   const { messages, pending } = conversation
   const box = useRef<HTMLDivElement | null>(null)
   // to the newest message's first line: a long answer is read from its top, a short one shows
-  // whole (the browser stops at the end). The box only: the page is never scrolled
+  // whole (the browser stops at the end). The box only: the page is never scrolled (on a phone,
+  // where the box does not scroll, this moves nothing)
   useEffect(() => {
     const thread = box.current
     const newest = thread?.lastElementChild
@@ -36,7 +39,7 @@ export function SheepThread({ conversation }: { conversation: Conversation }) {
     <div
       ref={box}
       data-sheep-thread
-      className="relative flex flex-col gap-3 max-h-[50vh] overflow-y-auto"
+      className="relative flex flex-col gap-3 md:max-h-[50vh] md:overflow-y-auto"
     >
       {messages.map((message, index) =>
         message.from === "you" ? (

@@ -81,8 +81,10 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   the card of a hand-written page (`data-card-id`, `data-card-expanded`). A card's own "… more" /
   "less" (`MoreLess`) names it in the address too, in place: no step in the browser's history, no
   jump. It reads as the end of the text it belongs to, not as a button (maintainer, 2026-12-10):
-  that text's colour, a little smaller, no caret; on a dream laid over the end of the third line
-  in place of the cut's ellipsis, on a symbol right after its one-line note (alone when there is
+  that text's colour, a little smaller, no caret; on a dream in place of the cut's ellipsis,
+  right after the last word of a third line that ends midway and laid over the end of a full one
+  (`lastLineEnd` in `DreamList` measures where the text ends, again when the card's width
+  changes), on a symbol right after its one-line note (alone when there is
   no note: its dreams are the more), and "less" after the last word of the whole text: of a
   symbol's note too, or after the last of its dreams when it has no note, never down in the row
   of a card's buttons ("concatenated just like the more link, so not in the footer"). Only one
@@ -426,8 +428,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 - **What the bubble holds** (`sheepTalk` in `components/SheepThread.tsx`): the quiet line (a tip,
   or the spot's own line) while nothing is said, the conversation otherwise (`SheepThread`:
   every message a plain text node, the links under an answer, the note when something was cut, a
-  shrug as its line, the page loader while an answer is on its way; it scrolls inside itself, no
-  taller than half the window). For those who opted in the footer has `BUBBLE_CAPTION` (once the
+  shrug as its line, the page loader while an answer is on its way; from `md` up it scrolls
+  inside itself, no taller than half the window, and on a phone the whole conversation shows and
+  the bubble grows: no box scrolling inside the page). For those who opted in the footer has `BUBBLE_CAPTION` (once the
   sheep has said something) and the `ChatBox`: a form of its own, never inside another form, a
   16px field (anything smaller makes a phone zoom in), send, and ✕ while there is a conversation.
   While an answer is on its way every asking control is disabled and the card's button is an

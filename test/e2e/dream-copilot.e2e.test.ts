@@ -1306,6 +1306,41 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     await click(page, FORGET)
   })
 
+  // Below md the bubble grows with the conversation: a box that scrolls inside a page that
+  // scrolls is two scrollbars under one thumb (maintainer, 2026-12-10)
+  it("on a phone the whole conversation shows and the bubble grows: nothing scrolls inside it", async () => {
+    const messages: unknown[] = []
+    for (let n = 1; n <= MAX_EXCHANGES + 2; n++) {
+      messages.push({ from: "you", text: `question ${n}` })
+      messages.push({ from: "sheep", text: `answer ${n}`, links: [], note: null })
+    }
+    await open("/faq")
+    await page.evaluate(
+      (key, value) => window.sessionStorage.setItem(key, value),
+      `ds.chat.${me}`,
+      JSON.stringify({ v: 2, about: null, page: "/faq", messages })
+    )
+    await page.setViewport({ width: 375, height: 700 })
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await waitForAnswers(page, MAX_EXCHANGES + 2)
+      const box = await page.$eval("[data-sheep-thread]", (element) => ({
+        height: element.clientHeight,
+        scrolls: element.scrollHeight > element.clientHeight + 1,
+        overflow: getComputedStyle(element).overflowY,
+      }))
+      expect(box.scrolls).toBe(false)
+      expect(box.overflow).toBe("visible")
+      expect(box.height).toBeGreaterThan(350) // taller than half of the 700px window
+      // every message is in the page, and the chat box is under the last one
+      expect(await thread(page)).toHaveLength(2 * (MAX_EXCHANGES + 2))
+      expect(await visibleCount(page, CHAT)).toBe(1)
+    } finally {
+      await page.setViewport({ width: 1280, height: 900 })
+    }
+    await click(page, FORGET)
+  })
+
   it("what the sheep said is shown as text, never as markup", async () => {
     const markup =
       '<b>bold</b> <img src="x" onerror="window.__sheepMarkup = 1"> [a](https://example.com)'
