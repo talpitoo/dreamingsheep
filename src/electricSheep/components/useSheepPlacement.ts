@@ -1,91 +1,60 @@
-import { useCallback, useEffect, useRef, useState } from "react"
-import {
-  onLoad,
-  sheepStandsAt,
-  teaserOn,
-  toggledTeaser,
-  type TeaserState,
-} from "src/electricSheep/sheepPlacement"
+import { useCallback, useEffect, useState } from "react"
+import { useRouter } from "next/router"
+import { linkedCardId } from "src/core/cardLink"
+import { sheepCard } from "src/electricSheep/sheepPlacement"
+import { useTips, useTour } from "src/electricSheep/components/TipSheep"
+import type { Tip } from "src/electricSheep/tips"
 
 export interface SheepCardProps {
   hasSheep: boolean // the electric sheep stands on this card
+  // What the sheep's bubble says while the card has nothing of its own open: a tip of the tour.
+  // null on every other card, and until the first tip is picked.
+  tip: Tip | null
+  onNextTip: () => void // the sheep's click while a tip shows
   onCalled: (id: number) => void // this card's bubble opened
+  onClosed: (id: number) => void // …and closed again
   lastOpened: number | null // the card whose bubble opened last: only its bubble stays open
-  openOnLoad: string | null // the load this card opens its saved interpretation for
-  teaser: boolean | null // null: not the sheep's card; true: the teaser shows; false: folded
-  onToggleTeaser: () => void // the sheep's click on a card with nothing of its own to show
 }
 
-// One sheep per list: where it stands, and what a freshly loaded day or page opens (online only,
-// on every width): the bottom-most saved interpretation, or the teaser on the resting card. Decided
-// once per load key: a refetch (an edit, an ask, a delete, a new dream) keeps the key, so nothing
-// opens again and a teaser that went away stays away (going offline sends it away too: the
-// connection coming back is not a fresh load). Without a key (search results) nothing is decided:
-// the sheep rests on the second-to-last card, as it always did. Wherever it stands, its click
-// folds the teaser out and back when its card has nothing of its own to show (teaserOn).
+// One sheep per list, for everyone on the tour (logged in and online, opted in or not): on the
+// card it is talking about, else on the linked card, else at rest on the second-to-last one
+// (sheepCard). Its bubble is always open: the card's own answer while there is one, otherwise a
+// tip, and a click on the sheep shows the next tip. Offline there is no sheep.
 export function useSheepPlacement({
   cards,
-  optedIn,
-  online,
-  loadKey,
 }: {
-  cards: { id: number; hasReading: boolean }[] // the cards the sheep may stand on, in order
-  optedIn: boolean // the user's electric sheep flag
-  online: boolean
-  loadKey?: string // set only while the rows are this load's own (not keepPreviousData's)
+  cards: number[] // the cards of the page, in order
 }): (id: number) => SheepCardProps {
-  const [calledTo, setCalledTo] = useState<number | null>(null)
-  const [teaser, setTeaser] = useState<TeaserState | null>(null)
-  const [openAt, setOpenAt] = useState<{ at: number; key: string } | null>(null)
-  const decidedFor = useRef<string | null>(null)
+  const router = useRouter()
+  const tour = useTour()
+  const { tip, next } = useTips(tour)
+  const [talkingAt, setTalkingAt] = useState<number | null>(null)
+  const [lastOpened, setLastOpened] = useState<number | null>(null)
 
+  // the first tip, once it is known who is asking and there is a card to say it on (an empty
+  // list's sheep is not this one: TipSheep, on the card that says the list is empty)
+  const hasCards = cards.length > 0
   useEffect(() => {
-    if (!loadKey || loadKey === decidedFor.current) return
-    decidedFor.current = loadKey
-    setTeaser(null)
-    setOpenAt(null)
-    // offline the sheep is away (phones open the same as desktop: the bubble is inline there too)
-    if (!online) return
-    const decision = onLoad(cards, optedIn)
-    if (!decision) return
-    setCalledTo(decision.sheepAt)
-    if (decision.open === "reading") setOpenAt({ at: decision.sheepAt, key: loadKey })
-    else setTeaser({ at: decision.sheepAt, shown: true })
-    // decided once per key, on the rows the key arrived with
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadKey])
-
-  // offline the sheep is away, the teaser included (its bubble would show without a sheep)
-  useEffect(() => {
-    if (!online) setTeaser(null)
-  }, [online])
+    if (tour && hasCards && tip === null) next()
+  }, [tour, hasCards, tip, next])
 
   const onCalled = useCallback((id: number) => {
-    setCalledTo(id)
-    setTeaser(null)
+    setTalkingAt(id)
+    setLastOpened(id)
   }, [])
-  const toggleTeaser = useCallback((id: number) => {
-    setTeaser((current) => toggledTeaser(id, current))
-    // the sheep stays with its teaser, whatever the list does next (a refetch, a deleted card)
-    setCalledTo(id)
+  const onClosed = useCallback((id: number) => {
+    setTalkingAt((current) => (current === id ? null : current))
   }, [])
 
-  const ids = cards.map((card) => card.id)
-  // opted in, the sheep follows the bubble opened last; not opted in, it only comes with a teaser
-  const sheepAt = !online
-    ? null
-    : optedIn
-    ? sheepStandsAt(ids, calledTo)
-    : teaser && ids.includes(teaser.at)
-    ? teaser.at
-    : null
+  const named = router.isReady ? linkedCardId(router.query) : null
+  const sheepAt = tour ? sheepCard(cards, talkingAt, named === null ? null : Number(named)) : null
 
   return (id) => ({
     hasSheep: sheepAt === id,
+    tip: sheepAt === id ? tip : null,
+    onNextTip: next,
     onCalled,
-    lastOpened: calledTo,
-    openOnLoad: openAt?.at === id ? openAt.key : null,
-    teaser: teaserOn(id, sheepAt, teaser),
-    onToggleTeaser: () => toggleTeaser(id),
+    onClosed,
+    lastOpened,
   })
 }

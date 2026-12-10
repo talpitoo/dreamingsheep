@@ -1,5 +1,4 @@
 import { Grid, Typography } from "@mui/material"
-import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import type { Range } from "src/stats/helpers/range"
 import { statsSheepLines } from "src/electricSheep/statsLines"
 import { TipSheep } from "src/electricSheep/components/TipSheep"
@@ -18,12 +17,7 @@ export function StatsSheep({
   range: Range
   filtersActive: boolean
 }) {
-  const user = useCurrentUser()
-  const settings = {
-    advancedCharting: !!user?.advancedCharting,
-    trackSleepingTime: !!user?.trackSleepingTime,
-  }
-  const { line } = statsSheepLines({ count, range, filtersActive, ...settings })
+  const { line } = statsSheepLines({ count, range, filtersActive })
   return (
     <Grid item xs={12}>
       {/* the line about the charts in view shows first, and again whenever it changes; with

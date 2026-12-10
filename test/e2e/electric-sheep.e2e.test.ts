@@ -28,12 +28,11 @@ import {
   SILENCE_COPY,
   SILENCE_COPY_SYMBOL_THIN,
   STATS_COPY,
-  TEASER_COPY,
   TERMS_SHEEP,
   WELCOME_SHEEP,
   welcomeText,
 } from "src/electricSheep/copy"
-import { onLoad } from "src/electricSheep/sheepPlacement"
+import { restingCardId } from "src/electricSheep/sheepPlacement"
 import { tipPool, tipText } from "src/electricSheep/tips"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
 import {
@@ -506,7 +505,27 @@ function expectHangsUnder(hanging: Hanging) {
   expectNear(hanging.caretCenter, hanging.frameLeft + 0.5077 * hanging.frameWidth, 4)
 }
 
-const TEASER = '[data-sheep-bubble="teaser"]'
+// The sheep's card always has a bubble: the card's answer while one is open, otherwise a tip of
+// the tour (a click on the sheep shows the next one; nothing folds)
+const TIP_BUBBLE = '[data-sheep-bubble="tip"]'
+// every tip there is, whatever the account's settings
+const EVERY_TIP = new Set(
+  [
+    tipPool({ optedIn: true, advancedCharting: true, trackSleepingTime: true }),
+    tipPool({ optedIn: false, advancedCharting: false, trackSleepingTime: false }),
+  ]
+    .flat()
+    .map(tipText)
+)
+
+/** The one tip bubble that shows, by its text; fails when there is none, or more than one. */
+async function theTip(page: Page): Promise<string> {
+  const [tip, ...more] = await visibleTexts(page, TIP_BUBBLE)
+  expect(more).toEqual([])
+  expect(tip, "a tip bubble").toBeDefined()
+  expect(EVERY_TIP.has(tip!), tip).toBe(true)
+  return tip!
+}
 // the card button's own outlined speech bubble, drawn inline in a line that points at the button
 const BUTTON_ICON = 'svg[data-testid="TextsmsOutlinedIcon"]'
 
@@ -621,88 +640,86 @@ describe("on the dreams page (placeholder mode)", () => {
     await browser?.close()
   })
 
-  it("nothing read yet: the teaser opens on the second-to-last card", async () => {
+  it("nothing asked yet: the sheep rests on the second-to-last card, with a tip", async () => {
     await openDreams()
-    expect(await countOf(page, STANDING)).toBe(1)
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    expect(await visibleCount(page, STANDING)).toBe(1)
     expect(await sheepCardText(page)).toContain(SECOND)
-    expect(await visibleTexts(page, TEASER)).toEqual([
-      expect.stringContaining(TEASER_COPY.dream.before),
-    ])
-    // the card's button still asks; the teaser points at it
+    await theTip(page)
+    // the card's button asks, as every other card's does
     expect(await hasButton(page, SECOND, ASK)).toBe(true)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
   })
 
-  it("the sheep folds and unfolds the teaser, and asks nothing", async () => {
+  it("a click on the sheep brings the next tip, folds nothing and asks nothing", async () => {
     await hideDevOverlay(page)
     const asks = countAsks(page)
     try {
-      const sheep = await page.$(STANDING)
-      await sheep!.click()
-      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
-      await sheep!.click()
-      await waitForText(page, TEASER_COPY.dream.before)
+      const first = await theTip(page)
+      await (await page.$(STANDING))!.click()
+      await sleep(300)
+      const second = await theTip(page)
+      expect(second).not.toBe(first)
+      await (await page.$(STANDING))!.click()
+      await sleep(300)
+      expect(await theTip(page)).not.toBe(second)
+      expect(await sheepCardText(page)).toContain(SECOND)
       expect(asks.count()).toBe(0)
     } finally {
       asks.stop()
     }
   })
 
-  it("offline the teaser goes too, and the connection does not bring it back", async () => {
-    // unfolded by the test above
-    expect(await visibleTexts(page, TEASER)).toHaveLength(1)
+  it("offline the sheep and its tip go, and the connection brings them back", async () => {
+    await theTip(page)
     await page.setOfflineMode(true)
     try {
-      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
-      expect(await countOf(page, TEASER)).toBe(0)
-      expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+      await page.waitForFunction(() => !document.querySelector("[data-electric-sheep]"), {
+        timeout: 30_000,
+      })
+      expect(await countOf(page, "[data-sheep-bubble]")).toBe(0)
     } finally {
       await page.setOfflineMode(false)
     }
-    // back online the sheep returns to its card, the teaser does not: a reconnect is not a load
-    await page.waitForSelector(STANDING, { timeout: 30_000 })
-    await sleep(1000)
-    expect(await countOf(page, TEASER)).toBe(0)
-    // a fresh load brings it back, as the tests below expect
-    await reload()
-    await waitForText(page, TEASER_COPY.dream.before)
+    // back online it is the tour again: the sheep on its card, a tip in its bubble
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    await sleep(300)
+    expect(await sheepCardText(page)).toContain(SECOND)
+    await theTip(page)
   })
 
-  it("search: nothing opens on its own, and the sheep's click folds the teaser out and back", async () => {
-    // the three fixture dreams, none of them read yet: the sheep rests with nothing of its card's
-    // own to show (it used to be a dead sheep there, on every page of the results)
+  it("search: the sheep rests on the second-to-last result with a tip, and a click brings the next", async () => {
+    // the three fixture dreams, newest first: LAST, SECOND, FIRST
     await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
-    await page.waitForSelector(STANDING, { timeout: 30_000 })
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
     await sleep(500)
     expect(await visibleCount(page, STANDING)).toBe(1)
-    expect(await countOf(page, "[data-sheep-bubble]")).toBe(0)
+    expect(await sheepCardText(page)).toContain(SECOND)
+    // the tip is right under the sheep's card
+    expect(
+      await page.evaluate(
+        (standing, tip) =>
+          document.querySelector(standing)!.closest(".MuiGrid-item") ===
+          document.querySelector(tip)!.closest(".MuiGrid-item"),
+        STANDING,
+        TIP_BUBBLE
+      )
+    ).toBe(true)
     await hideDevOverlay(page)
     const asks = countAsks(page)
     try {
-      const sheep = await page.$(STANDING)
-      await sheep!.click()
-      await waitForText(page, TEASER_COPY.dream.before)
-      expect(await visibleTexts(page, TEASER)).toHaveLength(1)
-      // still on the same card, the teaser right under it
-      expect(await visibleCount(page, STANDING)).toBe(1)
-      expect(
-        await page.evaluate(
-          (standing, teaser) =>
-            document.querySelector(standing)!.closest(".MuiGrid-item") ===
-            document.querySelector(teaser)!.closest(".MuiGrid-item"),
-          STANDING,
-          TEASER
-        )
-      ).toBe(true)
-      await sheep!.click()
-      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      const first = await theTip(page)
+      await (await page.$(STANDING))!.click()
+      await sleep(300)
+      expect(await theTip(page)).not.toBe(first)
+      expect(await sheepCardText(page)).toContain(SECOND)
       expect(asks.count()).toBe(0)
     } finally {
       asks.stop()
     }
-    // back to the day, freshly loaded: its teaser is there for the tests below
+    // back to the day, freshly loaded, for the tests below
     await openDreams()
-    await waitForText(page, TEASER_COPY.dream.before)
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
   })
 
   it("asks, and the bubble appears, with a note when the dream was cut", async () => {
@@ -713,9 +730,9 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(text).toContain("[placeholder interpretation")
     expect(text).toContain(CUT_NOTE)
     expect(await sheepCardText(page)).toContain(FIRST)
-    // another card opened: the teaser is gone, and the list's refetch (the answer was saved)
-    // did not bring it back
-    expect(await countOf(page, TEASER)).toBe(0)
+    // the sheep went over to the card it was asked about: no tip is left behind where it rested
+    expect(await countOf(page, TIP_BUBBLE)).toBe(0)
+    expect(await visibleCount(page, "[data-sheep-bubble]")).toBe(1)
   })
 
   it("one bubble at a time: a dream that fit opens with no note and folds the first", async () => {
@@ -742,8 +759,8 @@ describe("on the dreams page (placeholder mode)", () => {
       expect(await hasButton(page, title, SHOW)).toBe(false)
     }
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
-    // a fresh load: the teaser is back on the resting card
-    await waitForText(page, TEASER_COPY.dream.before)
+    // a fresh load: the sheep is back at rest, with a tip
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
     expect(await sheepCardText(page)).toContain(SECOND)
   })
 
@@ -758,16 +775,16 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForText(page, BUBBLE_CAPTION, { absent: true })
   })
 
-  it("clicking the sheep shows and hides its card's interpretation", async () => {
-    // it follows the reading opened last: FIRST's, collapsed again above
-    expect(await sheepCardText(page)).toContain(FIRST)
-    await hideDevOverlay(page)
-    const sheep = await page.$(STANDING)
-    // a real mouse click on the drawing's middle, scrolled into view first: it has to win the
-    // hit test (turned by `rotate`, older Chromium skipped it without a layer of its own)
-    await sheep!.click()
+  it("clicking the sheep hides its card's answer, and it goes back to rest with a tip", async () => {
+    // FIRST's answer was hidden above: nothing is open, so the sheep rests
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    expect(await sheepCardText(page)).toContain(SECOND)
+    await clickInCard(page, FIRST, SHOW)
     await waitForButton(page, FIRST, HIDE)
-    expect(await bodyText(page)).toContain(BUBBLE_CAPTION)
+    await sleep(300)
+    expect(await sheepCardText(page)).toContain(FIRST)
+    expect(await countOf(page, TIP_BUBBLE)).toBe(0)
+    await hideDevOverlay(page)
     // the image's box reaches below the card, over the gap and the bubble's top edge; the drawing
     // does not: a click in the gap under the card leaves the bubble alone
     const gap = await page.evaluate((selector) => {
@@ -780,9 +797,13 @@ describe("on the dreams page (placeholder mode)", () => {
     await page.mouse.click(gap.x, gap.y)
     await sleep(300)
     expect(await hasButton(page, FIRST, HIDE)).toBe(true)
-    await sheep!.click()
+    // a real mouse click on the drawing's middle, scrolled into view first: it has to win the
+    // hit test (turned by `rotate`, older Chromium skipped it without a layer of its own)
+    await (await page.$(STANDING))!.click()
     await waitForButton(page, FIRST, SHOW)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    expect(await sheepCardText(page)).toContain(SECOND)
   })
 
   it("a thin dream gets a shrug and nothing is saved", async () => {
@@ -794,26 +815,25 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await hasButton(page, LAST, ASK)).toBe(true)
   })
 
-  it("the sheep never asks: with nothing of its card's to show, its click brings the teaser", async () => {
+  it("the sheep never asks: its click hides a shrug, and at rest brings the next tip", async () => {
     await clickInCard(page, LAST, ASK)
     await waitForText(page, SILENCE_COPY.thin)
     expect(await sheepCardText(page)).toContain(LAST)
     await hideDevOverlay(page)
-    const sheep = await page.$(STANDING)
-    // the shrug is something to hide
-    await sheep!.click()
-    await waitForText(page, SILENCE_COPY.thin, { absent: true })
     const asks = countAsks(page)
     try {
-      await sheep!.click()
-      await waitForText(page, TEASER_COPY.dream.before)
-      expect(asks.count()).toBe(0)
-      expect(await bodyText(page)).not.toContain(SILENCE_COPY.thin)
+      // the shrug is something to hide
+      await (await page.$(STANDING))!.click()
+      await waitForText(page, SILENCE_COPY.thin, { absent: true })
+      // nothing of LAST's is open any more: the sheep rests again, and LAST can still be asked
+      await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+      expect(await sheepCardText(page)).toContain(SECOND)
       expect(await hasButton(page, LAST, ASK)).toBe(true)
-      expect(await sheepCardText(page)).toContain(LAST)
-      // and folds it again
-      await sheep!.click()
-      await waitForText(page, TEASER_COPY.dream.before, { absent: true })
+      const before = await theTip(page)
+      await (await page.$(STANDING))!.click()
+      await sleep(300)
+      expect(await theTip(page)).not.toBe(before)
+      expect(await bodyText(page)).not.toContain(SILENCE_COPY.thin)
       expect(asks.count()).toBe(0)
     } finally {
       asks.stop()
@@ -846,39 +866,44 @@ describe("on the dreams page (placeholder mode)", () => {
     }
   })
 
-  it("on a phone the sheep hangs from the card over its bubble", async () => {
+  it("on a phone the sheep hangs from its card over the bubble, a tip or an answer", async () => {
     await page.setViewport({ width: 375, height: 800 })
     try {
       await reload()
-      // the answer opens under its card, as on desktop, and no dialog
-      await clickInCard(page, SECOND, ASK)
-      await waitForButton(page, SECOND, HIDE)
+      // at rest: from the resting card, over its tip
+      await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+      await sleep(300)
+      expect(await visibleCount(page, STANDING)).toBe(0)
+      const [resting, ...more] = await hangingSheep(page)
+      expect(more).toEqual([])
+      expect(resting!.above).toContain(SECOND)
+      expectHangsUnder(resting!)
+      await theTip(page)
+      // an answer opens under its card, as on desktop, and no dialog; the sheep hangs there now
+      await clickInCard(page, FIRST, ASK)
+      await waitForButton(page, FIRST, HIDE)
       await sleep(300)
       expect(await countOf(page, ".MuiDialog-root")).toBe(0)
       expect(await visibleCount(page, STANDING)).toBe(0)
-      const [hanging, ...more] = await hangingSheep(page)
-      expect(more).toEqual([])
-      expect(hanging!.above).toContain(SECOND)
-      expectHangsUnder(hanging!)
-      // its click hides the bubble, and the sheep goes with it; it never asks
+      const [moved, ...others] = await hangingSheep(page)
+      expect(others).toEqual([])
+      expect(moved!.above).toContain(FIRST)
+      expectHangsUnder(moved!)
+      // its click hides the answer and never asks; the sheep goes back to rest
       await hideDevOverlay(page)
       const asks = countAsks(page)
       try {
         await (await page.$(HANGING))!.click()
-        await waitForButton(page, SECOND, SHOW)
+        await waitForButton(page, FIRST, SHOW)
+        await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
         await sleep(300)
-        expect(await hangingSheep(page)).toEqual([])
+        const [back, ...rest] = await hangingSheep(page)
+        expect(rest).toEqual([])
+        expect(back!.above).toContain(SECOND)
         expect(asks.count()).toBe(0)
       } finally {
         asks.stop()
       }
-      // another card's bubble brings it back, under that card
-      await clickInCard(page, FIRST, ASK)
-      await waitForText(page, BUBBLE_CAPTION)
-      await sleep(300)
-      const [moved, ...others] = await hangingSheep(page)
-      expect(others).toEqual([])
-      expect(moved!.above).toContain(FIRST)
       expect(await countOf(page, ".MuiDialog-root")).toBe(0)
     } finally {
       await page.setViewport({ width: 1280, height: 900 })
@@ -894,6 +919,7 @@ describe("on the dreams page (placeholder mode)", () => {
       await waitForText(page, BUBBLE_CAPTION, { absent: true })
       expect(await countOf(page, 'button[aria-label*="electric sheep"]')).toBe(0)
       expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+      expect(await countOf(page, "[data-sheep-bubble]")).toBe(0)
       expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
     } finally {
       await page.setOfflineMode(false)
@@ -901,15 +927,17 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForButton(page, FIRST, SHOW)
   })
 
-  it("asking on the teaser's card replaces the teaser with the interpretation", async () => {
-    // a fresh load: the teaser is on SECOND
+  it("asking on the sheep's own card puts the answer in the tip's place", async () => {
+    // a fresh load: the sheep rests on SECOND with a tip
     await reload()
-    await waitForText(page, TEASER_COPY.dream.before)
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
     expect(await sheepCardText(page)).toContain(SECOND)
     await clickInCard(page, SECOND, ASK)
     await waitForButton(page, SECOND, HIDE)
     await waitForText(page, BUBBLE_CAPTION)
-    expect(await countOf(page, TEASER)).toBe(0)
+    await sleep(300)
+    expect(await countOf(page, TIP_BUBBLE)).toBe(0)
+    expect(await visibleCount(page, "[data-sheep-bubble]")).toBe(1)
     expect(await sheepCardText(page)).toContain(SECOND)
   })
 
@@ -966,26 +994,28 @@ describe("on the dreams page (placeholder mode)", () => {
     }
   })
 
-  it("switched off: no buttons, and the teaser invites to Settings", async () => {
+  it("switched off: no buttons, and the same sheep with its tips", async () => {
     await setCheckboxSetting(page, "electric-sheep", false)
     await openDreams()
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    await sleep(300)
     expect(await countOf(page, 'button[aria-label*="electric sheep"]')).toBe(0)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
-    // SECOND's saved interpretation stays hidden: the sheep stands where it rests, inviting
-    expect(await countOf(page, STANDING)).toBe(1)
+    // the tour is for everyone logged in: the sheep rests where it always does
+    expect(await visibleCount(page, STANDING)).toBe(1)
     expect(await sheepCardText(page)).toContain(SECOND)
-    expect(await visibleTexts(page, TEASER)).toEqual([
-      expect.stringContaining(TEASER_COPY.optIn.before),
-    ])
-    expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
-    expect(await countOf(page, `${TEASER} a[href="/privacy-policy"]`)).toBe(1)
-    // a phone gets the same invitation, the sheep hanging over it
+    const first = await theTip(page)
+    await hideDevOverlay(page)
+    await (await page.$(STANDING))!.click()
+    await sleep(300)
+    expect(await theTip(page)).not.toBe(first)
+    // a phone gets the same, the sheep hanging over its tip
     await page.setViewport({ width: 375, height: 800 })
     try {
       await openDreams()
-      expect(await visibleTexts(page, TEASER)).toEqual([
-        expect.stringContaining(TEASER_COPY.optIn.before),
-      ])
+      await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+      await sleep(300)
+      await theTip(page)
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
       expect(hanging!.above).toContain(SECOND)
@@ -1111,31 +1141,21 @@ describe("on the symbols page (placeholder mode)", () => {
     }
   })
 
-  it("the sheep stands among the custom symbols only", async () => {
+  it("the sheep rests on the second-to-last card of a page, a built-in symbol's too", async () => {
     await openLastPage()
     const { count } = await symbolsPage(1)
     const pages = Math.ceil(count / ITEMS_PER_PAGE)
-    const custom = (await symbolsPage(pages)).symbols.filter((s) => !s.builtIn)
-    expect(custom.map((s) => s.id)).toContain(mine)
-    expect(await countOf(page, STANDING)).toBe(1)
-    // on load: on the second-to-last custom symbol (`mine`, when it is the only one there), with
-    // the teaser: nothing is saved, so there is no interpretation to open
-    const decision = onLoad(
-      custom.map((s) => ({ id: s.id, hasReading: false })),
-      true
-    )!
-    const standsOn = custom.find((s) => s.id === decision.sheepAt)!
-    expect(await sheepCardText(page)).toContain(standsOn.name)
-    if (decision.open === "teaser") {
-      expect(await visibleTexts(page, TEASER)).toEqual([
-        expect.stringContaining(TEASER_COPY.symbol.before),
-      ])
-    } else {
-      expect(await countOf(page, TEASER)).toBe(0)
-      expect(await symbolCardHas(page, standsOn.name, `button[aria-label="${HIDE}"]`)).toBe(true)
-    }
+    const last = (await symbolsPage(pages)).symbols
+    expect(last.map((s) => s.id)).toContain(mine)
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    await sleep(300)
+    expect(await visibleCount(page, STANDING)).toBe(1)
+    const restsOn = (list: ListedSymbol[]) =>
+      list.find((s) => s.id === restingCardId(list.map((s) => s.id)))!
+    expect(await sheepCardText(page)).toContain(restsOn(last).name)
+    await theTip(page)
 
-    // and on a page of built-ins only, no sheep at all
+    // a page of built-ins only: the same sheep, on a card that has no button to ask with
     let bare: ListedSymbol[] = []
     let bareAt = 0
     for (let n = 1; n <= pages && !bareAt; n++) {
@@ -1147,8 +1167,16 @@ describe("on the symbols page (placeholder mode)", () => {
     }
     expect(bareAt, "the demo account has a page of built-in symbols only").toBeGreaterThan(0)
     await openSymbols(bareAt, bare[0]!.name)
-    expect(await countOf(page, "[data-electric-sheep]")).toBe(0)
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    await sleep(300)
+    expect(await visibleCount(page, STANDING)).toBe(1)
+    expect(await sheepCardText(page)).toContain(restsOn(bare).name)
     expect(await countOf(page, ANY_SHEEP_BUTTON)).toBe(0)
+    const first = await theTip(page)
+    await hideDevOverlay(page)
+    await (await page.$(STANDING))!.click()
+    await sleep(300)
+    expect(await theTip(page)).not.toBe(first)
   })
 
   it("a custom symbol on three dreams is read, and a reload brings the ask button back", async () => {
@@ -1183,38 +1211,20 @@ describe("on the symbols page (placeholder mode)", () => {
     expect(await hasButton(page, MINE, SHOW)).toBe(false)
   })
 
-  it("a page of built-in symbols has no sheep for someone with symbols of their own", async () => {
-    const { count } = await symbolsPage(1)
-    let builtInOnly: ListedSymbol[] | undefined
-    for (let n = 1; n <= Math.ceil(count / ITEMS_PER_PAGE) && !builtInOnly; n++) {
-      const { symbols } = await symbolsPage(n)
-      if (symbols.every((symbol) => symbol.builtIn)) {
-        builtInOnly = symbols
-        await openSymbols(n, symbols[0]!.name)
-      }
-    }
-    expect(builtInOnly).toBeDefined()
-    expect(await countOf(page, STANDING)).toBe(0)
-    expect(await countOf(page, "[data-sheep-bubble]")).toBe(0)
-  })
-
-  it("switched off: no buttons, and the teaser invites to Settings", async () => {
+  it("switched off: no buttons, and the same sheep with its tips", async () => {
     await setCheckboxSetting(page, "electric-sheep", false)
     await openSymbols(await pageOf(mine), MINE)
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+    await sleep(300)
     expect(await countOf(page, ANY_SHEEP_BUTTON)).toBe(0)
     expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
-    // `mine` is a custom symbol on this page, so the sheep has somewhere to stand
-    expect(await countOf(page, STANDING)).toBe(1)
-    expect(await visibleTexts(page, TEASER)).toEqual([
-      expect.stringContaining(TEASER_COPY.optIn.before),
-    ])
-    expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
-    expect(await countOf(page, `${TEASER} a[href="/privacy-policy"]`)).toBe(1)
+    expect(await visibleCount(page, STANDING)).toBe(1)
+    await theTip(page)
   })
 })
 
 // What a fresh sign-up sees: verifying an account switches every built-in symbol on, and there is
-// not a single symbol of their own yet. dalecooper has no symbols at all, so for this block they
+// not a single symbol of their own yet (no card on the page can be asked about). dalecooper has no symbols at all, so for this block they
 // get every built-in, the way verifyUser does it, and their own choice back afterwards.
 describe("on the symbols page without a symbol of one's own", () => {
   let browser: Browser
@@ -1267,25 +1277,23 @@ describe("on the symbols page without a symbol of one's own", () => {
     }
   })
 
-  it("the resting card explains the built-in symbols, with a link to Settings", async () => {
+  it("the sheep rests on a built-in symbol with a tip, as on any other page", async () => {
     const own = await rpc(page, "getSymbolsWithUsage", { skip: 0, take: 1, customOnly: true })
     expect(own.result.count).toBe(0)
     const { result } = await rpc(page, "getSymbolsWithUsage", { skip: 0, take: ITEMS_PER_PAGE })
-    expect(result.customCount).toBe(0)
+    // the server no longer counts the user's own symbols for the sheep's sake
+    expect(result).not.toHaveProperty("customCount")
     const resting = result.symbols[result.symbols.length - 2]!.name
     await page.goto(`${BASE}/symbols`, { waitUntil: "networkidle2" })
-    await page.waitForSelector(TEASER, { timeout: 30_000 })
+    await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
     await sleep(500)
-    expect(await visibleTexts(page, TEASER)).toEqual([
-      expect.stringContaining(TEASER_COPY.builtIn.before),
-    ])
-    expect(await countOf(page, `${TEASER} a[href="/settings"]`)).toBe(1)
+    await theTip(page)
     expect(await visibleCount(page, STANDING)).toBe(1)
     expect(await sheepCardText(page)).toContain(resting)
     await page.setViewport({ width: 375, height: 800 })
     try {
       await page.reload({ waitUntil: "networkidle2" })
-      await page.waitForSelector(TEASER, { timeout: 30_000 })
+      await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
       await sleep(500)
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
@@ -1381,8 +1389,21 @@ describe("the sheep says (hardcoded)", () => {
     .flat()
     .map(tipText)
   const isPlenty = (said: string) => PLENTY.includes(said)
+  const BUBBLE = `${SAYS} [data-sheep-bubble="says"]`
   let browser: Browser
   let page: Page
+
+  // the dreams page's welcome, said by the sheep of an empty journal's "no dreams" card
+  const welcomes = async () =>
+    (await visibleTexts(page, BUBBLE)).filter((said) => said === welcomeText()).length
+  const waitForWelcome = () =>
+    page.waitForFunction(
+      (bubble, welcome) =>
+        [...document.querySelectorAll(bubble)].some((said) => said.textContent === welcome),
+      { timeout: 30_000 },
+      BUBBLE,
+      welcomeText()
+    )
 
   beforeAll(async () => {
     browser = await launchBrowser()
@@ -1703,22 +1724,28 @@ describe("the sheep says (hardcoded)", () => {
     }
   })
 
-  it("Dreams: an empty journal is welcomed, an empty day of a full journal is not", async () => {
+  it("Dreams: an empty journal is welcomed, an empty day of a full journal gets a tip", async () => {
     // an empty day of zhuangzi's journal: the day jumps' lookups find dreams on other days
     await page.goto(`${BASE}/dreams?date=2001-01-01`, { waitUntil: "networkidle2" })
     await waitForText(page, "No dreams on this day yet.")
     await page.waitForSelector('[data-day-jump="next"]:not([disabled])', { timeout: 30_000 })
+    await page.waitForSelector(SAYS, { timeout: 30_000 })
     await sleep(500)
-    expect(await countOf(page, SAYS)).toBe(0)
+    // the empty page's sheep, on the "no dreams" card, with a tip of the tour: no welcome
+    const [tip, ...others] = await visibleTexts(page, BUBBLE)
+    expect(others).toEqual([])
+    expect(isPlenty(tip!), tip).toBe(true)
+    expect(await page.$eval(SAYS, (says) => says.previousElementSibling?.textContent ?? null)).toBe(
+      "No dreams on this day yet."
+    )
+    expect(await visibleCount(page, STANDING)).toBe(1)
     // the same day of an empty journal: every getDreams answer says "none"
     const fake = await fakeGetDreams(page, () => ({ body: NO_DREAMS }))
     try {
       await page.reload({ waitUntil: "networkidle2" })
-      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await waitForWelcome()
       await sleep(500)
-      expect(await visibleTexts(page, `${SAYS} [data-sheep-bubble="says"]`)).toEqual([
-        welcomeText(),
-      ])
+      expect(await visibleTexts(page, BUBBLE)).toEqual([welcomeText()])
       const links = WELCOME_SHEEP.flatMap((part) => (typeof part === "string" ? [] : [part]))
       expect(
         await page.$$eval(`${SAYS} a`, (anchors) =>
@@ -1740,12 +1767,23 @@ describe("the sheep says (hardcoded)", () => {
       // a phone: it hangs from that card
       await page.setViewport({ width: 375, height: 800 })
       await page.reload({ waitUntil: "networkidle2" })
-      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await waitForWelcome()
       await sleep(500)
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
       expect(hanging!.above).toBe("No dreams on this day yet.")
       expectHangsUnder(hanging!)
+      // the welcome is the first thing it says: a click on the sheep moves on to the tour's tips
+      await page.evaluate((says) => {
+        const sheep = [
+          ...document.querySelectorAll<HTMLElement>(`${says} [data-electric-sheep]`),
+        ].find((image) => image.getBoundingClientRect().width > 0)
+        sheep!.click()
+      }, SAYS)
+      await sleep(300)
+      const [next, ...rest] = await visibleTexts(page, BUBBLE)
+      expect(rest).toEqual([])
+      expect(isPlenty(next!), next).toBe(true)
     } finally {
       await fake.stop()
       await page.setViewport({ width: 1280, height: 900 })
@@ -1762,21 +1800,28 @@ describe("the sheep says (hardcoded)", () => {
     )
     try {
       await page.goto(`${BASE}/dreams?date=${first}`, { waitUntil: "networkidle2" })
-      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await waitForWelcome()
       await clickCalendarDay(page, second)
       await sleep(1000)
-      expect(await countOf(page, SAYS)).toBe(1)
+      expect(await welcomes()).toBe(1)
       dreamOn = second
       fake.asked.length = 0
       await clickCalendarDay(page, first)
-      // the day's list has answered "none" again, the lookup's fresh answer is still on its way
+      // the day's list has answered "none" again, the lookup's fresh answer is still on its way:
+      // no welcome, and no tip either that a welcome could still replace
       await sleep(700)
       expect(fake.asked).toEqual(expect.arrayContaining(["list", "after"]))
+      expect(await welcomes()).toBe(0)
       expect(await countOf(page, SAYS)).toBe(0)
-      // it arrives (the next-day tab comes alive): a dream on the 5th, and still no welcome
+      // it arrives (the next-day tab comes alive): a dream on the 5th, so this is an empty day of
+      // a journal with dreams, and its sheep gives a tip
       await page.waitForSelector('[data-day-jump="next"]:not([disabled])', { timeout: 30_000 })
+      await page.waitForSelector(SAYS, { timeout: 30_000 })
       await sleep(300)
-      expect(await countOf(page, SAYS)).toBe(0)
+      expect(await welcomes()).toBe(0)
+      const [tip, ...others] = await visibleTexts(page, BUBBLE)
+      expect(others).toEqual([])
+      expect(isPlenty(tip!), tip).toBe(true)
     } finally {
       await fake.stop()
     }
@@ -1787,7 +1832,7 @@ describe("the sheep says (hardcoded)", () => {
     const fake = await fakeGetDreams(page, () => ({ body: NO_DREAMS, delay }))
     try {
       await page.goto(`${BASE}/dreams?date=2001-01-01`, { waitUntil: "networkidle2" })
-      await page.waitForSelector(SAYS, { timeout: 30_000 })
+      await waitForWelcome()
       await sleep(500)
       // coming back to the tab asks all three again; with nothing new they say the same
       delay = 1000
@@ -1795,9 +1840,9 @@ describe("the sheep says (hardcoded)", () => {
       await page.evaluate(() => window.dispatchEvent(new Event("focus")))
       await sleep(400)
       expect(fake.asked).toEqual(expect.arrayContaining(["list", "before", "after"]))
-      expect(await countOf(page, SAYS)).toBe(1)
+      expect(await welcomes()).toBe(1)
       await sleep(1200)
-      expect(await countOf(page, SAYS)).toBe(1)
+      expect(await welcomes()).toBe(1)
     } finally {
       await fake.stop()
     }

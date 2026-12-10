@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import { Typography } from "@mui/material"
@@ -68,7 +68,8 @@ export function TipLine({ tip }: { tip: Tip }) {
   )
 }
 
-// never the same tip twice in a row, from one page to the next either
+// never the same tip twice in a row, from one page to the next either: the first tip of a page
+// is not the last one of the page before
 let lastTip: Tip | null = null
 
 // The tips of whoever is on the tour, one at a time: `tip` is null until one is asked for
@@ -79,12 +80,19 @@ export function useTips(tour: TipContext | null): {
 } {
   const pool = useMemo(() => (tour ? tipPool(tour) : []), [tour])
   const [tip, setTip] = useState<Tip | null>(null)
+  // what this sheep shows: its next tip is another one, whatever a second sheep of the page
+  // picked in between (an empty list's own, which has no card to say it on)
+  const shown = useRef<Tip | null>(null)
   const next = useCallback(() => {
     if (pool.length === 0) return
-    lastTip = nextTip(pool, lastTip, Math.random())
+    lastTip = nextTip(pool, shown.current ?? lastTip, Math.random())
+    shown.current = lastTip
     setTip(lastTip)
   }, [pool])
-  const clear = useCallback(() => setTip(null), [])
+  const clear = useCallback(() => {
+    shown.current = null
+    setTip(null)
+  }, [])
   return { tip, next, clear }
 }
 

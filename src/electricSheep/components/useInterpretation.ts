@@ -35,12 +35,14 @@ export function useInterpretation({
   enabled,
   interpret,
   onCalled,
+  onClosed,
   lastOpened,
 }: {
   id: number
   enabled: boolean // the user's flag is on, the browser is online, the card is not being edited
   interpret: typeof interpretDream | typeof interpretSymbol
-  onCalled: (id: number) => void // tells the list where the sheep goes
+  onCalled: (id: number) => void // this card's bubble opened: the sheep comes
+  onClosed: (id: number) => void // …and closed: the sheep is free to go
   lastOpened: number | null // the card of the list whose bubble opened last (what onCalled set)
 }): InterpretationControls {
   const [interpretMutation] = useMutation(interpret)
@@ -83,8 +85,9 @@ export function useInterpretation({
   const wasOpen = useRef(false)
   useEffect(() => {
     if (open && !wasOpen.current) onCalled(id)
+    if (!open && wasOpen.current) onClosed(id)
     wasOpen.current = open
-  }, [open, id, onCalled])
+  }, [open, id, onCalled, onClosed])
 
   // one bubble open per list: when another card's opens, this one folds. Keyed on the change, so
   // this card's own opening (which reports itself a render later) never closes it

@@ -1,6 +1,6 @@
 import { Fragment } from "react"
 import TextsmsOutlinedIcon from "@mui/icons-material/TextsmsOutlined"
-import { TEASER_COPY } from "src/electricSheep/copy"
+import { SPEECH_BUBBLE_NAME } from "src/electricSheep/copy"
 
 // The card button's own outlined speech bubble, inline in a line that points at that button
 export function SpeechBubbleIcon() {
@@ -8,7 +8,7 @@ export function SpeechBubbleIcon() {
     <TextsmsOutlinedIcon
       color="primary"
       fontSize="inherit"
-      titleAccess={TEASER_COPY.iconName}
+      titleAccess={SPEECH_BUBBLE_NAME}
       className="text-lg align-text-bottom"
     />
   )

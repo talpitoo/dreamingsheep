@@ -38,7 +38,7 @@ import { useInterpretation } from "src/electricSheep/components/useInterpretatio
 import { InterpretButton } from "src/electricSheep/components/InterpretButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
-import { Teaser } from "src/electricSheep/components/Teaser"
+import { TipLine } from "src/electricSheep/components/TipSheep"
 import type { SheepCardProps } from "src/electricSheep/components/useSheepPlacement"
 
 interface SymbolCardProps {
@@ -97,17 +97,18 @@ const SymbolCard = (props: SymbolCardProps) => {
     enabled: sheepOn && online && !symbol.builtIn && !isEdit,
     interpret: interpretSymbol,
     onCalled: sheepCard.onCalled,
+    onClosed: sheepCard.onClosed,
     lastOpened: sheepCard.lastOpened,
   })
-  // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
-  // card's own, it folds the teaser out and back. Never a way to ask
+  // the sheep hides what its card has open (an answer, a shrug); with nothing of the card's own
+  // open it shows the next tip. Never a way to ask
   const onSheepClick =
     sheep.mode === "asking"
       ? undefined // it thinks: nothing to show or hide yet, and the ask cannot be taken back
-      : sheep.mode === "toggle" || sheep.open
+      : sheep.open
       ? sheep.onSheepClick
-      : sheepCard.teaser !== null
-      ? sheepCard.onToggleTeaser
+      : sheepCard.tip
+      ? sheepCard.onNextTip
       : undefined
 
   function changeEdit(e: boolean) {
@@ -295,12 +296,7 @@ const SymbolCard = (props: SymbolCardProps) => {
           kind="symbol"
           gap={12}
           onSheepClick={onSheepClick}
-          teaser={
-            sheepCard.teaser && !isEdit ? (
-              // a built-in carries the teaser only on the pages of someone with no symbol of their own
-              <Teaser kind={symbol.builtIn ? "builtInSymbol" : "symbol"} optedIn={sheepOn} />
-            ) : null
-          }
+          tip={sheepCard.tip && !isEdit ? <TipLine tip={sheepCard.tip} /> : null}
           open={sheep.open}
           waiting={sheep.waiting}
           reading={sheep.reading}

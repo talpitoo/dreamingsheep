@@ -21,7 +21,7 @@ import { EXPANDED } from "src/core/cardLink"
 import { useLinkedCard } from "src/core/hooks/useLinkedCard"
 import { MoreLess } from "src/core/components/MoreLess"
 import { Dream, DreamTime, DreamType, RecallTime, Symbol } from "db"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { DreamForm, FORM_ERROR } from "./DreamForm"
 import { updateDream } from "src/dreams/client"
 import { deleteDream } from "src/dreams/client"
@@ -42,7 +42,7 @@ import {
   useSheepPlacement,
   type SheepCardProps,
 } from "src/electricSheep/components/useSheepPlacement"
-import { Teaser } from "src/electricSheep/components/Teaser"
+import { TipLine, TipSheep } from "src/electricSheep/components/TipSheep"
 import { useInterpretation } from "src/electricSheep/components/useInterpretation"
 import { InterpretButton } from "src/electricSheep/components/InterpretButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
@@ -128,17 +128,18 @@ const DreamItem = ({
     enabled: sheepOn && online && !isEdit,
     interpret: interpretDream,
     onCalled: sheepCard.onCalled,
+    onClosed: sheepCard.onClosed,
     lastOpened: sheepCard.lastOpened,
   })
-  // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
-  // card's own, it folds the teaser out and back. Never a way to ask
+  // the sheep hides what its card has open (an answer, a shrug); with nothing of the card's own
+  // open it shows the next tip. Never a way to ask
   const onSheepClick =
     sheep.mode === "asking"
       ? undefined // it thinks: nothing to show or hide yet, and the ask cannot be taken back
-      : sheep.mode === "toggle" || sheep.open
+      : sheep.open
       ? sheep.onSheepClick
-      : sheepCard.teaser !== null
-      ? sheepCard.onToggleTeaser
+      : sheepCard.tip
+      ? sheepCard.onNextTip
       : undefined
 
   function changeEdit(e: boolean) {
@@ -347,7 +348,7 @@ const DreamItem = ({
           kind="dream"
           gap={16}
           onSheepClick={onSheepClick}
-          teaser={sheepCard.teaser && !isEdit ? <Teaser kind="dream" optedIn={sheepOn} /> : null}
+          tip={sheepCard.tip && !isEdit ? <TipLine tip={sheepCard.tip} /> : null}
           open={sheep.open}
           waiting={sheep.waiting}
           reading={sheep.reading}
@@ -385,9 +386,10 @@ export interface DreamListProps {
   itemPerPage?: number
   onPageChange?: (_, page: number) => void
   noDreamMessage: string
-  // the day (and query) of the dreams page while the rows are its own: what opens on load is
-  // decided once per key. Search passes none: nothing opens, the sheep rests
-  loadKey?: string
+  // The sheep of an empty list stands on the "no dreams" card, with a tip. A line of its own
+  // shows first (the dreams page's welcome on an empty journal); `firstKey` names it, so it shows
+  // again when it changes. null: no sheep yet (the dreams page, while a welcome may still come)
+  emptySheep?: { first?: ReactNode; firstKey?: string } | null
 }
 
 export const DreamList = ({
@@ -399,22 +401,13 @@ export const DreamList = ({
   itemPerPage,
   onPageChange,
   noDreamMessage,
-  loadKey,
+  emptySheep,
 }: DreamListProps) => {
   const [editDreamId, setEditDreamId] = useState<number | null>(null)
   const user = useCurrentUser()
-  const online = useOnlineStatus()
   const sheepOn = !!user?.electricSheep
-  // one sheep per list, offline none at all
-  const sheepCardProps = useSheepPlacement({
-    cards: dreams.map((d) => ({
-      id: d.id,
-      hasReading: false, // nothing is saved: a card's answer lives in the card
-    })),
-    optedIn: sheepOn,
-    online,
-    loadKey: isLoading ? undefined : loadKey,
-  })
+  // one sheep per list, with a tip; offline none at all
+  const sheepCardProps = useSheepPlacement({ cards: dreams.map((d) => d.id) })
   return (
     <Fragment>
       {isLoading && (
@@ -431,6 +424,10 @@ export const DreamList = ({
               </Typography>
             </Box>
           </Paper>
+          {/* an empty page has its sheep too, on the card that says so (16px under it) */}
+          {emptySheep !== null && (
+            <TipSheep className="mt-4" first={emptySheep?.first} firstKey={emptySheep?.firstKey} />
+          )}
         </Fragment>
       )}
       {count > 0 && !isLoading && (

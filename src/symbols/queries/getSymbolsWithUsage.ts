@@ -40,7 +40,7 @@ export default resolver.pipe(
 
     // count, page and (optional) deep-link position share the same predicate and are
     // independent — one parallel batch instead of sequential roundtrips
-    const [countRows, page, ranked, customCount] = await Promise.all([
+    const [countRows, page, ranked] = await Promise.all([
       db.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS "count"
         FROM (SELECT s."id" ${visibleSymbolsSql(userId, customOnly)}) visible
@@ -61,9 +61,6 @@ export default resolver.pipe(
             ) ranked
             WHERE "id" = ${positionOfId}
           `,
-      // the user's own symbols, whatever the filter: with none, the page's sheep explains the
-      // built-in ones (asked here so the answer always comes with the page it is about)
-      db.symbol.count({ where: { authorId: userId } }),
     ])
     const count = countRows[0]?.count ?? 0
     const symbolPosition = positionOfId === undefined ? null : ranked[0]?.position ?? null
@@ -95,7 +92,6 @@ export default resolver.pipe(
       hasMore: skip + take < count,
       count,
       symbolPosition,
-      customCount,
     }
   }
 )

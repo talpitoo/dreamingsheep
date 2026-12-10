@@ -23,11 +23,11 @@ export interface InterpretationBubbleProps {
   gap: SheepGap // px between the card and its bubble: the list's own rhythm
   // the hanging sheep's click (below md): what the card's standing sheep does from md up
   onSheepClick?: () => void
-  // shown while nothing else is: what a freshly loaded page says on its resting card
-  teaser?: ReactNode
+  // what the sheep's card says while it has nothing of its own open: a tip of the tour
+  tip?: ReactNode
 }
 
-// The interpretation (or the sheep's shrug), or the teaser: a speech bubble under the card, on
+// The interpretation (or the sheep's shrug), or a tip: a speech bubble under the card, on
 // every width. It opens with the click that asks, the page loader turning in it until the answer
 // takes its place (an answer takes 4 to 9 seconds since the model thinks first, and the eye is
 // already where it will appear). The text is a plain text node, never HTML. From md up the card's own sheep stands in
@@ -43,13 +43,13 @@ export function InterpretationBubble({
   silence,
   gap,
   onSheepClick,
-  teaser,
+  tip,
 }: InterpretationBubbleProps) {
   const text = silence ? silenceText(kind, silence) : reading
   const shown = open && !!text
   // the list's refetch can bring the reading a moment before the ask reports back: then it shows
   const thinking = open && waiting && !text
-  if (!shown && !thinking && !teaser) return null
+  if (!shown && !thinking && !tip) return null
 
   const hangingSheep = (
     <ElectricSheep
@@ -73,8 +73,8 @@ export function InterpretationBubble({
     return (
       <div className={GAP_ABOVE[gap]}>
         {hangingSheep}
-        <SheepBubble kind="teaser" className={BUBBLE_UNDER_SHEEP}>
-          <Typography variant="body2">{teaser}</Typography>
+        <SheepBubble kind="tip" className={BUBBLE_UNDER_SHEEP}>
+          {tip}
         </SheepBubble>
       </div>
     )

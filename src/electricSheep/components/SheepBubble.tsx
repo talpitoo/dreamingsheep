@@ -3,8 +3,9 @@ import type { ReactNode } from "react"
 import classnames from "src/utils/classnames"
 
 export interface SheepBubbleProps {
-  // what it says, as data-sheep-bubble (for the e2e); "waiting": nothing yet, the sheep thinks
-  kind: "interpretation" | "teaser" | "says" | "waiting"
+  // what it says, as data-sheep-bubble (for the e2e); "tip": a tip of the tour under a card;
+  // "waiting": nothing yet, the sheep thinks
+  kind: "interpretation" | "tip" | "says" | "waiting"
   children: ReactNode
   footer?: ReactNode
   className?: string // its place under the sheep: `BUBBLE_UNDER_SHEEP`

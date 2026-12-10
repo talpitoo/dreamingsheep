@@ -61,38 +61,13 @@ export const PLACEHOLDER_READING =
   "[placeholder interpretation, no AI was asked] baa. every dream has one door too many. which one did you leave closed?"
 export const BUBBLE_CAPTION =
   "interpreted by the electric sheep, a dream oracle AI · take it lightly"
-// The teaser a freshly loaded day or symbols page opens when nothing there is interpreted yet
-// (every width; hardcoded, nothing is sent anywhere). Each is rendered as before + the card
-// button's own outlined speech bubble icon + after; optIn as before + a link to Settings +
-// middle + a link to the Privacy Policy + after.
-export const TEASER_COPY = {
-  dream: {
-    before: "psst: did you know that i can interpret your dreams? click the ",
-    after: " on a dream and i will tell you the future.",
-  },
-  symbol: {
-    before: "psst: i interpret your own symbols too. click the ",
-    after: " on one of them and i will read the dreams that carry it and tell you your fortune.",
-  },
-  optIn: {
-    before:
-      "psst: i am the electric sheep, a dream oracle AI that interprets a dream or one of your symbols. i am asleep for now: wake me up in ",
-    middle: " (opt-in, 18+, see the ",
-    after: ").",
-  },
-  // a symbols page of someone without a single symbol of their own (opted in or not): it is about
-  // the symbols, not the AI. Around a link to Settings, like optIn
-  builtIn: {
-    before: "psst: these are the built-in symbols for an easier start, chosen in ",
-    after: ". you are free to create your own symbols too.",
-  },
-  iconName: "speech bubble", // the icon's accessible name
-}
+// The card button's icon, by its accessible name: how a line that shows it inline reads
+export const SPEECH_BUBBLE_NAME = "speech bubble"
 // A line that points at a card's button shows it: before + the button's own outlined speech bubble
-// icon + after (the teasers above, the FAQ's sheep, the Settings preview). What such a line reads
-// as, the icon by its name:
+// icon + after (the FAQ's sheep, the Settings preview; a tip has it as a part, tips.ts). What such
+// a line reads as, the icon by its name:
 export function aroundIconText(copy: { before: string; after: string }): string {
-  return copy.before + TEASER_COPY.iconName + copy.after
+  return copy.before + SPEECH_BUBBLE_NAME + copy.after
 }
 // The FAQ's sheep, under "What is the electric sheep?": a public page, so text and the icon only
 export const FAQ_SHEEP = {
@@ -152,9 +127,9 @@ export const BUTTON_LABELS = {
   show: "show the electric sheep's interpretation",
   hide: "hide the electric sheep's interpretation",
 }
-// The stats page's sheep (hardcoded, nothing is sent anywhere): one line picked by statsSheepLines
-// from what is in view (with plenty of dreams, a did-you-know tip at random: plentyLines), then a
-// Settings tip while a stats setting is off
+// The stats page's sheep (hardcoded, nothing is sent anywhere): the line statsSheepLines picks
+// from what is in view. With plenty of dreams there is none, and the sheep starts with a tip of
+// the tour (tips.ts), as it does on every other page
 export const STATS_COPY = {
   noneFiltered:
     "nothing matches these filters, so the charts have nothing to show. loosen one or two and i will have something to look at.",
@@ -167,38 +142,4 @@ export const STATS_COPY = {
     "a narrow window with only a few dreams in it. try month or all: patterns need room to graze.",
   few: "the charts get more colourful with every dream you log. a dozen or so and patterns start to show.",
   some: "patterns are starting to show. keep logging and watch the symbol bubbles grow.",
-  // with plenty of dreams in view (or some, in a narrower range or behind a filter) the sheep
-  // says one of these, at random: a new one on every visit, and whenever that comes back after a
-  // thinner stretch
-  didYouKnow: [
-    "did you know the symbols chart has a custom only checkbox? tick it and only the symbols you made yourself are left to bubble.",
-    "did you know you can chart any stretch of nights? pick from–to among the range buttons, then the first and the last day.",
-    "did you know you can star a dream? search can then find your favorites in one go.",
-    "did you know Settings can turn your dreams, symbols and these charts into a PDF, ready to print?",
-    "did you know the dreams calendar has a tab on each side? they jump to the previous or the next day with a dream.",
-    "did you know a symbol can carry your own drawing? make one on the symbols page and attach the picture.",
-  ],
-  // one of the tips above too, with a link to the blog post on offline mode: rendered as before +
-  // the link + after
-  didYouKnowOffline: {
-    before:
-      "did you know you can add dreamingsheep to your home screen and log a dream even without a connection? ",
-    link: "read more on the blog",
-    after: ".",
-  },
-  // only while advanced charting is on: the button is not there otherwise
-  didYouKnowAdvancedCharting:
-    "did you know View as list, just below, shows the very dreams behind these charts?",
-  // only while bedtime tracking is on: the sleep chart is not there otherwise
-  didYouKnowSleepTracking:
-    "did you know the sleep chart has a smooth checkbox? tick it and your nights become one flowing line.",
-  // the tip is rendered as before + a link to Settings + after
-  tipAdvancedCharting: {
-    before: "psst: switch on advanced charting in ",
-    after: " to filter the charts and look for specific patterns.",
-  },
-  tipSleepTracking: {
-    before: "psst: switch on bedtime tracking in ",
-    after: " and a sleep chart (bedtime/wake-up time) joins these.",
-  },
 }

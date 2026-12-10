@@ -10,7 +10,7 @@ import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { useSheepPlacement } from "src/electricSheep/components/useSheepPlacement"
-import { sheepSymbols } from "src/electricSheep/sheepPlacement"
+import { TipSheep } from "src/electricSheep/components/TipSheep"
 
 export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
   const router = useRouter()
@@ -28,31 +28,15 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     customOnly,
   }
   const hasCached = !!getQueryClient().getQueryData(queryKeyFor(getSymbolsWithUsage, params))
-  const [data, { refetch, isLoading, isFetching, isPreviousData }] = usePaginatedQuery(
-    getSymbolsWithUsage,
-    params,
-    { enabled: online || hasCached }
-  )
+  const [data, { refetch, isLoading }] = usePaginatedQuery(getSymbolsWithUsage, params, {
+    enabled: online || hasCached,
+  })
   const symbols: SymbolWithUsage[] = data?.symbols ?? []
   const count = data?.count ?? 0
   const symbolPosition = data?.symbolPosition
-  // only the user's own symbols can be read, so the sheep stands among them only (for someone
-  // without a single one, among the built-ins, to explain them); one sheep per page, offline none
-  // at all. What opens is decided once per page (and filter), on that page's own rows fresh from
-  // the server: not on keepPreviousData's, not on the offline snapshot a reload starts from, not
-  // while a deep link still looks for its page
-  const sheepCardProps = useSheepPlacement({
-    cards: sheepSymbols(symbols, data?.customCount).map((s) => ({
-      id: s.id,
-      hasReading: false, // nothing is saved: a card's answer lives in the card
-    })),
-    optedIn: sheepOn,
-    online,
-    loadKey:
-      isLoading || isFetching || isPreviousData || params.positionOfId
-        ? undefined
-        : `${page}|${customOnly}`,
-  })
+  // one sheep per page, with a tip, on any card of it, a built-in symbol's too (only the user's
+  // own symbols can be read, but the sheep also gives the tour); offline none at all
+  const sheepCardProps = useSheepPlacement({ cards: symbols.map((s) => s.id) })
 
   function onPageChange(_, page: number) {
     router.push({ query: { page: page } })
@@ -114,13 +98,17 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
       {!isLoading && (
         <>
           {count === 0 ? (
-            <Paper className="bg-mui-secondary-light">
-              <Box className="p-4">
-                <Typography variant="body1" gutterBottom className="mb-0">
-                  You haven&apos;t created any symbols yet.
-                </Typography>
-              </Box>
-            </Paper>
+            <>
+              <Paper className="bg-mui-secondary-light">
+                <Box className="p-4">
+                  <Typography variant="body1" gutterBottom className="mb-0">
+                    You haven&apos;t created any symbols yet.
+                  </Typography>
+                </Box>
+              </Paper>
+              {/* an empty page has its sheep too, on the card that says so (16px under it) */}
+              <TipSheep className="mt-4" />
+            </>
           ) : (
             symbols.map((symbol) => (
               <SymbolCard

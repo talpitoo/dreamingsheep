@@ -51,7 +51,7 @@ import classnames from "src/utils/classnames"
 import { isBrowserOnline, useOnlineStatus } from "src/core/offline/onlineStatus"
 import { enqueueDream, OutboxWriteError } from "src/dreams/offline/outbox"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
-import { WelcomeSheep } from "src/electricSheep/components/WelcomeSheep"
+import { WelcomeLine } from "src/electricSheep/components/WelcomeLine"
 import { autocompleteSymbolsParams } from "src/dreams/components/SymbolsAutocomplete"
 import {
   AUTOCOMPLETE_SYMBOLS_QUERY_KEY,
@@ -225,6 +225,11 @@ export const DreamsList = () => {
   })
   useEffect(() => setLastEmptyOn(emptyOn), [emptyOn])
   const journalIsEmpty = online && !query && emptyOn === dateIso
+  // What the answers so far do not rule out (a lookup still on its way names no day either): the
+  // empty day's sheep waits for them, or a fresh sign-up would see a tip that the welcome
+  // replaces a moment later
+  const maybeEmptyJournal =
+    online && !query && data?.count === 0 && !before.day && !after.day && pending.length === 0
 
   // offline, a day never fetched on this device has no data: `undefined` (no suspense), or — after
   // navigating from another day — that day's dreams, which keepPreviousData passes off as this one's
@@ -247,11 +252,16 @@ export const DreamsList = () => {
         count={data.count}
         refetchList={refetch}
         noDreamMessage={query ? "No dreams matching your query." : "No dreams on this day yet."}
-        // decided on the day's own rows, fresh from the server: a day switch first shows the
-        // previous day's (keepPreviousData), a reload first shows the device's offline snapshot
-        loadKey={isPreviousData || isFetching ? undefined : `${dateIso}|${query ?? ""}`}
+        // an empty journal is welcomed: the welcome is the first thing its sheep says; an empty
+        // day of a journal with dreams gets the sheep with a tip, like every other page
+        emptySheep={
+          journalIsEmpty
+            ? { first: <WelcomeLine />, firstKey: "welcome" }
+            : maybeEmptyJournal
+            ? null
+            : { firstKey: "" }
+        }
       />
-      {journalIsEmpty && <WelcomeSheep />}
     </>
   )
 }
