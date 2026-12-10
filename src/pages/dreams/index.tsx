@@ -330,8 +330,10 @@ const DreamsPage: BlitzPage = () => {
     // an EMPTY router.query and this effect used to fire before the URL's own ?date= hydrated —
     // pushing today over it. Any link to a past day (the sheep's, a bookmark, a shared URL)
     // bounced straight back to today.
+    // In place (replace): a step in the history would send the browser's Back to the dateless
+    // address again, which pushed today once more: no way back out of the page.
     if (router.isReady && !router.query.date) {
-      router.push(
+      router.replace(
         Routes.DreamsPage({
           date: DateTime.now()
             .set({ hour: 0, minute: 0, second: 0, millisecond: 0 })

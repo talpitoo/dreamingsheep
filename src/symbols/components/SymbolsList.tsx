@@ -43,8 +43,10 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     const currentPage = Number(router.query.page) || undefined
     if (!!currentPage && !isLoading) {
       const latestPage = Math.max(1, Math.ceil(count / ITEMS_PER_PAGE))
+      // the address corrects itself in place, here and below: a step in the history would send
+      // the browser's Back into the same correction again, with no way out of the page
       if (currentPage > latestPage) {
-        router.push({ query: { ...router.query, page: latestPage } })
+        router.replace({ query: { ...router.query, page: latestPage } })
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -54,7 +56,7 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     async function refetchSymbols() {
       if (router.query.refetch === "true") {
         await refetch?.()
-        router.push({ query: { page: Math.ceil((count + 1) / ITEMS_PER_PAGE) } })
+        router.replace({ query: { page: Math.ceil((count + 1) / ITEMS_PER_PAGE) } })
       }
     }
 
@@ -66,7 +68,7 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     if (!router.query.page && !isLoading && symbolPosition) {
       // scroll: false — the deep-linked SymbolCard smooth-scrolls itself into view;
       // the default scroll-to-top would cancel it when the card is already rendered
-      router.push(
+      router.replace(
         {
           query: { ...router.query, page: Math.ceil(symbolPosition / ITEMS_PER_PAGE) },
         },

@@ -190,6 +190,44 @@ describe("card links", () => {
     )
   })
 
+  // Both pages correct their own address on arrival (the page of the list a symbol is on, today's
+  // date). In place: a correction that added a step to the history sent Back straight into it
+  // again, and there was no way out of the page.
+  it("the browser's Back leaves a symbol's card that a link opened", async () => {
+    const from = `/dreams?date=${day.param}&id=${firstId}`
+    await page.goto(`${BASE}${from}`, { waitUntil: "networkidle2" })
+    await waitForText(page, FIRST)
+    await clickInCard(page, FIRST, `a[href="/symbols?id=${symbolId}"]`)
+    await page.waitForFunction(
+      () => window.location.pathname === "/symbols" && window.location.search.includes("page="),
+      { timeout: 30_000 }
+    )
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await page.goBack()
+    await sleep(2500)
+    expect(await page.evaluate(() => window.location.pathname + window.location.search)).toBe(from)
+  })
+
+  it("the browser's Back leaves the dreams page that was opened without a date", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    await page.waitForSelector('a[href="/dreams"]', { timeout: 30_000 })
+    await sleep(500)
+    await page.evaluate(() => {
+      const link = [...document.querySelectorAll<HTMLElement>('a[href="/dreams"]')].find(
+        (candidate) => candidate.getBoundingClientRect().width > 0
+      )
+      link?.click()
+    })
+    await page.waitForFunction(
+      () => window.location.pathname === "/dreams" && window.location.search.includes("date="),
+      { timeout: 30_000 }
+    )
+    await sleep(1000)
+    await page.goBack()
+    await sleep(2500)
+    expect(await page.evaluate(() => window.location.pathname)).toBe("/faq")
+  })
+
   it("more… on a search result shows the whole dream, and on another card folds the first", async () => {
     await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
     await waitForText(page, SECOND)
