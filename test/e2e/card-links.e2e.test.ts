@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, Page } from "puppeteer"
-import { BASE, launchBrowser, login, newPage, rpc, sleep, waitForText } from "./helpers"
+import { BASE, launchBrowser, login, newPage, rpc, sleep, submitForm, waitForText } from "./helpers"
 
 // A link to a card is `?id=<card>`: the card is scrolled to and shown in the expanded state (as
 // wide as a card in edit mode, still grey), never opened for editing. "more…" expands a card the
@@ -240,5 +240,106 @@ describe("card links", () => {
     await sleep(500)
     expect(await countOf(page, EXPANDED)).toBe(0)
     expect(errors).toEqual([])
+  })
+})
+
+/** The linked card of a static page: is it expanded, wide, and scrolled into view. */
+function linkedCard(page: Page, id: string) {
+  return page.evaluate((id) => {
+    const card = document.querySelector<HTMLElement>(`[data-card-id="${id}"]`)
+    if (!card) return null
+    const box = card.getBoundingClientRect()
+    return {
+      expanded: card.hasAttribute("data-card-expanded"),
+      wide: card.className.includes("-mx-4"),
+      inView: box.top >= 0 && box.top < window.innerHeight,
+      text: card.textContent ?? "",
+    }
+  }, id)
+}
+
+describe("card links on the hand-written pages", () => {
+  let browser: Browser
+  let page: Page // logged in
+  let visitor: Page // logged out
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await login(page)
+    const incognito = await browser.createIncognitoBrowserContext()
+    visitor = await incognito.newPage()
+    await visitor.setViewport({ width: 1280, height: 900 })
+  })
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  it.each([
+    ["/faq", "export", "Can i export my dream journal?"],
+    ["/privacy-policy", "cookies", "Cookies"],
+    ["/terms-of-service", "your-content", "4. Your Content"],
+  ])("%s?id=%s: scrolled to and expanded, logged in and logged out", async (path, id, title) => {
+    for (const who of [page, visitor]) {
+      await who.goto(`${BASE}${path}?id=${id}`, { waitUntil: "networkidle2" })
+      await who.waitForSelector(EXPANDED, { timeout: 10_000 })
+      await sleep(1200) // the smooth scroll has arrived
+      const card = (await linkedCard(who, id))!
+      expect(card.expanded).toBe(true)
+      expect(card.wide).toBe(true)
+      expect(card.inView).toBe(true)
+      expect(card.text).toContain(title)
+      expect(await countOf(who, EXPANDED)).toBe(1)
+    }
+  })
+
+  it("without a link no card of those pages is expanded", async () => {
+    for (const path of ["/faq", "/privacy-policy", "/terms-of-service", "/blog", "/settings"]) {
+      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
+      await sleep(500)
+      expect(await countOf(page, EXPANDED)).toBe(0)
+    }
+    // a slug of another page names nothing here
+    await page.goto(`${BASE}/faq?id=cookies`, { waitUntil: "networkidle2" })
+    await sleep(500)
+    expect(await countOf(page, EXPANDED)).toBe(0)
+  })
+
+  it("the blog index opens the page a post's card is on", async () => {
+    await page.goto(`${BASE}/blog?page=2`, { waitUntil: "networkidle2" })
+    const slug = await page.$eval("[data-card-id]", (card) => card.getAttribute("data-card-id")!)
+    await page.goto(`${BASE}/blog?id=${slug}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    expect(page.url()).toContain("page=2")
+    expect((await linkedCard(page, slug))!.expanded).toBe(true)
+    expect(await countOf(page, EXPANDED)).toBe(1)
+    // a post of the first page stays on the first page
+    await page.goto(`${BASE}/blog`, { waitUntil: "networkidle2" })
+    const first = await page.$eval("[data-card-id]", (card) => card.getAttribute("data-card-id")!)
+    await page.goto(`${BASE}/blog?id=${first}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    expect(page.url()).not.toContain("page=")
+  })
+
+  it("a Settings link opens the card in edit mode, and not again after Update", async () => {
+    await page.goto(`${BASE}/settings?id=advanced-charting`, { waitUntil: "networkidle2" })
+    const update = 'button[type="submit"][form="advanced-charting"]'
+    await page.waitForSelector(update, { timeout: 10_000 })
+    // only that card is in edit mode
+    expect(await countOf(page, 'button[type="submit"]')).toBe(1)
+    await submitForm(page, "advanced-charting")
+    await page.waitForFunction(() => !window.location.search.includes("id="), { timeout: 30_000 })
+    await page.waitForSelector("form#advanced-charting", { timeout: 30_000 })
+    await sleep(1500)
+    expect(await countOf(page, 'button[type="submit"]')).toBe(0)
+  })
+
+  it("the Settings card without a form is expanded", async () => {
+    await page.goto(`${BASE}/settings?id=your-data`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    const card = (await linkedCard(page, "your-data"))!
+    expect(card.expanded).toBe(true)
+    expect(card.text).toContain("Your data")
+    expect(await countOf(page, 'button[type="submit"]')).toBe(0)
   })
 })

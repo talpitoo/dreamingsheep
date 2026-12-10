@@ -5,16 +5,8 @@ import { AppPage as BlitzPage } from "src/core/types"
 import { Routes } from "src/routes"
 import { Fragment, Suspense } from "react"
 import Layout from "src/core/layouts/Layout"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  Container,
-  Grid,
-  Typography,
-  Button,
-  Box,
-} from "@mui/material"
+import { CardContent, CardHeader, Container, Grid, Typography, Button, Box } from "@mui/material"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
@@ -61,7 +53,7 @@ const FaqPage: BlitzPage = () => {
           <Grid item md={8}>
             <PageTitle image={titleFaq} text="FAQ" width={68} height={55} />
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="who" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Who?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -74,9 +66,9 @@ const FaqPage: BlitzPage = () => {
                   <span className="lucidicon-mushroom"></span>.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="what" className="bg-mui-secondary-light mb-4">
               <CardHeader title="What?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -89,25 +81,25 @@ const FaqPage: BlitzPage = () => {
                   <span className="lucidicon-unicorn"></span> and others.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="where" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Where?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">In your web browser on any of your devices.</Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="when" className="bg-mui-secondary-light mb-4">
               <CardHeader title="When?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
                   Right after you awaken while your memories are fresh.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="why" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Why?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -115,9 +107,9 @@ const FaqPage: BlitzPage = () => {
                   <span className="lucidicon-superhero"></span> flying.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="how" className="bg-mui-secondary-light mb-4">
               <CardHeader title="How?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -125,9 +117,9 @@ const FaqPage: BlitzPage = () => {
                   dreams! <span className="lucidicon-zzz"></span>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="who-can-read-my-dreams" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Who can read my dreams?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -165,9 +157,9 @@ const FaqPage: BlitzPage = () => {
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="who-can-see-my-symbols" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="Can someone see the symbols I created?"
                 className="pb-0"
@@ -176,9 +168,9 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">No one.</Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="public-stats" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="What about the stats about unicorns on the landing page. Aren't those public?"
                 className="pb-0"
@@ -191,9 +183,9 @@ const FaqPage: BlitzPage = () => {
                   you). Your personal creations remain private.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="use-cases" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="Where can i learn more about various use cases?"
                 className="pb-0"
@@ -208,9 +200,9 @@ const FaqPage: BlitzPage = () => {
                   .
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="images" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i attach images to dreams?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -222,9 +214,9 @@ const FaqPage: BlitzPage = () => {
                   .
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="missing-symbol-or-type" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="What if a symbol or dream type is missing?"
                 className="pb-0"
@@ -238,9 +230,9 @@ const FaqPage: BlitzPage = () => {
                   experiences with a custom symbol and filter by them in Search and Stats.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="phone" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="How can i use dreamingsheep on my phone?"
                 className="pb-0"
@@ -259,9 +251,9 @@ const FaqPage: BlitzPage = () => {
                   .
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="patterns" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="How do i analyze my dream patterns?"
                 className="pb-0"
@@ -278,9 +270,9 @@ const FaqPage: BlitzPage = () => {
                   . What it all means is left to your intuition.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="electric-sheep" className="bg-mui-secondary-light mb-4">
               <CardHeader title="What is the electric sheep?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -296,7 +288,7 @@ const FaqPage: BlitzPage = () => {
                   .
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
             {/* a public page: text and the button's own icon, nothing about the visitor, no link */}
             <SheepSays className="mb-4">
               <Typography variant="body2">
@@ -304,7 +296,7 @@ const FaqPage: BlitzPage = () => {
               </Typography>
             </SheepSays>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="export" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -312,7 +304,7 @@ const FaqPage: BlitzPage = () => {
                   dreams, symbols and stats as a PDF, ready to print.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
             <p className="mt-4 text-right">
               <Link href="mailto:meh@dreamingsheep.net" passHref={true}>

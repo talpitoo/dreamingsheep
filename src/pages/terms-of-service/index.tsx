@@ -6,7 +6,8 @@ import { AppPage as BlitzPage } from "src/core/types"
 import { Routes } from "src/routes"
 import { Fragment, Suspense } from "react"
 import Layout from "src/core/layouts/Layout"
-import { Card, CardContent, CardHeader, Container, Grid, Typography, Alert } from "@mui/material"
+import { CardContent, CardHeader, Container, Grid, Typography, Alert } from "@mui/material"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import titleTermsOfService from "public/assets/title-terms-of-service.png"
 import sheepSignup from "public/assets/sheep-signup.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
@@ -62,7 +63,7 @@ const TermsOfServicePage: BlitzPage = () => {
               <strong>Last updated:</strong> 9 December 2026
             </Alert>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="what-is-dreamingsheep" className="bg-mui-secondary-light mb-4">
               <CardHeader title="1. What is dreamingsheep?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -75,9 +76,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   non-commercial use.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="acceptance" className="bg-mui-secondary-light mb-4">
               <CardHeader title="2. Acceptance of Terms" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -87,9 +88,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   agree, please do not use the service.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="user-accounts" className="bg-mui-secondary-light mb-4">
               <CardHeader title="3. User Accounts" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -104,9 +105,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="your-content" className="bg-mui-secondary-light mb-4">
               <CardHeader title="4. Your Content" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -127,9 +128,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   You can export or delete your data at any time from the Settings page.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="acceptable-use" className="bg-mui-secondary-light mb-4">
               <CardHeader title="5. Acceptable Use" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -143,9 +144,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="service-availability" className="bg-mui-secondary-light mb-4">
               <CardHeader title="6. Service Availability" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -173,9 +174,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   <strong>Recommendation:</strong> Regularly export your dreams as a backup.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="limitation-of-liability" className="bg-mui-secondary-light mb-4">
               <CardHeader title="7. Limitation of Liability" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -200,9 +201,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="account-termination" className="bg-mui-secondary-light mb-4">
               <CardHeader title="8. Account Termination" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -215,9 +216,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="changes" className="bg-mui-secondary-light mb-4">
               <CardHeader title="9. Changes to Terms" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -225,9 +226,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   the blog or via email. Continued use after changes constitutes acceptance.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="contact" className="bg-mui-secondary-light mb-4">
               <CardHeader title="10. Contact" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -235,7 +236,7 @@ const TermsOfServicePage: BlitzPage = () => {
                   <Link href="mailto:meh@dreamingsheep.net">meh@dreamingsheep.net</Link>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
             {/* the end of the terms (a public page: plain text, no link) */}
             <SheepSays>

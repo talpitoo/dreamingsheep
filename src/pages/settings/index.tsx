@@ -7,6 +7,7 @@ import { Routes } from "src/routes"
 import { getQueryClient, queryKeyFor, useQuery } from "src/core/rpc-client"
 import { useRouter } from "next/router"
 import React, { Fragment, Suspense, useEffect } from "react"
+import { linkedCardId } from "src/core/cardLink"
 import Layout from "src/core/layouts/Layout"
 import { getUser } from "src/users/client"
 import { UpdateUserForm } from "src/users/components/UpdateUserForm"
@@ -66,7 +67,19 @@ export const Settings = () => {
               // NOTE: reload instead of refetch is a fix for https://gitlab.com/talpitoo/dreamingsheep/-/issues/110.
               // TODO (future-feature): debug further and restore the refetch variant
               // <UpdateUserForm initialValues={{ ...user }} onSuccess={refetch} />
-              <UpdateUserForm initialValues={{ ...user }} onSuccess={router.reload} />
+              <UpdateUserForm
+                initialValues={{ ...user }}
+                // a card opened by a link (`?id=`) would open again after the reload: the
+                // address loses the link first. Still a full reload, see the note above
+                onSuccess={async () => {
+                  if (linkedCardId(router.query))
+                    await router.replace(Routes.SettingsPage(), undefined, {
+                      shallow: true,
+                      scroll: false,
+                    })
+                  router.reload()
+                }}
+              />
             ) : (
               <Alert severity="info">
                 settings aren&apos;t available offline — reconnect to change anything here

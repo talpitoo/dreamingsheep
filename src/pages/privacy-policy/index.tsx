@@ -5,7 +5,8 @@ import Image from "next/image"
 import { AppPage as BlitzPage } from "src/core/types"
 import { Fragment, Suspense } from "react"
 import Layout from "src/core/layouts/Layout"
-import { Card, CardContent, CardHeader, Container, Grid, Typography, Alert } from "@mui/material"
+import { CardContent, CardHeader, Container, Grid, Typography, Alert } from "@mui/material"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import sheepPrivacy from "public/assets/sheep-privacy.png"
 import ogCoverImagePrivacyPolicy from "public/assets/cover1200x630-privacy-policy.jpg"
 import titlePrivacyPolicy from "public/assets/title-privacy-policy.png"
@@ -60,7 +61,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             </Alert>
 
             {/* ==================== LEGAL SECTION ==================== */}
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="data-we-collect" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Data We Collect" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -93,9 +94,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="why-we-collect-it" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Why We Collect It" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -117,9 +118,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="legal-basis" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Legal Basis (GDPR)" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -135,9 +136,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   account.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="data-retention" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Data Retention" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -157,9 +158,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="your-rights" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Your Rights" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -187,9 +188,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="third-party-services" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Third-Party Services" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -232,9 +233,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="international-transfers" className="bg-mui-secondary-light mb-4">
               <CardHeader title="International Transfers" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -243,9 +244,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   Clauses and the providers&apos; privacy frameworks.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="cookies" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Cookies" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -277,9 +278,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="security" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Security" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -289,9 +290,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   and log out on shared computers.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="contact" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Contact" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -299,7 +300,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   <Link href="mailto:meh@dreamingsheep.net">meh@dreamingsheep.net</Link>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
             {/* the policy ends here, the sheep says so (a public page: plain text, no link) */}
             <SheepSays className="mb-4">
@@ -307,7 +308,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             </SheepSays>
 
             {/* ==================== FUN SECTION ==================== */}
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="the-fun-stuff" className="bg-mui-secondary-light mb-4">
               <CardHeader title="The Fun Stuff" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="italic mb-4">
@@ -390,7 +391,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   </small>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
           </Grid>
         </Grid>
         <Grid container>

@@ -8,7 +8,6 @@ import { useRouter } from "next/router"
 import { AppPage as BlitzPage } from "src/core/types"
 import Layout from "src/core/layouts/Layout"
 import {
-  Card,
   CardContent,
   CardHeader,
   Container,
@@ -21,7 +20,9 @@ import sheepRecall from "public/assets/sheep-recall.png"
 import titleBlog from "public/assets/title-blog.png"
 import ogCoverImageBlog from "public/assets/cover1200x630-blog.jpg"
 import { getBlogs } from "src/pages/api/blog/get-blogs"
-import { Fragment, Suspense } from "react"
+import { Fragment, Suspense, useEffect } from "react"
+import { linkedCardId } from "src/core/cardLink"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
@@ -37,6 +38,22 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
   function onPageChange(_, page: number) {
     router.push({ query: { page: page } })
   }
+
+  // a link to a post's card (`/blog?id=<slug>`) names no page: show the one that card is on, as
+  // the symbols page does for a symbol
+  const linked = linkedCardId(router.query)
+  const hasPage = !!router.query.page
+  useEffect(() => {
+    if (!router.isReady || hasPage || !linked) return
+    const index = blogs.findIndex((blog) => blog.href === linked)
+    const itsPage = Math.floor(index / ITEMS_PER_PAGE) + 1
+    if (index < 0 || itsPage === 1) return
+    void router.replace({ query: { ...router.query, page: itsPage } }, undefined, {
+      shallow: true,
+      scroll: false,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, hasPage, linked])
 
   return (
     <Fragment>
@@ -75,7 +92,7 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
 
             {blogs.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE).map((blog, index) => (
               <Fragment key={index}>
-                <Card className="bg-mui-secondary-light mb-4">
+                <LinkedCard id={blog.href} className="bg-mui-secondary-light mb-4">
                   <CardHeader
                     title={<Link href={`blog/${blog.href}`}>{blog.title}</Link>}
                     className="pb-0"
@@ -119,7 +136,7 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
                       </Grid>
                     </Grid>
                   </CardContent>
-                </Card>
+                </LinkedCard>
                 {/* the blog's one sheep, under the Patreon post on whichever page it lands (a public
                   page: plain text, no link, the card above has it) */}
                 {blog.href === PATREON_POST && (

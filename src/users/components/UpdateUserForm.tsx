@@ -10,7 +10,9 @@ import { Form, FormProps } from "src/core/components/Form"
 import { LabeledTextField } from "src/core/components/LabeledTextField"
 import { SymbolsRadioList } from "src/core/components/SymbolsRadioList"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
-import React, { Fragment, useRef, useState } from "react"
+import React, { Fragment, useEffect, useRef, useState } from "react"
+import { linkedCardId } from "src/core/cardLink"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import { Typography, FormControlLabel, Box } from "@mui/material"
 import { z } from "zod"
 
@@ -31,13 +33,15 @@ import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 
-type FormType =
-  | "user"
-  | "change-password"
-  | "symbols"
-  | "bedtime"
-  | "advanced-charting"
-  | "electric-sheep"
+const FORM_TYPES = [
+  "user",
+  "change-password",
+  "symbols",
+  "bedtime",
+  "advanced-charting",
+  "electric-sheep",
+] as const
+type FormType = typeof FORM_TYPES[number]
 
 export interface UpdateUserFormProps<S extends z.ZodType<any, any>> extends Partial<FormProps<S>> {
   initialValues: UseFormProps<z.infer<S>>["defaultValues"]
@@ -106,6 +110,18 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     if (newFormType === "electric-sheep") consentClicked.current = false
     setEditForm(newFormType)
   }
+
+  // A link to a card (`/settings?id=<its form's id>`) opens it in edit mode right away, as its
+  // pencil does, and scrolls to it: the next step here is ticking a box, and nothing is saved
+  // until Update. ("Your data" has no form: it is a LinkedCard, and only expands.)
+  const linked = router.isReady ? linkedCardId(router.query) : null
+  useEffect(() => {
+    const form = FORM_TYPES.find((type) => type === linked)
+    if (!form) return
+    if (form === "electric-sheep") consentClicked.current = false
+    setEditForm(form)
+    document.getElementById(form)?.scrollIntoView({ behavior: "smooth" })
+  }, [linked])
 
   return (
     <Fragment>
@@ -595,12 +611,12 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         </SheepSays>
       )}
 
-      <Card className="bg-mui-secondary-light">
+      <LinkedCard id="your-data" className="bg-mui-secondary-light">
         <CardHeader title="Your data" className="pb-0" component="h2" />
         <CardContent>
           <ExportDreams />
         </CardContent>
-      </Card>
+      </LinkedCard>
 
       <DeletionConfirmationDialog
         open={deleteDialogVisibility}
