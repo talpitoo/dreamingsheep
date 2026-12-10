@@ -26,6 +26,7 @@ import {
   parseDreamSearchQuery,
   safeDecodeURI,
 } from "src/dreams/utils/buildDreamSearchWhere"
+import { rangeFromQuery, rangeToQuery } from "src/stats/helpers/range"
 
 export const SearchList = () => {
   const router = useRouter()
@@ -96,15 +97,23 @@ const SearchPage: BlitzPage = () => {
       recall: values.recall as RecallTime[],
       type: values.type as DreamType[],
       symbols: (symbols ?? []) as Symbol[],
+      range: values.range ?? "all",
+      from: values.custom?.from ?? "",
+      to: values.custom?.to ?? "",
     }
   }, [router.query, symbols])
 
-  // the current search filters, in the shared URL param format, for the "View stats" deep link
+  // the current search filters, in the shared URL param format, for the "View stats" deep link.
+  // The range is always said, "all" too: without one Stats would use the range it remembers
   const statsQuery = useMemo(() => {
     const keys = ["q", "favorite", "time", "mood", "recall", "type", "symbols"]
-    return Object.fromEntries(
-      keys.filter((key) => router.query[key]).map((key) => [key, router.query[key] as string])
-    )
+    const range = rangeFromQuery(router.query)
+    return {
+      ...Object.fromEntries(
+        keys.filter((key) => router.query[key]).map((key) => [key, router.query[key] as string])
+      ),
+      ...rangeToQuery(range?.range ?? "all", range?.custom, true),
+    }
   }, [router.query])
 
   function search(data) {
@@ -119,6 +128,8 @@ const SearchPage: BlitzPage = () => {
         ...(data.symbols.length > 0 && {
           symbols: encodeURI(data.symbols.map((val) => val.id).join(",") as string),
         }),
+        // "all" is the absence of a range here
+        ...rangeToQuery(data.range || "all", { from: data.from, to: data.to }, false),
       })
     )
   }

@@ -30,6 +30,7 @@ import {
   ADVANCED_STATS_FILTERS_STORAGE_KEY,
   CustomRange,
   Range,
+  rangeToQuery,
   resolveRangeBounds,
 } from "src/stats/helpers/range"
 import { getSymbols } from "src/symbols/client"
@@ -164,6 +165,8 @@ const AdvancedStatsQueryAndCharts = ({
             ...(values.symbols.length > 0 && {
               symbols: encodeURI(values.symbols.map((symbol) => symbol.id).join(",")),
             }),
+            // the range these charts show, "all" included: the list then shows the same dreams
+            ...rangeToQuery(range, custom, true),
           })}
           passHref={true}
         >

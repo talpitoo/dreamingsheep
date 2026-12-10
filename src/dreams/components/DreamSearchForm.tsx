@@ -24,6 +24,8 @@ import {
   TYPE_ICONS,
 } from "src/core/helpers/icons"
 import { Controller, useFormContext, UseFormProps } from "react-hook-form"
+import { RangeButtons, RangeWindow } from "src/stats/components/RangeToggle"
+import type { Range } from "src/stats/helpers/range"
 
 interface SearchKeywordFieldProps extends PropsWithoutRef<Omit<InputBaseProps, "variant">> {
   /** Field name. */
@@ -52,6 +54,32 @@ export const SearchKeywordField = forwardRef<InputBaseProps, SearchKeywordFieldP
   }
 )
 SearchKeywordField.displayName = "SearchKeywordField"
+
+// The time range, with Stats' own buttons and date pickers: the form's `range`, `from` and `to`
+// values. "all" (the default) searches the whole journal.
+function RangeField() {
+  const { watch, setValue } = useFormContext()
+  const range = (watch("range") || "all") as Range
+  const custom = { from: (watch("from") as string) || "", to: (watch("to") as string) || "" }
+  return (
+    <Box className="mb-4">
+      <RangeButtons
+        range={range}
+        custom={custom}
+        onRange={(value) => setValue("range", value, { shouldDirty: true })}
+      />
+      <RangeWindow
+        range={range}
+        custom={custom}
+        onCustom={(next) => {
+          if (next.from !== undefined) setValue("from", next.from, { shouldDirty: true })
+          if (next.to !== undefined) setValue("to", next.to, { shouldDirty: true })
+        }}
+        className="mt-4 p-4 shadow-none border border-solid border-black/[.23]"
+      />
+    </Box>
+  )
+}
 
 const isExpanded = (openState: "expanded" | "condensed") => openState === "expanded"
 
@@ -106,6 +134,7 @@ export function DreamSearchForm<S extends z.ZodType<any, any>>({
             mounted, so toggling never loses in-progress filter values */}
         <Collapse in={isExpanded(openState)}>
           <Paper className="mb-4 p-4">
+            <RangeField />
             <ToggleButtonField
               label="favorite"
               name="favorite"
