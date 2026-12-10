@@ -66,9 +66,12 @@ const ALWAYS: Tip[] = [
   [
     "did you know search has filters? mood, type, recall, time of day, a range of days and your symbols, in any mix.",
   ],
+  // two cards of Settings (Your data, Account): a link to the page, not to one of them. On
+  // Settings the sheep says what the linked card is for, so a link names a card only where the
+  // tip is about that one card
   [
     "did you know you can take everything with you, or delete it all? both are in ",
-    settings("your-data"),
+    { link: "Settings", href: Routes.SettingsPage() },
     ".",
   ],
   // the home screen, four ways

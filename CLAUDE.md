@@ -184,7 +184,9 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   production): never text.
 - **Whatever the sheep says is rendered as a plain text node** (`pre-wrap`), never as HTML.
 - **Clicking the sheep never asks**: it shows the next tip, and does nothing while a conversation
-  is in the bubble. Asking is the labeled speech bubble button or the chat box's send.
+  is in the bubble. Asking is the labeled speech bubble button or the chat box's send. Settings
+  is the one page without tips: there the sheep says what the card it stands under is for (one
+  hardcoded line per card), and a click on it does nothing.
 - **Tips and the other hardcoded lines send nothing anywhere**, and are for everyone logged in,
   opted in or not (one tip invites to Settings while the sheep is off). Logged-out visitors keep
   the hardcoded sheep of the public pages (home page, blog, FAQ, privacy policy, terms of service):

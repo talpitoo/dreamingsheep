@@ -27,7 +27,12 @@ import { changePassword } from "src/auth/client-mutations"
 import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
-import { SETTINGS_LABEL, SETTINGS_SHEEP } from "src/electricSheep/copy"
+import {
+  SETTINGS_HELP,
+  SETTINGS_LABEL,
+  SETTINGS_SHEEP,
+  type SettingsHelpCard,
+} from "src/electricSheep/copy"
 import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 import { TipSheep, useSheepMoved } from "src/electricSheep/components/TipSheep"
 import { findCard } from "src/core/cards"
@@ -116,8 +121,19 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   // pencil does, and scrolls to it: the next step here is ticking a box, and nothing is saved
   // until Update. ("Your data" has no form: it is a LinkedCard, and only expands.)
   const linked = router.isReady ? linkedCardId(router.query) : null
-  // the card a link has moved the sheep to, if any (it stands under that card, with a tip)
+  // the card a link has moved the sheep to, if any. On this page the sheep never gives a tip: it
+  // stands under that card and says what the card is for (maintainer, 2026-12-10)
   const movedTo = useSheepMoved((id) => !!findCard("settings", id))
+  const sheepUnder = (card: SettingsHelpCard) =>
+    movedTo === card && (
+      <TipSheep
+        gap={12}
+        shifted
+        className="mb-3"
+        fixed
+        first={<Typography variant="body2">{SETTINGS_HELP[card]}</Typography>}
+      />
+    )
   useEffect(() => {
     const form = FORM_TYPES.find((type) => type === linked)
     if (!form) return
@@ -208,7 +224,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {movedTo === "user" && <TipSheep gap={12} shifted className="mb-3" />}
+      {sheepUnder("user")}
 
       <Form
         id="change-password"
@@ -318,7 +334,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {movedTo === "change-password" && <TipSheep gap={12} shifted className="mb-3" />}
+      {sheepUnder("change-password")}
 
       <Form<S>
         id="symbols"
@@ -415,7 +431,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {movedTo === "symbols" && <TipSheep gap={12} shifted className="mb-3" />}
+      {sheepUnder("symbols")}
 
       <Form<S>
         id="bedtime"
@@ -475,7 +491,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {movedTo === "bedtime" && <TipSheep gap={12} shifted className="mb-3" />}
+      {sheepUnder("bedtime")}
 
       <Form<S>
         id="advanced-charting"
@@ -535,7 +551,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {movedTo === "advanced-charting" && <TipSheep gap={12} shifted className="mb-3" />}
+      {sheepUnder("advanced-charting")}
 
       <Form<S>
         id="electric-sheep"
@@ -608,23 +624,22 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {/* the sheep's usual spot here: a preview of the bubble first, then the tour (a click: the
-          next tip). It stays while the card above is edited. A link to another card moves it
-          there (the lines after each form above); a link to this card leaves it here, and it
-          starts with a tip like any sheep that a link moved */}
+      {/* the sheep's usual spot here, and where a link to this card leaves it: it says what the
+          box above switches on, and never a tip (a click on it does nothing). It stays while the
+          card above is edited. A link to another card moves it there (the line after each form
+          above), where it says what that card is for */}
       {(movedTo === null || movedTo === "electric-sheep") && (
         <TipSheep
           gap={12}
           className="mb-3"
           shifted={editForm === "electric-sheep"}
+          fixed
           first={
-            movedTo === null ? (
-              <Typography variant="body2">
-                <AroundSpeechBubble
-                  copy={user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
-                />
-              </Typography>
-            ) : undefined
+            <Typography variant="body2">
+              <AroundSpeechBubble
+                copy={user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+              />
+            </Typography>
           }
         />
       )}
@@ -633,7 +648,11 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         id="your-data"
         className="bg-mui-secondary-light"
         // the last card has no margin under it: the sheep brings its own gap
-        sheep={{ gap: 12, className: "mt-3" }}
+        sheep={{
+          gap: 12,
+          className: "mt-3",
+          says: <Typography variant="body2">{SETTINGS_HELP["your-data"]}</Typography>,
+        }}
       >
         <CardHeader title="Your data" className="pb-0" component="h2" />
         <CardContent>

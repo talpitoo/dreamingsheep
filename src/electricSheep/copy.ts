@@ -130,6 +130,24 @@ export const SETTINGS_SHEEP = {
     after: " button on a dream or on one of your symbols and i will interpret it.",
   },
 }
+// Under every other card of Settings the sheep says what that card is for, and nothing else: on
+// this page it never gives a tip (maintainer, 2026-12-10), wherever a link put it. One line per
+// card of the registry (src/core/cards.ts; copy.test.ts fails when the two differ). Hardcoded:
+// nothing is sent anywhere for it.
+export const SETTINGS_HELP = {
+  user: "this card is your account: your email, and your username, which the pencil lets you change. the Delete account button is in there too: it takes every dream and every symbol with it, for good.",
+  "change-password":
+    "a new password, whenever you want one: the pencil opens the form, and it asks for the one you have now first.",
+  symbols:
+    "these are the built-in symbols. the pencil opens the list: tick the ones you want to tag your dreams with and untick the rest. the symbols you made up yourself live on the Symbols page.",
+  bedtime:
+    "tick this box and the dreams page asks when you went to bed and when you woke up. the Stats page then draws your nights as a sleep chart.",
+  "advanced-charting":
+    "tick this box and the Stats page gets a Filters button: pick a mood, a type, a recall, a time of day or some symbols, and every chart follows.",
+  "your-data":
+    "the button above turns your whole journal into a PDF: your dreams, your symbols and your charts, to keep or to print.",
+} as const
+export type SettingsHelpCard = keyof typeof SETTINGS_HELP
 // The dreams page's sheep for an empty journal (a fresh sign-up), under the "No dreams on this
 // day yet." card: hardcoded, a logged-in page, so it may link. Text and links in order; `to` is
 // the page's path

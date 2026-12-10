@@ -104,6 +104,9 @@ export interface TipSheepProps {
   // sheep starts with a tip, and a logged-out visitor sees no sheep here.
   first?: ReactNode
   firstKey?: string // names `first` where it changes over time (Stats): a new one shows again
+  // This spot says its own line and never a tip (Settings: what the card above is for). The
+  // sheep is then not clickable: there is no next tip to show.
+  fixed?: boolean
   gap?: SheepGap
   shifted?: boolean // what it stands on is 16px wider than the column (an expanded card)
   className?: string
@@ -114,7 +117,7 @@ export interface TipSheepProps {
 // the bubble has the chat box too, and holds the conversation while there is one (the sheep is
 // not clickable then: there is no tip to turn). For everyone else it is the hardcoded sheep it
 // always was: the same markup, not clickable.
-export function TipSheep({ first, firstKey, gap = 16, shifted, className }: TipSheepProps) {
+export function TipSheep({ first, firstKey, fixed, gap = 16, shifted, className }: TipSheepProps) {
   const tour = useTour()
   const { tip, next, clear } = useTips(tour)
   const copilot = useCopilot(tour)
@@ -129,8 +132,8 @@ export function TipSheep({ first, firstKey, gap = 16, shifted, className }: TipS
   }, [firstKey, clear])
   // with no line of its own (or once that line is gone) the sheep starts with a tip
   useEffect(() => {
-    if (tour && !hasFirst && tip === null) next()
-  }, [tour, hasFirst, tip, next])
+    if (tour && !hasFirst && !fixed && tip === null) next()
+  }, [tour, hasFirst, fixed, tip, next])
 
   if (!tour) {
     return hasFirst ? (
@@ -139,7 +142,7 @@ export function TipSheep({ first, firstKey, gap = 16, shifted, className }: TipS
       </SheepSays>
     ) : null
   }
-  const own = hasFirst && showFirst
+  const own = hasFirst && (showFirst || !!fixed)
   if (!copilot.talking && !own && tip === null) return null // a tip is on its way
   const talk = sheepTalk(copilot, own ? first : tip && <TipLine tip={tip} />, "says")
   return (
@@ -151,7 +154,7 @@ export function TipSheep({ first, firstKey, gap = 16, shifted, className }: TipS
       shifted={shifted}
       className={className}
       onSheepClick={
-        copilot.talking
+        copilot.talking || fixed
           ? undefined
           : () => {
               setShowFirst(false)

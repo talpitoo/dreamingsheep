@@ -410,7 +410,11 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   own (`first`: the FAQ's, Stats' line about the charts in view, Settings' line about the box),
   shown first and all a logged-out visitor sees; without one the sheep starts with a tip and a
   logged-out visitor sees no sheep there. On a page whose cards can be linked the sheep moves
-  under the linked card (`LinkedCard`, `MovableSheep`, Settings' `movedTo`). The home page's
+  under the linked card (`LinkedCard`, `MovableSheep`, Settings' `movedTo`). **Settings has no
+  tips** (maintainer, 2026-12-10; `TipSheep`'s `fixed`): under its own card the sheep says what
+  the box switches on (`SETTINGS_SHEEP`), under any other card a link moved it to what that card
+  is for (`SETTINGS_HELP` in `copy.ts`, one line per card of the registry), and a click on it
+  does nothing. So a tip links to a card of Settings only when it is about that one card. The home page's
   sheep is logged-out only (`SheepSays`).
 - **What the bubble holds** (`sheepTalk` in `components/SheepThread.tsx`): the quiet line (a tip,
   or the spot's own line) while nothing is said, the conversation otherwise (`SheepThread`:

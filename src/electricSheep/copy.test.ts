@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest"
+import { cardsOf } from "src/core/cards"
 import {
   BLOG_PATREON_SHEEP,
   BUBBLE_CAPTION,
   FAQ_SHEEP,
   LANDING_SHEEP_SIGNATURE,
   PRIVACY_SHEEP,
+  SETTINGS_HELP,
   SETTINGS_LABEL,
+  SETTINGS_SHEEP,
   SILENCE_COPY,
   SILENCE_COPY_SYMBOL_THIN,
   TERMS_SHEEP,
@@ -81,5 +84,31 @@ describe("the copilot's name and its consent", () => {
     expect(label).not.toContain("saved next to")
     // the number that bounds what a symbol sends stays in the label (the policy has the rest)
     expect(label).toContain("up to 200")
+  })
+})
+
+// On Settings the sheep never gives a tip: under a card it says what that card is for
+// (maintainer, 2026-12-10), under its own card what its box switches on.
+describe("the Settings page's sheep", () => {
+  it("has one line for every card of Settings; its own card keeps the two lines about the box", () => {
+    const others = cardsOf("settings")
+      .map((card) => card.id)
+      .filter((id) => id !== "electric-sheep")
+    expect(Object.keys(SETTINGS_HELP).sort()).toEqual([...others].sort())
+    expect(SETTINGS_SHEEP.on.before.length).toBeGreaterThan(0)
+    expect(SETTINGS_SHEEP.off.before.length).toBeGreaterThan(0)
+  })
+
+  it("every line is a sentence in the sheep's voice, and none is a tip", () => {
+    const lines = Object.values(SETTINGS_HELP)
+    expect(new Set(lines).size).toBe(lines.length)
+    for (const line of lines) {
+      expect(line.trim()).toBe(line)
+      expect(line).toMatch(/\.$/)
+      expect(line).not.toContain("  ")
+      expect(line).not.toMatch(/\bI\b/)
+      expect(line).not.toMatch(/^(did you know|psst)/)
+      expect(line).not.toMatch(/\bAI\b/)
+    }
   })
 })

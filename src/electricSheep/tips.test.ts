@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { findCard } from "src/core/cards"
 import { nextTip, tipLinks, tipPool, tipText, type Tip } from "./tips"
 
 const all = { optedIn: true, advancedCharting: true, trackSleepingTime: true }
@@ -41,6 +42,27 @@ describe("the tips pool", () => {
         }
       }
     }
+  })
+
+  // On Settings the sheep says what the linked card is for, so a link names a card only where
+  // the tip is about that one card
+  it("a tip about one card of Settings links to that card, a tip about two links to the page", () => {
+    const both = says(tipPool(all), "delete it all")
+    expect(both).toHaveLength(1)
+    const [page] = tipLinks(both[0]!)
+    expect(page!.pathname).toBe("/settings")
+    expect(page!.query?.id).toBeUndefined()
+    let cards = 0
+    for (const context of [all, none]) {
+      for (const tip of tipPool(context)) {
+        for (const link of tipLinks(tip)) {
+          if (link.pathname !== "/settings" || link.query?.id === undefined) continue
+          expect(findCard("settings", String(link.query.id)), tipText(tip)).toBeTruthy()
+          cards++
+        }
+      }
+    }
+    expect(cards).toBeGreaterThan(3)
   })
 
   it("an invitation shows only while there is something to switch on", () => {

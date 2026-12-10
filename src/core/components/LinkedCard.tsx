@@ -11,14 +11,16 @@ export interface LinkedCardProps {
   className?: string
   // how the sheep stands under this card when a link moves it here: the gap the card leaves
   // below itself, and the sheep's own spacing. The default suits a card with `mb-4`.
-  sheep?: { gap: SheepGap; className?: string }
+  // `says` is the one line it has there instead of the tour's tips (Settings: what the card is for)
+  sheep?: { gap: SheepGap; className?: string; says?: ReactNode }
   children: ReactNode
 }
 
 // A card of a hand-written page that a link can lead to (`/<page>?id=<slug>`): it scrolls into
 // view and takes the expanded state, the width of a card in edit mode, for as long as the address
 // names it. For logged-out visitors too: these are public pages, and a link is a link. For
-// someone on the sheep's tour the sheep comes along: it stands under the linked card, with a tip.
+// someone on the sheep's tour the sheep comes along: it stands under the linked card, with a tip
+// (or with the card's own line, where the page gives it one).
 export function LinkedCard({
   id,
   className,
@@ -37,7 +39,15 @@ export function LinkedCard({
       >
         {children}
       </Card>
-      {link.linked && tour && <TipSheep gap={sheep.gap} shifted className={sheep.className} />}
+      {link.linked && tour && (
+        <TipSheep
+          gap={sheep.gap}
+          shifted
+          className={sheep.className}
+          first={sheep.says}
+          fixed={sheep.says !== undefined}
+        />
+      )}
     </Fragment>
   )
 }

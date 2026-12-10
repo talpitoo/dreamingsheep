@@ -18,6 +18,7 @@ import {
   FAQ_SHEEP,
   PLACEHOLDER_ANSWER,
   PLACEHOLDER_READING,
+  SETTINGS_HELP,
   SETTINGS_SHEEP,
   SILENCE_COPY,
   silenceText,
@@ -102,7 +103,6 @@ describe("a sheep with a tip on the hand-written pages", () => {
     "/privacy-policy",
     "/terms-of-service",
     "/stats",
-    "/settings",
     "/blog/the-brainstorming",
   ])("%s: one sheep, its bubble open, and a click brings another tip", async (path) => {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
@@ -143,7 +143,6 @@ describe("a sheep with a tip on the hand-written pages", () => {
       ["/faq", "export"],
       ["/privacy-policy", "cookies"],
       ["/terms-of-service", "your-content"],
-      ["/settings", "your-data"],
     ] as const) {
       await page.goto(`${BASE}${path}?id=${id}`, { waitUntil: "networkidle2" })
       await page.waitForSelector(TIP, { timeout: 30_000 })
@@ -155,6 +154,47 @@ describe("a sheep with a tip on the hand-written pages", () => {
     }
   })
 
+  // Settings has no tips (maintainer, 2026-12-10: a tip under a card it has nothing to do with is
+  // "totally confusing"): the sheep says what the card it stands under is for, wherever a link
+  // put it, and a click on it brings nothing else
+  it("on Settings the sheep says what its card is for, never a tip, and a click changes nothing", async () => {
+    const own = [aroundIconText(SETTINGS_SHEEP.on), aroundIconText(SETTINGS_SHEEP.off)]
+    for (const id of [null, "electric-sheep"]) {
+      await page.goto(`${BASE}/settings${id ? `?id=${id}` : ""}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(TIP, { timeout: 30_000 })
+      await sleep(1000)
+      expect(await visibleCount(page, TIP), String(id)).toBe(1)
+      expect(
+        await page.$eval(TIP, (sheep) => (sheep.previousElementSibling as HTMLElement | null)?.id),
+        String(id)
+      ).toBe("electric-sheep")
+      const line = await said(page)
+      expect(own, String(id)).toContain(line)
+      for (let click = 0; click < 3; click++) {
+        await clickSheep(page)
+        expect(await said(page), String(id)).toBe(line)
+      }
+    }
+    for (const id of Object.keys(SETTINGS_HELP) as (keyof typeof SETTINGS_HELP)[]) {
+      await page.goto(`${BASE}/settings?id=${id}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(TIP, { timeout: 30_000 })
+      await sleep(1000)
+      expect(await visibleCount(page, TIP), id).toBe(1)
+      // right under its card: a form's own id, or the slug of the one card without a form
+      expect(
+        await page.$eval(TIP, (sheep) => {
+          const before = sheep.previousElementSibling as HTMLElement | null
+          return before?.getAttribute("data-card-id") ?? before?.id ?? null
+        }),
+        id
+      ).toBe(id)
+      expect(await said(page), id).toBe(SETTINGS_HELP[id])
+      await clickSheep(page)
+      expect(await said(page), id).toBe(SETTINGS_HELP[id])
+      expect(await visibleCount(page, `${TIP} [data-sheep-bubble]`), id).toBe(1)
+    }
+  })
+
   it("on Settings the sheep stays while a card is edited, under a card opened by a link too", async () => {
     await page.goto(`${BASE}/settings?id=bedtime`, { waitUntil: "networkidle2" })
     await page.waitForSelector('button[type="submit"][form="bedtime"]', { timeout: 30_000 })
@@ -163,7 +203,7 @@ describe("a sheep with a tip on the hand-written pages", () => {
     expect(
       await page.$eval(TIP, (sheep) => (sheep.previousElementSibling as HTMLElement | null)?.id)
     ).toBe("bedtime")
-    expect(EVERY_TIP.has(await said(page))).toBe(true)
+    expect(await said(page)).toBe(SETTINGS_HELP.bedtime)
   })
 
   it("Stats: the line about the charts in view shows first, then tips", async () => {
