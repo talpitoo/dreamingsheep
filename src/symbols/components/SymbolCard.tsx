@@ -9,7 +9,7 @@ import classnames from "src/utils/classnames"
 import { EXPANDED } from "src/core/cardLink"
 import { useLinkedCard } from "src/core/hooks/useLinkedCard"
 import { MoreLess } from "src/core/components/MoreLess"
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, ReactNode, useEffect, useState } from "react"
 import {
   Box,
   Button,
@@ -48,8 +48,17 @@ interface SymbolCardProps {
 }
 
 // How often the symbol was dreamt, and on which dreams: under its form in edit mode, and on the
-// expanded card, where it can be read without opening the form
-function SymbolDreams({ symbol, className }: { symbol: SymbolWithUsage; className?: string }) {
+// expanded card, where it can be read without opening the form. `end` is what closes the list on
+// the line of its last dream: the "less" of a symbol without a note
+function SymbolDreams({
+  symbol,
+  className,
+  end,
+}: {
+  symbol: SymbolWithUsage
+  className?: string
+  end?: ReactNode
+}) {
   return (
     <Fragment>
       <Typography variant="body1" className={className}>
@@ -72,6 +81,12 @@ function SymbolDreams({ symbol, className }: { symbol: SymbolWithUsage; classNam
           .reduce((arr, el, index, collection) => {
             return [...arr, el, ...(index < collection.length - 1 ? [", "] : [])]
           }, [])}
+        {end && (
+          <>
+            {" "}
+            <ListItem className="p-0 inline">{end}</ListItem>
+          </>
+        )}
       </List>
     </Fragment>
   )
@@ -105,6 +120,8 @@ const SymbolCard = (props: SymbolCardProps) => {
   const hasMore = !!symbol.description || Number(symbol.occurrences) > 0
   const wide = link.linked || sheepCard.hasSheep
   const expanded = wide && !isEdit
+  // "less" only where it would fold: not on the card the sheep stays on anyway
+  const less = expanded && hasMore && link.linked && sheepCard.folds
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -178,24 +195,43 @@ const SymbolCard = (props: SymbolCardProps) => {
                 </Box>
               </CardContent>
             )}
-            {/* expanded, not edited: the whole note and the symbol's dreams, to read */}
+            {/* expanded, not edited: the whole note and the symbol's dreams, to read. "less" ends
+                the text "… more" brought, never the row of the buttons (maintainer, 2026-12-10):
+                after the note's last word, in the note's grey; without a note, after the last of
+                the dreams, in the grey its "… more" had */}
             {expanded && (
               <CardContent>
                 {symbol.description && (
                   <Typography variant="body1" className="pre-wrap text-gray-400">
                     {symbol.description}
+                    {less && (
+                      <>
+                        {" "}
+                        <MoreLess expanded onMore={link.expand} onLess={link.fold} />
+                      </>
+                    )}
                   </Typography>
                 )}
-                <SymbolDreams symbol={symbol} className={symbol.description ? "mt-4" : undefined} />
+                <SymbolDreams
+                  symbol={symbol}
+                  className={symbol.description ? "mt-4" : undefined}
+                  end={
+                    less &&
+                    !symbol.description && (
+                      <MoreLess expanded onMore={link.expand} onLess={link.fold} muted />
+                    )
+                  }
+                />
               </CardContent>
             )}
             <CardActions
               className={classnames("p-4 flex-column", isEdit ? "pt-0 block sm:flex" : "flex")}
             >
-              {/* The note on one line, and "… more" / "less" as its end: in its grey, right after
-                  it (after nothing, when there is no note: the symbol's dreams are the more).
-                  The note is cut without an ellipsis of its own: "… more" brings one. The
-                  empty box after them takes the rest of the row, so the buttons stay right. */}
+              {/* The note on one line, and "… more" as its end: in its grey, right after it (after
+                  nothing, when there is no note: the symbol's dreams are the more). The note is
+                  cut without an ellipsis of its own: "… more" brings one. The empty box after
+                  them takes the rest of the row, so the buttons stay right. Expanded, this side
+                  of the row is empty: the whole note is above, and "less" is its end there. */}
               <Box
                 className={`min-w-0 text-gray-400 overflow-hidden whitespace-nowrap ${
                   isEdit ? "opacity-0" : ""
@@ -208,10 +244,9 @@ const SymbolCard = (props: SymbolCardProps) => {
                 {/* expanded, the note is shown whole above */}
                 {!expanded && symbol.description}
               </Box>
-              {/* "less" only where it would fold: not on the card the sheep stays on anyway */}
-              {!isEdit && hasMore && (!expanded || (link.linked && sheepCard.folds)) && (
+              {!isEdit && hasMore && !expanded && (
                 <MoreLess
-                  expanded={expanded}
+                  expanded={false}
                   onMore={link.expand}
                   onLess={link.fold}
                   muted

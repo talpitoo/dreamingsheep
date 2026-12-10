@@ -83,7 +83,9 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   jump. It reads as the end of the text it belongs to, not as a button (maintainer, 2026-12-10):
   that text's colour, a little smaller, no caret; on a dream laid over the end of the third line
   in place of the cut's ellipsis, on a symbol right after its one-line note (alone when there is
-  no note: its dreams are the more), and "less" after the last word of the whole text. Only one
+  no note: its dreams are the more), and "less" after the last word of the whole text: of a
+  symbol's note too, or after the last of its dreams when it has no note, never down in the row
+  of a card's buttons ("concatenated just like the more link, so not in the footer"). Only one
   card can be named, so only one is expanded. In a list that is the electric sheep's card (below):
   for everyone on the tour one card of a list is expanded without a link, the one the sheep rests
   on, and "less" is offered only where it would fold (`foldsWithoutLink`). A slug is an address:

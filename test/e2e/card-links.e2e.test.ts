@@ -191,6 +191,107 @@ describe("card links", () => {
     )
   })
 
+  // "less" ends the text that "… more" brought, as "… more" ends the note's one line (maintainer,
+  // 2026-12-10: "concatenated just like the more link, so not in the footer"): after the last
+  // word of the whole note, in the note's colour; after the last of its dreams when the symbol
+  // has no note. Never down in the row of the card's buttons.
+  it("a symbol's less ends its note, or its dreams when it has no note, and is never in the footer row", async () => {
+    const NOTE = `a note about ${run} that takes more than one line of its card to say. `.repeat(3)
+    const made: { id: number; name: string; code: string }[] = []
+    let dreamId: number | undefined
+    // "less" is offered only on a card that folds, never on the one the sheep rests on. Of two
+    // symbols next to each other in the list at most one is that card: the first whose linked
+    // card offers "less" is the one to look at.
+    async function lessOnOneOf(ids: number[]) {
+      for (const id of ids) {
+        await page.goto(`${BASE}/symbols?id=${id}`, { waitUntil: "networkidle2" })
+        await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+        await sleep(500)
+        const found = await page.evaluate((expandedCard) => {
+          const card = document.querySelector(`${expandedCard} .MuiCard-root`)
+          const all = [...(card?.querySelectorAll<HTMLElement>("[data-card-more]") ?? [])]
+          const less = all.find((button) => button.textContent === "less")
+          if (!card || !less) return null
+          const note = less.closest<HTMLElement>(".pre-wrap")
+          const links = [...card.querySelectorAll('.MuiCardContent-root a[href*="/dreams?date="]')]
+          const lastDream = links[links.length - 1]
+          return {
+            buttons: all.length,
+            inFooter: !!less.closest(".MuiCardActions-root"),
+            inNote: !!note,
+            noteText: note?.textContent ?? null,
+            sameColour: !!note && getComputedStyle(note).color === getComputedStyle(less).color,
+            afterLastDream:
+              !!lastDream &&
+              !!(lastDream.compareDocumentPosition(less) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+              !!less.closest(".MuiCardContent-root"),
+            // on the line of the dream it follows, not on one of its own
+            onLastDreamsLine:
+              !!lastDream &&
+              Math.abs(
+                lastDream.getBoundingClientRect().bottom - less.getBoundingClientRect().bottom
+              ) < 8,
+          }
+        }, EXPANDED)
+        if (found) return found
+      }
+      return null
+    }
+    try {
+      for (const [name, description] of [
+        ["noted-one", NOTE],
+        ["noted-two", NOTE],
+        ["bare-one", undefined],
+        ["bare-two", undefined],
+      ] as const) {
+        const code = `${run}-${name}`
+        const symbol = await rpc(page, "createSymbol", { name: code, code, description })
+        if (symbol.status !== 200) throw new Error(`createSymbol: ${symbol.status}`)
+        made.push({ id: symbol.result.id, name: code, code })
+      }
+      // one dream on all four: a symbol without a note has a "more" only through its dreams
+      const dream = await rpc(page, "createDream", {
+        dreamAt: new Date(2017, 0, 15, 12).toISOString(),
+        title: `${run} third`,
+        description: LONG,
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols: made,
+      })
+      if (dream.status !== 200) throw new Error(`createDream: ${dream.status}`)
+      dreamId = dream.result.id
+
+      const noted = await lessOnOneOf([made[0]!.id, made[1]!.id])
+      expect(noted).not.toBeNull()
+      expect(noted!.inFooter).toBe(false)
+      expect(noted!.inNote).toBe(true)
+      // the last word of the whole note, then "less"
+      expect(noted!.noteText).toBe(`${NOTE} less`)
+      expect(noted!.sameColour).toBe(true)
+      expect(noted!.buttons).toBe(1)
+      // and it folds the card it is on
+      await page.evaluate((expandedCard) => {
+        document.querySelector<HTMLElement>(`${expandedCard} [data-card-more]`)?.click()
+      }, EXPANDED)
+      await page.waitForFunction(() => !new URL(location.href).searchParams.has("id"), {
+        timeout: 10_000,
+      })
+
+      const bare = await lessOnOneOf([made[2]!.id, made[3]!.id])
+      expect(bare).not.toBeNull()
+      expect(bare!.inFooter).toBe(false)
+      expect(bare!.afterLastDream).toBe(true)
+      expect(bare!.onLastDreamsLine).toBe(true)
+      expect(bare!.buttons).toBe(1)
+    } finally {
+      if (dreamId) await rpc(page, "deleteDream", { id: dreamId })
+      for (const symbol of made) await rpc(page, "deleteSymbol", { id: symbol.id })
+    }
+  })
+
   // Both pages correct their own address on arrival (the page of the list a symbol is on, today's
   // date). In place: a correction that added a step to the history sent Back straight into it
   // again, and there was no way out of the page.
