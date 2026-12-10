@@ -1,0 +1,301 @@
+# The electric sheep, your dream copilot
+
+Design for issue #49, as **one release**. Written 2026-12-10 from the brainstorm recorded in
+the issue.
+
+Marks: **decided** is the maintainer's word; **my call** is a choice made here that they have
+not confirmed, each with its reason, so it can be struck. Approved by the maintainer on
+2026-12-10 ("yes, pls proceed with the implementation plan"), with the three points that were
+open answered as written below.
+
+## Intent
+
+The electric sheep stops being an interpreter with a button and becomes the journal's assistant,
+in the spirit of the MS Office paperclip: on every page, with a tip, and for those who opt in
+with a chat box in its bubble. It answers with links into the journal's own pages, so the
+journal teaches its own navigation. It has read rights only: it suggests and links, and the
+user does every click that changes something.
+
+Its name: **the electric sheep, your dream copilot, not an oracle** ("copilot" lowercase, one
+more way of referring to the sheep, not a product name; the picture is flying the astral plane
+with a copilot who helps you navigate your subconscious). The jokes about telling the future or
+a fortune stay: sheep humour, and the drawing is an oracle with its cards.
+
+## Goals
+
+1. A link can lead to any card of any page; the linked card is shown expanded.
+2. Search and Stats show the same dreams for the same filters, the time range included.
+3. A sheep with a "did you know…" tip on every page a logged-in user sees.
+4. A conversation in the sheep's bubble, for those who opted in.
+5. Nothing the AI says is stored on the server.
+
+## Not in this release
+
+- The AI reading search results (it gets a count, see Part 4).
+- A copy button on an answer (undecided, maybe later); folding the bubble; a setting that hides
+  the sheep.
+- A chat history, sharing, a general-purpose chatbot, any write by the sheep, a new dependency.
+
+## What must not happen
+
+- The sheep changing anything. A link never edits, ticks or saves.
+- A tip sending anything anywhere. Tips are hardcoded text, shown to everyone logged in.
+- A dream or symbol reaching the AI without its own button having been clicked (Part 4).
+- Typed text, dream text, a prompt or an answer in a log or an error message.
+- An address or a link label written by the AI reaching the page.
+- Something a link used to show becoming unreachable (a symbol's dreams, Part 1).
+- The public pages' hardcoded sheep saying something about the visitor, or the word "AI".
+- A hydration mismatch on the server-rendered public pages: anything picked at random or by the
+  logged-in user waits for mount.
+
+## Constraints
+
+- Frozen dependencies; no `sx`; plain `fetch` to the API, no SDK.
+- Offline: all of this is away, as the feature is today. Nothing new is cached by the worker.
+- The dreams page, queries, `Header`/`Layout` and device storage are touched: the offline e2e
+  suite is mandatory.
+- **Visual baselines are left alone until the end** (decided): the maintainer tests on
+  localhost while it is built, functional tests run throughout, and the baselines are re-made
+  once, as the last step.
+
+## Part 1: card links and the expanded state
+
+**Today.** `/dreams?date=…&id=<id>` and `/symbols?id=<id>` scroll to a card and open it in edit
+mode; the symbols page works out which page of its list the symbol is on. These links come from
+a search result's title and a symbol card's dream links (to the dreams page), and from a dream's
+symbol chips and the jump box (to the symbols page). In edit mode a card is wider (`-mx-4`,
+animated) and white. A symbol's dreams (the "occurrences" line and the linked titles) are shown
+only in edit mode. No other page has card links.
+
+**Decided.**
+
+- The same mechanism on every page, with query parameters.
+- **The linked card is shown in the expanded state**: as wide as a card in edit mode, without
+  being in edit mode, still grey. White is for edit mode only. The pencil then only swaps the
+  read-only content for the form: the card is already wide.
+- Only the expanded symbol card lists its dreams; resting symbol cards stay as they are.
+- On Settings a link opens the card in edit mode right away.
+- Only one card is expanded at a time.
+- The sheep stands on the linked card. On the FAQ, the blog index, the Privacy Policy, the Terms
+  of Service and Settings that takes it from its usual spot; arriving without a link puts it
+  back.
+- Blog: a link leads to the post's card on the blog index, never to the article.
+
+**The design.**
+
+- One parameter name on every page: `id`. A number on dreams and symbols; a slug elsewhere: on
+  Settings the form ids it has (`user`, `change-password`, `symbols`, `bedtime`,
+  `advanced-charting`, `electric-sheep`) plus one for "Your data" (no form: expanded only); a
+  hand-written slug per card on the FAQ, the Privacy Policy and the Terms of Service; the post's
+  slug on the blog index, which finds the page that card is on. **My call:** one name, so every
+  page is linked alike.
+- **A card registry**: one file listing every linkable card of the static pages (page, slug,
+  title, and one sentence on what the card answers, Part 4). The pages take their slugs from it,
+  and a test fails when a page's cards and the registry differ or a slug repeats. Slugs are
+  addresses: they do not change with a title.
+- The expanded state is `-mx-4` with the existing margin transition, lasts as long as `id` is
+  in the address, and so is exclusive by construction. A dream cut to three lines (on Search) is
+  shown whole; a symbol shows its whole note and its dreams.
+- **"more…" (decided).** A card that has more to show than fits (a search result cut to three
+  lines; a symbol with a note or dreams) gets a small "more…", which expands it exactly as a
+  link does, by putting its `id` into the address; "less" takes it out. Clicking "more…" on
+  another card of the page folds the one that was open: one at a time per page. (Should cross
+  linking ever need several open at once, the maintainer is fine with that; nothing here does.)
+  On the dreams page nothing is cut, so there is no "more…". **My call:** "more…" replaces the
+  address without adding a step to the browser's history, and does not jump the page.
+- **Where the sheep stands, in order:** on the card the conversation is about, while that card
+  is on the page; else on the card named by `id`; else at rest. So "more…" on another card moves
+  a sheep that is only giving tips, and leaves one that is talking about a dream with that
+  dream. **My call.**
+- Settings: Update reloads the whole page on purpose; it reloads to the address without `id`,
+  or the saved card would open again. **My call.**
+- Logged-out visitors on the public pages: an address with `id` scrolls to that card and widens
+  it; their sheep is exactly today's, in its place, with its line. **My call:** a link is a
+  link, and nothing else changes for them.
+- An `id` that matches no card is ignored.
+
+## Part 2: the range on Search
+
+**Today.** Stats has day / week / month / custom / all (default month, remembered in
+`sessionStorage`). Search always searches the whole journal. With advanced charting on, "View as
+list" and "View stats" carry the other filters, so the same filters can show 10 dreams on one
+page and 50 on the other.
+
+**Decided.** The same toggle inside Search's filter panel, for everyone. Default "all": a search
+from the top bar stays a search of everything. Coming from Stats it arrives as set there, and
+"View stats" carries it back.
+
+**The design.**
+
+- In the URL, like every Search filter: `range=day|week|month|custom`, plus `from` and `to`. On
+  Search a missing `range` means all.
+- The two buttons always write the range, `range=all` included: Stats reads a missing one as
+  "use what i remember".
+- Dates from the helpers Stats uses (`resolveRangeBounds`); parsing and `where` in
+  `buildDreamSearchWhere.ts`.
+
+## Part 3: a sheep with a tip on every page
+
+**Decided.**
+
+- For everyone logged in, opted in or not: a product tour, nothing of the AI in it.
+- Always open, not foldable. A click on the sheep shows the next tip.
+- Tips are about the whole journal, not the page, and may link to another page.
+- Where it stands: the last-but-one card of a list (the only card, when there is one); the
+  linked card; the card whose speech bubble button was clicked. On the empty pages: under "No
+  dreams on this day yet.", under the symbols page's search box, under "No dreams matching your
+  query.". On a blog article above "More from the blog". Not on the signup, password and error
+  pages.
+- Lines written for one spot ("the official privacy policy ends here", the blog's Patreon line,
+  the FAQ's, Settings', the welcome on an empty journal, Stats' line about the charts in view)
+  show first while the sheep is in that spot; moved by a link it starts with a tip.
+- Logged-out visitors: today's hardcoded sheep, unchanged. Offline: none of this.
+- Without the opt-in the invitation to switch the copilot on is one tip among the others.
+
+**The design.**
+
+- **One pool** in one file: Stats' did-you-know lines and its two invitations (as tips that
+  show while the setting is off), the line about built-in symbols, the invitation, and new
+  ones. A tip is a sentence, or a sentence around one link (a page, or a card by its `id`); a
+  tip about a blog post links to its card on the blog index. Never the same tip twice in a row;
+  the pick happens after mount.
+- The symbols page's sheep may stand on a built-in symbol's card. **My call:** it kept to own
+  symbols because only those are interpreted; "every page" includes a page of built-ins.
+- The blog index, logged in: under the Patreon post on the page that holds it, on the
+  last-but-one card on the others.
+- Blog articles: added once, in what the fourteen articles share at their end (the "More from
+  the blog" piece is also on the home page, which keeps its own sheep).
+
+**The home screen gets several tips, so it comes up more often** (decided): it is the journal's
+answer to the app stores, where everyone wants your data. Each variant says one true thing and
+links to the post's card on the blog index. They must stay true to the Privacy Policy: the
+claim is "no app store, nothing installed, no permissions", never "we collect nothing".
+
+**A first pool, for the maintainer to edit** (existing lines stay as they are): today's Stats
+tips and invitations, and
+
+- did you know dreamingsheep can sit on your home screen like an app? no app store, nothing to
+  install, and no permissions to grant.
+- did you know that on your home screen i still work without a connection? a dream written
+  offline is sent when you are back.
+- did you know an app wants your contacts, your location and your photos, and a home screen
+  shortcut wants none of them?
+- did you know search has filters? mood, type, recall, time of day and your symbols, in any mix.
+- did you know a search can become charts? View stats, on the search page, keeps your filters.
+- did you know you can make a symbol while writing a dream? type a new name into the symbols box.
+- did you know the built-in symbols can be switched off one by one? Settings has the whole list.
+- did you know Settings can track your bedtime and wake-up time, and chart them?
+- did you know you can take everything with you, or delete it all? both are in Settings.
+- did you know the dreams calendar tints the days that have a dream?
+
+## Part 4: the conversation
+
+**Decided.**
+
+- The chat box is added to the tip bubble once you opt in. Messages scroll above the box, in a
+  bubble of limited height; the box is always visible. Not a page of its own, not a bottom bar.
+- A conversation starts by typing, or by a card's speech bubble button, which sends that dream
+  or symbol at once: the interpretation is the first answer (slow and careful, as today).
+- The conversation goes with the sheep from page to page. A new question may start a new topic;
+  a speech bubble click starts a fresh conversation; a small ✕ forgets the chat and brings the
+  tip back.
+- Memory: the open browser tab only. The last ten exchanges go along with each message; nothing
+  on the server, nothing in the database; logout forgets it.
+- Answers are text plus links. The sheep never navigates and never changes anything.
+- Looking things up is a count, nothing more: a Search link says how many dreams it finds.
+- One Settings card, one checkbox. English answers.
+
+**The design.**
+
+- **Two kinds of request.**
+  - The speech bubble button: `interpretDream` / `interpretSymbol`, input `{ id }` as today, the
+    prompt of today, effort `medium`, one of the 20 a day. It no longer saves.
+  - A typed message: one new endpoint. Input: the text (capped), the last ten exchanges
+    (capped), the page's name, and, when the conversation was started by a card's button, that
+    card's `{ kind, id }`. Effort `low` (about 2 s), one of 50 a day. **My call** on both
+    numbers and on two budgets: the two cost and wait differently.
+- **What a typed message sends** besides the text and the conversation: for a conversation
+  about a dream, that dream again, as the interpretation sends it (the server reads the row;
+  the client only names it). For one about a symbol, its name, note and counts, not its dreams
+  again. **My call:** up to 120,000 characters per message would cost and wait like an
+  interpretation each time, and the interpretation is already in the conversation.
+- **A dream or symbol is sent only by its own button (decided).** A conversation started by
+  typing carries no card, even while the sheep rests on one; asked about "this dream", it points
+  at the card's button. It keeps today's promise that one click sends one dream, and the consent
+  text can say exactly when a dream leaves.
+- **Answers are picked, not written, where they link.** The model returns text and up to three
+  link targets from a fixed list (structured output, checked again on the server; `max_tokens`
+  4000, no tools, no retry, 30 s):
+  - a page, or a card of the registry (FAQ, Settings, Privacy, Terms, blog index);
+  - Search or Stats with filters: text, favorite, time, mood, recall, type, symbols by name,
+    range;
+  - a symbol by name; a day by date.
+    The server resolves symbol names against the user's own symbols (no list of them is sent to
+    the AI), drops what is not valid, counts the dreams of a Search link with the existing
+    `where` builder, and returns each link with a label written by our code ("Search: flying,
+    last month · 17 dreams"). Links show under the answer. **My call** on labels and placement:
+    no address and no link text comes from the model.
+- **What it knows about the site (decided):** the card registry's one sentence per card,
+  written by hand and reviewed by the maintainer. It answers briefly and links to the card for
+  the rest; it is told not to state legal detail beyond that.
+- **Storage.** `sessionStorage`, per user, cleared by `forgetDeviceData` (logout, account
+  deletion), on a user change, by ✕ and by a speech bubble click. Two tabs are two chats.
+- **The bubble.** The tip while there is no conversation; then the messages, the spiral while
+  an answer is on its way, the caption that it is an AI and can be wrong, and the input row:
+  the field (16px), a labeled send button, the labeled ✕. Shrugs (too short, the day's limit,
+  unavailable, declined) are answers in the thread.
+- **The button** has one icon and an hourglass; "show / hide" and the trash can go.
+- The opt-in is checked on the server for every request. Narrow topic: the journal and this
+  site.
+
+## Part 5: nothing stored
+
+**Decided.** Saved interpretations are deleted, and the PDF export no longer prints any.
+
+- Removed: the two forget endpoints, saving in the interpret endpoints, the stored document,
+  stripping interpretations from lists, "the bottom-most saved interpretation opens on load",
+  the forget dialog, the export's interpretation lines.
+- **One migration**: switch the opt-in off for everyone (each person ticks the new wording
+  again; **decided**, "probably"), and drop `Dream.interpretation` and `Symbol.interpretation`.
+- **The order is the reverse of v6.1.0's**: the old code reads those columns, the new code does
+  not. Back up, deploy, then run the migration. `db/CLAUDE.md` says so.
+
+## Part 6: texts
+
+Changed together, in this release (CLAUDE.md's sync rule): the Settings label, the Privacy
+Policy (with its date), the Terms of Service (with its date), the FAQ card, the blog post "use
+case five", the home page's signature ("a dream oracle" today). They say: the name; that a
+dream or symbol is sent when you click its button; that what you type afterwards is sent with
+the conversation so far; that nothing the copilot says is stored; 18+. Drafted here, edited by
+the maintainer. The hardcoded sheep on public pages still do not say "AI".
+
+CLAUDE.md's electric sheep rules are rewritten for all of the above.
+
+## Testing
+
+- Unit: the range and its `where`; the registry against the pages; the tips pool; which card is
+  linked; link targets validated, resolved and labelled; caps; the two budgets; the conversation's
+  state and storage.
+- E2E, placeholder mode: a link to a card on each page; "more…"; Search and Stats agreeing both
+  ways, "all" included; a sheep on every page, the empty ones and a page of built-ins included;
+  its click changes the tip and never folds; a conversation started by a button and by typing,
+  carried to another page by a link, forgotten by ✕, by a new button click and by logout;
+  nothing saved after a reload; none of it offline or without the opt-in (tips aside).
+- The offline suite. A production build and a dress rehearsal. A handful of real calls on the
+  maintainer's key, with their yes, before the release. Visual baselines last.
+
+## Milestones (one branch, one PR)
+
+1. Card links, the expanded state, the registry.
+2. The range on Search.
+3. Nothing stored (code and migration).
+4. A sheep with a tip on every page.
+5. The conversation.
+6. Texts and the name; CLAUDE.md.
+7. Visual baselines, rehearsal.
+
+## Left to the builder
+
+- The shape of the shared link piece, the tip sheep and the bubble's thread.
+- The slugs and the registry's sentences (reviewed by the maintainer).
+- The caps' exact numbers; whether the fixed part of the prompt is cached.
