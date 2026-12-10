@@ -1,0 +1,180 @@
+import { useCallback, useEffect, useSyncExternalStore } from "react"
+import { useSession } from "src/auth/client"
+import type { KeyValueStorage } from "src/core/offline/storage"
+import {
+  NO_CONVERSATION,
+  nextConversation,
+  type About,
+  type ChatLink,
+  type ChatMessage,
+  type Conversation,
+  type ConversationEvent,
+} from "./conversation"
+
+// Where the conversation with the electric sheep lives: in the browser tab, and nowhere else
+// (issue #49). One store for the whole tab, mirrored into the tab's `sessionStorage` under the
+// user's own key so a reload and a link to another page keep it. It is forgotten by ✕, by a new
+// speech bubble click, on logout and account deletion (`forgetDeviceData`), and when the user
+// changes under an open tab (`OfflineSupport`). Two tabs are two conversations.
+
+export const MAX_STORED_MESSAGES = 100 // the newest ones: the storage is small and shared
+const SILENCES = ["thin", "limit", "declined", "unavailable"]
+
+export function chatKey(userId: number): string {
+  return `ds.chat.${userId}`
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+function isAbout(value: unknown): value is About {
+  return (
+    isRecord(value) &&
+    (value.kind === "dream" || value.kind === "symbol") &&
+    typeof value.id === "number" &&
+    Number.isInteger(value.id)
+  )
+}
+
+// a link of ours: an address on this site (a path and plain parameters) and a label
+function isLink(value: unknown): value is ChatLink {
+  if (!isRecord(value) || typeof value.label !== "string" || !isRecord(value.href)) return false
+  const { pathname, query } = value.href
+  if (typeof pathname !== "string" || !/^\/(?!\/)/.test(pathname)) return false
+  return (
+    query === undefined ||
+    (isRecord(query) &&
+      Object.values(query).every((part) => typeof part === "string" || typeof part === "number"))
+  )
+}
+
+function isMessage(value: unknown): value is ChatMessage {
+  if (!isRecord(value)) return false
+  if (value.from === "you") return typeof value.text === "string"
+  if (value.from !== "sheep") return false
+  if ("silence" in value)
+    return typeof value.silence === "string" && SILENCES.includes(value.silence)
+  return (
+    typeof value.text === "string" &&
+    Array.isArray(value.links) &&
+    value.links.every(isLink) &&
+    (value.note === null || typeof value.note === "string")
+  )
+}
+
+// What the storage holds for this user. Anything that lost its shape reads as no conversation at
+// all, and it never comes back waiting: the request a reload interrupted is gone. Never throws.
+export function readConversation(storage: KeyValueStorage, userId: number): Conversation {
+  try {
+    const stored: unknown = JSON.parse(storage.getItem(chatKey(userId)) ?? "null")
+    if (!isRecord(stored) || stored.v !== 1) return NO_CONVERSATION
+    const { about, messages } = stored
+    if (about !== null && !isAbout(about)) return NO_CONVERSATION
+    if (!Array.isArray(messages) || !messages.every(isMessage)) return NO_CONVERSATION
+    return { about, messages, pending: false }
+  } catch {
+    return NO_CONVERSATION
+  }
+}
+
+// Never throws: a full or blocked storage only means a reload starts without the conversation
+export function writeConversation(
+  storage: KeyValueStorage,
+  userId: number,
+  conversation: Conversation
+): void {
+  try {
+    if (conversation.about === null && conversation.messages.length === 0) {
+      storage.removeItem(chatKey(userId))
+      return
+    }
+    storage.setItem(
+      chatKey(userId),
+      JSON.stringify({
+        v: 1,
+        about: conversation.about,
+        messages: conversation.messages.slice(-MAX_STORED_MESSAGES),
+      })
+    )
+  } catch {
+    // nothing kept
+  }
+}
+
+export function clearConversation(storage: KeyValueStorage, userId: number): void {
+  try {
+    storage.removeItem(chatKey(userId))
+  } catch {
+    // nothing there to forget
+  }
+}
+
+// ---- the tab's one conversation ----------------------------------------------------------
+let current: Conversation = NO_CONVERSATION
+let owner: number | null = null // the user it belongs to: nobody else's events touch it
+const listeners = new Set<() => void>()
+
+function set(next: Conversation): void {
+  if (next === current) return
+  current = next
+  listeners.forEach((listener) => listener())
+}
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+// `window.sessionStorage` itself can throw where storage is blocked
+function tabStorage(): KeyValueStorage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
+
+// Logout, account deletion, the user changing under an open tab: the tab's conversation goes, and
+// that user's copy in the tab's storage. Never throws.
+export function forgetConversation(userId: number | null | undefined): void {
+  owner = null
+  set(NO_CONVERSATION)
+  const storage = tabStorage()
+  if (storage && userId) clearConversation(storage, userId)
+}
+
+// The conversation of whoever is logged in, and the way to move it on. Read from the tab's
+// storage after mount (the server renders none); every change is written back. Logged out it is
+// no conversation and events do nothing.
+export function useConversation(): [Conversation, (event: ConversationEvent) => Conversation] {
+  const { userId } = useSession()
+  const conversation = useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => NO_CONVERSATION
+  )
+
+  useEffect(() => {
+    if (owner === userId) return
+    const storage = tabStorage()
+    // the one who was here is gone (a logout in another tab): their conversation goes with them
+    if (owner !== null && storage) clearConversation(storage, owner)
+    owner = userId
+    set(userId !== null && storage ? readConversation(storage, userId) : NO_CONVERSATION)
+  }, [userId])
+
+  const dispatch = useCallback(
+    (event: ConversationEvent): Conversation => {
+      // an answer that arrives for someone who has left changes nothing
+      if (userId === null || owner !== userId) return NO_CONVERSATION
+      const next = nextConversation(current, event)
+      if (next !== current) {
+        set(next)
+        const storage = tabStorage()
+        if (storage) writeConversation(storage, userId, next)
+      }
+      return next
+    },
+    [userId]
+  )
+
+  return [userId !== null && owner === userId ? conversation : NO_CONVERSATION, dispatch]
+}

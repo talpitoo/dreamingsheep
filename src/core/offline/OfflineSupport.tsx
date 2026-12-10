@@ -25,6 +25,7 @@ import { DREAM_DAY_AROUND_KEY, getDreams, getDreamsByMonth } from "src/dreams/cl
 import type { SyncResult } from "src/dreams/offline/outbox"
 import { runSync } from "src/dreams/offline/syncRunner"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
+import { forgetConversation } from "src/electricSheep/conversationStore"
 
 function noticeContent(notice: OfflineNotice) {
   if (notice.kind === "saved") {
@@ -109,6 +110,8 @@ export default function OfflineSupport() {
     // every query and refetches the active ones under the new session
     if (typeof hydratedFor === "number" && hydratedFor !== userId) {
       void getQueryClient().resetQueries()
+      // and what they said to the electric sheep in this tab is not the next one's to read
+      forgetConversation(hydratedFor)
     }
     hydratedFor = userId
     // a shared device keeps no other user's journal copy (their outbox stays, see the helper)

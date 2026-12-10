@@ -1,0 +1,173 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import type { KeyValueStorage } from "src/core/offline/storage"
+import { forgetDeviceData } from "src/core/offline/deviceData"
+import { NO_CONVERSATION, type Conversation } from "./conversation"
+import {
+  MAX_STORED_MESSAGES,
+  chatKey,
+  clearConversation,
+  readConversation,
+  writeConversation,
+} from "./conversationStore"
+
+function fakeStorage(): KeyValueStorage & { keys: () => string[] } {
+  const map = new Map<string, string>()
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value)
+    },
+    removeItem: (key) => {
+      map.delete(key)
+    },
+    keys: () => [...map.keys()],
+  }
+}
+const throwingStorage: KeyValueStorage = {
+  getItem: () => {
+    throw new Error("blocked")
+  },
+  setItem: () => {
+    throw new Error("full")
+  },
+  removeItem: () => {
+    throw new Error("blocked")
+  },
+}
+
+const talking: Conversation = {
+  about: { kind: "dream", id: 7 },
+  messages: [
+    { from: "sheep", text: "a door too many.", links: [], note: "only part of it was read" },
+    { from: "you", text: "which door?" },
+    {
+      from: "sheep",
+      text: "the red one.",
+      links: [
+        { href: { pathname: "/search", query: { q: "door", symbols: "5" } }, label: "Search" },
+      ],
+      note: null,
+    },
+    { from: "you", text: "and today?" },
+    { from: "sheep", silence: "limit" },
+  ],
+  pending: false,
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe("the conversation in the tab's storage", () => {
+  it("is kept under the user's own key", () => {
+    expect(chatKey(12)).toBe("ds.chat.12")
+  })
+
+  it("each user has a conversation of their own", () => {
+    const storage = fakeStorage()
+    writeConversation(storage, 1, talking)
+    expect(readConversation(storage, 2)).toEqual(NO_CONVERSATION)
+    expect(readConversation(storage, 1).messages).toEqual(talking.messages)
+    expect(readConversation(storage, 1).about).toEqual({ kind: "dream", id: 7 })
+  })
+
+  it("a reload never comes back waiting", () => {
+    const storage = fakeStorage()
+    writeConversation(storage, 1, { ...talking, pending: true })
+    expect(readConversation(storage, 1).pending).toBe(false)
+    expect(readConversation(storage, 1).messages).toEqual(talking.messages)
+  })
+
+  it("broken storage reads as no conversation and never throws", () => {
+    const storage = fakeStorage()
+    storage.setItem(chatKey(1), "{not json")
+    expect(readConversation(storage, 1)).toEqual(NO_CONVERSATION)
+    expect(() => writeConversation(throwingStorage, 1, talking)).not.toThrow()
+    expect(readConversation(throwingStorage, 1)).toEqual(NO_CONVERSATION)
+    expect(() => clearConversation(throwingStorage, 1)).not.toThrow()
+  })
+
+  it("anything that lost its shape reads as no conversation", () => {
+    const storage = fakeStorage()
+    const stored = (value: unknown) => {
+      storage.setItem(chatKey(1), JSON.stringify(value))
+      return readConversation(storage, 1)
+    }
+    const ok = { v: 1, about: null, messages: [{ from: "you", text: "hi" }] }
+    expect(stored(ok).messages).toEqual([{ from: "you", text: "hi" }])
+    for (const broken of [
+      null,
+      [],
+      "words",
+      { ...ok, v: 2 },
+      { ...ok, messages: "none" },
+      { ...ok, about: { kind: "user", id: 1 } },
+      { ...ok, about: { kind: "dream", id: "1" } },
+      { ...ok, messages: [{ from: "them", text: "hi" }] },
+      { ...ok, messages: [{ from: "you", text: 5 }] },
+      { ...ok, messages: [{ from: "sheep", silence: "bored" }] },
+      { ...ok, messages: [{ from: "sheep", text: "baa", links: "none", note: null }] },
+      { ...ok, messages: [{ from: "sheep", text: "baa", links: [], note: 5 }] },
+      {
+        ...ok,
+        messages: [
+          { from: "sheep", text: "baa", links: [{ href: "/stats", label: "Stats" }], note: null },
+        ],
+      },
+    ]) {
+      expect(stored(broken), JSON.stringify(broken)).toEqual(NO_CONVERSATION)
+    }
+  })
+
+  it("a link that leads off the site is not a link of ours: the whole thing is dropped", () => {
+    const storage = fakeStorage()
+    for (const pathname of ["https://evil.example", "//evil.example", "javascript:alert(1)", ""]) {
+      storage.setItem(
+        chatKey(1),
+        JSON.stringify({
+          v: 1,
+          about: null,
+          messages: [
+            { from: "sheep", text: "baa", links: [{ href: { pathname }, label: "x" }], note: null },
+          ],
+        })
+      )
+      expect(readConversation(storage, 1), pathname).toEqual(NO_CONVERSATION)
+    }
+  })
+
+  it("no conversation takes no room, and forgetting removes the key", () => {
+    const storage = fakeStorage()
+    writeConversation(storage, 1, talking)
+    expect(storage.keys()).toEqual([chatKey(1)])
+    writeConversation(storage, 1, NO_CONVERSATION)
+    expect(storage.keys()).toEqual([])
+    writeConversation(storage, 1, talking)
+    clearConversation(storage, 1)
+    expect(storage.keys()).toEqual([])
+  })
+
+  it("a very long conversation keeps its newest messages", () => {
+    const storage = fakeStorage()
+    const messages = Array.from({ length: MAX_STORED_MESSAGES + 30 }, (_, n) => ({
+      from: "you" as const,
+      text: `m${n}`,
+    }))
+    writeConversation(storage, 1, { about: null, messages, pending: false })
+    const back = readConversation(storage, 1).messages
+    expect(back).toHaveLength(MAX_STORED_MESSAGES)
+    expect(back[back.length - 1]).toEqual({ from: "you", text: `m${MAX_STORED_MESSAGES + 29}` })
+  })
+
+  it("forgetDeviceData forgets it", () => {
+    const sessionStorage = fakeStorage()
+    const localStorage = fakeStorage()
+    vi.stubGlobal("window", { sessionStorage, localStorage })
+    writeConversation(sessionStorage, 1, talking)
+    writeConversation(sessionStorage, 2, talking)
+    forgetDeviceData(1)
+    expect(readConversation(sessionStorage, 1)).toEqual(NO_CONVERSATION)
+    // someone else's is not this logout's to forget
+    expect(readConversation(sessionStorage, 2).messages).toEqual(talking.messages)
+  })
+})
