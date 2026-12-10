@@ -9,7 +9,6 @@ import createDream from "src/dreams/mutations/createDream"
 import updateDream from "src/dreams/mutations/updateDream"
 import deleteDream from "src/dreams/mutations/deleteDream"
 import interpretDream from "src/dreams/mutations/interpretDream"
-import forgetDreamInterpretation from "src/dreams/mutations/forgetDreamInterpretation"
 import getSymbol from "src/symbols/queries/getSymbol"
 import getSymbols from "src/symbols/queries/getSymbols"
 import getAutocompleteSymbols from "src/symbols/queries/getAutocompleteSymbols"
@@ -19,7 +18,6 @@ import createSymbol from "src/symbols/mutations/createSymbol"
 import updateSymbol from "src/symbols/mutations/updateSymbol"
 import deleteSymbol from "src/symbols/mutations/deleteSymbol"
 import interpretSymbol from "src/symbols/mutations/interpretSymbol"
-import forgetSymbolInterpretation from "src/symbols/mutations/forgetSymbolInterpretation"
 import getCurrentUser from "src/users/queries/getCurrentUser"
 import getUser from "src/users/queries/getUser"
 import getUsers from "src/users/queries/getUsers"
@@ -47,7 +45,6 @@ export const rpcRegistry: Record<string, (input: any, ctx: any) => Promise<any>>
   updateDream,
   deleteDream,
   interpretDream,
-  forgetDreamInterpretation,
   getSymbol,
   getSymbols,
   getAutocompleteSymbols,
@@ -57,7 +54,6 @@ export const rpcRegistry: Record<string, (input: any, ctx: any) => Promise<any>>
   updateSymbol,
   deleteSymbol,
   interpretSymbol,
-  forgetSymbolInterpretation,
   getCurrentUser,
   getUser,
   getUsers,

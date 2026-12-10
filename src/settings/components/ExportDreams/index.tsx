@@ -36,8 +36,6 @@ import {
 } from "./helper"
 import { getAntiCSRFToken } from "src/auth/client"
 import { Config } from "src/config"
-import { interpretationText } from "src/electricSheep/interpretation"
-import { EXPORT_LABEL } from "src/electricSheep/copy"
 
 export const ExportDreams = () => {
   const [{ dreams }, { isLoading }] = useQuery(
@@ -116,18 +114,11 @@ export const ExportDreams = () => {
                     Dreams
                   </h2>
                   {dreams.map((dream) => {
-                    // printed whether or not the electric sheep is switched on; the note is not
-                    const reading = interpretationText(dream.interpretation)
                     return (
                       <div key={dream.id} style={cssDreamContainer}>
                         <h3 style={cssDreamTitle}>{dream.title}</h3>
                         <div style={cssDreamSubtitle}>{dream.dreamAt.toDateString()}</div>
                         <p style={cssDescription}>{dream.description}</p>
-                        {reading !== null && (
-                          <p style={cssDescription}>
-                            <span style={cssLabel}>{EXPORT_LABEL}</span> {reading}
-                          </p>
-                        )}
                         <div>
                           <span style={cssLabel}>time:</span> {dream.time}
                         </div>

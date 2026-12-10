@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useMutation } from "src/core/rpc-client"
 import { isBrowserOnline } from "src/core/offline/onlineStatus"
-import type { forgetDreamInterpretation, interpretDream } from "src/dreams/client"
-import type { forgetSymbolInterpretation, interpretSymbol } from "src/symbols/client"
+import type { interpretDream } from "src/dreams/client"
+import type { interpretSymbol } from "src/symbols/client"
 import {
   buttonMode,
   CLOSED,
@@ -11,12 +11,10 @@ import {
   type BubbleState,
   type ButtonMode,
 } from "src/electricSheep/bubbleState"
-import {
-  interpretationPartial,
-  interpretationText,
-  type InterpretResult,
-  type ReadingPartial,
-  type SheepSilence,
+import type {
+  InterpretResult,
+  ReadingPartial,
+  SheepSilence,
 } from "src/electricSheep/interpretation"
 
 export interface InterpretationControls {
@@ -28,35 +26,28 @@ export interface InterpretationControls {
   silence: SheepSilence | null
   onButtonClick: () => void
   onSheepClick: () => void // shows or hides what is there; never asks
-  onForget: () => Promise<void>
 }
 
-// One card's button and bubble. State lives here only (no storage, no query-cache writes): the
-// reading shown is always the row's own `interpretation`, refreshed through the list's refetch.
+// One card's button and bubble. Nothing the sheep says is stored anywhere (issue #49): the answer
+// lives in this card's state, so it is there to show and hide until the card goes away.
 export function useInterpretation({
   id,
-  stored,
   enabled,
   interpret,
-  forget,
-  onChanged,
   onCalled,
   lastOpened,
-  openOnLoad,
 }: {
   id: number
-  stored: unknown // the row's `interpretation`
   enabled: boolean // the user's flag is on, the browser is online, the card is not being edited
   interpret: typeof interpretDream | typeof interpretSymbol
-  forget: typeof forgetDreamInterpretation | typeof forgetSymbolInterpretation
-  onChanged: () => unknown // the list's refetch; awaited
   onCalled: (id: number) => void // tells the list where the sheep goes
   lastOpened: number | null // the card of the list whose bubble opened last (what onCalled set)
-  openOnLoad: string | null // the list's load key when this card opens its saved interpretation
 }): InterpretationControls {
   const [interpretMutation] = useMutation(interpret)
-  const [forgetMutation] = useMutation(forget)
   const [state, setState] = useState<BubbleState>(CLOSED)
+  const [answer, setAnswer] = useState<{ text: string; partial: ReadingPartial | null } | null>(
+    null
+  )
   // the machine steps on the latest state, not on the one a click handler closed over
   const stateRef = useRef(state)
   // a card can go away (deleted, another page) while a request is in flight
@@ -78,8 +69,8 @@ export function useInterpretation({
     return next
   }, [])
 
-  const reading = interpretationText(stored)
-  const partial = interpretationPartial(stored)
+  const reading = answer?.text ?? null
+  const partial = answer?.partial ?? null
   const hasReading = reading !== null
   const open = enabled && state.open
 
@@ -101,15 +92,6 @@ export function useInterpretation({
     if (lastOpened !== null && lastOpened !== id) dispatch({ type: "openedElsewhere" })
   }, [lastOpened, id, dispatch])
 
-  // a freshly loaded day or page opens its bottom-most saved interpretation: once per load
-  // (a card in edit mode, deep-linked, stays closed: it must not pop open when the edit ends)
-  const latest = useRef({ hasReading, enabled })
-  latest.current = { hasReading, enabled }
-  useEffect(() => {
-    if (openOnLoad !== null && latest.current.enabled)
-      dispatch({ type: "show", hasReading: latest.current.hasReading })
-  }, [openOnLoad, dispatch])
-
   async function ask() {
     if (inFlight.current) return
     inFlight.current = true
@@ -117,7 +99,7 @@ export function useInterpretation({
     try {
       // the promise is always caught: a 403, a 401 or a dropped connection is the unavailable shrug
       const result: InterpretResult = await interpretMutation({ id })
-      if (result.ok && mounted.current) await onChanged()
+      if (result.ok && mounted.current) setAnswer({ text: result.text, partial: result.partial })
       event = { type: "answered", result }
     } catch {
       event = { type: "failed" }
@@ -139,14 +121,6 @@ export function useInterpretation({
     dispatch({ type: "sheepClick", hasReading })
   }
 
-  async function onForget() {
-    if (!isBrowserOnline()) return
-    await forgetMutation({ id })
-    if (!mounted.current) return
-    await onChanged()
-    if (mounted.current) dispatch({ type: "closed" })
-  }
-
   return {
     mode: buttonMode(state, { enabled, hasReading }),
     open,
@@ -156,6 +130,5 @@ export function useInterpretation({
     silence: state.silence,
     onButtonClick,
     onSheepClick,
-    onForget,
   }
 }

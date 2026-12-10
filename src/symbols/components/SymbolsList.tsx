@@ -9,7 +9,6 @@ import { ITEMS_PER_PAGE } from "src/core/constants/general"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
-import { interpretationText } from "src/electricSheep/interpretation"
 import { useSheepPlacement } from "src/electricSheep/components/useSheepPlacement"
 import { sheepSymbols } from "src/electricSheep/sheepPlacement"
 
@@ -45,7 +44,7 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
   const sheepCardProps = useSheepPlacement({
     cards: sheepSymbols(symbols, data?.customCount).map((s) => ({
       id: s.id,
-      hasReading: interpretationText(s.interpretation) !== null,
+      hasReading: false, // nothing is saved: a card's answer lives in the card
     })),
     optedIn: sheepOn,
     online,

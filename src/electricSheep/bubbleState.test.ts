@@ -6,11 +6,7 @@ import type { InterpretResult } from "./interpretation"
 const ASKING = { open: true, asking: true, silence: null }
 const ASKING_FOLDED = { open: false, asking: true, silence: null }
 const OPEN = { open: true, asking: false, silence: null }
-// typed rather than `as const`: a readonly messages tuple is not assignable to InterpretResult
-const READING: InterpretResult = {
-  ok: true,
-  interpretation: { v: 1, model: "m", messages: [{ role: "sheep", text: "baa", at: "x" }] },
-}
+const READING: InterpretResult = { ok: true, text: "baa", partial: null }
 
 describe("nextBubble", () => {
   it("a click with no reading asks, and the bubble opens at once to wait in", () => {

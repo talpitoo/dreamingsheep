@@ -20,7 +20,6 @@ import {
   BUBBLE_CAPTION,
   BUTTON_LABELS,
   FAQ_SHEEP,
-  FORGET_DIALOG,
   LANDING_SHEEP_SIGNATURE,
   partialNote,
   PRIVACY_SHEEP,
@@ -34,7 +33,6 @@ import {
   WELCOME_SHEEP,
   welcomeText,
 } from "src/electricSheep/copy"
-import { interpretationText } from "src/electricSheep/interpretation"
 import { onLoad } from "src/electricSheep/sheepPlacement"
 import { OFFLINE_TIP, lineText, plentyLines } from "src/electricSheep/statsLines"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
@@ -267,67 +265,51 @@ describe("endpoints (placeholder mode)", () => {
     if (failures.length) throw failures[0]
   })
 
-  it("reads a dream and saves it", async () => {
+  it("reads a dream, and stores nothing", async () => {
     const { status, result } = await rpc(zhuangzi, "interpretDream", { id: rich })
     expect(status).toBe(200)
     expect(result.ok).toBe(true)
-    expect(result.interpretation.v).toBe(1)
-    expect(result.interpretation.messages[0].role).toBe("sheep")
-    expect(result.interpretation.model, "restart the dev server with ELECTRIC_SHEEP_STUB=1").toBe(
-      "placeholder"
+    expect(result.text, "restart the dev server with ELECTRIC_SHEEP_STUB=1").toContain(
+      "[placeholder interpretation"
     )
+    expect(result.partial).toBeNull()
+    expect(Object.keys(result).sort()).toEqual(["ok", "partial", "text"])
+    const list = await rpc(zhuangzi, "getDreams", { where: { id: rich } })
+    expect(list.result.dreams[0]).not.toHaveProperty("interpretation")
   })
 
-  it("asking again returns the saved reading", async () => {
+  it("asking again asks again", async () => {
     const first = await rpc(zhuangzi, "interpretDream", { id: rich })
     const second = await rpc(zhuangzi, "interpretDream", { id: rich })
-    expect(first.result.interpretation.messages[0].at).toBe(
-      second.result.interpretation.messages[0].at
-    )
+    expect(first.result.ok).toBe(true)
+    expect(second.result.ok).toBe(true)
   })
 
-  it("the reading travels with the list", async () => {
-    const reading = await rpc(zhuangzi, "interpretDream", { id: rich })
-    const list = await rpc(zhuangzi, "getDreams", { where: { id: rich } })
-    expect(list.result.dreams[0].interpretation.messages[0].text).toBe(
-      reading.result.interpretation.messages[0].text
-    )
-  })
-
-  it("a thin dream is not read and nothing is saved", async () => {
+  it("a thin dream is not read", async () => {
     const { result } = await rpc(zhuangzi, "interpretDream", { id: thin })
     expect(result).toEqual({ ok: false, reason: "thin" })
-    const list = await rpc(zhuangzi, "getDreams", { where: { id: thin } })
-    expect(list.result.dreams[0].interpretation).toBeNull()
   })
 
   it("a dream that had to be cut says so", async () => {
     const description = "a corridor of doors, each one ajar. ".repeat(240).slice(0, 8100)
     const long = await createDream("long", description)
     const cut = await rpc(zhuangzi, "interpretDream", { id: long })
-    expect(cut.result.interpretation.partial).toEqual({ cutText: true })
+    expect(cut.result.partial).toEqual({ cutText: true })
     const whole = await rpc(zhuangzi, "interpretDream", { id: rich })
-    expect(whole.result.interpretation).not.toHaveProperty("partial")
+    expect(whole.result.partial).toBeNull()
   })
 
-  it("forgets", async () => {
-    // asked here too (the stub answers at once), so there is something to forget even when this
-    // test runs on its own
-    await rpc(zhuangzi, "interpretDream", { id: rich })
-    const before = await rpc(zhuangzi, "getDreams", { where: { id: rich } })
-    expect(before.result.dreams[0].interpretation).not.toBeNull()
-    const { result } = await rpc(zhuangzi, "forgetDreamInterpretation", { id: rich })
-    expect(result).toEqual({ forgotten: true })
-    const list = await rpc(zhuangzi, "getDreams", { where: { id: rich } })
-    expect(list.result.dreams[0].interpretation).toBeNull()
-  })
-
-  it("another user's dream is a 404, both endpoints", async () => {
-    for (const name of ["interpretDream", "forgetDreamInterpretation"]) {
-      const { status, error } = await rpc(dalecooper!, name, { id: rich })
+  it("there is nothing to forget: those endpoints are gone", async () => {
+    for (const name of ["forgetDreamInterpretation", "forgetSymbolInterpretation"]) {
+      const { status } = await rpc(zhuangzi, name, { id: rich })
       expect(status, name).toBe(404)
-      expect(error?.name, name).toBe("NotFoundError")
     }
+  })
+
+  it("another user's dream is a 404", async () => {
+    const { status, error } = await rpc(dalecooper!, "interpretDream", { id: rich })
+    expect(status).toBe(404)
+    expect(error?.name).toBe("NotFoundError")
   })
 
   it("a symbol on fewer than 3 dreams is thin", async () => {
@@ -344,20 +326,19 @@ describe("endpoints (placeholder mode)", () => {
     ]
     const { result } = await rpc(zhuangzi, "interpretSymbol", { id: mine })
     expect(result.ok).toBe(true)
+    expect(result.text).toContain("[placeholder interpretation")
   })
 
-  it("a symbol's reading stays out of the dream list", async () => {
+  it("nothing of the sheep's travels with any list", async () => {
     const list = await rpc(zhuangzi, "getDreams", { where: { id: tagged[0] } })
-    expect(list.result.dreams[0].symbols[0].interpretation).toBeNull()
+    expect(list.result.dreams[0]).not.toHaveProperty("interpretation")
+    expect(list.result.dreams[0].symbols[0]).not.toHaveProperty("interpretation")
     const usage = await rpc(zhuangzi, "getSymbolsWithUsage", { customOnly: true })
     const symbol = usage.result.symbols.find((s: { id: number }) => s.id === mine)
-    expect(symbol.interpretation.messages[0].role).toBe("sheep")
-  })
-
-  it("a symbol's reading stays out of the symbol picker lists", async () => {
+    expect(symbol).not.toHaveProperty("interpretation")
     for (const name of ["getSymbols", "getAutocompleteSymbols"]) {
       const { result } = await rpc(zhuangzi, name, { where: { id: mine } })
-      expect(result.symbols[0].interpretation, name).toBeNull()
+      expect(result.symbols[0], name).not.toHaveProperty("interpretation")
     }
   })
 
@@ -368,11 +349,9 @@ describe("endpoints (placeholder mode)", () => {
     const builtIn = builtIns.result.symbols[0].id
     const read = await rpc(zhuangzi, "interpretSymbol", { id: builtIn })
     expect(read.status).toBe(404)
-    const forget = await rpc(zhuangzi, "forgetSymbolInterpretation", { id: builtIn })
-    expect(forget.status).toBe(404)
   })
 
-  it("switched off: 403, and forgetting still works", async () => {
+  it("switched off: 403", async () => {
     await setCheckboxSetting(zhuangzi, "electric-sheep", false)
     for (const [name, id] of [
       ["interpretDream", rich],
@@ -382,8 +361,6 @@ describe("endpoints (placeholder mode)", () => {
       expect(status, name).toBe(403)
       expect(error?.name, name).toBe("AuthorizationError")
     }
-    const { result } = await rpc(zhuangzi, "forgetSymbolInterpretation", { id: mine })
-    expect(result).toEqual({ forgotten: true })
   })
 })
 
@@ -758,18 +735,23 @@ describe("on the dreams page (placeholder mode)", () => {
     expect(await bodyText(page)).toContain(CUT_NOTE)
   })
 
-  it("reload: the bottom-most interpretation opens, the sheep on it", async () => {
+  it("reload: nothing was saved, every card can be asked again", async () => {
     await reload()
-    // FIRST was opened last, but SECOND is lower on the page
-    await waitForButton(page, SECOND, HIDE)
-    expect(await hasButton(page, FIRST, SHOW)).toBe(true)
-    expect(await hasButton(page, FIRST, ASK)).toBe(false)
-    expect((await bodyText(page)).split(BUBBLE_CAPTION).length - 1).toBe(1)
+    for (const title of [FIRST, SECOND]) {
+      expect(await hasButton(page, title, ASK)).toBe(true)
+      expect(await hasButton(page, title, SHOW)).toBe(false)
+    }
+    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    // a fresh load: the teaser is back on the resting card
+    await waitForText(page, TEASER_COPY.dream.before)
     expect(await sheepCardText(page)).toContain(SECOND)
-    expect(await countOf(page, TEASER)).toBe(0)
   })
 
-  it("shows and hides", async () => {
+  it("shows and hides what it said, for as long as the card is there", async () => {
+    await clickInCard(page, FIRST, ASK)
+    await waitForText(page, BUBBLE_CAPTION)
+    await clickInCard(page, FIRST, HIDE)
+    await waitForText(page, BUBBLE_CAPTION, { absent: true })
     await clickInCard(page, FIRST, SHOW)
     await waitForText(page, BUBBLE_CAPTION)
     await clickInCard(page, FIRST, HIDE)
@@ -864,11 +846,12 @@ describe("on the dreams page (placeholder mode)", () => {
     }
   })
 
-  it("on a phone the sheep hangs from the card over its bubble, and a load opens the same", async () => {
+  it("on a phone the sheep hangs from the card over its bubble", async () => {
     await page.setViewport({ width: 375, height: 800 })
     try {
       await reload()
-      // the bottom-most saved interpretation opened on load, as on desktop, and no dialog
+      // the answer opens under its card, as on desktop, and no dialog
+      await clickInCard(page, SECOND, ASK)
       await waitForButton(page, SECOND, HIDE)
       await sleep(300)
       expect(await countOf(page, ".MuiDialog-root")).toBe(0)
@@ -890,7 +873,7 @@ describe("on the dreams page (placeholder mode)", () => {
         asks.stop()
       }
       // another card's bubble brings it back, under that card
-      await clickInCard(page, FIRST, SHOW)
+      await clickInCard(page, FIRST, ASK)
       await waitForText(page, BUBBLE_CAPTION)
       await sleep(300)
       const [moved, ...others] = await hangingSheep(page)
@@ -904,7 +887,7 @@ describe("on the dreams page (placeholder mode)", () => {
 
   it("offline: nothing at all", async () => {
     await reload()
-    await clickInCard(page, FIRST, SHOW)
+    await clickInCard(page, FIRST, ASK)
     await waitForText(page, BUBBLE_CAPTION)
     await page.setOfflineMode(true)
     try {
@@ -918,46 +901,8 @@ describe("on the dreams page (placeholder mode)", () => {
     await waitForButton(page, FIRST, SHOW)
   })
 
-  it("a forget confirmation cut short by going offline does not come back with the bubble", async () => {
-    const forget = `button[aria-label="${BUTTON_LABELS.forget}"]`
-    await reload()
-    await clickInCard(page, FIRST, SHOW)
-    await waitForText(page, BUBBLE_CAPTION)
-    await page.$eval(forget, (button) => (button as HTMLElement).click())
-    await waitForText(page, FORGET_DIALOG.title)
-    await page.setOfflineMode(true)
-    try {
-      await waitForText(page, FORGET_DIALOG.title, { absent: true })
-    } finally {
-      await page.setOfflineMode(false)
-    }
-    await waitForButton(page, FIRST, SHOW)
-    await clickInCard(page, FIRST, SHOW)
-    await waitForText(page, BUBBLE_CAPTION)
-    await sleep(500)
-    expect(await bodyText(page)).not.toContain(FORGET_DIALOG.title)
-    // nothing was forgotten, and the next test finds the bubble closed
-    await clickInCard(page, FIRST, HIDE)
-    await waitForText(page, BUBBLE_CAPTION, { absent: true })
-  })
-
-  it("forget asks first, then the button asks again", async () => {
-    await clickInCard(page, FIRST, SHOW)
-    await waitForText(page, BUBBLE_CAPTION)
-    // the forget control sits in the reading's own card, not the dream's: clicked at page level,
-    // with only this one reading open (an in-page click, like the helpers: the dev server's error
-    // overlay would catch a mouse click)
-    const forget = `button[aria-label="${BUTTON_LABELS.forget}"]`
-    expect(await countOf(page, forget)).toBe(1)
-    await page.$eval(forget, (button) => (button as HTMLElement).click())
-    await confirmDeletionDialog(page)
-    await waitForText(page, BUBBLE_CAPTION, { absent: true })
-    await waitForButton(page, FIRST, ASK)
-  })
-
   it("asking on the teaser's card replaces the teaser with the interpretation", async () => {
-    // nothing read again: the next load opens the teaser on SECOND
-    for (const id of dreamIds) await rpc(page, "forgetDreamInterpretation", { id })
+    // a fresh load: the teaser is on SECOND
     await reload()
     await waitForText(page, TEASER_COPY.dream.before)
     expect(await sheepCardText(page)).toContain(SECOND)
@@ -1173,10 +1118,10 @@ describe("on the symbols page (placeholder mode)", () => {
     const custom = (await symbolsPage(pages)).symbols.filter((s) => !s.builtIn)
     expect(custom.map((s) => s.id)).toContain(mine)
     expect(await countOf(page, STANDING)).toBe(1)
-    // on load: on the bottom-most custom symbol with an interpretation, open; with none, on the
-    // second-to-last custom symbol (`mine`, when it is the only one there) with the teaser
+    // on load: on the second-to-last custom symbol (`mine`, when it is the only one there), with
+    // the teaser: nothing is saved, so there is no interpretation to open
     const decision = onLoad(
-      custom.map((s) => ({ id: s.id, hasReading: interpretationText(s.interpretation) !== null })),
+      custom.map((s) => ({ id: s.id, hasReading: false })),
       true
     )!
     const standsOn = custom.find((s) => s.id === decision.sheepAt)!
@@ -1206,7 +1151,7 @@ describe("on the symbols page (placeholder mode)", () => {
     expect(await countOf(page, ANY_SHEEP_BUTTON)).toBe(0)
   })
 
-  it("a custom symbol on three dreams is read, and forgetting it brings the ask button back", async () => {
+  it("a custom symbol on three dreams is read, and a reload brings the ask button back", async () => {
     const tag = [{ id: mine, name: MINE, code: MINE }]
     for (const n of [1, 2, 3]) {
       const { status, result, error } = await rpc(page, "createDream", {
@@ -1231,14 +1176,11 @@ describe("on the symbols page (placeholder mode)", () => {
     expect(await bodyText(page)).toContain("[placeholder interpretation")
     expect(await hasButton(page, MINE, HIDE)).toBe(true)
 
-    // the forget control sits in the reading's own card: clicked at page level, with only this
-    // one reading open
-    const forget = `button[aria-label="${BUTTON_LABELS.forget}"]`
-    expect(await countOf(page, forget)).toBe(1)
-    await page.$eval(forget, (button) => (button as HTMLElement).click())
-    await confirmDeletionDialog(page)
-    await waitForText(page, BUBBLE_CAPTION, { absent: true })
-    await waitForButton(page, MINE, ASK)
+    // nothing was saved: after a reload it can only be asked again
+    await openSymbols(await pageOf(mine), MINE)
+    expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
+    expect(await hasButton(page, MINE, ASK)).toBe(true)
+    expect(await hasButton(page, MINE, SHOW)).toBe(false)
   })
 
   it("a page of built-in symbols has no sheep for someone with symbols of their own", async () => {

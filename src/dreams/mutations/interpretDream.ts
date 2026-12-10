@@ -5,11 +5,7 @@ import db from "db"
 import { z } from "zod"
 import { assertElectricSheepOn } from "src/electricSheep/consent"
 import { consult } from "src/electricSheep/consult"
-import {
-  newInterpretation,
-  parseInterpretation,
-  type InterpretResult,
-} from "src/electricSheep/interpretation"
+import type { InterpretResult } from "src/electricSheep/interpretation"
 import {
   buildDreamPrompt,
   isDreamTooThin,
@@ -33,10 +29,6 @@ export default resolver.pipe(
     const dream = await db.dream.findFirst({ where: { id, userId }, include: { symbols: true } })
     if (!dream) throw new NotFoundError()
 
-    // a dream is read once: asking again returns the saved reading, nothing is sent
-    const saved = parseInterpretation(dream.interpretation)
-    if (saved) return { ok: true, interpretation: saved }
-
     if (isDreamTooThin(dream.description)) return { ok: false, reason: "thin" }
 
     // counted only for the symbols the prompt lists (the builder takes the same first ones), so a
@@ -58,8 +50,7 @@ export default resolver.pipe(
     )
     if (!answer.ok) return answer
 
-    const interpretation = newInterpretation(answer.text, answer.model, built.partial)
-    await db.dream.updateMany({ where: { id, userId }, data: { interpretation } })
-    return { ok: true, interpretation }
+    // nothing is saved: the answer goes to the tab that asked, and every ask is a new one
+    return { ok: true, text: answer.text, partial: built.partial }
   }
 )

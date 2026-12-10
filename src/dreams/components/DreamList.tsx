@@ -25,7 +25,7 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { DreamForm, FORM_ERROR } from "./DreamForm"
 import { updateDream } from "src/dreams/client"
 import { deleteDream } from "src/dreams/client"
-import { forgetDreamInterpretation, interpretDream } from "src/dreams/client"
+import { interpretDream } from "src/dreams/client"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import {
@@ -38,7 +38,6 @@ import DeletionConfirmationDialog from "src/core/components/DeletionConfirmation
 import { DateTime } from "luxon"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
-import { interpretationText } from "src/electricSheep/interpretation"
 import {
   useSheepPlacement,
   type SheepCardProps,
@@ -126,14 +125,10 @@ const DreamItem = ({
   // offline the electric sheep is not there at all, saved readings included
   const sheep = useInterpretation({
     id: dream.id,
-    stored: dream.interpretation,
     enabled: sheepOn && online && !isEdit,
     interpret: interpretDream,
-    forget: forgetDreamInterpretation,
-    onChanged: onAfterUpdate,
     onCalled: sheepCard.onCalled,
     lastOpened: sheepCard.lastOpened,
-    openOnLoad: sheepCard.openOnLoad,
   })
   // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
   // card's own, it folds the teaser out and back. Never a way to ask
@@ -358,7 +353,6 @@ const DreamItem = ({
           reading={sheep.reading}
           partial={sheep.partial}
           silence={sheep.silence}
-          onForget={sheep.onForget}
         />
       </Grid>
       <DeletionConfirmationDialog
@@ -415,7 +409,7 @@ export const DreamList = ({
   const sheepCardProps = useSheepPlacement({
     cards: dreams.map((d) => ({
       id: d.id,
-      hasReading: interpretationText(d.interpretation) !== null,
+      hasReading: false, // nothing is saved: a card's answer lives in the card
     })),
     optedIn: sheepOn,
     online,

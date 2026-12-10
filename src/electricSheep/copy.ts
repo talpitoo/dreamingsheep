@@ -151,15 +151,7 @@ export const BUTTON_LABELS = {
   asking: "the electric sheep is interpreting",
   show: "show the electric sheep's interpretation",
   hide: "hide the electric sheep's interpretation",
-  forget: "forget this interpretation",
 }
-export const FORGET_DIALOG = {
-  title: "Forget this interpretation?",
-  message:
-    "The electric sheep's interpretation will be gone for good. You can ask for a new one, which will not be the same.",
-  button: "Forget",
-}
-export const EXPORT_LABEL = "the electric sheep (AI):"
 // The stats page's sheep (hardcoded, nothing is sent anywhere): one line picked by statsSheepLines
 // from what is in view (with plenty of dreams, a did-you-know tip at random: plentyLines), then a
 // Settings tip while a stats setting is off

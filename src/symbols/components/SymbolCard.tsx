@@ -33,7 +33,7 @@ import { loader } from "src/utils/loader"
 import { deleteFile, uploadFile } from "src/core/components/FileUpload/hooks"
 import { Config } from "src/config"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
-import { forgetSymbolInterpretation, interpretSymbol } from "src/symbols/client"
+import { interpretSymbol } from "src/symbols/client"
 import { useInterpretation } from "src/electricSheep/components/useInterpretation"
 import { InterpretButton } from "src/electricSheep/components/InterpretButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
@@ -94,14 +94,10 @@ const SymbolCard = (props: SymbolCardProps) => {
   // readings included
   const sheep = useInterpretation({
     id: symbol.id,
-    stored: symbol.interpretation,
     enabled: sheepOn && online && !symbol.builtIn && !isEdit,
     interpret: interpretSymbol,
-    forget: forgetSymbolInterpretation,
-    onChanged: onAfterUpdate,
     onCalled: sheepCard.onCalled,
     lastOpened: sheepCard.lastOpened,
-    openOnLoad: sheepCard.openOnLoad,
   })
   // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
   // card's own, it folds the teaser out and back. Never a way to ask
@@ -310,7 +306,6 @@ const SymbolCard = (props: SymbolCardProps) => {
           reading={sheep.reading}
           partial={sheep.partial}
           silence={sheep.silence}
-          onForget={sheep.onForget}
         />
       </div>
       <DeletionConfirmationDialog
