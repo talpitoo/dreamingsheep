@@ -12,7 +12,7 @@ import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
-import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { PageSheep } from "src/electricSheep/components/TipSheep"
 import { FAQ_SHEEP } from "src/electricSheep/copy"
 import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 
@@ -289,12 +289,18 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </LinkedCard>
-            {/* a public page: text and the button's own icon, nothing about the visitor, no link */}
-            <SheepSays className="mb-4">
-              <Typography variant="body2">
-                <AroundSpeechBubble copy={FAQ_SHEEP} />
-              </Typography>
-            </SheepSays>
+            {/* a public page: text and the button's own icon, nothing about the visitor, no link.
+                Logged in it gives the tour from here (a click: the next tip), unless a link has
+                moved it to another card of the page */}
+            <PageSheep
+              page="faq"
+              className="mb-4"
+              first={
+                <Typography variant="body2">
+                  <AroundSpeechBubble copy={FAQ_SHEEP} />
+                </Typography>
+              }
+            />
 
             <LinkedCard id="export" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />

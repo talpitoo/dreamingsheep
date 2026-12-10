@@ -34,7 +34,7 @@ import {
   welcomeText,
 } from "src/electricSheep/copy"
 import { onLoad } from "src/electricSheep/sheepPlacement"
-import { OFFLINE_TIP, lineText, plentyLines } from "src/electricSheep/statsLines"
+import { tipPool, tipText } from "src/electricSheep/tips"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
 import {
   ADVANCED_STATS_FILTERS_STORAGE_KEY,
@@ -1372,9 +1372,15 @@ async function clickCalendarDay(page: Page, dayIso: string) {
 // hanging from it.
 describe("the sheep says (hardcoded)", () => {
   const SAYS = "[data-sheep-says]"
-  // every line the Stats sheep may pick from with plenty of dreams in view, whatever the settings
-  const PLENTY = plentyLines({ advancedCharting: true, trackSleepingTime: true }).map(lineText)
-  const isPlenty = (said: string) => PLENTY.some((line) => said.startsWith(line))
+  // with plenty of dreams in view the Stats sheep has no line of its own and gives a tip of the
+  // tour: every tip there is, whatever the settings
+  const PLENTY = [
+    tipPool({ optedIn: true, advancedCharting: true, trackSleepingTime: true }),
+    tipPool({ optedIn: false, advancedCharting: false, trackSleepingTime: false }),
+  ]
+    .flat()
+    .map(tipText)
+  const isPlenty = (said: string) => PLENTY.includes(said)
   let browser: Browser
   let page: Page
 
@@ -1650,35 +1656,47 @@ describe("the sheep says (hardcoded)", () => {
     }
   })
 
-  it("Stats, plenty: the home screen tip links its blog post", async () => {
+  it("Stats, plenty: a tip about a blog post links to its card on the blog index", async () => {
     const chartingBefore = await setCheckboxSetting(page, "advanced-charting", false)
     const { result: user } = await rpc(page, "getCurrentUser", null)
-    const pool = plentyLines({
+    const pool = tipPool({
+      optedIn: !!user.electricSheep,
       advancedCharting: false,
       trackSleepingTime: !!user.trackSleepingTime,
     })
+    const HOME_SCREEN = "did you know you can add dreamingsheep to your home screen"
+    const wanted = pool.findIndex((tip) => tipText(tip).startsWith(HOME_SCREEN))
+    expect(wanted).toBeGreaterThanOrEqual(0)
+    const card = "/blog?id=use-case-four-dreaming-offline"
     // a tab of its own (same login), so the pinned Math.random never reaches another test
     const tab = await browser.newPage()
     try {
       await tab.setViewport({ width: 1280, height: 900 })
-      const random = (pool.indexOf(OFFLINE_TIP) + 0.5) / pool.length
       await tab.evaluateOnNewDocument((value) => {
         Math.random = () => value
-      }, random)
+      }, (wanted + 0.5) / pool.length)
       await tab.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
       await tab.evaluate((key) => sessionStorage.setItem(key, "all"), STATS_RANGE_STORAGE_KEY)
       await tab.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
-      await tab.waitForSelector(`${SAYS} a[href="/blog/use-case-four-dreaming-offline"]`, {
-        timeout: 30_000,
-      })
+      await tab.waitForSelector(`${SAYS} a[href="${card}"]`, { timeout: 30_000 })
       const said = await visibleTexts(tab, SAYS)
-      // the Settings tip follows it (advanced charting is off here)
-      expect(said[0]!.startsWith(lineText(OFFLINE_TIP))).toBe(true)
+      expect(said).toEqual([tipText(pool[wanted]!)])
+      expect(await tab.$eval(`${SAYS} a[href="${card}"]`, (a) => a.textContent?.trim())).toBe(
+        "read more on the blog"
+      )
+      // following it lands on the blog index, on that post's card, the sheep with it
+      await tab.$eval(`${SAYS} a[href="${card}"]`, (a) => (a as HTMLElement).click())
+      await tab.waitForSelector("[data-card-expanded]", { timeout: 30_000 })
+      expect(new URL(tab.url()).pathname).toBe("/blog")
       expect(
-        await tab.$eval(`${SAYS} a[href="/blog/use-case-four-dreaming-offline"]`, (a) =>
-          a.textContent?.trim()
+        await tab.$eval("[data-card-expanded]", (expanded) => expanded.getAttribute("data-card-id"))
+      ).toBe("use-case-four-dreaming-offline")
+      await tab.waitForSelector("[data-sheep-tip]", { timeout: 30_000 })
+      expect(
+        await tab.$eval("[data-sheep-tip]", (sheep) =>
+          sheep.previousElementSibling?.getAttribute("data-card-id")
         )
-      ).toBe(OFFLINE_TIP.link)
+      ).toBe("use-case-four-dreaming-offline")
     } finally {
       await tab.close()
       await setCheckboxSetting(page, "advanced-charting", chartingBefore)
@@ -1785,7 +1803,7 @@ describe("the sheep says (hardcoded)", () => {
     }
   })
 
-  it("Settings: a preview under the electric sheep card, gone while it is edited", async () => {
+  it("Settings: a preview under the electric sheep card, there while it is edited too", async () => {
     await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
     await page.waitForSelector(SAYS, { timeout: 30_000 })
     await sleep(500)
@@ -1811,11 +1829,13 @@ describe("the sheep says (hardcoded)", () => {
       (button as HTMLElement).click()
     )
     await sleep(500)
-    expect(await countOf(page, SAYS)).toBe(0)
+    // the sheep stays where it is: it gives the tour from here, edited card or not
+    expect(await visibleTexts(page, SAYS)).toEqual(said)
     await page.$eval('button[type="reset"][form="electric-sheep"]', (button) =>
       (button as HTMLElement).click()
     )
-    await page.waitForSelector(SAYS, { timeout: 10_000 })
+    await sleep(500)
+    expect(await visibleTexts(page, SAYS)).toEqual(said)
     await page.setViewport({ width: 375, height: 800 })
     try {
       await page.reload({ waitUntil: "networkidle2" })

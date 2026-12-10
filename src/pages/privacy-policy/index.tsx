@@ -13,7 +13,7 @@ import titlePrivacyPolicy from "public/assets/title-privacy-policy.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import deleteCookies from "public/assets/delete-cookies-miguel-FERNANDEZ-gegen-den-strich.jpg"
-import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { PageSheep } from "src/electricSheep/components/TipSheep"
 import { PRIVACY_SHEEP } from "src/electricSheep/copy"
 
 const PrivacyPolicyPage: BlitzPage = () => {
@@ -302,10 +302,13 @@ const PrivacyPolicyPage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
-            {/* the policy ends here, the sheep says so (a public page: plain text, no link) */}
-            <SheepSays className="mb-4">
-              <Typography variant="body2">{PRIVACY_SHEEP}</Typography>
-            </SheepSays>
+            {/* the policy ends here, the sheep says so (a public page: plain text, no link).
+                Logged in it gives the tour from here, unless a link has moved it to a card */}
+            <PageSheep
+              page="privacy-policy"
+              className="mb-4"
+              first={<Typography variant="body2">{PRIVACY_SHEEP}</Typography>}
+            />
 
             {/* ==================== FUN SECTION ==================== */}
             <LinkedCard id="the-fun-stuff" className="bg-mui-secondary-light mb-4">

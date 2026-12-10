@@ -29,7 +29,8 @@ import DeletionConfirmationDialog from "src/core/components/DeletionConfirmation
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
 import { SETTINGS_LABEL, SETTINGS_SHEEP } from "src/electricSheep/copy"
 import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
-import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { TipSheep, useSheepMoved } from "src/electricSheep/components/TipSheep"
+import { findCard } from "src/core/cards"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 
@@ -115,6 +116,8 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   // pencil does, and scrolls to it: the next step here is ticking a box, and nothing is saved
   // until Update. ("Your data" has no form: it is a LinkedCard, and only expands.)
   const linked = router.isReady ? linkedCardId(router.query) : null
+  // the card a link has moved the sheep to, if any (it stands under that card, with a tip)
+  const movedTo = useSheepMoved((id) => !!findCard("settings", id))
   useEffect(() => {
     const form = FORM_TYPES.find((type) => type === linked)
     if (!form) return
@@ -205,6 +208,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
+      {movedTo === "user" && <TipSheep gap={12} shifted className="mb-3" />}
 
       <Form
         id="change-password"
@@ -314,6 +318,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
+      {movedTo === "change-password" && <TipSheep gap={12} shifted className="mb-3" />}
 
       <Form<S>
         id="symbols"
@@ -410,6 +415,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
+      {movedTo === "symbols" && <TipSheep gap={12} shifted className="mb-3" />}
 
       <Form<S>
         id="bedtime"
@@ -469,6 +475,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
+      {movedTo === "bedtime" && <TipSheep gap={12} shifted className="mb-3" />}
 
       <Form<S>
         id="advanced-charting"
@@ -528,6 +535,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
+      {movedTo === "advanced-charting" && <TipSheep gap={12} shifted className="mb-3" />}
 
       <Form<S>
         id="electric-sheep"
@@ -600,18 +608,33 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {/* a preview of the bubble, hidden while the card above is edited (it widens by 16px) */}
-      {editForm !== "electric-sheep" && (
-        <SheepSays gap={12} className="mb-3">
-          <Typography variant="body2">
-            <AroundSpeechBubble
-              copy={user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
-            />
-          </Typography>
-        </SheepSays>
+      {/* the sheep's usual spot here: a preview of the bubble first, then the tour (a click: the
+          next tip). It stays while the card above is edited. A link to another card moves it
+          there (the lines after each form above); a link to this card leaves it here, and it
+          starts with a tip like any sheep that a link moved */}
+      {(movedTo === null || movedTo === "electric-sheep") && (
+        <TipSheep
+          gap={12}
+          className="mb-3"
+          shifted={editForm === "electric-sheep"}
+          first={
+            movedTo === null ? (
+              <Typography variant="body2">
+                <AroundSpeechBubble
+                  copy={user?.electricSheep ? SETTINGS_SHEEP.on : SETTINGS_SHEEP.off}
+                />
+              </Typography>
+            ) : undefined
+          }
+        />
       )}
 
-      <LinkedCard id="your-data" className="bg-mui-secondary-light">
+      <LinkedCard
+        id="your-data"
+        className="bg-mui-secondary-light"
+        // the last card has no margin under it: the sheep brings its own gap
+        sheep={{ gap: 12, className: "mt-3" }}
+      >
         <CardHeader title="Your data" className="pb-0" component="h2" />
         <CardContent>
           <ExportDreams />

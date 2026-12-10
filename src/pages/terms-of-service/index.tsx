@@ -12,7 +12,7 @@ import titleTermsOfService from "public/assets/title-terms-of-service.png"
 import sheepSignup from "public/assets/sheep-signup.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
-import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { PageSheep } from "src/electricSheep/components/TipSheep"
 import { TERMS_SHEEP } from "src/electricSheep/copy"
 
 const TermsOfServicePage: BlitzPage = () => {
@@ -238,10 +238,12 @@ const TermsOfServicePage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
-            {/* the end of the terms (a public page: plain text, no link) */}
-            <SheepSays>
-              <Typography variant="body2">{TERMS_SHEEP}</Typography>
-            </SheepSays>
+            {/* the end of the terms (a public page: plain text, no link). Logged in it gives the
+                tour from here, unless a link has moved it to a card */}
+            <PageSheep
+              page="terms-of-service"
+              first={<Typography variant="body2">{TERMS_SHEEP}</Typography>}
+            />
           </Grid>
         </Grid>
 

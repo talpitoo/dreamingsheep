@@ -214,7 +214,7 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
               </Typography>
             </SheepSays>
 
-            <RelatedPosts blogs={relatedBlogs} />
+            <RelatedPosts blogs={relatedBlogs} sheep={false} />
           </Grid>
         </Grid>
       </Container>
