@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import moment from "moment"
-import { isCompleteCustomRange, resolveChartWindow, resolveRangeBounds } from "./range"
+import {
+  isCompleteCustomRange,
+  rangeFromQuery,
+  rangeToQuery,
+  resolveChartWindow,
+  resolveRangeBounds,
+} from "./range"
 
 const NOW = new Date(2026, 6, 2, 12, 0, 0) // Thu Jul 2 2026
 const day = (m: moment.Moment) => m.format("YYYY-MM-DD")
@@ -83,5 +89,59 @@ describe("resolveChartWindow", () => {
     const incomplete = resolveChartWindow("custom", { from: "2026-06-01", to: "" }, earliest)
     expect(day(incomplete.start)).toBe(day(fallback.start))
     expect(day(incomplete.end)).toBe(day(fallback.end))
+  })
+})
+
+describe("the range in a URL", () => {
+  it("reads a preset, a complete custom window, and nothing else", () => {
+    expect(rangeFromQuery({ range: "week" })).toEqual({ range: "week", custom: null })
+    expect(rangeFromQuery({ range: "all" })).toEqual({ range: "all", custom: null })
+    expect(rangeFromQuery({ range: "custom", from: "2026-11-01", to: "2026-11-30" })).toEqual({
+      range: "custom",
+      custom: { from: "2026-11-01", to: "2026-11-30" },
+    })
+  })
+
+  it("a range it cannot use is no range", () => {
+    expect(rangeFromQuery({})).toBeNull()
+    expect(rangeFromQuery({ range: "fortnight" })).toBeNull()
+    expect(rangeFromQuery({ range: ["week", "month"] })).toBeNull()
+    // custom needs both ends, as real days
+    expect(rangeFromQuery({ range: "custom", from: "2026-11-01" })).toBeNull()
+    expect(rangeFromQuery({ range: "custom", from: "2026-11-01", to: "soon" })).toBeNull()
+    expect(rangeFromQuery({ range: "custom", from: "2026-13-45", to: "2026-11-30" })).toBeNull()
+    // a window without the word custom is not a range either
+    expect(rangeFromQuery({ from: "2026-11-01", to: "2026-11-30" })).toBeNull()
+  })
+
+  it("writes all only when asked to", () => {
+    expect(rangeToQuery("all", null, false)).toEqual({})
+    expect(rangeToQuery("all", null, true)).toEqual({ range: "all" })
+    expect(rangeToQuery("month", null, false)).toEqual({ range: "month" })
+    expect(rangeToQuery("day", null, true)).toEqual({ range: "day" })
+  })
+
+  it("writes a custom window with its two days, and an incomplete one as no range", () => {
+    expect(rangeToQuery("custom", { from: "2026-11-01", to: "2026-11-30" }, false)).toEqual({
+      range: "custom",
+      from: "2026-11-01",
+      to: "2026-11-30",
+    })
+    expect(rangeToQuery("custom", null, false)).toEqual({})
+    // Stats shows its default range while the window is incomplete: the link says what it shows
+    expect(rangeToQuery("custom", { from: "2026-11-01", to: "" }, true)).toEqual({
+      range: "month",
+    })
+  })
+
+  it("what it writes, it reads back", () => {
+    for (const range of ["day", "week", "month", "all"] as const) {
+      expect(rangeFromQuery(rangeToQuery(range, null, true))).toEqual({ range, custom: null })
+    }
+    const custom = { from: "2026-01-05", to: "2026-02-07" }
+    expect(rangeFromQuery(rangeToQuery("custom", custom, false))).toEqual({
+      range: "custom",
+      custom,
+    })
   })
 })

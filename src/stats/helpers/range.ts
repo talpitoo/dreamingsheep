@@ -1,4 +1,5 @@
 import moment from "moment"
+import type { ParsedUrlQuery } from "querystring"
 
 export type Range = "day" | "week" | "month" | "custom" | "all"
 
@@ -84,4 +85,44 @@ export function resolveRangeBounds(
     gte: today.clone().subtract(RANGE_TO_DAYS[range]!, "days").toISOString(),
     lte: today.clone().add(1, "days").toISOString(),
   }
+}
+
+// The range in a URL: `range=day|week|month|all`, or `range=custom&from=yyyy-MM-dd&to=yyyy-MM-dd`.
+// Search keeps its range there like every other filter of its own, and the two buttons that lead
+// from Search to Stats and back ("View stats", "View as list") carry it, so both pages show the
+// same dreams for the same filters.
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const isDay = (value: unknown): value is string =>
+  typeof value === "string" && DAY.test(value) && moment(value, "YYYY-MM-DD", true).isValid()
+
+// What the address says, or null when it names no range that can be used (then each page falls
+// back to its own default: everything on Search, the remembered range on Stats)
+export function rangeFromQuery(
+  query: ParsedUrlQuery
+): { range: Range; custom: CustomRange | null } | null {
+  const range = query.range
+  if (typeof range !== "string") return null
+  if (range === "custom") {
+    return isDay(query.from) && isDay(query.to)
+      ? { range, custom: { from: query.from, to: query.to } }
+      : null
+  }
+  return range in RANGE_TO_DAYS ? { range: range as Range, custom: null } : null
+}
+
+// The parameters that say this range. "all" is the absence of a range on Search, so it is only
+// written when `always`: the hand-off buttons do, because Stats reads a missing range as "use the
+// one i remember". An incomplete custom window is what the page shows meanwhile: the default
+// range on Stats (`always`), everything on Search.
+export function rangeToQuery(
+  range: Range,
+  custom: CustomRange | null | undefined,
+  always: boolean
+): { range?: string; from?: string; to?: string } {
+  if (range === "custom") {
+    if (isCompleteCustomRange(custom)) return { range, from: custom.from, to: custom.to }
+    return always ? { range: DEFAULT_RANGE } : {}
+  }
+  if (range === "all") return always ? { range } : {}
+  return { range }
 }
