@@ -98,7 +98,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "electric-sheep",
     "What is the electric sheep?",
-    "What the electric sheep is, that it is opt-in and for dreamers aged 18 or older, and where to read what is sent."
+    "What the electric sheep is: your dream copilot, an opt-in AI (18 or older) that interprets a dream or symbol and answers what you type; where to read what is sent, and that nothing it says is stored."
   ),
   faq(
     "export",
@@ -109,18 +109,18 @@ export const SITE_CARDS: readonly SiteCard[] = [
   privacy(
     "data-we-collect",
     "Data We Collect",
-    "What is collected: your email, a password hash, an optional username, your dream journal, and what the electric sheep needs when you use it."
+    "What is collected: your email, a password hash, an optional username and your dream journal; and that conversations with the electric sheep are not stored."
   ),
   privacy("why-we-collect-it", "Why We Collect It", "Why each kind of data is collected."),
   privacy(
     "legal-basis",
     "Legal Basis (GDPR)",
-    "The GDPR legal bases: contract, legitimate interest, and consent for the electric sheep."
+    "The GDPR legal bases: contract, legitimate interest, and consent for the electric sheep, with how to withdraw it and why its box was unticked for everyone in December 2026."
   ),
   privacy(
     "data-retention",
     "Data Retention",
-    "How long data is kept, what happens when you delete your account, and how long backups last."
+    "How long data is kept, what happens when you delete your account, how long backups last, and that the electric sheep keeps its conversation in your browser tab only."
   ),
   privacy(
     "your-rights",
@@ -130,7 +130,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   privacy(
     "third-party-services",
     "Third-Party Services",
-    "Which outside services receive data, and what each one gets."
+    "Which outside services receive data, and what each one gets: for the electric sheep's AI provider, the full list of what a button click and a typed message send."
   ),
   privacy(
     "international-transfers",
@@ -140,7 +140,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   privacy(
     "cookies",
     "Cookies",
-    "Which cookies and browser storage are used, the offline copy of the journal included."
+    "Which cookies and browser storage are used, the offline copy of the journal and the electric sheep's conversation included."
   ),
   privacy(
     "security",
@@ -178,7 +178,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   terms(
     "service-availability",
     "6. Service Availability",
-    "That the service comes without guarantees, the electric sheep included."
+    "That the service comes without guarantees, the electric sheep and its daily limits included."
   ),
   terms(
     "limitation-of-liability",
@@ -213,7 +213,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   settings(
     "electric-sheep",
     "Electric sheep",
-    "Switching the electric sheep on or off, with what is sent when it is on."
+    "Switching the electric sheep, your dream copilot, on or off, with what a button click and a typed message send when it is on."
   ),
   settings("your-data", "Your data", "Downloading your dreams, symbols and stats as a PDF."),
 ]

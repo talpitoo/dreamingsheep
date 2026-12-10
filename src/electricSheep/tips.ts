@@ -133,11 +133,14 @@ const OPTED_IN: Tip[] = [
     { icon: "speech bubble" },
     " on one of them and i will read the dreams that carry it and tell you your fortune.",
   ],
+  [
+    "psst: you can type to me in the box below. ask where something is in your journal, or for your flying dreams of last month, and i will answer with links that take you there.",
+  ],
 ]
 // not opted in: one invitation among the other tips, never a line that is always there
 const NOT_OPTED_IN: Tip[] = [
   [
-    "psst: i am the electric sheep, a dream oracle AI that interprets a dream or one of your symbols. i am asleep for now: wake me up in ",
+    "psst: i am the electric sheep, your dream copilot: an AI that interprets a dream or one of your symbols and answers what you type to it. i am asleep for now: wake me up in ",
     settings("electric-sheep"),
     " (opt-in, 18+, see the ",
     { link: "Privacy Policy", href: Routes.PrivacyPolicyPage() },

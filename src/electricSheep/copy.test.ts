@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest"
-import { SILENCE_COPY, SILENCE_COPY_SYMBOL_THIN, silenceText } from "./copy"
+import {
+  BLOG_PATREON_SHEEP,
+  BUBBLE_CAPTION,
+  FAQ_SHEEP,
+  LANDING_SHEEP_SIGNATURE,
+  PRIVACY_SHEEP,
+  SETTINGS_LABEL,
+  SILENCE_COPY,
+  SILENCE_COPY_SYMBOL_THIN,
+  TERMS_SHEEP,
+  aroundIconText,
+  silenceText,
+} from "./copy"
 
 describe("the sheep's shrugs", () => {
   it("a dream's and a symbol's differ only where one is too thin to read", () => {
@@ -25,5 +37,49 @@ describe("the sheep's shrugs", () => {
     for (const kind of ["dream", "symbol", "typed"] as const)
       for (const reason of ["thin", "limit", "declined", "unavailable"] as const)
         expect(silenceText(kind, reason), `${kind} ${reason}`).not.toMatch(/\bI\b/)
+  })
+})
+
+// The name (issue #49): the electric sheep, your dream copilot, not an oracle
+describe("the copilot's name and its consent", () => {
+  it("the home page's sheep introduces itself as a dream copilot, not as an oracle", () => {
+    expect(LANDING_SHEEP_SIGNATURE).toContain("your dream copilot")
+    expect(LANDING_SHEEP_SIGNATURE).toContain("not an oracle")
+    expect(LANDING_SHEEP_SIGNATURE).not.toContain("a dream oracle")
+    expect(LANDING_SHEEP_SIGNATURE).not.toMatch(/Copilot/) // lowercase, not a product name
+  })
+
+  it("the hardcoded sheep of the public pages never say AI", () => {
+    for (const line of [
+      LANDING_SHEEP_SIGNATURE,
+      aroundIconText(FAQ_SHEEP),
+      BLOG_PATREON_SHEEP,
+      PRIVACY_SHEEP,
+      TERMS_SHEEP,
+    ])
+      expect(line).not.toMatch(/\bAI\b/)
+  })
+
+  it("an answer's caption says an AI said it, and that it can be wrong", () => {
+    expect(BUBBLE_CAPTION).toMatch(/\bAI\b/)
+    expect(BUBBLE_CAPTION).toContain("can be wrong")
+    expect(BUBBLE_CAPTION).toContain("dream copilot")
+    expect(BUBBLE_CAPTION).not.toContain("oracle")
+  })
+
+  it("the opt-in's label says what is sent and when, what never is, and that nothing is stored", () => {
+    const label = SETTINGS_LABEL.before + SETTINGS_LABEL.never + SETTINGS_LABEL.after
+    expect(label).toContain("your dream copilot")
+    expect(label).toContain("18 or older")
+    expect(label).toContain("our AI provider")
+    // the two things that send: a card's own button, and typing
+    expect(label).toContain("speech bubble button")
+    expect(label).toContain("what you type")
+    expect(label).toContain("the conversation so far")
+    expect(SETTINGS_LABEL.never).toBe("Your email and username are never sent.")
+    expect(SETTINGS_LABEL.after).toMatch(/stored/)
+    expect(label).not.toContain("saved next to")
+    // the number that bounds what a symbol sends stays in the label (the policy has the rest)
+    expect(label).toContain("up to 200")
   })
 })

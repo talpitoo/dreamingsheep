@@ -60,7 +60,7 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 9 December 2026
+              <strong>Last updated:</strong> 10 December 2026
             </Alert>
 
             <LinkedCard id="what-is-dreamingsheep" className="bg-mui-secondary-light mb-4">
@@ -100,7 +100,8 @@ const TermsOfServicePage: BlitzPage = () => {
                     <li>You must be at least 16 years old to use this service</li>
                     <li>One person, one account (no shared or automated accounts)</li>
                     <li>
-                      The electric sheep (optional AI interpretations) is for users aged 18 or older
+                      The electric sheep, your dream copilot (an optional AI that interprets dreams
+                      and symbols and answers what you type to it), is for users aged 18 or older
                     </li>
                   </ul>
                 </Typography>
@@ -119,9 +120,11 @@ const TermsOfServicePage: BlitzPage = () => {
                   display your content back to you. We do not claim ownership of your content, and
                   we do not sell, share, or analyze your dreams. There is one exception, and only
                   you can trigger it: if you switch on the electric sheep in Settings and click its
-                  button on a dream or a symbol, that entry (for a symbol, with the most recent
-                  dreams tagged with it), together with a few counts from your journal, is sent to
-                  an AI provider, Anthropic (Claude), to write the interpretation. See the{" "}
+                  speech bubble button on a dream or a symbol, that entry (for a symbol, with the
+                  most recent dreams tagged with it), together with a few counts from your journal,
+                  is sent to an AI provider, Anthropic (Claude), to write the interpretation. So is
+                  whatever you type to it, with the conversation so far. Nothing it answers is
+                  stored on our server. See the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1">
@@ -158,8 +161,8 @@ const TermsOfServicePage: BlitzPage = () => {
                     <li>The service may be unavailable for maintenance or updates</li>
                     <li>Features may change or be removed</li>
                     <li>
-                      The electric sheep may be limited to a number of interpretations per day, be
-                      unavailable, or be switched off at any time
+                      The electric sheep may be limited to a number of interpretations and of typed
+                      messages per day, be unavailable, or be switched off at any time
                     </li>
                     <li>We cannot guarantee 24/7 uptime or immediate bug fixes</li>
                     <li>Backups are performed regularly, but data loss is possible</li>
@@ -194,9 +197,9 @@ const TermsOfServicePage: BlitzPage = () => {
                     </li>
                     <li>This service is not a substitute for professional mental health support</li>
                     <li>
-                      The electric sheep&apos;s interpretations are written by an AI. They can be
-                      wrong, they are not advice of any kind, and nothing they state as fact should
-                      be relied on without checking it yourself
+                      The electric sheep&apos;s interpretations and answers are written by an AI.
+                      They can be wrong, they are not advice of any kind, and nothing they state as
+                      fact should be relied on without checking it yourself
                     </li>
                   </ul>
                 </Typography>

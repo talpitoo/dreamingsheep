@@ -1,17 +1,23 @@
 import type { ReadingPartial, SheepSilence } from "./interpretation"
 
 // The opt-in's label, rendered as before + never (bold) + after + "More in the Privacy Policy." (a
-// link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08).
+// link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08). It is the
+// consent text: it says the two things that send (a card's own button, and typing), what each
+// sends, what never is sent, and that nothing is stored. Change it together with the Privacy
+// Policy, the Terms, the FAQ card and the blog post (CLAUDE.md).
 export const SETTINGS_LABEL = {
   before:
-    "Opt-in for the electric sheep, an AI that reads a dream or one of your own symbols when you ask it to. " +
-    "By ticking this you confirm that you are 18 or older and agree that what you ask it to read is sent to " +
-    "our AI provider: for a dream its title, text, date, time of day, mood, type, recall, the names of its symbols " +
-    "with how many of your dreams carry each, and how many dreams your journal holds; for a symbol its name, your note " +
+    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you click its speech bubble button, and answers what you type to it. " +
+    "By ticking this you confirm that you are 18 or older and agree that the following is sent to our AI provider. " +
+    "When you click the button on a dream: its title, text, date, time of day, mood, type, recall, the names of its symbols " +
+    "with how many of your dreams carry each, and how many dreams your journal holds. When you click it on a symbol: its name, your note " +
     "on it, how many of your dreams carry it, and from the most recent ones, as many as fit (up to 200), their date, " +
-    "title, mood, other symbol names and text. ",
+    "title, mood, other symbol names and text. When you type to it: what you type, the conversation so far (the last ten exchanges), " +
+    "the page you are on and the date; and, in a conversation you started with a dream's or a symbol's button, that dream again, " +
+    "or that symbol's name, your note on it and its counts. ",
   never: "Your email and username are never sent.",
-  after: " The interpretation is saved next to the dream or symbol.",
+  after:
+    " Nothing it says is stored on our server: the conversation stays in your browser tab until you forget it, close the tab or log out.",
 }
 
 export const SILENCE_COPY: Record<SheepSilence, string> = {
@@ -72,8 +78,9 @@ export const PLACEHOLDER_READING =
 // the same for a typed message: it comes with a search for the first word typed (chatPrompt.ts)
 export const PLACEHOLDER_ANSWER =
   "[placeholder answer, no AI was asked] baa. the journal can look that up for you."
+// under an answer, once: who said it (spec: "the caption that it is an AI and can be wrong")
 export const BUBBLE_CAPTION =
-  "interpreted by the electric sheep, a dream oracle AI · take it lightly"
+  "the electric sheep, your dream copilot, is an AI and can be wrong · take it lightly"
 // The card button's icon, by its accessible name: how a line that shows it inline reads
 export const SPEECH_BUBBLE_NAME = "speech bubble"
 // A line that points at a card's button shows it: before + the button's own outlined speech bubble
@@ -85,12 +92,15 @@ export function aroundIconText(copy: { before: string; after: string }): string 
 // The FAQ's sheep, under "What is the electric sheep?": a public page, so text and the icon only
 export const FAQ_SHEEP = {
   before: "like this, tada! i hang out on a card, and when you click its ",
-  after: " button my interpretation appears in a bubble just like this one.",
+  after:
+    " button my interpretation appears in a bubble just like this one. you can type back, too.",
 }
 // The home page's sheep (logged out, a public page): it says the site's numbers, and its footer
-// introduces it. It does not say it is an AI, on purpose (maintainer, 2026-12-06): a new visitor
-// should not take the journal for another AI app; Settings, the FAQ and the legal pages say it.
-export const LANDING_SHEEP_SIGNATURE = "i'm the electric sheep, a dream oracle, your assistant"
+// introduces it by its name (issue #49: "the electric sheep, your dream copilot, not an oracle",
+// copilot in lowercase: one more way of referring to the sheep, not a product name). It does not
+// say it is an AI, on purpose (maintainer, 2026-12-06): a new visitor should not take the journal
+// for another AI app; Settings, the FAQ and the legal pages say it.
+export const LANDING_SHEEP_SIGNATURE = "i'm the electric sheep, your dream copilot, not an oracle"
 // The other public pages' sheep follow the home page's: plain text, no link, nothing about the
 // visitor, and no word about AI. Under the "Support us on Patreon" card of the blog (the post
 // itself dreams of the site turning lucid and paying its own hosting):
@@ -102,16 +112,18 @@ export const PRIVACY_SHEEP =
 // The terms', under the last card
 export const TERMS_SHEEP =
   "and that's the end of the terms. i offered to write a fun version too, but the lawyers are still reading my essay."
-// The Settings page's sheep, under the electric sheep card (a preview, hardcoded)
+// The Settings page's sheep, under the electric sheep card (hardcoded): what the box above
+// switches on. Off, it has no chat box; on, the box under this very line is the real one.
 export const SETTINGS_SHEEP = {
   off: {
     before:
-      "tick the box and it will look like this: i hang out on one of your dreams or symbols, you click its ",
-    after: " button, and my interpretation appears right under the card. (this is only a preview.)",
+      "tick the box and i become your dream copilot: a box to type in appears in my bubble, on every page, and each of your dreams and of your own symbols gets a  ",
+    after: " button that asks me to interpret it. until then i only hand out tips.",
   },
   on: {
-    before: "this is how it looks: i hang out on one of your dreams or symbols, you click its ",
-    after: " button, and my interpretation appears right under the card. (this is only a preview.)",
+    before:
+      "i am switched on: type to me in the box below, on any page of your journal, or click the ",
+    after: " button on a dream or on one of your symbols and i will interpret it.",
   },
 }
 // The dreams page's sheep for an empty journal (a fresh sign-up), under the "No dreams on this
@@ -135,10 +147,11 @@ export function welcomeText(): string {
   return WELCOME_SHEEP.map((part) => (typeof part === "string" ? part : part.link)).join("")
 }
 // A card's speech bubble button: one icon, an hourglass while the answer is on its way. `asking`
-// also names the page loader in the bubble while the sheep thinks
+// also names the page loader in the bubble while the sheep thinks, about a card or about what was
+// typed
 export const BUTTON_LABELS = {
   ask: "ask the electric sheep",
-  asking: "the electric sheep is interpreting",
+  asking: "the electric sheep is thinking",
 }
 // The chat box in the sheep's bubble, for those who opted in: a field, a send button and, while
 // there is a conversation, the ✕ that forgets it

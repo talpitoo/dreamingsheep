@@ -101,8 +101,9 @@ the rules every change must keep:
   under a query key of its own (the dreams calendar's day jumps do, and are hidden offline).
 - **The device forgets on logout and on account deletion** through `forgetDeviceData()`
   (`src/core/offline/deviceData.ts`): query cache, `ds.outbox.<userId>`, `ds.queries.<userId>`,
-  the worker's page cache. At boot, snapshots of _other_ users are dropped too
-  (`forgetOtherUsersSnapshots`), never their outboxes. Sign-out is refused offline (the session
+  the tab's conversation with the electric sheep (`ds.chat.<userId>` in `sessionStorage`), the
+  worker's page cache. At boot, snapshots and conversations of _other_ users are dropped too
+  (`forgetOtherUsersSnapshots`, `forgetOtherConversations`), never their outboxes. Sign-out is refused offline (the session
   cookie is HttpOnly) and while any dream is still unsynced after the pre-logout sync — a
   logout never drops a dream. Any new per-user client-side storage must be cleared in both
   places.
@@ -122,63 +123,96 @@ the rules every change must keep:
   `src/pages/blog/use-case-four-dreaming-offline/`, the Privacy Policy "Offline storage" bullet
   and the Terms of Service availability bullet.
 
-## Electric sheep (AI dream interpretations, opt-in) — added 2026-12
+## Electric sheep (the dream copilot: AI, opt-in) — added 2026-12
 
-An opt-in AI that reads one dream or one of the user's own symbols on a click (chat-bubble button,
-interpretation saved next to it, trash can to forget it). Claude Haiku via the Anthropic API, free for the
-user, 18+ for this feature only (the site stays 16+). How it is built:
+"The electric sheep, your dream copilot, not an oracle" ("copilot" lowercase). One sheep on every
+page for everyone logged in: its bubble is always open (it does not fold) and shows a hardcoded tip
+of a small product tour; a click on the sheep shows the next tip. Opted in (Settings; 18+ for this
+feature only, the site stays 16+), the bubble has a chat box too, and every dream and every one of
+the user's own symbols gets a speech bubble button that starts a conversation about it. Claude
+Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
+[docs/superpowers/specs/2026-12-10-dream-copilot-design.md](docs/superpowers/specs/2026-12-10-dream-copilot-design.md)
+(issue #49; v6.1's MVP stored its interpretations, this design stores nothing). How it is built:
 [src/CLAUDE.md](src/CLAUDE.md#electric-sheep-srcelectricsheep). Rules every change must keep:
 
-- **The opt-in flag is enforced on the server** (`assertElectricSheepOn`), not only in the UI.
+- **The opt-in flag is enforced on the server** (`assertElectricSheepOn`, in all three endpoints),
+  not only in the UI.
 - **The opt-in is consent and changes only from its own Settings card.** `UpdateUser.electricSheep`
   is optional and never defaults: `updateUser` keeps the stored value when the field is absent, and
   every other Settings card strips it before submitting (each card sends the whole user row as its
   tab loaded it, so a stale tab would otherwise tick the box again). Its own card sends it only when
   its box was clicked in that edit: an untouched Update from such a tab would tick it again too.
-- **An interpret endpoint's input is only `{ id }`.** The server builds the prompt itself from the
-  caller's own rows; nothing the client says becomes prompt text.
+  The `dream_copilot` migration unticked it for everyone once, because what the consent covers
+  changed (typed text is sent): whenever what is sent grows again, that question is reopened.
+- **A dream or a symbol is sent only by its own speech bubble button.** `interpretDream` and
+  `interpretSymbol` take only `{ id }`; the server builds the prompt itself from the caller's own
+  rows. A typed message (`sayToElectricSheep`) sends what was typed (up to 1,000 characters), the
+  last ten exchanges (each text cut at 4,000), the name of the page and the user's day; in a
+  conversation a button started, the browser names that card by `{ kind, id }` only and the server
+  reads it again from the caller's own rows (the dream as its button sends it; of a symbol its
+  name, note and two counts, never its dreams). Typing alone never sends a dream or a symbol:
+  nothing looks journal text up for the model. The count next to a Search or Stats link is counted
+  on our server after the answer and never goes to the model.
+- **No address and no link label comes from the model.** It picks targets from a fixed list
+  (`links.ts`: a card of the registry, a page, a search, Stats, one of the user's symbols, a day);
+  our code checks each one against what exists and builds the address and the words itself. What
+  does not check out is dropped without a word; three links at most.
+- **Read rights only.** The copilot points the way; none of its endpoints writes a row.
 - **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 4000: a
-  backstop, the thinking before an answer counts against it).
-- **Dream text, prompts and interpretations never reach a log or an error message**: `rpc-server` logs
-  every thrown error, so the provider never throws. Its one failure line carries only the status,
-  error type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing
-  key in production): never text.
-- **An interpretation is rendered as a plain text node** (`pre-wrap`), never as HTML.
-- **Clicking the sheep never asks**: it only shows or hides what a card already has, or, with
-  nothing of the card's own, the hardcoded teaser (so the sheep is never dead). What opens on
-  its own is limited to a fresh load of a dreams day or a symbols page (online, every width): the
-  bottom-most saved interpretation, or a hardcoded teaser (on a symbols page of someone without a
-  single symbol of their own, one that explains the built-in symbols, opted in or not). The other
-  sheep (home page, blog, FAQ, privacy policy, terms of service, Stats, Settings, and the dreams
-  page's welcome for an empty journal) are hardcoded bubbles: nothing in them is sent anywhere.
-  The five on public pages are plain text (the FAQ's with the button's icon) with no link and
-  nothing about the visitor; the home page's says the site's aggregate numbers (already public
-  there), and none of them says AI, on purpose (maintainer: the AI is described where it is
-  switched on, and in the FAQ card above the FAQ's sheep and the legal pages' own text).
-- **A symbol's interpretation is stripped from `getDreams`, `getSymbols` and `getAutocompleteSymbols`**
-  (it is fetched by its own card only). "No interpretation" is SQL NULL, not JSON null.
+  backstop, the thinking before an answer counts against it). A button asks at effort `medium`, a
+  typed message at `low` with a JSON schema for the answer (text + link targets).
+- **Nothing the sheep says is stored on the server**: no column, no table, no log. The
+  conversation lives in the browser tab (`sessionStorage`, `ds.chat.<userId>`) and is forgotten by
+  its ✕, by a new speech bubble click (which starts a fresh one), by unticking the opt-in, on
+  logout and account deletion (`forgetDeviceData`), and when the tab closes; other users' are
+  dropped at boot (`forgetOtherConversations`). Two tabs are two conversations.
+- **Dream text, typed text, prompts and answers never reach a log or an error message**:
+  `rpc-server` logs every thrown error, so the provider never throws and `InvalidMessageError`
+  carries nothing of what was sent. The provider's one failure line carries only the status, error
+  type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing key in
+  production): never text.
+- **Whatever the sheep says is rendered as a plain text node** (`pre-wrap`), never as HTML.
+- **Clicking the sheep never asks**: it shows the next tip, and does nothing while a conversation
+  is in the bubble. Asking is the labeled speech bubble button or the chat box's send.
+- **Tips and the other hardcoded lines send nothing anywhere**, and are for everyone logged in,
+  opted in or not (one tip invites to Settings while the sheep is off). Logged-out visitors keep
+  the hardcoded sheep of the public pages (home page, blog, FAQ, privacy policy, terms of service):
+  plain text (the FAQ's with the button's icon) with no link and nothing about the visitor; the
+  home page's says the site's aggregate numbers (already public there), and none of them says AI,
+  on purpose (maintainer: the AI is described where it is switched on, and in the FAQ card above
+  the FAQ's sheep and the legal pages' own text).
 - **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production
   answers "not available"** (development and `ELECTRIC_SHEEP_STUB=1` answer with a placeholder).
-- **Limits**: 20 interpretations per user per UTC day (`ELECTRIC_SHEEP_DAILY_LIMIT`), dreams and symbols
-  together, kept in memory per process (`limiter.ts`); a failed ask is not counted as an interpretation, but
-  every ask takes one of 3 × the limit attempts a day, never given back. The hard money limit is the
+- **Limits**: two budgets per user per UTC day, counted apart and kept in memory per process
+  (`limiter.ts`): 20 interpretations (`ELECTRIC_SHEEP_DAILY_LIMIT`, dreams and symbols together)
+  and 50 typed messages (`ELECTRIC_SHEEP_DAILY_MESSAGES`). A failed ask is not counted, but every
+  ask takes one of 3 × its limit attempts a day, never given back. The hard money limit is the
   Claude Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3
-  dreams are not read; the dream text, title, symbol names and the symbol's note are capped, and
-  a symbol is read with its most recent dreams, as many as fit into a budget of 120,000
-  characters, 200 at most (`prompts.ts`). Those numbers are in the Privacy Policy's wording; the
-  Settings label has only the one that bounds what is sent (the 200: the budget can only make it
-  less) and links the policy for the rest: change them together.
-- **Offline the feature is hidden completely** (button, bubble, sheep, saved interpretations). Nothing was
-  added to `PERSISTED_QUERY_KEYS`: a dream's saved interpretation rides inside the already-persisted
-  `getDreams` snapshot and is cleared by `forgetDeviceData`; symbol interpretations are not kept offline.
+  dreams are not read (by the button, nor sent along with a message); the dream text, title,
+  symbol names and the symbol's note are capped, and a symbol is read with its most recent dreams,
+  as many as fit into a budget of 120,000 characters, 200 at most (`prompts.ts`). Those numbers,
+  and the 1,000 / ten / 4,000 of a typed message, are in the Privacy Policy's wording; the Settings
+  label has the two that bound what is sent (the 200, the last ten exchanges) and links the policy
+  for the rest: change them together.
+- **Offline the copilot is hidden completely** (tips, chat box, the conversation, the buttons; the
+  conversation is back with the connection). A hand-written page keeps the line written for its
+  spot: that is page content. Every ask is a plain `rpcFetch` behind an `isBrowserOnline()` check,
+  never a react-query mutation (one started offline pauses and fires on reconnect). Nothing was
+  added to `PERSISTED_QUERY_KEYS`.
+- **A card link is `?id=`** on every page (`src/core/cardLink.ts`); the cards of the hand-written
+  pages are listed in `src/core/cards.ts`. A slug is an address: once released it never changes.
+  A card's `about` is all the model knows about it, and changes in the same commit as the card's
+  text.
 - **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
-  `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_STUB`.
-- **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; and 18+;
-  the Settings label says "our AI provider" and links the Privacy Policy, which names it):
-  the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the Privacy Policy (Third-Party Services,
-  Offline storage), the Terms of Service, the FAQ card and the blog post
-  `src/pages/blog/use-case-five-dream-interpretation/`. If `buildDreamPrompt`/`buildSymbolPrompt`
-  start sending something else, those texts change in the same commit.
+  `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_DAILY_MESSAGES`, `ELECTRIC_SHEEP_STUB`.
+- **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; that
+  nothing it says is stored; and 18+; the Settings label says "our AI provider" and links the
+  Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
+  Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies),
+  the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card), the blog
+  post `src/pages/blog/use-case-five-dream-interpretation/` and the cards' `about` sentences. If
+  `buildDreamPrompt`, `buildSymbolPrompt` or `buildChatPrompt` start sending something else, those
+  texts change in the same commit.
 
 ## Commands
 
@@ -229,5 +263,6 @@ DNS, backups) outside this repo — ask rather than guess for infra details.
 Phase 1: Tailwind-v4 migration of `sx={{}}` (maintainer-led), tests, TS strict (#3, now unblocked).
 Phase 2: Blitz removal **done** (2026-08); offline/PWA mode **done** (2026-10, PR #42); the
 Next.js App Router move remains (**not now**).
-Phase 3: interactive charts (in progress — issues #6/#7), AI dream interpreter (**MVP done**
-2026-12: the electric sheep; later rounds in ROADMAP.md), public export API.
+Phase 3: interactive charts (in progress — issues #6/#7), AI dream interpreter (**done**
+2026-12: the electric sheep, a dream copilot since issue #49; the shepherd on Stats is a later
+round in ROADMAP.md), public export API.

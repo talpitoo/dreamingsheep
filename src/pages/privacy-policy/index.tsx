@@ -56,7 +56,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             <PageTitle image={titlePrivacyPolicy} text="Privacy policy" width={195} height={55} />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 9 December 2026, <strong> Data Controller:</strong>{" "}
+              <strong>Last updated:</strong> 10 December 2026, <strong> Data Controller:</strong>{" "}
               Tóth Tamás, Serbia
             </Alert>
 
@@ -84,9 +84,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       custom symbol images you upload (stored on AWS S3)
                     </li>
                     <li>
-                      <strong>Electric sheep interpretations</strong> — Only if you switch the
-                      electric sheep on in Settings: the interpretations an AI wrote for the dreams
-                      and symbols you asked it to read, saved next to them
+                      <strong>Electric sheep conversations</strong> — Not collected. If you switch
+                      the electric sheep on in Settings, what you ask it and what it answers pass
+                      through our server on the way to our AI provider and back, and are not stored
+                      on our server or written to its logs (see Third-Party Services and Cookies)
                     </li>
                     <li>
                       <strong>Usage analytics</strong> — Anonymous data via Google Analytics
@@ -108,8 +109,8 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       <strong>Dream journal data</strong> — To provide the core journaling service
                     </li>
                     <li>
-                      <strong>Electric sheep interpretations</strong> — To show you the
-                      interpretations you asked for
+                      <strong>What you send to the electric sheep</strong> — To get you its answer:
+                      it is used for that one request and not kept
                     </li>
                     <li>
                       <strong>Analytics</strong> — To understand how people use the app and improve
@@ -129,11 +130,12 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   anonymous analytics to improve the service, and (c) <strong>Consent</strong> — for
                   the electric sheep, which is for users aged 18 or older and stays off until you
                   tick its box in Settings (ticking it also confirms your age); untick it to
-                  withdraw. Unticking it stops new requests and hides the electric sheep (a request
-                  already on its way when you untick is still answered); interpretations already
-                  saved stay stored until you delete them, with the trash can on an interpretation
-                  (tick the box again to see it) or together with the dream, the symbol or the
-                  account.
+                  withdraw. Unticking it stops new requests, takes its chat box and its speech
+                  bubble buttons away and forgets the conversation kept in your browser tab (a
+                  request already on its way when you untick may still be answered). In December
+                  2026 what this consent covers changed: what you type to the electric sheep is sent
+                  too, and nothing it says is stored any more. The box was therefore unticked for
+                  everyone, and it stays off until you tick it again under the new wording.
                 </Typography>
               </CardContent>
             </LinkedCard>
@@ -149,10 +151,11 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       backups may retain data for up to 90 days before being overwritten.
                     </li>
                     <li>
-                      Electric sheep interpretations are kept until you delete them with the trash
-                      can on an interpretation (while the electric sheep is switched on), or until
-                      the dream, the symbol or the account they belong to is deleted; unticking the
-                      box does not delete them
+                      The electric sheep keeps nothing on our server: what you typed and what it
+                      answered live in your browser tab only, until you forget the chat (its ✕),
+                      close the tab or log out. The interpretations its first version stored with
+                      dreams and symbols were deleted in December 2026 (backups made before that may
+                      hold them for up to 90 days, like any deleted data)
                     </li>
                     <li>Inactive accounts may be deleted after 2 years (with notice)</li>
                   </ul>
@@ -208,19 +211,31 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       <strong>Gmail</strong> — Sends transactional emails (welcome, password reset)
                     </li>
                     <li>
-                      <strong>Anthropic (Claude)</strong>&#32;(US) — Writes the electric
-                      sheep&apos;s interpretations. Nothing is sent unless you opted in (the opt-in
-                      is for users aged 18 or older) and then click its button on a dream or on one
-                      of your own symbols; one click sends one dream or one symbol. Sent for a
-                      dream: its title and text as you wrote it (text beyond 8,000 characters is cut
-                      off), date and time of day, type, recall, mood, the names of its symbols with
-                      how many of your dreams carry each, and the total number of dreams in your
-                      journal. Sent for a symbol: its name, your note on it, how many dreams it is
-                      on, and for the most recent of those dreams, as many as fit into 120,000
-                      characters (200 dreams at most): date, title, mood, the names of their other
-                      symbols and the text (cut off beyond 8,000 characters, as for a dream of its
-                      own). Never sent: your email, username or any account identifier. Anthropic
-                      may not use it to train its models (its{" "}
+                      <strong>Anthropic (Claude)</strong>&#32;(US) — The AI behind the electric
+                      sheep, your dream copilot. Nothing is sent unless you opted in (the opt-in is
+                      for users aged 18 or older), and then only by two things you do.{" "}
+                      <strong>Clicking the speech bubble button</strong> on a dream or on one of
+                      your own symbols sends that one dream or symbol. Sent for a dream: its title
+                      and text as you wrote it (text beyond 8,000 characters is cut off), date and
+                      time of day, type, recall, mood, the names of its symbols with how many of
+                      your dreams carry each, and the total number of dreams in your journal. Sent
+                      for a symbol: its name, your note on it, how many dreams it is on, and for the
+                      most recent of those dreams, as many as fit into 120,000 characters (200
+                      dreams at most): date, title, mood, the names of their other symbols and the
+                      text (cut off beyond 8,000 characters, as for a dream of its own).{" "}
+                      <strong>Typing a message</strong> to it sends what you typed (up to 1,000
+                      characters), the conversation so far (your last ten messages and its answers
+                      to them, each cut off beyond 4,000 characters), the name of the page you are
+                      on and the date where you are. If you started the conversation with the button
+                      on a dream, that dream is sent again with each message, as listed above; if
+                      with the button on a symbol, its name, your note on it, how many dreams it is
+                      on and how many your journal holds are sent with each message, without those
+                      dreams. A dream or symbol is never sent by typing alone, only by its own
+                      button. When an answer comes with a link to a search, the number of dreams it
+                      finds is counted on our server and is not sent. Never sent: your email,
+                      username or any account identifier. None of it is stored on our server or
+                      written to its logs: the conversation is kept in your browser tab only (see
+                      Cookies). Anthropic may not use it to train its models (its{" "}
                       <Link href="https://www.anthropic.com/legal/commercial-terms">
                         Commercial Terms
                       </Link>
@@ -266,14 +281,23 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       <strong>Offline storage</strong> — So the journal works without a connection,
                       this browser keeps a local copy of your profile, your symbols, your bedtime
-                      and wake-up times and the dreams you recently viewed (with any electric sheep
-                      interpretation saved on them), plus any dreams written offline that are
-                      waiting to sync (essential, localStorage keys <code>ds.*</code>). The copies
-                      stay on your device and are removed when you log out or delete your account;
-                      dreams written offline are sent to our server once you reconnect, exactly as a
-                      dream saved online would be. The app&apos;s own pages, scripts and images,
-                      which contain no personal data, are cached by a service worker and stay
-                      cached.
+                      and wake-up times and the dreams you recently viewed, plus any dreams written
+                      offline that are waiting to sync (essential, localStorage keys{" "}
+                      <code>ds.*</code>). The copies stay on your device and are removed when you
+                      log out or delete your account; dreams written offline are sent to our server
+                      once you reconnect, exactly as a dream saved online would be. The app&apos;s
+                      own pages, scripts and images, which contain no personal data, are cached by a
+                      service worker and stay cached.
+                    </li>
+                    <li>
+                      <strong>Electric sheep conversation</strong> — If you switched the electric
+                      sheep on, your conversation with it (what you typed and what it answered) is
+                      kept in this browser tab only, so that it survives a reload and follows you
+                      from page to page (essential, sessionStorage key <code>ds.chat.*</code>). It
+                      is removed when you forget the chat with its ✕, start a new one with a speech
+                      bubble button, untick the electric sheep, log out, delete your account or
+                      close the tab. It is stored nowhere else, and it is not shown while you are
+                      offline.
                     </li>
                   </ul>
                 </Typography>
@@ -369,8 +393,8 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 </Typography>
                 <Typography variant="body1" className="mb-6">
                   It does not read over your shoulder. It sees a dream, or a symbol with the dreams
-                  tagged with it, only when you hand it one, and every interpretation it leaves
-                  behind comes with a trash can.
+                  tagged with it, only when you hand it one, and whatever you type to it. It keeps
+                  no diary of its own either: what it told you is gone when you close the tab.
                 </Typography>
 
                 <Typography variant="h6" component="h3">

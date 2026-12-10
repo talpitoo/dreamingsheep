@@ -47,6 +47,85 @@ describe("public pages", () => {
     }
   })
 
+  // The electric sheep, your dream copilot (issue #49): every text that describes it says what is
+  // sent and when (a card's own button, and what is typed), and that nothing it says is stored.
+  const LAST_UPDATED = "10 December 2026"
+
+  it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
+    await page.goto(`${BASE}/privacy-policy`, { waitUntil: "networkidle2" })
+    const text = await bodyText(page)
+    expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
+    expect(text).toContain("your dream copilot")
+    expect(text).toContain("Anthropic (Claude)")
+    // when something is sent: a card's own button, and typing
+    expect(text).toContain("speech bubble button")
+    expect(text).toContain("what you typed")
+    expect(text).toContain("the conversation so far")
+    expect(text).toContain("Never sent: your email, username or any account identifier")
+    // where the conversation lives, and that the server keeps none of it
+    expect(text).toMatch(/not stored on our server/)
+    expect(text).toContain("ds.chat.")
+    // the stored interpretations of v6.1 are gone, and so are their sentences
+    expect(text).not.toContain("saved next to")
+    expect(text).not.toContain("trash can")
+    expect(text).not.toContain("interpretation saved on them")
+  })
+
+  it("the terms of service cover typed messages too, with a new date", async () => {
+    await page.goto(`${BASE}/terms-of-service`, { waitUntil: "networkidle2" })
+    const text = await bodyText(page)
+    expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
+    expect(text).toContain("your dream copilot")
+    expect(text).toMatch(/whatever you type to it/)
+    expect(text).toMatch(/interpretations and answers are written by an AI/)
+    expect(text).toMatch(/typed messages per day/)
+    expect(text).toContain("18 or older")
+  })
+
+  it("the FAQ says what the electric sheep is now: a copilot that stores nothing", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    const card = await page.$eval('[data-card-id="electric-sheep"]', (card) => ({
+      text: card.textContent ?? "",
+      links: [...card.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+    }))
+    expect(card.text).toContain("Your dream copilot, not an oracle")
+    expect(card.text).toMatch(/\bAI\b/)
+    expect(card.text).toContain("what you type")
+    expect(card.text).toContain("18 or older")
+    expect(card.text).toMatch(/[Nn]othing it says is stored/)
+    expect(card.text).not.toContain("saved next to")
+    // a public page names Settings in plain text
+    expect(card.links).toEqual(["/privacy-policy", "/blog/use-case-five-dream-interpretation"])
+    // and the card on who can read your dreams names typing as well
+    const text = await bodyText(page)
+    expect(text).toMatch(/what you type to it/)
+  })
+
+  it("the blog post on the electric sheep says which click sends what, and what never is", async () => {
+    await page.goto(`${BASE}/blog/use-case-five-dream-interpretation`, {
+      waitUntil: "networkidle2",
+    })
+    const text = await bodyText(page)
+    expect(text).toContain("your dream copilot")
+    expect(text).toContain("Click the speech bubble button on a dream")
+    expect(text).toMatch(/What you type .* is sent too/)
+    expect(text).toMatch(/Your email, your username .* are never sent/)
+    expect(text).toMatch(/[Nn]othing the sheep says is stored/)
+    expect(text).toContain("18 or older")
+    // it does not call itself an oracle any more
+    expect(text).not.toContain("call itself a dream oracle")
+    // the provider is named in the Privacy Policy, not here
+    expect(text).not.toContain("Anthropic")
+  })
+
+  it("the home page's sheep signs as a dream copilot, and the page never says AI", async () => {
+    await page.goto(BASE, { waitUntil: "networkidle2" })
+    const text = await bodyText(page)
+    expect(text).toContain("your dream copilot, not an oracle")
+    expect(text).not.toContain("a dream oracle")
+    expect(text).not.toMatch(/\bAI\b/)
+  })
+
   it("a page title writes itself as text when its image cannot load (issue #44)", async () => {
     // the handwritten FAQ title is a static import: block it, and the words must take its place
     await page.setRequestInterception(true)
