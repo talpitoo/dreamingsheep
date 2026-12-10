@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest"
+import { nextTip, tipLinks, tipPool, tipText, type Tip } from "./tips"
+
+const all = { optedIn: true, advancedCharting: true, trackSleepingTime: true }
+const none = { optedIn: false, advancedCharting: false, trackSleepingTime: false }
+const says = (pool: Tip[], words: string) => pool.filter((tip) => tipText(tip).includes(words))
+
+describe("the tips pool", () => {
+  it("every tip is a sentence of its own, and no two are the same", () => {
+    for (const context of [all, none]) {
+      const texts = tipPool(context).map(tipText)
+      expect(texts.length).toBeGreaterThan(10)
+      expect(new Set(texts).size).toBe(texts.length)
+      for (const text of texts) {
+        expect(text.trim()).toBe(text)
+        expect(text).toMatch(/[.?!)]$/)
+        expect(text).not.toContain("  ")
+      }
+    }
+  })
+
+  it("the home screen has at least three tips, each with a link to a card of the blog index", () => {
+    const home = says(tipPool(all), "home screen")
+    expect(home.length).toBeGreaterThanOrEqual(3)
+    for (const tip of home) {
+      const links = tipLinks(tip)
+      expect(links).toHaveLength(1)
+      expect(links[0]!.pathname).toBe("/blog")
+      expect(String(links[0]!.query?.id)).toMatch(/^use-case-/)
+    }
+  })
+
+  it("no tip links to a blog article, and every link is a page of the journal", () => {
+    for (const context of [all, none]) {
+      for (const tip of tipPool(context)) {
+        for (const link of tipLinks(tip)) {
+          expect(link.pathname).not.toMatch(/^\/blog\/./)
+          expect(link.pathname).toMatch(
+            /^\/(dreams|symbols|search|stats|settings|faq|blog|privacy-policy|terms-of-service)$/
+          )
+        }
+      }
+    }
+  })
+
+  it("an invitation shows only while there is something to switch on", () => {
+    expect(says(tipPool(all), "switch on advanced charting")).toHaveLength(0)
+    expect(
+      says(tipPool({ ...all, advancedCharting: false }), "switch on advanced charting")
+    ).toHaveLength(1)
+    expect(says(tipPool(all), "switch on bedtime tracking")).toHaveLength(0)
+    expect(
+      says(tipPool({ ...all, trackSleepingTime: false }), "switch on bedtime tracking")
+    ).toHaveLength(1)
+  })
+
+  it("a tip about a control shows only while that control is there", () => {
+    expect(says(tipPool(all), "View as list")).toHaveLength(1)
+    expect(says(tipPool({ ...all, advancedCharting: false }), "View as list")).toHaveLength(0)
+    expect(says(tipPool(all), "smooth checkbox")).toHaveLength(1)
+    expect(says(tipPool({ ...all, trackSleepingTime: false }), "smooth checkbox")).toHaveLength(0)
+  })
+
+  it("without the opt-in the sheep invites, once, and points at no button that is not there", () => {
+    const pool = tipPool(none)
+    const invitations = pool.filter((tip) =>
+      tipLinks(tip).some((link) => link.pathname === "/privacy-policy")
+    )
+    expect(invitations).toHaveLength(1)
+    expect(tipLinks(invitations[0]!).map((link) => link.pathname)).toEqual([
+      "/settings",
+      "/privacy-policy",
+    ])
+    expect(pool.some((tip) => tip.some((part) => typeof part !== "string" && "icon" in part))).toBe(
+      false
+    )
+  })
+
+  it("opted in, it points at its button and does not invite", () => {
+    const pool = tipPool(all)
+    expect(pool.some((tip) => tip.some((part) => typeof part !== "string" && "icon" in part))).toBe(
+      true
+    )
+    expect(
+      pool.some((tip) => tipLinks(tip).some((link) => link.pathname === "/privacy-policy"))
+    ).toBe(false)
+  })
+
+  it("the tour says nothing of AI to someone who opted in, and never that nothing is collected", () => {
+    for (const tip of tipPool(all)) expect(tipText(tip)).not.toMatch(/\bAI\b/)
+    for (const context of [all, none]) {
+      for (const tip of tipPool(context)) {
+        expect(tipText(tip)).not.toMatch(/collect(s|ing)? (nothing|no data)/i)
+        expect(tipText(tip)).not.toMatch(/no tracking|not tracked|never track/i)
+      }
+    }
+  })
+})
+
+describe("nextTip", () => {
+  const pool = ["a", "b", "c"]
+  it("picks by the random number", () => {
+    expect(nextTip(pool, null, 0)).toBe("a")
+    expect(nextTip(pool, null, 0.5)).toBe("b")
+    expect(nextTip(pool, null, 0.999)).toBe("c")
+  })
+  it("never the same tip twice in a row", () => {
+    for (let step = 0; step < 50; step++) expect(nextTip(pool, "b", step / 50)).not.toBe("b")
+  })
+  it("a pool of one has no other to give", () => {
+    expect(nextTip(["a"], "a", 0.5)).toBe("a")
+  })
+})
+
+describe("tipText", () => {
+  it("reads a tip as its words, links and the icon's name included", () => {
+    expect(tipText(["plain."])).toBe("plain.")
+    expect(tipText(["see ", { link: "Settings", href: { pathname: "/settings" } }, "."])).toBe(
+      "see Settings."
+    )
+    expect(tipText(["click the ", { icon: "speech bubble" }, " button."])).toBe(
+      "click the speech bubble button."
+    )
+  })
+})
