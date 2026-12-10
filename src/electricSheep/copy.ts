@@ -124,11 +124,19 @@ export const WELCOME_SHEEP: (
 export function welcomeText(): string {
   return WELCOME_SHEEP.map((part) => (typeof part === "string" ? part : part.link)).join("")
 }
+// A card's speech bubble button: one icon, an hourglass while the answer is on its way. `asking`
+// also names the page loader in the bubble while the sheep thinks
 export const BUTTON_LABELS = {
   ask: "ask the electric sheep",
   asking: "the electric sheep is interpreting",
-  show: "show the electric sheep's interpretation",
-  hide: "hide the electric sheep's interpretation",
+}
+// The chat box in the sheep's bubble, for those who opted in: a field, a send button and, while
+// there is a conversation, the ✕ that forgets it
+export const CHAT_LABELS = {
+  field: "your message",
+  placeholder: "ask me about your journal…",
+  send: "send your message",
+  forget: "forget this chat",
 }
 // The stats page's sheep (hardcoded, nothing is sent anywhere): the line statsSheepLines picks
 // from what is in view. With plenty of dreams there is none, and the sheep starts with a tip of

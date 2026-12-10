@@ -9,7 +9,9 @@ import { linkedCardId } from "src/core/cardLink"
 import { findCard, type CardPage } from "src/core/cards"
 import { getCurrentUser } from "src/users/client"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
+import { sheepTalk } from "src/electricSheep/components/SheepThread"
 import { SpeechBubbleIcon } from "src/electricSheep/components/SpeechBubbleIcon"
+import { useCopilot } from "src/electricSheep/components/useCopilot"
 import type { SheepGap } from "src/electricSheep/components/sheepLayout"
 import { nextTip, tipPool, type Tip, type TipContext } from "src/electricSheep/tips"
 
@@ -108,11 +110,14 @@ export interface TipSheepProps {
 }
 
 // The sheep outside lists: standing on (or hanging from) what is right above, its bubble always
-// open. For someone on the tour a click on the sheep shows the next tip; nothing folds. For
-// everyone else it is the hardcoded sheep it always was: the same markup, not clickable.
+// open. For someone on the tour a click on the sheep shows the next tip; nothing folds. Opted in,
+// the bubble has the chat box too, and holds the conversation while there is one (the sheep is
+// not clickable then: there is no tip to turn). For everyone else it is the hardcoded sheep it
+// always was: the same markup, not clickable.
 export function TipSheep({ first, firstKey, gap = 16, shifted, className }: TipSheepProps) {
   const tour = useTour()
   const { tip, next, clear } = useTips(tour)
+  const copilot = useCopilot(tour)
   const [showFirst, setShowFirst] = useState(true)
   const hasFirst = first !== undefined && first !== null
 
@@ -135,19 +140,26 @@ export function TipSheep({ first, firstKey, gap = 16, shifted, className }: TipS
     ) : null
   }
   const own = hasFirst && showFirst
-  if (!own && tip === null) return null // a tip is on its way
+  if (!copilot.talking && !own && tip === null) return null // a tip is on its way
+  const talk = sheepTalk(copilot, own ? first : tip && <TipLine tip={tip} />, "says")
   return (
     <SheepSays
       tip
+      kind={talk.kind}
+      footer={talk.footer}
       gap={gap}
       shifted={shifted}
       className={className}
-      onSheepClick={() => {
-        setShowFirst(false)
-        next()
-      }}
+      onSheepClick={
+        copilot.talking
+          ? undefined
+          : () => {
+              setShowFirst(false)
+              next()
+            }
+      }
     >
-      {own ? first : <TipLine tip={tip!} />}
+      {talk.children}
     </SheepSays>
   )
 }

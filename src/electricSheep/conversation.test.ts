@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest"
 import {
+  LINK_PAGES,
   MAX_EXCHANGES,
   MAX_HISTORY_TEXT_CHARS,
   MAX_MESSAGE_CHARS,
   NO_CONVERSATION,
   cleanMessage,
   history,
+  linkPageOf,
+  localDay,
   nextConversation,
   type ChatMessage,
   type Conversation,
@@ -15,6 +18,40 @@ const you = (text: string): ChatMessage => ({ from: "you", text })
 const sheep = (text: string): ChatMessage => ({ from: "sheep", text, links: [], note: null })
 
 describe("nextConversation", () => {
+  // the page goes away (a reload, a full-page link) with an answer on its way: what was asked
+  // and not answered is taken back, and nothing is left waiting or shrugging
+  it("abandoned: a card's button that got no answer leaves no conversation", () => {
+    const asked: Conversation = { about: { kind: "dream", id: 1 }, messages: [], pending: true }
+    expect(nextConversation(asked, { type: "abandoned" })).toEqual(NO_CONVERSATION)
+  })
+
+  it("abandoned: a typed question that got no answer is taken back, the rest stays", () => {
+    const about = { kind: "symbol" as const, id: 7 }
+    const asked: Conversation = {
+      about,
+      messages: [sheep("baa"), you("and?"), sheep("baa baa"), you("and then?")],
+      pending: true,
+    }
+    expect(nextConversation(asked, { type: "abandoned" })).toEqual({
+      about,
+      messages: [sheep("baa"), you("and?"), sheep("baa baa")],
+      pending: false,
+    })
+    // the first thing typed: nothing is left at all
+    const first: Conversation = { about: null, messages: [you("hi")], pending: true }
+    expect(nextConversation(first, { type: "abandoned" })).toEqual(NO_CONVERSATION)
+  })
+
+  it("abandoned: with nothing on its way, nothing changes", () => {
+    const settled: Conversation = {
+      about: null,
+      messages: [you("hi"), sheep("baa")],
+      pending: false,
+    }
+    expect(nextConversation(settled, { type: "abandoned" })).toBe(settled)
+    expect(nextConversation(NO_CONVERSATION, { type: "abandoned" })).toBe(NO_CONVERSATION)
+  })
+
   it("a speech bubble click starts over, about that card, and waits", () => {
     const talking: Conversation = {
       about: { kind: "dream", id: 1 },
@@ -191,5 +228,31 @@ describe("history", () => {
     ])
     expect(mine).toEqual({ from: "you", text: "q".repeat(MAX_HISTORY_TEXT_CHARS - 1) })
     expect(its).toEqual({ from: "sheep", text: "a".repeat(MAX_HISTORY_TEXT_CHARS) })
+  })
+})
+
+describe("the page a typed message comes from", () => {
+  it("is named by the address's first part", () => {
+    expect(linkPageOf("/dreams")).toBe("dreams")
+    expect(linkPageOf("/search")).toBe("search")
+    expect(linkPageOf("/privacy-policy")).toBe("privacy-policy")
+    expect(linkPageOf("/blog/use-case-four-dreaming-offline")).toBe("blog")
+  })
+
+  it("every page of the list is found by its own address", () => {
+    for (const page of LINK_PAGES) expect(linkPageOf(`/${page}`)).toBe(page)
+  })
+
+  it("a page that is not on the list is no page", () => {
+    for (const pathname of ["/", "", "/contact", "/dreamsicle", "/statsy/stats", "dreams"])
+      expect(linkPageOf(pathname), pathname).toBeNull()
+  })
+})
+
+describe("the browser's own day", () => {
+  it("is the day on the local calendar, whatever the hour", () => {
+    expect(localDay(new Date(2026, 11, 10, 23, 59))).toBe("2026-12-10")
+    expect(localDay(new Date(2026, 11, 10, 0, 1))).toBe("2026-12-10")
+    expect(localDay(new Date(2027, 0, 5, 12))).toBe("2027-01-05")
   })
 })

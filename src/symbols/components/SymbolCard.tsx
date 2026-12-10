@@ -33,8 +33,6 @@ import { loader } from "src/utils/loader"
 import { deleteFile, uploadFile } from "src/core/components/FileUpload/hooks"
 import { Config } from "src/config"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
-import { interpretSymbol } from "src/symbols/client"
-import { useInterpretation } from "src/electricSheep/components/useInterpretation"
 import { InterpretButton } from "src/electricSheep/components/InterpretButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
@@ -46,8 +44,7 @@ interface SymbolCardProps {
   onAfterUpdate: () => void
   edit?: boolean
   onChangeEdit?: (symbolId: number | null) => void
-  sheepOn: boolean // the user's electric sheep flag
-  sheepCard: SheepCardProps // where the list's one sheep stands, and what opened on load
+  sheepCard: SheepCardProps // where the list's one sheep stands, and its conversation
 }
 
 // How often the symbol was dreamt, and on which dreams: under its form in edit mode, and on the
@@ -81,7 +78,7 @@ function SymbolDreams({ symbol, className }: { symbol: SymbolWithUsage; classNam
 }
 
 const SymbolCard = (props: SymbolCardProps) => {
-  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, sheepCard } = props
+  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepCard } = props
   // a link to this card (`?id=`), or its own "more…": shown expanded, never opened for editing
   const link = useLinkedCard(symbol.id)
   const online = useOnlineStatus()
@@ -90,26 +87,12 @@ const SymbolCard = (props: SymbolCardProps) => {
   const [deleteSymbolMutation] = useMutation(deleteSymbol)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [pictureFile, setPictureFile] = useState<File | null | undefined>(null)
-  // only the user's own symbols are read; offline the electric sheep is not there at all, saved
-  // readings included
-  const sheep = useInterpretation({
-    id: symbol.id,
-    enabled: sheepOn && online && !symbol.builtIn && !isEdit,
-    interpret: interpretSymbol,
-    onCalled: sheepCard.onCalled,
-    onClosed: sheepCard.onClosed,
-    lastOpened: sheepCard.lastOpened,
-  })
-  // the sheep hides what its card has open (an answer, a shrug); with nothing of the card's own
-  // open it shows the next tip. Never a way to ask
-  const onSheepClick =
-    sheep.mode === "asking"
-      ? undefined // it thinks: nothing to show or hide yet, and the ask cannot be taken back
-      : sheep.open
-      ? sheep.onSheepClick
-      : sheepCard.tip
-      ? sheepCard.onNextTip
-      : undefined
+  // the speech bubble button, for those who opted in (offline the electric sheep is not there
+  // at all): it starts a conversation about this symbol in the sheep's bubble. Only the user's
+  // own symbols can be asked about
+  const { copilot } = sheepCard
+  const askMode =
+    !copilot.enabled || symbol.builtIn || isEdit ? "hidden" : sheepCard.asking ? "asking" : "ask"
 
   function changeEdit(e: boolean) {
     onChangeEdit?.(e ? symbol.id : null)
@@ -137,7 +120,7 @@ const SymbolCard = (props: SymbolCardProps) => {
             // an expanded card reaches 16px into the margin the sheep stands in
             <ElectricSheep
               className={classnames("w-1/4", link.linked && "md:mr-4")}
-              onClick={onSheepClick}
+              onClick={sheepCard.onSheepClick}
             />
           )}
           <Card
@@ -247,9 +230,9 @@ const SymbolCard = (props: SymbolCardProps) => {
                   {!isEdit && (
                     <InterpretButton
                       className="ml-4"
-                      mode={sheep.mode}
-                      open={sheep.open}
-                      onClick={sheep.onButtonClick}
+                      mode={askMode}
+                      disabled={copilot.conversation.pending}
+                      onClick={sheepCard.onAsk}
                     />
                   )}
                   {!isEdit && (
@@ -292,17 +275,14 @@ const SymbolCard = (props: SymbolCardProps) => {
           </Card>
         </div>
         {/* under the card: from md up under the standing sheep, below md with it hanging over */}
-        <InterpretationBubble
-          kind="symbol"
-          gap={12}
-          onSheepClick={onSheepClick}
-          tip={sheepCard.tip && !isEdit ? <TipLine tip={sheepCard.tip} /> : null}
-          open={sheep.open}
-          waiting={sheep.waiting}
-          reading={sheep.reading}
-          partial={sheep.partial}
-          silence={sheep.silence}
-        />
+        {sheepCard.hasSheep && !isEdit && (
+          <InterpretationBubble
+            gap={12}
+            onSheepClick={sheepCard.onSheepClick}
+            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} />}
+            copilot={copilot}
+          />
+        )}
       </div>
       <DeletionConfirmationDialog
         open={deleteDialogVisibility}

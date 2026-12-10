@@ -25,7 +25,7 @@ import { DREAM_DAY_AROUND_KEY, getDreams, getDreamsByMonth } from "src/dreams/cl
 import type { SyncResult } from "src/dreams/offline/outbox"
 import { runSync } from "src/dreams/offline/syncRunner"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
-import { forgetConversation } from "src/electricSheep/conversationStore"
+import { forgetConversation, forgetOtherConversations } from "src/electricSheep/conversationStore"
 
 function noticeContent(notice: OfflineNotice) {
   if (notice.kind === "saved") {
@@ -119,6 +119,12 @@ export default function OfflineSupport() {
       forgetOtherUsersSnapshots(window.localStorage, userId)
     } catch {
       // blocked storage: nothing stored, nothing to forget
+    }
+    // nor does this tab keep what another user said to the electric sheep
+    try {
+      forgetOtherConversations(window.sessionStorage, userId)
+    } catch {
+      // blocked storage, as above
     }
     if (!userId) return
     // before hydrating, so the replayed queries are built with it: react-query drops a query

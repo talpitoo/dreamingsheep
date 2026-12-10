@@ -321,17 +321,21 @@ describe("card links on the hand-written pages", () => {
     expect(page.url()).not.toContain("page=")
   })
 
+  // the Update button of a Settings card in edit mode
+  const UPDATES = 'button[type="submit"][form]'
+
   it("a Settings link opens the card in edit mode, and not again after Update", async () => {
     await page.goto(`${BASE}/settings?id=advanced-charting`, { waitUntil: "networkidle2" })
     const update = 'button[type="submit"][form="advanced-charting"]'
     await page.waitForSelector(update, { timeout: 10_000 })
-    // only that card is in edit mode
-    expect(await countOf(page, 'button[type="submit"]')).toBe(1)
+    // only that card is in edit mode (a card's Update names its form; the send button of the
+    // sheep's chat box, there for those who opted in, is not one of them)
+    expect(await countOf(page, UPDATES)).toBe(1)
     await submitForm(page, "advanced-charting")
     await page.waitForFunction(() => !window.location.search.includes("id="), { timeout: 30_000 })
     await page.waitForSelector("form#advanced-charting", { timeout: 30_000 })
     await sleep(1500)
-    expect(await countOf(page, 'button[type="submit"]')).toBe(0)
+    expect(await countOf(page, UPDATES)).toBe(0)
   })
 
   it("the Settings card without a form is expanded", async () => {
@@ -340,6 +344,6 @@ describe("card links on the hand-written pages", () => {
     const card = (await linkedCard(page, "your-data"))!
     expect(card.expanded).toBe(true)
     expect(card.text).toContain("Your data")
-    expect(await countOf(page, 'button[type="submit"]')).toBe(0)
+    expect(await countOf(page, UPDATES)).toBe(0)
   })
 })

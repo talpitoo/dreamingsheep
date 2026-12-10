@@ -20,8 +20,9 @@ import {
 export const MAX_STORED_MESSAGES = 100 // the newest ones: the storage is small and shared
 const SILENCES = ["thin", "limit", "declined", "unavailable"]
 
+const CHAT_KEY_PREFIX = "ds.chat."
 export function chatKey(userId: number): string {
-  return `ds.chat.${userId}`
+  return `${CHAT_KEY_PREFIX}${userId}`
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -63,7 +64,9 @@ function isMessage(value: unknown): value is ChatMessage {
 }
 
 // What the storage holds for this user. Anything that lost its shape reads as no conversation at
-// all, and it never comes back waiting: the request a reload interrupted is gone. Never throws.
+// all, and it never comes back waiting: the request a reload interrupted is gone. So is a card
+// whose answer never came: with nothing said there is no conversation, about anything. Never
+// throws.
 export function readConversation(storage: KeyValueStorage, userId: number): Conversation {
   try {
     const stored: unknown = JSON.parse(storage.getItem(chatKey(userId)) ?? "null")
@@ -71,6 +74,7 @@ export function readConversation(storage: KeyValueStorage, userId: number): Conv
     const { about, messages } = stored
     if (about !== null && !isAbout(about)) return NO_CONVERSATION
     if (!Array.isArray(messages) || !messages.every(isMessage)) return NO_CONVERSATION
+    if (messages.length === 0) return NO_CONVERSATION
     return { about, messages, pending: false }
   } catch {
     return NO_CONVERSATION
@@ -84,7 +88,10 @@ export function writeConversation(
   conversation: Conversation
 ): void {
   try {
-    if (conversation.about === null && conversation.messages.length === 0) {
+    // nothing said yet (a card's button was just clicked, and its answer is on its way) is
+    // nothing to keep: a reload then must not leave a card behind that the next typed message
+    // would send along without a word of it on the screen
+    if (conversation.messages.length === 0) {
       storage.removeItem(chatKey(userId))
       return
     }
@@ -106,6 +113,27 @@ export function clearConversation(storage: KeyValueStorage, userId: number): voi
     storage.removeItem(chatKey(userId))
   } catch {
     // nothing there to forget
+  }
+}
+
+// Conversations of OTHER users found in the tab at boot are dropped: they belong to a session
+// that ended without its logout (expired, cookies cleared), and whoever uses the tab now must not
+// find them, nor the first user a stale one days later. Logged out (`userId` null) every one
+// goes. Takes a sessionStorage-shaped object because it has to list keys. Never throws.
+export function forgetOtherConversations(
+  storage: Pick<Storage, "length" | "key" | "removeItem">,
+  userId: number | null
+): void {
+  try {
+    const own = userId ? chatKey(userId) : null
+    const foreign: string[] = []
+    for (let index = 0; index < storage.length; index++) {
+      const key = storage.key(index)
+      if (key && key.startsWith(CHAT_KEY_PREFIX) && key !== own) foreign.push(key)
+    }
+    for (const key of foreign) storage.removeItem(key)
+  } catch {
+    // blocked storage: nothing stored, nothing to forget
   }
 }
 
@@ -132,6 +160,12 @@ function tabStorage(): KeyValueStorage | null {
   }
 }
 
+// The tab's conversation as it is this instant, for a click handler: the rendered one can be a
+// render behind (a second press of send before the first one shows)
+export function currentConversation(): Conversation {
+  return current
+}
+
 // Logout, account deletion, the user changing under an open tab: the tab's conversation goes, and
 // that user's copy in the tab's storage. Never throws.
 export function forgetConversation(userId: number | null | undefined): void {
@@ -140,6 +174,19 @@ export function forgetConversation(userId: number | null | undefined): void {
   const storage = tabStorage()
   if (storage && userId) clearConversation(storage, userId)
 }
+
+// The page is going away (a reload, a full-page link, the tab closing) with an answer still on
+// its way: the request dies with the page, and the browser reports that as a failed request while
+// the page is still there to hear it. Before it does, what was asked is taken back (the
+// `abandoned` event), in the tab's storage too.
+function abandonPending(): void {
+  if (!current.pending || owner === null) return
+  const next = nextConversation(current, { type: "abandoned" })
+  set(next)
+  const storage = tabStorage()
+  if (storage) writeConversation(storage, owner, next)
+}
+if (typeof window !== "undefined") window.addEventListener("pagehide", abandonPending)
 
 // The conversation of whoever is logged in, and the way to move it on. Read from the tab's
 // storage after mount (the server renders none); every change is written back. Logged out it is

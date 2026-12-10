@@ -18,8 +18,7 @@ import {
 } from "src/electricSheep/chatPrompt"
 import { assertElectricSheepOn } from "src/electricSheep/consent"
 import { consult } from "src/electricSheep/consult"
-import type { ChatLink } from "src/electricSheep/conversation"
-import type { SheepSilence } from "src/electricSheep/interpretation"
+import type { ChatLink, SayResult } from "src/electricSheep/conversation"
 import { journalNumbers } from "src/electricSheep/journalNumbers"
 import { resolveLinks } from "src/electricSheep/links"
 import {
@@ -30,10 +29,6 @@ import {
 } from "src/electricSheep/prompts"
 import { PLACEHOLDER_MODEL } from "src/electricSheep/provider"
 import { getBlogs } from "src/pages/api/blog/get-blogs"
-
-export type SayResult =
-  | { ok: true; text: string; links: ChatLink[] }
-  | { ok: false; reason: SheepSilence }
 
 // The blog's posts, read from disk like the blog's own pages do. They change with a deploy only,
 // so production reads them once; a failure is "no posts to point at", never an error.

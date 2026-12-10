@@ -6,6 +6,7 @@ import {
   MAX_STORED_MESSAGES,
   chatKey,
   clearConversation,
+  forgetOtherConversations,
   readConversation,
   writeConversation,
 } from "./conversationStore"
@@ -147,6 +148,26 @@ describe("the conversation in the tab's storage", () => {
     expect(storage.keys()).toEqual([])
   })
 
+  it("a card whose answer never came is no conversation: a reload starts clean", () => {
+    // a card's button was clicked and the page reloaded before the answer: nothing was said, so
+    // nothing is kept, and what is typed next names no card
+    const storage = fakeStorage()
+    writeConversation(storage, 1, talking)
+    writeConversation(storage, 1, {
+      about: { kind: "dream", id: 7 },
+      messages: [],
+      pending: true,
+    })
+    expect(storage.keys()).toEqual([])
+    expect(readConversation(storage, 1)).toEqual(NO_CONVERSATION)
+    // and one that got into the storage anyway is read as none
+    storage.setItem(
+      chatKey(1),
+      JSON.stringify({ v: 1, about: { kind: "dream", id: 7 }, messages: [] })
+    )
+    expect(readConversation(storage, 1)).toEqual(NO_CONVERSATION)
+  })
+
   it("a very long conversation keeps its newest messages", () => {
     const storage = fakeStorage()
     const messages = Array.from({ length: MAX_STORED_MESSAGES + 30 }, (_, n) => ({
@@ -169,5 +190,53 @@ describe("the conversation in the tab's storage", () => {
     expect(readConversation(sessionStorage, 1)).toEqual(NO_CONVERSATION)
     // someone else's is not this logout's to forget
     expect(readConversation(sessionStorage, 2).messages).toEqual(talking.messages)
+  })
+})
+
+// a storage whose keys can be listed, as the browser's is
+function listableStorage(entries: Record<string, string>) {
+  const map = new Map(Object.entries(entries))
+  return {
+    get length() {
+      return map.size
+    },
+    key: (index: number) => [...map.keys()][index] ?? null,
+    removeItem: (key: string) => {
+      map.delete(key)
+    },
+    keys: () => [...map.keys()],
+  }
+}
+
+describe("other users' conversations found in the tab", () => {
+  const entries = {
+    [chatKey(1)]: "one",
+    [chatKey(2)]: "two",
+    [chatKey(12)]: "twelve",
+    "ds.chatty": "not a conversation",
+    "stats.range": "month",
+  }
+
+  it("are dropped: the tab is whoever is logged in's", () => {
+    const storage = listableStorage(entries)
+    forgetOtherConversations(storage, 1)
+    expect(storage.keys()).toEqual([chatKey(1), "ds.chatty", "stats.range"])
+  })
+
+  it("logged out, every conversation goes", () => {
+    const storage = listableStorage(entries)
+    forgetOtherConversations(storage, null)
+    expect(storage.keys()).toEqual(["ds.chatty", "stats.range"])
+  })
+
+  it("a storage that refuses is left alone, without a throw", () => {
+    const refusing = {
+      get length(): number {
+        throw new Error("blocked")
+      },
+      key: () => null,
+      removeItem: () => undefined,
+    }
+    expect(() => forgetOtherConversations(refusing, 1)).not.toThrow()
   })
 })

@@ -14,10 +14,14 @@ import {
   aroundIconText,
   BUBBLE_CAPTION,
   BUTTON_LABELS,
+  CHAT_LABELS,
   FAQ_SHEEP,
+  PLACEHOLDER_ANSWER,
+  PLACEHOLDER_READING,
   SETTINGS_SHEEP,
   STATS_COPY,
 } from "src/electricSheep/copy"
+import { MAX_EXCHANGES, MAX_MESSAGE_CHARS } from "src/electricSheep/conversation"
 import { tipPool, tipText } from "src/electricSheep/tips"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
 
@@ -309,7 +313,6 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
   const SECOND = `${run} second`
   const LAST = `${run} last`
   const ASK = `button[aria-label="${BUTTON_LABELS.ask}"]`
-  const HIDE = `button[aria-label="${BUTTON_LABELS.hide}"]`
   let browser: Browser
   let page: Page
   let sheepBefore: boolean | undefined
@@ -448,9 +451,11 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     const asked = await sheepSpot(page)
     expect(asked.sheep).toBe(1)
     expect(asked.on).toContain(FIRST)
-    expect(asked.bubbles.map((bubble) => bubble.kind)).toEqual(["interpretation"])
-    // with its answer hidden the sheep is back on the linked card, not at rest
-    await clickInCard(page, FIRST, HIDE)
+    expect(asked.bubbles.map((bubble) => bubble.kind)).toEqual(["thread"])
+    // with the chat forgotten the sheep is back on the linked card, not at rest
+    await page.$eval(`button[aria-label="${CHAT_LABELS.forget}"]`, (forget) =>
+      (forget as HTMLElement).click()
+    )
     await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
     await sleep(300)
     const back = await sheepSpot(page)
@@ -549,5 +554,627 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     } finally {
       await page.setOfflineMode(false)
     }
+  })
+})
+
+// ---- the conversation ----------------------------------------------------------------------
+// Opted in, the sheep's bubble has a chat box under its tip. What is typed there is answered in
+// the bubble (text, and links our code wrote); a card's speech bubble button starts a fresh
+// conversation about that card. The conversation lives in the browser tab: it goes with the
+// sheep from page to page and survives a reload, and ✕, a new button click and logout forget it.
+const CHAT = "[data-chat-box]"
+const FIELD = `${CHAT} input`
+const SEND = `button[aria-label="${CHAT_LABELS.send}"]`
+const FORGET = `button[aria-label="${CHAT_LABELS.forget}"]`
+const THREAD = '[data-sheep-bubble="thread"]'
+const SHEEPS = '[data-said-by="sheep"]'
+const DALECOOPER = { email: "dalecooper@dreamingsheep.net", password: "Password_123" }
+
+/** Types into the sheep's chat box and presses Enter. */
+async function say(page: Page, text: string) {
+  await page.waitForSelector(FIELD, { timeout: 30_000 })
+  await page.focus(FIELD)
+  await page.keyboard.type(text)
+  await page.keyboard.press("Enter")
+}
+
+type Said = { by: string | null; text: string; links: string[] }
+/** What the thread shows, in order: who said what, and the links under it by their words. */
+function thread(page: Page): Promise<Said[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("[data-said-by]")]
+      .filter((message) => message.getBoundingClientRect().width > 0)
+      .map((message) => ({
+        by: message.getAttribute("data-said-by"),
+        text: message.querySelector("[data-said]")?.textContent ?? "",
+        links: [...message.querySelectorAll("a")].map((link) => link.textContent ?? ""),
+      }))
+  )
+}
+
+/** Waits until the thread holds this many answers of the sheep's and nothing is on its way. */
+async function waitForAnswers(page: Page, answers: number) {
+  await page.waitForFunction(
+    (thread, sheeps, answers) =>
+      !!document.querySelector(thread) && document.querySelectorAll(sheeps).length === answers,
+    { timeout: 30_000 },
+    THREAD,
+    SHEEPS,
+    answers
+  )
+  await sleep(300)
+}
+
+/** The typed messages the page sends from now on, as the server gets them. */
+function typedMessages(page: Page): { bodies: any[]; stop: () => void } {
+  const bodies: any[] = []
+  const listener = (request: HTTPRequest) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/rpc/sayToElectricSheep"))
+      bodies.push(JSON.parse(request.postData() ?? "{}").json)
+  }
+  page.on("request", listener)
+  return { bodies, stop: () => page.off("request", listener) }
+}
+
+/** The conversations the tab's storage holds, by their keys. */
+function chatKeys(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Object.keys(window.sessionStorage).filter((key) => key.startsWith("ds.chat."))
+  )
+}
+
+function click(page: Page, selector: string) {
+  return page.$eval(selector, (element) => (element as HTMLElement).click())
+}
+
+// the desktop account dropdown (the pages open at 1280px wide), then its Sign out entry. Signing
+// out ends in a full load of the home page: that one is waited for, or the next `goto` would be
+// cut short by it
+async function signOut(page: Page) {
+  await page.click('button[aria-label="Account of current user"]')
+  await page.waitForSelector('[role="menu"]', { timeout: 10_000 })
+  const landed = page
+    .waitForNavigation({ waitUntil: "networkidle2", timeout: 60_000 })
+    .catch(() => undefined)
+  const clicked = await page.evaluate(() => {
+    const item = [...document.querySelectorAll('[role="menuitem"]')].find(
+      (candidate) => candidate.textContent?.trim() === "Sign out"
+    )
+    ;(item as HTMLElement | undefined)?.click()
+    return !!item
+  })
+  if (!clicked) throw new Error("No Sign out entry in the account menu")
+  await landed
+  await page.waitForSelector('input[name="email"]', { timeout: 30_000 })
+}
+
+describe("a conversation in the sheep's bubble (placeholder mode)", () => {
+  const stamp = Date.now()
+  const run = `e2e-sheep-chat-${stamp}`
+  // one word that both fixture dreams hold and nothing else in the journal does: the placeholder
+  // answers every message with a search for its first word
+  const token = `chatword${stamp}`
+  const ONE = `${run} one`
+  const TWO = `${run} two`
+  const ASK = `button[aria-label="${BUTTON_LABELS.ask}"]`
+  const ASKED = `${token} where did it go?`
+  let browser: Browser
+  let page: Page
+  let sheepBefore: boolean | undefined
+  let day: { noon: Date; param: string } | undefined
+  let me = 0
+  const dreams: Record<string, number> = {}
+  // the card a conversation is started about, in the tests that follow one another
+  let about = { title: "", id: 0 }
+
+  const dayPath = () => `/dreams?date=${day!.param}`
+  async function open(path: string, waitFor = CHAT) {
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(waitFor, { timeout: 30_000 })
+    await sleep(500)
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await login(page)
+    sheepBefore = await setCheckboxSetting(page, "electric-sheep", true)
+    me = (await rpc(page, "getCurrentUser", null)).result.id
+    // a day of its own, far from anyone's dreams
+    for (let offset = 0; offset < 120 && !day; offset++) {
+      const from = new Date(2015, 4, 10 + offset)
+      const to = new Date(2015, 4, 11 + offset)
+      const found = await rpc(page, "getDreams", {
+        where: { dreamAt: { gte: from.toISOString(), lt: to.toISOString() } },
+        skip: 0,
+        take: 1,
+      })
+      if (found.status !== 200) throw new Error(`getDreams: ${found.status}`)
+      if (found.result.count === 0) {
+        const two = (n: number) => String(n).padStart(2, "0")
+        day = {
+          noon: new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12),
+          param: `${from.getFullYear()}-${two(from.getMonth() + 1)}-${two(from.getDate())}`,
+        }
+      }
+    }
+    if (!day) throw new Error("no day without dreams found for the fixtures")
+    for (const title of [ONE, TWO]) {
+      const dream = await rpc(page, "createDream", {
+        dreamAt: day.noon.toISOString(),
+        title,
+        description: `a field of clocks, each one a minute ahead of the last. ${token} was written on every dial.`,
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols: [],
+      })
+      if (dream.status !== 200) throw new Error(`createDream: ${dream.status}`)
+      dreams[title] = dream.result.id
+    }
+  })
+  afterAll(async () => {
+    // tolerant on purpose: runs after a test failed midway, and rpc() never throws
+    if (page) {
+      await page.setOfflineMode(false).catch(() => undefined)
+      const who = await rpc(page, "getCurrentUser", null)
+      // a test that failed while someone else was logged in: back to the fixtures' owner
+      if (who.result?.id !== me) {
+        const client = await page.target().createCDPSession()
+        await client.send("Network.clearBrowserCookies")
+        await login(page)
+      }
+      const left = await rpc(page, "getDreams", { where: { title: { startsWith: run } } })
+      const leftIds: number[] = (left.result?.dreams ?? []).map((d: { id: number }) => d.id)
+      for (const id of new Set([...Object.values(dreams), ...leftIds]))
+        await rpc(page, "deleteDream", { id })
+      if (sheepBefore !== undefined) await setCheckboxSetting(page, "electric-sheep", sheepBefore)
+    }
+    await browser?.close()
+  })
+
+  it("opted in, the bubble has a chat box; opted out, it does not", async () => {
+    // under a tip of the tour: a hand-written page, a list, an empty day
+    for (const path of ["/faq", dayPath(), "/dreams?date=2001-01-01"]) {
+      await open(path)
+      expect(await visibleCount(page, CHAT), path).toBe(1)
+      expect(await visibleCount(page, "[data-sheep-bubble]"), path).toBe(1)
+      expect(await page.$eval(FIELD, (field) => (field as HTMLInputElement).maxLength)).toBe(
+        MAX_MESSAGE_CHARS
+      )
+      // nothing said yet: nothing to forget, and no word about an AI
+      expect(await page.$(FORGET), path).toBeNull()
+      expect(await thread(page), path).toEqual([])
+      expect(await page.evaluate(() => document.body.innerText)).not.toContain(BUBBLE_CAPTION)
+    }
+    // a visitor (a window of their own): the page's hardcoded sheep, and no box
+    const context = await browser.createIncognitoBrowserContext()
+    try {
+      const visitor = await context.newPage()
+      await visitor.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+      await visitor.waitForSelector(SAYS, { timeout: 30_000 })
+      await sleep(1000)
+      expect(await visitor.$(CHAT)).toBeNull()
+    } finally {
+      await context.close()
+    }
+    // opted out: the same sheep with its tips, and no box
+    await setCheckboxSetting(page, "electric-sheep", false)
+    try {
+      for (const path of ["/faq", dayPath()]) {
+        await open(path, "[data-sheep-bubble]")
+        await sleep(500)
+        expect(await page.$(CHAT), path).toBeNull()
+        expect(await visibleCount(page, "[data-sheep-bubble]"), path).toBe(1)
+      }
+    } finally {
+      await setCheckboxSetting(page, "electric-sheep", true)
+    }
+  })
+
+  it("a typed question is answered in the bubble, with a link that says how many dreams it finds", async () => {
+    await open("/faq")
+    const sent = typedMessages(page)
+    try {
+      await say(page, ASKED)
+      await waitForAnswers(page, 1)
+      expect(await thread(page)).toEqual([
+        { by: "you", text: ASKED, links: [] },
+        { by: "sheep", text: PLACEHOLDER_ANSWER, links: [`Search: "${token}" · 2 dreams`] },
+      ])
+      // what went out: the words, the page's name and the browser's day; no card, nothing before
+      expect(sent.bodies).toHaveLength(1)
+      expect(sent.bodies[0]).toMatchObject({ text: ASKED, history: [], page: "faq", about: null })
+      expect(sent.bodies[0].today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(Object.keys(sent.bodies[0]).sort()).toEqual([
+        "about",
+        "history",
+        "page",
+        "text",
+        "today",
+      ])
+    } finally {
+      sent.stop()
+    }
+    // the thread took the page's own line's place, in the one bubble, with the caption that an
+    // AI said it and the box still under it, empty again, the ✕ beside it
+    expect(await visibleCount(page, "[data-sheep-bubble]")).toBe(1)
+    const text = await page.evaluate(() => document.body.innerText)
+    expect(text).toContain(BUBBLE_CAPTION)
+    expect(text).not.toContain(FAQ_SHEEP.before)
+    expect(await visibleCount(page, CHAT)).toBe(1)
+    expect(await page.$eval(FIELD, (field) => (field as HTMLInputElement).value)).toBe("")
+    expect(await visibleCount(page, FORGET)).toBe(1)
+  })
+
+  it("following the link lands on Search with the filters set and the same conversation under the sheep", async () => {
+    const before = await thread(page)
+    expect(before).toHaveLength(2)
+    const sent = typedMessages(page)
+    try {
+      await click(page, `${SHEEPS} a`)
+      await page.waitForFunction(
+        (q) =>
+          window.location.pathname === "/search" &&
+          new URLSearchParams(window.location.search).get("q") === q,
+        { timeout: 30_000 },
+        token
+      )
+      await waitForText(page, ONE)
+      await waitForText(page, TWO)
+      await waitForAnswers(page, 1)
+      expect(await thread(page)).toEqual(before)
+      // the search's own field holds the word, and the sheep is the list's one sheep, at rest
+      expect(await page.$eval('input[name="q"]', (q) => (q as HTMLInputElement).value)).toBe(token)
+      const spot = await sheepSpot(page)
+      expect(spot.sheep).toBe(1)
+      expect(spot.cards).toBe(2)
+      expect(spot.bubbles.map((bubble) => bubble.kind)).toEqual(["thread"])
+      // a link is a link: nothing was asked again
+      expect(sent.bodies).toEqual([])
+    } finally {
+      sent.stop()
+    }
+  })
+
+  it("a card's speech bubble button starts a new conversation about that card, and the sheep goes there", async () => {
+    // the search results from above, the typed conversation under the resting sheep
+    const resting = await sheepSpot(page)
+    const title = resting.on!.includes(ONE) ? TWO : ONE
+    about = { title, id: dreams[title]! }
+    const asked: unknown[] = []
+    const listener = (request: HTTPRequest) => {
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/interpretDream"))
+        asked.push(JSON.parse(request.postData() ?? "{}").json)
+    }
+    page.on("request", listener)
+    try {
+      await clickInCard(page, about.title, ASK)
+      await page.waitForFunction(() => !document.querySelector('[data-said-by="you"]'), {
+        timeout: 30_000,
+      })
+      await waitForAnswers(page, 1)
+    } finally {
+      page.off("request", listener)
+    }
+    // what was there is gone: the interpretation is the first thing said
+    expect(await thread(page)).toEqual([{ by: "sheep", text: PLACEHOLDER_READING, links: [] }])
+    // the card is named by its id and nothing else
+    expect(asked).toEqual([{ id: about.id }])
+    const spot = await sheepSpot(page)
+    expect(spot.sheep).toBe(1)
+    expect(spot.on).toContain(about.title)
+    expect(spot.bubbles.map((bubble) => bubble.kind)).toEqual(["thread"])
+    expect(await visibleCount(page, CHAT)).toBe(1)
+  })
+
+  it("what is typed after it goes out with that card and no other", async () => {
+    const sent = typedMessages(page)
+    try {
+      await say(page, "and the door?")
+      await waitForAnswers(page, 2)
+      expect(sent.bodies).toHaveLength(1)
+      expect(sent.bodies[0]).toMatchObject({
+        text: "and the door?",
+        page: "search",
+        about: { kind: "dream", id: about.id },
+        history: [{ from: "sheep", text: PLACEHOLDER_READING }],
+      })
+      // the sheep stays with the card it is talking about
+      expect((await sheepSpot(page)).on).toContain(about.title)
+      // ✕, then typed with no button clicked: no card goes along, though the sheep rests on one
+      await click(page, FORGET)
+      await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+      expect((await sheepSpot(page)).sheep).toBe(1)
+      await say(page, "hello there")
+      await waitForAnswers(page, 1)
+      expect(sent.bodies).toHaveLength(2)
+      expect(sent.bodies[1]).toMatchObject({
+        text: "hello there",
+        page: "search",
+        about: null,
+        history: [],
+      })
+    } finally {
+      sent.stop()
+    }
+  })
+
+  it("✕ forgets the chat and brings a tip back; a reload keeps the chat; logout forgets it", async () => {
+    // "hello there" and its answer, from above
+    const before = await thread(page)
+    expect(before.map((said) => said.by)).toEqual(["you", "sheep"])
+    expect(await chatKeys(page)).toEqual([`ds.chat.${me}`])
+    const sent = typedMessages(page)
+    try {
+      await page.reload({ waitUntil: "networkidle2" })
+      await waitForAnswers(page, 1)
+      expect(await thread(page)).toEqual(before)
+      expect(sent.bodies).toEqual([])
+    } finally {
+      sent.stop()
+    }
+    // ✕: the tip is back, and nothing is left in the tab
+    await click(page, FORGET)
+    await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+    expect(await thread(page)).toEqual([])
+    expect(await page.$(FORGET)).toBeNull()
+    expect(await chatKeys(page)).toEqual([])
+    expect(await page.evaluate(() => document.body.innerText)).not.toContain(BUBBLE_CAPTION)
+    await page.reload({ waitUntil: "networkidle2" })
+    await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+    await sleep(500)
+    expect(await thread(page)).toEqual([])
+    // logout forgets what is there
+    await say(page, "one more thing")
+    await waitForAnswers(page, 1)
+    expect(await chatKeys(page)).toEqual([`ds.chat.${me}`])
+    await signOut(page)
+    expect(await chatKeys(page)).toEqual([])
+    await login(page)
+    await open("/faq")
+    expect(await thread(page)).toEqual([])
+    expect(await page.evaluate(() => document.body.innerText)).not.toContain("one more thing")
+  })
+
+  it("another user logging in on the same tab sees a tip, never the first one's messages", async () => {
+    const secret = `${token} only the first one said this`
+    await open("/faq")
+    await say(page, secret)
+    await waitForAnswers(page, 1)
+    expect(await chatKeys(page)).toEqual([`ds.chat.${me}`])
+    // the session ends without its logout (the cookies go), and someone else logs in on the tab
+    const client = await page.target().createCDPSession()
+    await client.send("Network.clearBrowserCookies")
+    await login(page, DALECOOPER)
+    let theirs: boolean | undefined
+    try {
+      theirs = await setCheckboxSetting(page, "electric-sheep", true)
+      for (const path of ["/faq", "/dreams?date=2001-01-01"]) {
+        await open(path)
+        expect(await thread(page), path).toEqual([])
+        expect(await page.$(FORGET), path).toBeNull()
+        expect(await page.evaluate(() => document.body.innerText)).not.toContain(secret)
+      }
+      // nor is it waiting in the tab for the first one to come back
+      expect(await chatKeys(page)).toEqual([])
+    } finally {
+      if (theirs !== undefined) await setCheckboxSetting(page, "electric-sheep", theirs)
+      await signOut(page)
+      await login(page)
+    }
+    await open("/faq")
+    expect(await thread(page)).toEqual([])
+  })
+
+  it("nothing is sent for an empty message, and a long one is cut at 1,000 characters", async () => {
+    await open("/faq")
+    const sent = typedMessages(page)
+    try {
+      // nothing typed, then only spaces: Enter and the button send nothing
+      await page.focus(FIELD)
+      await page.keyboard.press("Enter")
+      await say(page, "   ")
+      await click(page, SEND)
+      await sleep(800)
+      expect(sent.bodies).toEqual([])
+      expect(await thread(page)).toEqual([])
+      // a text longer than the field takes (it got in some other way than typing) is cut where it
+      // is sent, and half an emoji at the cut is dropped
+      const kept = "a".repeat(MAX_MESSAGE_CHARS - 1)
+      await page.$eval(
+        FIELD,
+        (field, value) => {
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
+          set.call(field, value)
+          field.dispatchEvent(new Event("input", { bubbles: true }))
+        },
+        `${kept}🐑${"b".repeat(200)}`
+      )
+      await page.focus(FIELD)
+      await page.keyboard.press("Enter")
+      await waitForAnswers(page, 1)
+      expect(sent.bodies).toHaveLength(1)
+      expect(sent.bodies[0].text).toBe(kept)
+      expect((await thread(page))[0]).toEqual({ by: "you", text: kept, links: [] })
+    } finally {
+      sent.stop()
+    }
+    await click(page, FORGET)
+  })
+
+  it("of a long conversation the last ten exchanges go along, and the bubble scrolls inside itself", async () => {
+    const messages: unknown[] = []
+    for (let n = 1; n <= MAX_EXCHANGES + 2; n++) {
+      messages.push({ from: "you", text: `question ${n}` })
+      messages.push({ from: "sheep", text: `answer ${n}`, links: [], note: null })
+    }
+    await open("/faq")
+    await page.evaluate(
+      (key, value) => window.sessionStorage.setItem(key, value),
+      `ds.chat.${me}`,
+      JSON.stringify({ v: 1, about: null, messages })
+    )
+    await page.reload({ waitUntil: "networkidle2" })
+    await waitForAnswers(page, MAX_EXCHANGES + 2)
+    const sent = typedMessages(page)
+    try {
+      await say(page, "question 13")
+      await waitForAnswers(page, MAX_EXCHANGES + 3)
+      expect(sent.bodies).toHaveLength(1)
+      const { history } = sent.bodies[0]
+      expect(history).toHaveLength(2 * MAX_EXCHANGES)
+      expect(history[0]).toEqual({ from: "you", text: "question 3" })
+      expect(history[history.length - 1]).toEqual({ from: "sheep", text: "answer 12" })
+    } finally {
+      sent.stop()
+    }
+    // the messages scroll in a box no taller than half the window, the newest one in view, and
+    // the chat box stays under it
+    const box = await page.$eval("[data-sheep-thread]", (element) => ({
+      height: element.clientHeight,
+      scrolls: element.scrollHeight > element.clientHeight,
+      atEnd: element.scrollTop + element.clientHeight >= element.scrollHeight - 2,
+    }))
+    expect(box.height).toBeLessThanOrEqual(451) // half of the 900px window
+    expect(box.scrolls).toBe(true)
+    expect(box.atEnd).toBe(true)
+    expect(await visibleCount(page, CHAT)).toBe(1)
+    await click(page, FORGET)
+  })
+
+  it("what the sheep said is shown as text, never as markup", async () => {
+    const markup =
+      '<b>bold</b> <img src="x" onerror="window.__sheepMarkup = 1"> [a](https://example.com)'
+    await open("/faq")
+    await page.evaluate(
+      (key, value) => window.sessionStorage.setItem(key, value),
+      `ds.chat.${me}`,
+      JSON.stringify({
+        v: 1,
+        about: null,
+        messages: [
+          { from: "you", text: markup },
+          { from: "sheep", text: markup, links: [], note: markup },
+        ],
+      })
+    )
+    await page.reload({ waitUntil: "networkidle2" })
+    await waitForAnswers(page, 1)
+    expect((await thread(page)).map((said) => said.text)).toEqual([markup, markup])
+    expect(
+      await page.$eval(
+        "[data-sheep-bubble]",
+        (bubble) => bubble.querySelectorAll("b, img, a").length
+      )
+    ).toBe(0)
+    expect(await page.evaluate(() => (window as any).__sheepMarkup)).toBeUndefined()
+    await click(page, FORGET)
+  })
+
+  it("nothing the sheep said is in the page after a reload from another tab's session", async () => {
+    // a conversation about a dream, in this tab
+    await open(dayPath())
+    await clickInCard(page, ONE, ASK)
+    await waitForAnswers(page, 1)
+    expect(await thread(page)).toEqual([{ by: "sheep", text: PLACEHOLDER_READING, links: [] }])
+    // another tab of the same browser: the same session, and a memory of its own
+    const tab = await newPage(browser)
+    try {
+      await tab.goto(`${BASE}${dayPath()}`, { waitUntil: "networkidle2" })
+      await tab.waitForSelector(LIST_TIP, { timeout: 30_000 })
+      await sleep(500)
+      expect(await thread(tab)).toEqual([])
+      const text = await tab.evaluate(() => document.body.innerText)
+      expect(text).not.toContain(PLACEHOLDER_READING)
+      expect(text).not.toContain(BUBBLE_CAPTION)
+      // and the server has nothing to give: the dream's row carries no interpretation
+      const list = await rpc(tab, "getDreams", { where: { id: dreams[ONE] }, skip: 0, take: 1 })
+      expect(list.result.dreams).toHaveLength(1)
+      expect(list.result.dreams[0]).not.toHaveProperty("interpretation")
+    } finally {
+      await tab.close()
+    }
+    // this tab still has it
+    expect(await thread(page)).toHaveLength(1)
+    await click(page, FORGET)
+  })
+
+  it("a reload before a card's answer came leaves no conversation, and what is typed next names no card", async () => {
+    await open(dayPath())
+    // the answer never comes: the request is held in the browser
+    const hold = (request: HTTPRequest) => {
+      if (request.isInterceptResolutionHandled()) return
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/interpretDream")) return
+      void request.continue()
+    }
+    await page.setRequestInterception(true)
+    page.on("request", hold)
+    try {
+      await clickInCard(page, ONE, ASK)
+      await page.waitForSelector('[data-sheep-bubble="waiting"]', { timeout: 30_000 })
+      // nothing was said yet, so nothing is kept
+      expect(await chatKeys(page)).toEqual([])
+      await page.reload({ waitUntil: "networkidle2" })
+    } finally {
+      page.off("request", hold)
+      await page.setRequestInterception(false)
+    }
+    await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+    await sleep(500)
+    expect(await thread(page)).toEqual([])
+    expect(await page.$(FORGET)).toBeNull()
+    const sent = typedMessages(page)
+    try {
+      await say(page, "hello after a reload")
+      await waitForAnswers(page, 1)
+      expect(sent.bodies).toHaveLength(1)
+      expect(sent.bodies[0]).toMatchObject({
+        text: "hello after a reload",
+        about: null,
+        history: [],
+      })
+    } finally {
+      sent.stop()
+    }
+    await click(page, FORGET)
+  })
+
+  it("a reload before a typed question's answer came takes the question back: no shrug, nothing asked again", async () => {
+    await open("/faq")
+    await say(page, "first things first")
+    await waitForAnswers(page, 1)
+    const before = await thread(page)
+    const hold = (request: HTTPRequest) => {
+      if (request.isInterceptResolutionHandled()) return
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/sayToElectricSheep"))
+        return
+      void request.continue()
+    }
+    const sent = typedMessages(page)
+    await page.setRequestInterception(true)
+    page.on("request", hold)
+    try {
+      await say(page, "and this one never gets its answer")
+      await page.waitForSelector('[data-sheep-bubble="waiting"]', { timeout: 30_000 })
+      expect(sent.bodies).toHaveLength(1)
+      await page.reload({ waitUntil: "networkidle2" })
+    } finally {
+      page.off("request", hold)
+      await page.setRequestInterception(false)
+    }
+    await waitForAnswers(page, 1)
+    await sleep(500)
+    // what was said and answered is there; the question the reload cut is not, and no shrug
+    expect(await thread(page)).toEqual(before)
+    expect(await page.evaluate(() => document.body.innerText)).not.toContain(
+      "never gets its answer"
+    )
+    await sleep(1500)
+    expect(sent.bodies).toHaveLength(1)
+    sent.stop()
+    await click(page, FORGET)
   })
 })

@@ -24,12 +24,43 @@ export interface Conversation {
   pending: boolean // an answer is on its way: one thing is asked at a time
 }
 export const NO_CONVERSATION: Conversation = { about: null, messages: [], pending: false }
+// What a typed message is answered with (sayToElectricSheep)
+export type SayResult =
+  | { ok: true; text: string; links: ChatLink[] }
+  | { ok: false; reason: SheepSilence }
+
+// every page of the journal a link can lead to; also the pages a typed message can come from
+export const LINK_PAGES = [
+  "dreams",
+  "symbols",
+  "search",
+  "stats",
+  "settings",
+  "faq",
+  "blog",
+  "privacy-policy",
+  "terms-of-service",
+] as const
+export type LinkPage = typeof LINK_PAGES[number]
+// The page an address belongs to, by its first part (a blog post is the blog); null for a page
+// that is not on the list
+export function linkPageOf(pathname: string): LinkPage | null {
+  const first = pathname.split("/")[1]
+  return LINK_PAGES.find((page) => page === first) ?? null
+}
+
+// The browser's own day, as YYYY-MM-DD: what "today" and "last week" mean to whoever is typing
+export function localDay(now: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+}
 
 export type ConversationEvent =
   | { type: "started"; about: About } // a speech bubble click: forgets what was there
   | { type: "said"; text: string }
   | { type: "answered"; message: ChatMessage }
   | { type: "failed" } // the unavailable shrug
+  | { type: "abandoned" } // the page goes away with an answer still on its way
   | { type: "forgotten" } // ✕, logout
 
 export function nextConversation(state: Conversation, event: ConversationEvent): Conversation {
@@ -55,6 +86,17 @@ export function nextConversation(state: Conversation, event: ConversationEvent):
         messages: [...state.messages, { from: "sheep", silence: "unavailable" }],
         pending: false,
       }
+    // The page goes away (a reload, a full-page link) and takes the request with it. What was
+    // asked and not answered is taken back, so the next page finds no question nobody will
+    // answer, and no shrug about a cable nobody tripped over.
+    case "abandoned": {
+      if (!state.pending) return state
+      const last = state.messages[state.messages.length - 1]
+      const messages = last?.from === "you" ? state.messages.slice(0, -1) : state.messages
+      return messages.length === 0
+        ? NO_CONVERSATION
+        : { about: state.about, messages, pending: false }
+    }
     case "forgotten":
       return NO_CONVERSATION
   }

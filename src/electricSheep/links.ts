@@ -4,6 +4,7 @@ import { Routes, type RouteUrlObject } from "src/routes"
 import { SITE_CARDS, findCard, type CardPage } from "src/core/cards"
 import { rangeToQuery, type CustomRange, type Range } from "src/stats/helpers/range"
 import type { DreamSearchValues } from "src/dreams/utils/buildDreamSearchWhere"
+import { LINK_PAGES, type LinkPage } from "./conversation"
 
 // Where the electric sheep may point someone (issue #49). The model never writes an address or a
 // link's words: it picks targets from this fixed list, and our code checks each one against what
@@ -14,19 +15,10 @@ export const MAX_LINKS = 3 // under one answer
 const MAX_Q_CHARS = 100 // of a search's words
 
 const CARD_PAGES = ["faq", "privacy-policy", "terms-of-service", "settings"] as const
-// every page of the journal a link can lead to; also the pages a typed message can come from
-export const LINK_PAGES = [
-  "dreams",
-  "symbols",
-  "search",
-  "stats",
-  "settings",
-  "faq",
-  "blog",
-  "privacy-policy",
-  "terms-of-service",
-] as const
-export type LinkPage = typeof LINK_PAGES[number]
+// every page of the journal a link can lead to: the list is the conversation's (the browser
+// names the page a message comes from with it, and must not load this file, which needs the
+// database's types)
+export { LINK_PAGES, type LinkPage }
 const RANGES = ["day", "week", "month", "custom", "all"] as const
 
 const MONTHS = [

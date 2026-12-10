@@ -25,7 +25,6 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { DreamForm, FORM_ERROR } from "./DreamForm"
 import { updateDream } from "src/dreams/client"
 import { deleteDream } from "src/dreams/client"
-import { interpretDream } from "src/dreams/client"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import {
@@ -37,13 +36,11 @@ import {
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { DateTime } from "luxon"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
-import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import {
   useSheepPlacement,
   type SheepCardProps,
 } from "src/electricSheep/components/useSheepPlacement"
 import { TipLine, TipSheep } from "src/electricSheep/components/TipSheep"
-import { useInterpretation } from "src/electricSheep/components/useInterpretation"
 import { InterpretButton } from "src/electricSheep/components/InterpretButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
@@ -100,18 +97,10 @@ interface DreamItemProps {
   onAfterUpdate: () => void
   edit?: boolean
   onChangeEdit?: (dreamId: number | null) => void
-  sheepOn: boolean // the user's electric sheep flag
-  sheepCard: SheepCardProps // where the list's one sheep stands, and what opened on load
+  sheepCard: SheepCardProps // where the list's one sheep stands, and its conversation
 }
 
-const DreamItem = ({
-  dream,
-  onAfterUpdate,
-  edit,
-  onChangeEdit,
-  sheepOn,
-  sheepCard,
-}: DreamItemProps) => {
+const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: DreamItemProps) => {
   const router = useRouter()
   // a link to this card (`?id=`), or its own "more…": shown expanded, never opened for editing
   const link = useLinkedCard(dream.id)
@@ -122,25 +111,10 @@ const DreamItem = ({
   const [updateDreamMutation, { isLoading: isUpdateDreamLoading }] = useMutation(updateDream)
   const [deleteDreamMutation] = useMutation(deleteDream)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
-  // offline the electric sheep is not there at all, saved readings included
-  const sheep = useInterpretation({
-    id: dream.id,
-    enabled: sheepOn && online && !isEdit,
-    interpret: interpretDream,
-    onCalled: sheepCard.onCalled,
-    onClosed: sheepCard.onClosed,
-    lastOpened: sheepCard.lastOpened,
-  })
-  // the sheep hides what its card has open (an answer, a shrug); with nothing of the card's own
-  // open it shows the next tip. Never a way to ask
-  const onSheepClick =
-    sheep.mode === "asking"
-      ? undefined // it thinks: nothing to show or hide yet, and the ask cannot be taken back
-      : sheep.open
-      ? sheep.onSheepClick
-      : sheepCard.tip
-      ? sheepCard.onNextTip
-      : undefined
+  // the speech bubble button, for those who opted in (offline the electric sheep is not there
+  // at all): it starts a conversation about this dream in the sheep's bubble
+  const { copilot } = sheepCard
+  const askMode = !copilot.enabled || isEdit ? "hidden" : sheepCard.asking ? "asking" : "ask"
 
   function changeEdit(e: boolean) {
     setFormValues(dream)
@@ -171,7 +145,7 @@ const DreamItem = ({
             // an expanded card reaches 16px into the margin the sheep stands in
             <ElectricSheep
               className={classnames("w-1/4", link.linked && "md:mr-4")}
-              onClick={onSheepClick}
+              onClick={sheepCard.onSheepClick}
             />
           )}
           <Card
@@ -323,9 +297,9 @@ const DreamItem = ({
                   {!isEdit && (
                     <InterpretButton
                       className="ml-4"
-                      mode={sheep.mode}
-                      open={sheep.open}
-                      onClick={sheep.onButtonClick}
+                      mode={askMode}
+                      disabled={copilot.conversation.pending}
+                      onClick={sheepCard.onAsk}
                     />
                   )}
                   {!isEdit && (
@@ -344,17 +318,14 @@ const DreamItem = ({
           </Card>
         </div>
         {/* under the card: from md up under the standing sheep, below md with it hanging over */}
-        <InterpretationBubble
-          kind="dream"
-          gap={16}
-          onSheepClick={onSheepClick}
-          tip={sheepCard.tip && !isEdit ? <TipLine tip={sheepCard.tip} /> : null}
-          open={sheep.open}
-          waiting={sheep.waiting}
-          reading={sheep.reading}
-          partial={sheep.partial}
-          silence={sheep.silence}
-        />
+        {sheepCard.hasSheep && !isEdit && (
+          <InterpretationBubble
+            gap={16}
+            onSheepClick={sheepCard.onSheepClick}
+            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} />}
+            copilot={copilot}
+          />
+        )}
       </Grid>
       <DeletionConfirmationDialog
         open={deleteDialogVisibility}
@@ -404,10 +375,8 @@ export const DreamList = ({
   emptySheep,
 }: DreamListProps) => {
   const [editDreamId, setEditDreamId] = useState<number | null>(null)
-  const user = useCurrentUser()
-  const sheepOn = !!user?.electricSheep
-  // one sheep per list, with a tip; offline none at all
-  const sheepCardProps = useSheepPlacement({ cards: dreams.map((d) => d.id) })
+  // one sheep per list, with a tip or the conversation; offline none at all
+  const sheepCardProps = useSheepPlacement({ cards: dreams.map((d) => d.id), kind: "dream" })
   return (
     <Fragment>
       {isLoading && (
@@ -443,7 +412,6 @@ export const DreamList = ({
                 onAfterUpdate={refetchList}
                 edit={editDreamId === dream.id}
                 onChangeEdit={(dreamId) => setEditDreamId(dreamId)}
-                sheepOn={sheepOn}
                 sheepCard={sheepCardProps(dream.id)}
               />
             ))}

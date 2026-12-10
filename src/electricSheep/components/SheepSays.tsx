@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import classnames from "src/utils/classnames"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
-import { SheepBubble } from "src/electricSheep/components/SheepBubble"
+import { SheepBubble, type SheepBubbleProps } from "src/electricSheep/components/SheepBubble"
 import {
   BUBBLE_UNDER_SHEEP,
   HANGS_FROM,
@@ -11,7 +11,8 @@ import {
 
 export interface SheepSaysProps {
   children: ReactNode
-  footer?: ReactNode // a line under the text (`SheepCaption`)
+  footer?: ReactNode // a line under the text (`SheepCaption`), the tour's chat box
+  kind?: SheepBubbleProps["kind"] // what the bubble holds, when it is not a line: a conversation
   gap?: SheepGap // px between what is above and this, from the caller's layout
   className?: string
   tip?: boolean // on the tour (TipSheep): marked `data-sheep-tip`, the bubble shows a tip
@@ -28,6 +29,7 @@ export interface SheepSaysProps {
 export function SheepSays({
   children,
   footer,
+  kind = "says",
   gap = 16,
   className,
   tip,
@@ -47,7 +49,7 @@ export function SheepSays({
         className={classnames("w-1/4", HANGS_FROM[gap])}
         onClick={onSheepClick}
       />
-      <SheepBubble kind="says" footer={footer} className={BUBBLE_UNDER_SHEEP}>
+      <SheepBubble kind={kind} footer={footer} className={BUBBLE_UNDER_SHEEP}>
         {children}
       </SheepBubble>
     </div>
