@@ -13,9 +13,10 @@ import {
 
 // Where the conversation with the electric sheep lives: in the browser tab, and nowhere else
 // (issue #49). One store for the whole tab, mirrored into the tab's `sessionStorage` under the
-// user's own key so a reload and a link to another page keep it. It is forgotten by ✕, by a new
-// speech bubble click, on logout and account deletion (`forgetDeviceData`), and when the user
-// changes under an open tab (`OfflineSupport`). Two tabs are two conversations.
+// user's own key so a reload keeps it. It belongs to the page it was started on and is forgotten
+// on any other (`useCopilot`), by ✕, by a new speech bubble click, on logout and account deletion
+// (`forgetDeviceData`), and when the user changes under an open tab (`OfflineSupport`). Two tabs
+// are two conversations.
 
 export const MAX_STORED_MESSAGES = 100 // the newest ones: the storage is small and shared
 const SILENCES = ["thin", "limit", "declined", "unavailable"]
@@ -65,17 +66,19 @@ function isMessage(value: unknown): value is ChatMessage {
 
 // What the storage holds for this user. Anything that lost its shape reads as no conversation at
 // all, and it never comes back waiting: the request a reload interrupted is gone. So is a card
-// whose answer never came: with nothing said there is no conversation, about anything. Never
+// whose answer never came: with nothing said there is no conversation, about anything. One
+// without the page it belongs to (an address on this site) belongs nowhere, and is none. Never
 // throws.
 export function readConversation(storage: KeyValueStorage, userId: number): Conversation {
   try {
     const stored: unknown = JSON.parse(storage.getItem(chatKey(userId)) ?? "null")
-    if (!isRecord(stored) || stored.v !== 1) return NO_CONVERSATION
-    const { about, messages } = stored
+    if (!isRecord(stored) || stored.v !== 2) return NO_CONVERSATION
+    const { about, page, messages } = stored
     if (about !== null && !isAbout(about)) return NO_CONVERSATION
+    if (typeof page !== "string" || !/^\/(?!\/)/.test(page)) return NO_CONVERSATION
     if (!Array.isArray(messages) || !messages.every(isMessage)) return NO_CONVERSATION
     if (messages.length === 0) return NO_CONVERSATION
-    return { about, messages, pending: false }
+    return { about, page, messages, pending: false }
   } catch {
     return NO_CONVERSATION
   }
@@ -98,8 +101,9 @@ export function writeConversation(
     storage.setItem(
       chatKey(userId),
       JSON.stringify({
-        v: 1,
+        v: 2,
         about: conversation.about,
+        page: conversation.page,
         messages: conversation.messages.slice(-MAX_STORED_MESSAGES),
       })
     )

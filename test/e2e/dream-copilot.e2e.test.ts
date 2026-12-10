@@ -562,8 +562,9 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
 // ---- the conversation ----------------------------------------------------------------------
 // Opted in, the sheep's bubble has a chat box under its tip. What is typed there is answered in
 // the bubble (text, and links our code wrote); a card's speech bubble button starts a fresh
-// conversation about that card. The conversation lives in the browser tab: it goes with the
-// sheep from page to page and survives a reload, and ✕, a new button click and logout forget it.
+// conversation about that card. The conversation lives in the browser tab and belongs to the page
+// it was started on: it survives a reload, and another page, ✕, a new button click and logout
+// forget it. An answer that names one card of its own page takes the sheep there by itself.
 const CHAT = "[data-chat-box]"
 const FIELD = `${CHAT} input`
 const SEND = `button[aria-label="${CHAT_LABELS.send}"]`
@@ -811,9 +812,9 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     expect(await visibleCount(page, FORGET)).toBe(1)
   })
 
-  it("following the link lands on Search with the filters set and the same conversation under the sheep", async () => {
-    const before = await thread(page)
-    expect(before).toHaveLength(2)
+  it("following the link lands on Search with the filters set, and there the chat starts again", async () => {
+    expect(await thread(page)).toHaveLength(2)
+    expect(await chatKeys(page)).toEqual([`ds.chat.${me}`])
     const sent = typedMessages(page)
     try {
       await click(page, `${SHEEPS} a`)
@@ -826,23 +827,163 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       )
       await waitForText(page, ONE)
       await waitForText(page, TWO)
-      await waitForAnswers(page, 1)
-      expect(await thread(page)).toEqual(before)
-      // the search's own field holds the word, and the sheep is the list's one sheep, at rest
+      // a conversation belongs to its page: here the sheep is the list's one sheep, at rest, with
+      // a tip, an empty box and nothing to forget
+      await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+      await sleep(500)
+      expect(await thread(page)).toEqual([])
       expect(await page.$eval('input[name="q"]', (q) => (q as HTMLInputElement).value)).toBe(token)
       const spot = await sheepSpot(page)
       expect(spot.sheep).toBe(1)
       expect(spot.cards).toBe(2)
-      expect(spot.bubbles.map((bubble) => bubble.kind)).toEqual(["thread"])
+      expect(spot.bubbles.map((bubble) => bubble.kind)).toEqual(["tip"])
+      expect(await visibleCount(page, CHAT)).toBe(1)
+      expect(await page.$(FORGET)).toBeNull()
+      // forgotten, not hidden: nothing of it is left in the tab, and Back does not bring it back
+      expect(await chatKeys(page)).toEqual([])
+      await page.goBack()
+      await page.waitForFunction(() => window.location.pathname === "/faq", { timeout: 30_000 })
+      await page.waitForSelector(CHAT, { timeout: 30_000 })
+      await sleep(500)
+      expect(await thread(page)).toEqual([])
+      expect(await page.evaluate(() => document.body.innerText)).not.toContain(ASKED)
       // a link is a link: nothing was asked again
       expect(sent.bodies).toEqual([])
+      await page.goForward()
+      await waitForText(page, ONE)
+      await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+      await sleep(500)
     } finally {
       sent.stop()
     }
   })
 
+  it("any way to another page ends the chat: a link of the menu, an address typed, with an answer still on its way too", async () => {
+    // a link of the app's own menu
+    await open("/faq")
+    await say(page, "something for this page only")
+    await waitForAnswers(page, 1)
+    await click(page, 'a[href="/symbols"]')
+    await page.waitForFunction(() => window.location.pathname === "/symbols", { timeout: 30_000 })
+    await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+    await sleep(500)
+    expect(await thread(page)).toEqual([])
+    expect(await page.$(FORGET)).toBeNull()
+    expect(await chatKeys(page)).toEqual([])
+    // an address typed (a full load): the tab's storage still held it, and it is not this page's
+    await open("/faq")
+    await say(page, "once more, for this page only")
+    await waitForAnswers(page, 1)
+    expect(await chatKeys(page)).toEqual([`ds.chat.${me}`])
+    await open("/privacy-policy")
+    expect(await thread(page)).toEqual([])
+    expect(await chatKeys(page)).toEqual([])
+    // an answer still on its way when the page is left is nobody's: it shows on no page
+    const hold = (request: HTTPRequest) => {
+      if (request.isInterceptResolutionHandled()) return
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/sayToElectricSheep"))
+        setTimeout(() => void request.continue().catch(() => undefined), 2500)
+      else void request.continue()
+    }
+    await page.setRequestInterception(true)
+    page.on("request", hold)
+    try {
+      await say(page, "an answer nobody waits for")
+      await page.waitForSelector('[data-sheep-bubble="waiting"]', { timeout: 30_000 })
+      await click(page, 'a[href="/symbols"]')
+      await page.waitForFunction(() => window.location.pathname === "/symbols", {
+        timeout: 30_000,
+      })
+      await sleep(4000)
+    } finally {
+      page.off("request", hold)
+      await page.setRequestInterception(false)
+    }
+    expect(await thread(page)).toEqual([])
+    expect(await visibleCount(page, '[data-sheep-bubble="waiting"]')).toBe(0)
+    expect(await chatKeys(page)).toEqual([])
+    await page.goBack()
+    await page.waitForFunction(() => window.location.pathname === "/privacy-policy", {
+      timeout: 30_000,
+    })
+    await page.waitForSelector(CHAT, { timeout: 30_000 })
+    await sleep(500)
+    expect(await thread(page)).toEqual([])
+    // back where the next test starts: the search results of the test before
+    await open(`/search?q=${token}`, LIST_TIP)
+  })
+
+  it("an answer that names one card of its own page takes the sheep there, with the chat; any other link waits for a click", async () => {
+    const answer = (...links: { pathname: string; query?: Record<string, string> }[]) =>
+      JSON.stringify({
+        json: {
+          result: {
+            ok: true,
+            text: "it is on that card.",
+            links: links.map((href) => ({ href, label: `to ${href.query?.id ?? href.pathname}` })),
+          },
+        },
+      })
+    const card = (page: string, id: string) => ({ pathname: `/${page}`, query: { id } })
+    const expanded = () =>
+      page.$$eval("[data-card-expanded]", (cards) =>
+        cards.map((card) => card.getAttribute("data-card-id"))
+      )
+    const address = () => page.evaluate(() => window.location.pathname + window.location.search)
+    const ask = async (body: string, text: string, answers: number) => {
+      const stop = await fakeRpc(page, "sayToElectricSheep", body)
+      try {
+        await say(page, text)
+        await waitForAnswers(page, answers)
+        await sleep(800)
+      } finally {
+        await stop()
+      }
+    }
+    try {
+      await open("/privacy-policy")
+      const steps = await page.evaluate(() => window.history.length)
+      expect(await expanded()).toEqual([])
+
+      // one card of this page: the sheep is under it, the card is the expanded one, and the
+      // conversation came along. In place: no step in the browser's history
+      await ask(answer(card("privacy-policy", "international-transfers")), "transfers?", 1)
+      expect(await address()).toBe("/privacy-policy?id=international-transfers")
+      expect(await expanded()).toEqual(["international-transfers"])
+      expect(await visibleCount(page, "[data-sheep-bubble]")).toBe(1)
+      expect(await above(page)).toBe("international-transfers")
+      expect((await thread(page)).map((said) => said.by)).toEqual(["you", "sheep"])
+      expect(await page.evaluate(() => window.history.length)).toBe(steps)
+
+      // the next answer names another card of the page: on it goes
+      await ask(answer(card("privacy-policy", "cookies")), "and cookies?", 2)
+      expect(await address()).toBe("/privacy-policy?id=cookies")
+      expect(await above(page)).toBe("cookies")
+      expect(await thread(page)).toHaveLength(4)
+
+      // a card of another page is a link to click: the sheep stays, and so does the chat
+      await ask(answer(card("terms-of-service", "acceptable-use")), "and the terms?", 3)
+      expect(await address()).toBe("/privacy-policy?id=cookies")
+      expect((await thread(page))[5]!.links).toEqual(["to acceptable-use"])
+      // two cards of this page: no one place is the answer
+      await ask(
+        answer(card("privacy-policy", "security"), card("privacy-policy", "contact")),
+        "both?",
+        4
+      )
+      expect(await address()).toBe("/privacy-policy?id=cookies")
+      // a place that is no card (the page itself, a search)
+      await ask(answer({ pathname: "/privacy-policy" }), "the page?", 5)
+      expect(await address()).toBe("/privacy-policy?id=cookies")
+      expect(await thread(page)).toHaveLength(10)
+    } finally {
+      // back where the next test starts: the search results, and no chat
+      await open(`/search?q=${token}`, LIST_TIP)
+    }
+  })
+
   it("a card's speech bubble button starts a new conversation about that card, and the sheep goes there", async () => {
-    // the search results from above, the typed conversation under the resting sheep
+    // the search results from above, a tip under the resting sheep
     const resting = await sheepSpot(page)
     const title = resting.on!.includes(ONE) ? TWO : ONE
     about = { title, id: dreams[title]! }
@@ -1017,7 +1158,7 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     await page.evaluate(
       (key, value) => window.sessionStorage.setItem(key, value),
       `ds.chat.${me}`,
-      JSON.stringify({ v: 1, about: null, messages })
+      JSON.stringify({ v: 2, about: null, page: "/faq", messages })
     )
     await page.reload({ waitUntil: "networkidle2" })
     await waitForAnswers(page, MAX_EXCHANGES + 2)
@@ -1055,8 +1196,9 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       (key, value) => window.sessionStorage.setItem(key, value),
       `ds.chat.${me}`,
       JSON.stringify({
-        v: 1,
+        v: 2,
         about: null,
+        page: "/faq",
         messages: [
           { from: "you", text: markup },
           { from: "sheep", text: markup, links: [], note: markup },
@@ -1215,9 +1357,13 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       expect(await thread(page)).toEqual(before)
       expect(await visibleCount(page, CHAT)).toBe(1)
 
-      // a list: no sheep at all offline, and the conversation under it again with the connection
+      // a list (another page, so a conversation of its own): no sheep at all offline, and the
+      // conversation under it again with the connection
       await open(dayPath())
+      await say(page, "and on a list?")
       await waitForAnswers(page, 1)
+      const listed = await thread(page)
+      expect(listed.map((said) => said.by)).toEqual(["you", "sheep"])
       expect((await sheepSpot(page)).bubbles.map((bubble) => bubble.kind)).toEqual(["thread"])
       await page.setOfflineMode(true)
       try {
@@ -1233,10 +1379,10 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
         await page.setOfflineMode(false)
       }
       await waitForAnswers(page, 1)
-      expect(await thread(page)).toEqual(before)
+      expect(await thread(page)).toEqual(listed)
       expect((await sheepSpot(page)).sheep).toBe(1)
-      // coming and going asked nothing
-      expect(sent.bodies).toEqual([])
+      // coming and going asked nothing: the one question typed on the list is all that went out
+      expect(sent.bodies.map((body) => body.text)).toEqual(["and on a list?"])
     } finally {
       sent.stop()
     }

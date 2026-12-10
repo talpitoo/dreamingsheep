@@ -362,7 +362,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   (the `unavailable` shrug), `abandoned` and `forgotten`; `pending` guards one request at a time.
   `conversationStore.ts` keeps the tab's one conversation in memory and mirrors it into
   `sessionStorage` under `ds.chat.<userId>` (the newest `MAX_STORED_MESSAGES` 100; whatever lost
-  its shape reads as no conversation; never throws), so a reload and a full-page link keep it. A
+  its shape reads as no conversation; never throws), so a reload keeps it. It carries the `page`
+  it was started on (the router's pathname) and belongs to that page: `conversationOn` is what
+  any other page has of it (nothing), `started` and `said` name their page, and what is typed on
+  another page starts a new conversation whatever was pending on the one before. A
   conversation in which nothing was said yet is never stored, and a page going away with an
   answer on its way takes the question back (`pagehide` → `abandoned`): the browser reports the
   dying request as a failure, which would otherwise be stored as a shrug. A shrug is not sent
@@ -374,8 +377,13 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   box: the text, `history`, the page, the browser's day and the conversation's card). Both are a
   plain `rpcFetch` behind `enabled` (opted in), `isBrowserOnline()` and `pending`, read live at
   the click (`currentConversation`): a double press is one request. An answer that comes back
-  after ✕ or after a newer question is dropped (a ticket for the whole tab). Opting out in
-  Settings forgets the tab's conversation.
+  after ✕, after a newer question or on another page is dropped (a ticket for the whole tab).
+  Opting out in Settings forgets the tab's conversation, and so does arriving on any other page
+  than its own (an effect here: by a link of the app, by a full load, by Back). After an answer
+  whose one link names a card of this page (`jumpTarget`: same pathname, an `id`), the hook moves
+  the address there itself (`Router.replace`, shallow, no scroll, no step in the history, like a
+  card's own "more…"): the linked card expands, the sheep stands under it and the conversation
+  is still in its bubble. Any other link waits for a click, and that click ends the conversation.
 - **The tour** (`tips.ts`, `components/TipSheep.tsx`): `useTour()` is who gets it: logged in,
   online, after mount, settings known (never on the server or on the first client render: public
   pages are server-rendered without a user, and the offline snapshot can restore one before

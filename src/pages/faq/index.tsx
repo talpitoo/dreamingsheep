@@ -284,8 +284,8 @@ const FaqPage: BlitzPage = () => {
                   page, and it is for dreamers aged 18 or older: its AI provider&apos;s terms ask
                   for extra safeguards for anyone younger. What is sent, and to whom, is in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Nothing it says is
-                  stored: the conversation lives in your browser tab and is forgotten when you log
-                  out. More in{" "}
+                  stored: the conversation lives in your browser tab and is forgotten when you go to
+                  another page or log out. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation
                   </Link>

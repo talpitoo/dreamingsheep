@@ -38,6 +38,7 @@ const throwingStorage: KeyValueStorage = {
 
 const talking: Conversation = {
   about: { kind: "dream", id: 7 },
+  page: "/dreams",
   messages: [
     { from: "sheep", text: "a door too many.", links: [], note: "only part of it was read" },
     { from: "you", text: "which door?" },
@@ -72,6 +73,12 @@ describe("the conversation in the tab's storage", () => {
     expect(readConversation(storage, 1).about).toEqual({ kind: "dream", id: 7 })
   })
 
+  it("comes back with the page it belongs to", () => {
+    const storage = fakeStorage()
+    writeConversation(storage, 1, talking)
+    expect(readConversation(storage, 1).page).toBe("/dreams")
+  })
+
   it("a reload never comes back waiting", () => {
     const storage = fakeStorage()
     writeConversation(storage, 1, { ...talking, pending: true })
@@ -94,13 +101,25 @@ describe("the conversation in the tab's storage", () => {
       storage.setItem(chatKey(1), JSON.stringify(value))
       return readConversation(storage, 1)
     }
-    const ok = { v: 1, about: null, messages: [{ from: "you", text: "hi" }] }
-    expect(stored(ok).messages).toEqual([{ from: "you", text: "hi" }])
+    const ok = { v: 2, about: null, page: "/faq", messages: [{ from: "you", text: "hi" }] }
+    expect(stored(ok)).toEqual({
+      about: null,
+      page: "/faq",
+      messages: [{ from: "you", text: "hi" }],
+      pending: false,
+    })
     for (const broken of [
       null,
       [],
       "words",
-      { ...ok, v: 2 },
+      // what v6.2's first builds stored had no page: a conversation that belongs nowhere is none
+      { ...ok, v: 1 },
+      { ...ok, v: 3 },
+      { ...ok, page: undefined },
+      { ...ok, page: null },
+      { ...ok, page: 5 },
+      { ...ok, page: "faq" },
+      { ...ok, page: "//evil.example" },
       { ...ok, messages: "none" },
       { ...ok, about: { kind: "user", id: 1 } },
       { ...ok, about: { kind: "dream", id: "1" } },
@@ -126,8 +145,9 @@ describe("the conversation in the tab's storage", () => {
       storage.setItem(
         chatKey(1),
         JSON.stringify({
-          v: 1,
+          v: 2,
           about: null,
+          page: "/faq",
           messages: [
             { from: "sheep", text: "baa", links: [{ href: { pathname }, label: "x" }], note: null },
           ],
@@ -155,6 +175,7 @@ describe("the conversation in the tab's storage", () => {
     writeConversation(storage, 1, talking)
     writeConversation(storage, 1, {
       about: { kind: "dream", id: 7 },
+      page: "/dreams",
       messages: [],
       pending: true,
     })
@@ -163,7 +184,7 @@ describe("the conversation in the tab's storage", () => {
     // and one that got into the storage anyway is read as none
     storage.setItem(
       chatKey(1),
-      JSON.stringify({ v: 1, about: { kind: "dream", id: 7 }, messages: [] })
+      JSON.stringify({ v: 2, about: { kind: "dream", id: 7 }, page: "/dreams", messages: [] })
     )
     expect(readConversation(storage, 1)).toEqual(NO_CONVERSATION)
   })
@@ -174,7 +195,7 @@ describe("the conversation in the tab's storage", () => {
       from: "you" as const,
       text: `m${n}`,
     }))
-    writeConversation(storage, 1, { about: null, messages, pending: false })
+    writeConversation(storage, 1, { about: null, page: "/faq", messages, pending: false })
     const back = readConversation(storage, 1).messages
     expect(back).toHaveLength(MAX_STORED_MESSAGES)
     expect(back[back.length - 1]).toEqual({ from: "you", text: `m${MAX_STORED_MESSAGES + 29}` })

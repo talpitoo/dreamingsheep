@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react"
-import { useRouter } from "next/router"
+import Router, { useRouter } from "next/router"
 import { rpcFetch } from "src/core/rpc-client"
 import { isBrowserOnline } from "src/core/offline/onlineStatus"
 import { interpretDream } from "src/dreams/client"
@@ -7,7 +7,9 @@ import { interpretSymbol } from "src/symbols/client"
 import { sayToElectricSheep } from "src/electricSheep/client"
 import {
   cleanMessage,
+  conversationOn,
   history,
+  jumpTarget,
   linkPageOf,
   localDay,
   type About,
@@ -29,9 +31,8 @@ export interface Copilot {
   forget: () => void // ✕
 }
 
-// The request whose answer is still wanted, for the whole tab (the sheep of this page and of the
-// next one are one sheep): an answer that comes back after ✕, or after a newer question, is
-// nobody's and is dropped.
+// The request whose answer is still wanted, for the whole tab: an answer that comes back after ✕,
+// after a newer question or on another page is nobody's and is dropped.
 let ticket = 0
 
 function interpreted(kind: About["kind"], result: InterpretResult): ChatMessage {
@@ -51,9 +52,23 @@ function answered(result: SayResult): ChatMessage {
 // with a plain request, not a react-query mutation: one started offline would not fail, it would
 // wait and go out on reconnect, behind the user's back. Offline, and without the opt-in, there is
 // nothing: `tour` is whoever is on the tour (TipSheep's `useTour`), null until they are known.
+//
+// A conversation belongs to the page it was started on (maintainer, 2026-12-10): a link that
+// leads to another page, or any other way there, ends it, and the chat starts again. A reload of
+// its own page keeps it. The one link that does not end it is a card of the same page: the sheep
+// goes there by itself (`jumpTarget`).
 export function useCopilot(tour: TipContext | null): Copilot {
-  const router = useRouter()
-  const [conversation, dispatch] = useConversation()
+  const { pathname } = useRouter()
+  const [tabs, dispatch] = useConversation()
+  // what this page has of it: its own conversation, never one that was left on another page
+  const conversation = conversationOn(tabs, pathname)
+  const leftBehind = tabs.page !== null && tabs.page !== pathname
+  useEffect(() => {
+    if (!leftBehind) return
+    ticket++ // its answer, if one is still on its way, is nobody's now
+    dispatch({ type: "forgotten" })
+  }, [leftBehind, dispatch])
+
   const enabled = !!tour?.optedIn
   const hasChat = conversation.messages.length > 0 || conversation.pending
   const talking = enabled && hasChat
@@ -73,7 +88,13 @@ export function useCopilot(tour: TipContext | null): Copilot {
       const mine = ++ticket
       answer.then(
         (message) => {
-          if (mine === ticket) dispatch({ type: "answered", message })
+          if (mine !== ticket) return
+          dispatch({ type: "answered", message })
+          // The answer is one card of this very page: the sheep goes there, nothing to click.
+          // In place, like a card's own "more…": no step in the browser's history. The router
+          // as it is now, not as it was when the question went out.
+          const card = jumpTarget(message, Router.pathname)
+          if (card) void Router.replace(card, undefined, { shallow: true, scroll: false })
         },
         () => {
           if (mine === ticket) dispatch({ type: "failed" })
@@ -86,8 +107,9 @@ export function useCopilot(tour: TipContext | null): Copilot {
   const startAbout = useCallback(
     (about: About) => {
       // the live values: the rendered ones can be a render behind the connection, or a click
-      if (!enabled || !isBrowserOnline() || currentConversation().pending) return
-      if (!dispatch({ type: "started", about }).pending) return // nobody is logged in
+      if (!enabled || !isBrowserOnline()) return
+      if (conversationOn(currentConversation(), pathname).pending) return
+      if (!dispatch({ type: "started", page: pathname, about }).pending) return // nobody is logged in
       const { key } = about.kind === "dream" ? interpretDream : interpretSymbol
       // the card is named by its id, and that is all that is sent: the server reads the row
       wait(
@@ -96,16 +118,16 @@ export function useCopilot(tour: TipContext | null): Copilot {
         )
       )
     },
-    [enabled, dispatch, wait]
+    [enabled, dispatch, wait, pathname]
   )
 
-  const { pathname } = router
   const say = useCallback(
     (typed: string) => {
       const text = cleanMessage(typed)
       if (text === null) return false
-      if (!enabled || !isBrowserOnline() || currentConversation().pending) return false
-      const next = dispatch({ type: "said", text })
+      if (!enabled || !isBrowserOnline()) return false
+      if (conversationOn(currentConversation(), pathname).pending) return false
+      const next = dispatch({ type: "said", page: pathname, text })
       if (!next.pending) return false
       wait(
         rpcFetch(sayToElectricSheep.key, {

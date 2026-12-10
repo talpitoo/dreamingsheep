@@ -17,7 +17,7 @@ export const SETTINGS_LABEL = {
     "or that symbol's name, your note on it and its counts. ",
   never: "Your email and username are never sent.",
   after:
-    " Nothing it says is stored on our server: the conversation stays in your browser tab until you forget it, close the tab or log out.",
+    " Nothing it says is stored on our server: the conversation stays in your browser tab until you forget it, go to another page, close the tab or log out.",
 }
 
 export const SILENCE_COPY: Record<SheepSilence, string> = {

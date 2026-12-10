@@ -152,10 +152,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       The electric sheep keeps nothing on our server: what you typed and what it
-                      answered live in your browser tab only, until you forget the chat (its ✕),
-                      close the tab or log out. The interpretations its first version stored with
-                      dreams and symbols were deleted in December 2026 (backups made before that may
-                      hold them for up to 90 days, like any deleted data)
+                      answered live in your browser tab only, until you forget the chat (its ✕), go
+                      to another page, close the tab or log out. The interpretations its first
+                      version stored with dreams and symbols were deleted in December 2026 (backups
+                      made before that may hold them for up to 90 days, like any deleted data)
                     </li>
                     <li>Inactive accounts may be deleted after 2 years (with notice)</li>
                   </ul>
@@ -292,12 +292,12 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       <strong>Electric sheep conversation</strong> — If you switched the electric
                       sheep on, your conversation with it (what you typed and what it answered) is
-                      kept in this browser tab only, so that it survives a reload and follows you
-                      from page to page (essential, sessionStorage key <code>ds.chat.*</code>). It
-                      is removed when you forget the chat with its ✕, start a new one with a speech
-                      bubble button, untick the electric sheep, log out, delete your account or
-                      close the tab. It is stored nowhere else, and it is not shown while you are
-                      offline.
+                      kept in this browser tab only, so that it survives a reload of the page you
+                      are on (essential, sessionStorage key <code>ds.chat.*</code>). It is removed
+                      when you forget the chat with its ✕, start a new one with a speech bubble
+                      button, go to another page, untick the electric sheep, log out, delete your
+                      account or close the tab. It is stored nowhere else, and it is not shown while
+                      you are offline.
                     </li>
                   </ul>
                 </Typography>
@@ -394,7 +394,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 <Typography variant="body1" className="mb-6">
                   It does not read over your shoulder. It sees a dream, or a symbol with the dreams
                   tagged with it, only when you hand it one, and whatever you type to it. It keeps
-                  no diary of its own either: what it told you is gone when you close the tab.
+                  no diary of its own either: what it told you is gone when you leave the page.
                 </Typography>
 
                 <Typography variant="h6" component="h3">

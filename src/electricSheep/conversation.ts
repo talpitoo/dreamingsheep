@@ -3,7 +3,8 @@ import type { SheepSilence } from "src/electricSheep/interpretation"
 
 // The conversation with the electric sheep, as a pure state machine (issue #49). It lives in the
 // browser tab only: nothing of it is stored on the server, and the tab forgets it on ✕, on a new
-// speech bubble click and on logout. Shared by client and server: types, limits and pure helpers.
+// speech bubble click, on another page and on logout. Shared by client and server: types, limits
+// and pure helpers.
 
 export const MAX_MESSAGE_CHARS = 1000 // of one typed message
 export const MAX_EXCHANGES = 10 // sent along with a message
@@ -21,10 +22,24 @@ export type ChatMessage =
   | { from: "sheep"; silence: SheepSilence } // a shrug: no answer, and why
 export interface Conversation {
   about: About | null
+  // The page it was started on, as the router names it ("/dreams", "/blog/<post>"). A
+  // conversation belongs to that page (maintainer, 2026-12-10): on any other page the chat
+  // starts again. null: no conversation.
+  page: string | null
   messages: ChatMessage[]
   pending: boolean // an answer is on its way: one thing is asked at a time
 }
-export const NO_CONVERSATION: Conversation = { about: null, messages: [], pending: false }
+export const NO_CONVERSATION: Conversation = {
+  about: null,
+  page: null,
+  messages: [],
+  pending: false,
+}
+// The conversation as this page has it: its own, or none (one of another page is not shown here,
+// is not sent along, and holds nothing back)
+export function conversationOn(conversation: Conversation, page: string): Conversation {
+  return conversation.page === page ? conversation : NO_CONVERSATION
+}
 // What a typed message is answered with (sayToElectricSheep)
 export type SayResult =
   | { ok: true; text: string; links: ChatLink[] }
@@ -57,8 +72,8 @@ export function localDay(now: Date): string {
 }
 
 export type ConversationEvent =
-  | { type: "started"; about: About } // a speech bubble click: forgets what was there
-  | { type: "said"; text: string }
+  | { type: "started"; page: string; about: About } // a speech bubble click: forgets what was there
+  | { type: "said"; page: string; text: string }
   | { type: "answered"; message: ChatMessage }
   | { type: "failed" } // the unavailable shrug
   | { type: "abandoned" } // the page goes away with an answer still on its way
@@ -66,24 +81,30 @@ export type ConversationEvent =
 
 export function nextConversation(state: Conversation, event: ConversationEvent): Conversation {
   switch (event.type) {
-    // while an answer is on its way nothing else is asked: that ask cannot be taken back
+    // while an answer is on its way nothing else is asked: that ask cannot be taken back. On
+    // this page, that is: what was left on another page holds nothing back here
     case "started":
-      return state.pending ? state : { about: event.about, messages: [], pending: true }
-    case "said":
-      if (state.pending) return state
+      return conversationOn(state, event.page).pending
+        ? state
+        : { about: event.about, page: event.page, messages: [], pending: true }
+    case "said": {
+      const here = conversationOn(state, event.page)
+      if (here.pending) return state
       return {
-        about: state.about,
-        messages: [...state.messages, { from: "you", text: event.text }],
+        about: here.about,
+        page: event.page,
+        messages: [...here.messages, { from: "you", text: event.text }],
         pending: true,
       }
+    }
     // an answer nobody waits for (✕ came first) is dropped
     case "answered":
       if (!state.pending) return state
-      return { about: state.about, messages: [...state.messages, event.message], pending: false }
+      return { ...state, messages: [...state.messages, event.message], pending: false }
     case "failed":
       if (!state.pending) return state
       return {
-        about: state.about,
+        ...state,
         messages: [...state.messages, { from: "sheep", silence: "unavailable" }],
         pending: false,
       }
@@ -94,13 +115,22 @@ export function nextConversation(state: Conversation, event: ConversationEvent):
       if (!state.pending) return state
       const last = state.messages[state.messages.length - 1]
       const messages = last?.from === "you" ? state.messages.slice(0, -1) : state.messages
-      return messages.length === 0
-        ? NO_CONVERSATION
-        : { about: state.about, messages, pending: false }
+      return messages.length === 0 ? NO_CONVERSATION : { ...state, messages, pending: false }
     }
     case "forgotten":
       return NO_CONVERSATION
   }
+}
+
+// Where the sheep goes by itself after an answer (maintainer, 2026-12-10): when the answer's one
+// link names a card of the very page it is on (`?id=`, src/core/cardLink.ts), that card is the
+// answer, and there is nothing to click. A card of another page stays a link, and so does
+// anything that is no card (a search, a day, a page as a whole) and an answer with several places.
+export function jumpTarget(message: ChatMessage, pathname: string): RouteUrlObject | null {
+  if (message.from !== "sheep" || !("links" in message) || message.links.length !== 1) return null
+  const { href } = message.links[0]!
+  const card = href.query?.id
+  return href.pathname === pathname && card !== undefined && card !== "" ? href : null
 }
 
 // What a shrug of the sheep's answered, by its place in the conversation: a typed message (the one

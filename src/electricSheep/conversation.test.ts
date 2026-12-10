@@ -6,7 +6,9 @@ import {
   MAX_MESSAGE_CHARS,
   NO_CONVERSATION,
   cleanMessage,
+  conversationOn,
   history,
+  jumpTarget,
   linkPageOf,
   localDay,
   nextConversation,
@@ -17,12 +19,19 @@ import {
 
 const you = (text: string): ChatMessage => ({ from: "you", text })
 const sheep = (text: string): ChatMessage => ({ from: "sheep", text, links: [], note: null })
+// the page the conversations of these tests are on
+const PAGE = "/dreams"
 
 describe("nextConversation", () => {
   // the page goes away (a reload, a full-page link) with an answer on its way: what was asked
   // and not answered is taken back, and nothing is left waiting or shrugging
   it("abandoned: a card's button that got no answer leaves no conversation", () => {
-    const asked: Conversation = { about: { kind: "dream", id: 1 }, messages: [], pending: true }
+    const asked: Conversation = {
+      about: { kind: "dream", id: 1 },
+      page: PAGE,
+      messages: [],
+      pending: true,
+    }
     expect(nextConversation(asked, { type: "abandoned" })).toEqual(NO_CONVERSATION)
   })
 
@@ -30,22 +39,25 @@ describe("nextConversation", () => {
     const about = { kind: "symbol" as const, id: 7 }
     const asked: Conversation = {
       about,
+      page: PAGE,
       messages: [sheep("baa"), you("and?"), sheep("baa baa"), you("and then?")],
       pending: true,
     }
     expect(nextConversation(asked, { type: "abandoned" })).toEqual({
       about,
+      page: PAGE,
       messages: [sheep("baa"), you("and?"), sheep("baa baa")],
       pending: false,
     })
     // the first thing typed: nothing is left at all
-    const first: Conversation = { about: null, messages: [you("hi")], pending: true }
+    const first: Conversation = { about: null, page: PAGE, messages: [you("hi")], pending: true }
     expect(nextConversation(first, { type: "abandoned" })).toEqual(NO_CONVERSATION)
   })
 
   it("abandoned: with nothing on its way, nothing changes", () => {
     const settled: Conversation = {
       about: null,
+      page: PAGE,
       messages: [you("hi"), sheep("baa")],
       pending: false,
     }
@@ -56,13 +68,15 @@ describe("nextConversation", () => {
   it("a speech bubble click starts over, about that card, and waits", () => {
     const talking: Conversation = {
       about: { kind: "dream", id: 1 },
+      page: PAGE,
       messages: [you("hi")],
       pending: false,
     }
     expect(
-      nextConversation(talking, { type: "started", about: { kind: "symbol", id: 7 } })
+      nextConversation(talking, { type: "started", page: PAGE, about: { kind: "symbol", id: 7 } })
     ).toEqual({
       about: { kind: "symbol", id: 7 },
+      page: PAGE,
       messages: [],
       pending: true,
     })
@@ -71,31 +85,39 @@ describe("nextConversation", () => {
   it("typing keeps the card the conversation is about, and one thing is asked at a time", () => {
     const said = nextConversation(NO_CONVERSATION, {
       type: "said",
+      page: PAGE,
       text: "where are my flying dreams?",
     })
     expect(said).toEqual({
       about: null,
+      page: PAGE,
       messages: [you("where are my flying dreams?")],
       pending: true,
     })
-    expect(nextConversation(said, { type: "said", text: "again" })).toBe(said)
+    expect(nextConversation(said, { type: "said", page: PAGE, text: "again" })).toBe(said)
     // a speech bubble click while it waits asks nothing either
-    expect(nextConversation(said, { type: "started", about: { kind: "dream", id: 2 } })).toBe(said)
+    expect(
+      nextConversation(said, { type: "started", page: PAGE, about: { kind: "dream", id: 2 } })
+    ).toBe(said)
 
     const aboutADream: Conversation = {
       about: { kind: "dream", id: 1 },
+      page: PAGE,
       messages: [sheep("a door too many.")],
       pending: false,
     }
-    expect(nextConversation(aboutADream, { type: "said", text: "which door?" })).toEqual({
+    expect(
+      nextConversation(aboutADream, { type: "said", page: PAGE, text: "which door?" })
+    ).toEqual({
       about: { kind: "dream", id: 1 },
+      page: PAGE,
       messages: [sheep("a door too many."), you("which door?")],
       pending: true,
     })
   })
 
   it("an answer, a shrug and a failure all end the wait", () => {
-    const waiting = nextConversation(NO_CONVERSATION, { type: "said", text: "baa?" })
+    const waiting = nextConversation(NO_CONVERSATION, { type: "said", page: PAGE, text: "baa?" })
     const answer: ChatMessage = {
       from: "sheep",
       text: "baa.",
@@ -104,17 +126,20 @@ describe("nextConversation", () => {
     }
     expect(nextConversation(waiting, { type: "answered", message: answer })).toEqual({
       about: null,
+      page: PAGE,
       messages: [you("baa?"), answer],
       pending: false,
     })
     const shrug: ChatMessage = { from: "sheep", silence: "limit" }
     expect(nextConversation(waiting, { type: "answered", message: shrug })).toEqual({
       about: null,
+      page: PAGE,
       messages: [you("baa?"), shrug],
       pending: false,
     })
     expect(nextConversation(waiting, { type: "failed" })).toEqual({
       about: null,
+      page: PAGE,
       messages: [you("baa?"), { from: "sheep", silence: "unavailable" }],
       pending: false,
     })
@@ -123,6 +148,7 @@ describe("nextConversation", () => {
   it("✕ forgets everything, the card too, even while it waits", () => {
     const waiting = nextConversation(NO_CONVERSATION, {
       type: "started",
+      page: PAGE,
       about: { kind: "dream", id: 1 },
     })
     expect(nextConversation(waiting, { type: "forgotten" })).toBe(NO_CONVERSATION)
@@ -139,10 +165,99 @@ describe("nextConversation", () => {
   })
 
   it("never changes the state it was given", () => {
-    const before: Conversation = { about: null, messages: [you("a")], pending: true }
+    const before: Conversation = { about: null, page: PAGE, messages: [you("a")], pending: true }
     const copy = JSON.parse(JSON.stringify(before))
     nextConversation(before, { type: "answered", message: sheep("b") })
     expect(before).toEqual(copy)
+  })
+})
+
+// A conversation belongs to the page it was started on (maintainer, 2026-12-10): on another page
+// the chat starts again.
+describe("a conversation and its page", () => {
+  const onDreams: Conversation = {
+    about: { kind: "dream", id: 1 },
+    page: "/dreams",
+    messages: [sheep("a door too many."), you("which?"), sheep("the red one.")],
+    pending: false,
+  }
+
+  it("is the conversation on its own page, and none on any other", () => {
+    expect(conversationOn(onDreams, "/dreams")).toBe(onDreams)
+    expect(conversationOn(onDreams, "/symbols")).toBe(NO_CONVERSATION)
+    expect(conversationOn(onDreams, "/blog/use-case-four-dreaming-offline")).toBe(NO_CONVERSATION)
+    expect(conversationOn(NO_CONVERSATION, "/dreams")).toBe(NO_CONVERSATION)
+  })
+
+  it("what is typed on another page starts a new one: no card, nothing said before", () => {
+    expect(
+      nextConversation(onDreams, { type: "said", page: "/symbols", text: "and here?" })
+    ).toEqual({ about: null, page: "/symbols", messages: [you("and here?")], pending: true })
+  })
+
+  it("an answer still on its way on the page that was left holds nothing back", () => {
+    const waiting: Conversation = { ...onDreams, messages: [you("hm?")], pending: true }
+    expect(
+      nextConversation(waiting, { type: "said", page: "/symbols", text: "and here?" })
+    ).toEqual({ about: null, page: "/symbols", messages: [you("and here?")], pending: true })
+    expect(
+      nextConversation(waiting, {
+        type: "started",
+        page: "/symbols",
+        about: { kind: "symbol", id: 7 },
+      })
+    ).toEqual({ about: { kind: "symbol", id: 7 }, page: "/symbols", messages: [], pending: true })
+  })
+
+  it("a reload in the middle keeps the page", () => {
+    const waiting = nextConversation(onDreams, { type: "said", page: "/dreams", text: "and?" })
+    expect(nextConversation(waiting, { type: "abandoned" })).toEqual(onDreams)
+  })
+})
+
+// An answer that points at one card of the page the sheep is on: the sheep goes there by itself
+describe("jumpTarget", () => {
+  const answer = (...links: { pathname: string; query?: Record<string, string | number> }[]) =>
+    ({
+      from: "sheep",
+      text: "it is on that card.",
+      links: links.map((href) => ({ href, label: "a card" })),
+      note: null,
+    } as ChatMessage)
+  const card = { pathname: "/privacy-policy", query: { id: "international-transfers" } }
+
+  it("is the one link of an answer, when it names a card of this page", () => {
+    expect(jumpTarget(answer(card), "/privacy-policy")).toEqual(card)
+    const symbol = { pathname: "/symbols", query: { id: 887 } }
+    expect(jumpTarget(answer(symbol), "/symbols")).toEqual(symbol)
+  })
+
+  it("is nothing for a card of another page: that stays a link to click", () => {
+    expect(jumpTarget(answer(card), "/terms-of-service")).toBeNull()
+    expect(jumpTarget(answer({ pathname: "/blog", query: { id: "a-post" } }), "/blog/a-post")).toBe(
+      null
+    )
+  })
+
+  it("is nothing when the link names no card: a search, the page itself, a day", () => {
+    expect(
+      jumpTarget(answer({ pathname: "/search", query: { q: "lighthouse" } }), "/search")
+    ).toBeNull()
+    expect(jumpTarget(answer({ pathname: "/privacy-policy" }), "/privacy-policy")).toBeNull()
+    expect(
+      jumpTarget(answer({ pathname: "/dreams", query: { date: "2026-12-09" } }), "/dreams")
+    ).toBeNull()
+  })
+
+  it("is nothing when the answer has more than one link, or none: no place is the answer", () => {
+    const other = { pathname: "/privacy-policy", query: { id: "cookies" } }
+    expect(jumpTarget(answer(card, other), "/privacy-policy")).toBeNull()
+    expect(jumpTarget(answer(), "/privacy-policy")).toBeNull()
+  })
+
+  it("is nothing for a shrug and for what was typed", () => {
+    expect(jumpTarget({ from: "sheep", silence: "limit" }, "/privacy-policy")).toBeNull()
+    expect(jumpTarget(you("where?"), "/privacy-policy")).toBeNull()
   })
 })
 

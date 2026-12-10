@@ -169,9 +169,14 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   typed message at `low` with a JSON schema for the answer (text + link targets).
 - **Nothing the sheep says is stored on the server**: no column, no table, no log. The
   conversation lives in the browser tab (`sessionStorage`, `ds.chat.<userId>`) and is forgotten by
-  its ✕, by a new speech bubble click (which starts a fresh one), by unticking the opt-in, on
-  logout and account deletion (`forgetDeviceData`), and when the tab closes; other users' are
-  dropped at boot (`forgetOtherConversations`). Two tabs are two conversations.
+  its ✕, by a new speech bubble click (which starts a fresh one), on any other page, by unticking
+  the opt-in, on logout and account deletion (`forgetDeviceData`), and when the tab closes; other
+  users' are dropped at boot (`forgetOtherConversations`). Two tabs are two conversations.
+- **A conversation belongs to the page it was started on** (maintainer, 2026-12-10: "the chat
+  should restart"). A link to another page, or any other way there, ends it: forgotten, not
+  hidden, so Back does not bring it back. A reload of its own page keeps it. One link does not
+  end it and needs no click: when an answer's only link names a card of the very page the sheep is
+  on (`?id=`), the sheep goes to that card by itself, in place (`jumpTarget`).
 - **Dream text, typed text, prompts and answers never reach a log or an error message**:
   `rpc-server` logs every thrown error, so the provider never throws and `InvalidMessageError`
   carries nothing of what was sent. The provider's one failure line carries only the status, error
