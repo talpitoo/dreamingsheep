@@ -299,3 +299,29 @@ CLAUDE.md's electric sheep rules are rewritten for all of the above.
 - The shape of the shared link piece, the tip sheep and the bubble's thread.
 - The slugs and the registry's sentences (reviewed by the maintainer).
 - The caps' exact numbers; whether the fixed part of the prompt is cached.
+
+## Changed after the first test round (2026-12-10)
+
+The maintainer tried the build with real answers. Where this section and a part above disagree,
+this section is what the code does.
+
+- **Part 4, "The conversation goes with the sheep from page to page": no longer.** A conversation
+  belongs to the page it was started on (the router's pathname: another day, another page of a
+  list or another search is the same page). On any other page it is forgotten, not hidden, so
+  Back does not bring it back; a reload of its own page keeps it. Maintainer: "It is okay to have
+  a chat conversation on one page but once we link to a different page the chat should restart."
+- **Part 4, links:** when an answer's only link names a card of the page the sheep is on, the
+  sheep goes to that card by itself (the address is replaced in place, the conversation stays in
+  the bubble). Any other link waits for a click.
+- **Part 1, the expanded state:** in a list of cards the card the sheep stands on is the expanded
+  one, linked or not, and the sheep and its bubble stay while that card is edited. "… more" /
+  "less" reads as the end of the description, not as a button, and "less" is offered only where
+  it would fold the card.
+- **Part 3, Settings:** no tips there. Under its own card the sheep says what the box switches
+  on; under any other card a link opened, one hardcoded line about that card.
+- **Part 4, the prompt:** what the sheep cannot see (a chart, a count, the filters in use) it
+  explains how to find, step by step, by the labels of the page's own controls. Nothing more is
+  sent for that.
+- **Asked for, not decided:** letting the sheep look numbers up in the journal by itself. It
+  would change "the model gets no tools", "a count never goes to the model" and the consent
+  texts, so it is a decision of its own.
