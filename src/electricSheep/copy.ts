@@ -59,6 +59,9 @@ export function partialNote(
 // short, like the real ones since the prompt asks for one short answer (maintainer, 2026-12-08)
 export const PLACEHOLDER_READING =
   "[placeholder interpretation, no AI was asked] baa. every dream has one door too many. which one did you leave closed?"
+// the same for a typed message: it comes with a search for the first word typed (chatPrompt.ts)
+export const PLACEHOLDER_ANSWER =
+  "[placeholder answer, no AI was asked] baa. the journal can look that up for you."
 export const BUBBLE_CAPTION =
   "interpreted by the electric sheep, a dream oracle AI · take it lightly"
 // The card button's icon, by its accessible name: how a line that shows it inline reads

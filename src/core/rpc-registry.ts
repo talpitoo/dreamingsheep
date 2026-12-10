@@ -35,6 +35,7 @@ import resendOtp from "src/auth/mutations/resendOtp"
 import forgotPassword from "src/auth/mutations/forgotPassword"
 import resetPassword from "src/auth/mutations/resetPassword"
 import changePassword from "src/auth/mutations/changePassword"
+import sayToElectricSheep from "src/electricSheep/mutations/sayToElectricSheep"
 
 export const rpcRegistry: Record<string, (input: any, ctx: any) => Promise<any>> = {
   getDream,
@@ -71,4 +72,5 @@ export const rpcRegistry: Record<string, (input: any, ctx: any) => Promise<any>>
   forgotPassword,
   resetPassword,
   changePassword,
+  sayToElectricSheep,
 }

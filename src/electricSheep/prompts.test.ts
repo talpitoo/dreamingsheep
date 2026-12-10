@@ -13,7 +13,9 @@ import {
   MIN_SYMBOL_DREAM_PIECE_CHARS,
   SYMBOL_DREAMS_BUDGET_CHARS,
   SYSTEM_PROMPT,
+  buildDreamAbout,
   buildDreamPrompt,
+  buildSymbolAbout,
   buildSymbolPrompt,
   isDreamTooThin,
 } from "./prompts"
@@ -458,4 +460,51 @@ it("enum values: N_A is sent as n/a, other underscores become spaces", () => {
   expect(user).toContain("Recall: n/a")
   expect(user).not.toContain("n a")
   expect(user).toContain("Type: sleep paralysis")
+})
+
+// issue #49: nothing the sheep says is stored, and a typed message may follow an interpretation
+it("the system prompt no longer says an interpretation is saved, or that nobody can answer", () => {
+  expect(SYSTEM_PROMPT).not.toMatch(/saved next to it|Nobody can answer|is kept in someone/)
+  // it still answers as if nothing followed
+  expect(SYSTEM_PROMPT).toContain("never ask for more details and never offer to continue")
+})
+it("the dream a conversation is about is the dream as an interpretation sends it, minus the ask", () => {
+  const about = buildDreamAbout(DREAM, JOURNAL)
+  const { user } = buildDreamPrompt(DREAM, JOURNAL)
+  const itself = user.slice(user.indexOf("Title:"), user.indexOf("</dream>") + "</dream>".length)
+  expect(itself).toContain("owl (in 7 of 143 dreams)")
+  expect(about).toContain(itself)
+  expect(about).not.toContain("Read this dream.")
+  expect(about).not.toContain(ANSWER_IN_ENGLISH)
+})
+it("a long dream a conversation is about is cut where an interpretation cuts it, and says so", () => {
+  const long = { ...DREAM, description: "a".repeat(MAX_DREAM_CHARS) + "TAIL" }
+  const about = buildDreamAbout(long, JOURNAL)
+  expect(about).not.toContain("TAIL")
+  expect(about).toContain("it was cut here for length")
+})
+it("the symbol a conversation is about: its name, its note and its counts, never its dreams", () => {
+  const about = buildSymbolAbout({
+    name: "red room",
+    description: "where it started",
+    dreams: 12,
+    totalDreams: 143,
+  })
+  expect(about).toContain("Symbol: red room")
+  expect(about).toContain("The dreamer's own note on it: where it started")
+  expect(about).toContain("12 of their 143 dreams")
+  expect(about).not.toMatch(/<dreams?>/)
+  expect(buildSymbolAbout({ name: "x", description: null, dreams: 0, totalDreams: 0 })).toContain(
+    "The dreamer's own note on it: none"
+  )
+})
+it("the symbol a conversation is about is capped like a symbol that is read", () => {
+  const about = buildSymbolAbout({
+    name: "n".repeat(MAX_SYMBOL_NAME_CHARS) + "NAMETAIL",
+    description: "d".repeat(MAX_SYMBOL_NOTE_CHARS) + "NOTETAIL",
+    dreams: 3,
+    totalDreams: 9,
+  })
+  expect(about).not.toContain("NAMETAIL")
+  expect(about).not.toContain("NOTETAIL")
 })

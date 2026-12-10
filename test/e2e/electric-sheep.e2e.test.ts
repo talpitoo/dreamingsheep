@@ -1,3 +1,4 @@
+import { readFileSync } from "fs"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, HTTPRequest, Page } from "puppeteer"
 import {
@@ -22,6 +23,7 @@ import {
   FAQ_SHEEP,
   LANDING_SHEEP_SIGNATURE,
   partialNote,
+  PLACEHOLDER_ANSWER,
   PRIVACY_SHEEP,
   SETTINGS_LABEL,
   SETTINGS_SHEEP,
@@ -350,13 +352,146 @@ describe("endpoints (placeholder mode)", () => {
     expect(read.status).toBe(404)
   })
 
+  // ---- a typed message (issue #49): sayToElectricSheep ------------------------------------
+  // a word no dream has, in whatever is typed here: the placeholder answers with a search for the
+  // first word typed, and the server's log is searched for it at the end
+  const token = `sheepword${Date.now()}`
+  const said = (text: string, extra: Record<string, unknown> = {}) => ({
+    text,
+    history: [],
+    page: "search",
+    about: null,
+    today: new Date().toISOString().slice(0, 10),
+    ...extra,
+  })
+
+  it("a typed message is answered with text and a link that says how many dreams it finds", async () => {
+    await createDream("typed 1", `${RICH} ${token}`)
+    await createDream("typed 2", `${token}: ${RICH}`)
+    const { status, result } = await rpc(
+      zhuangzi,
+      "sayToElectricSheep",
+      said(`  ${token} where did it go?  `)
+    )
+    expect(status).toBe(200)
+    expect(result, "restart the dev server with ELECTRIC_SHEEP_STUB=1").toEqual({
+      ok: true,
+      text: PLACEHOLDER_ANSWER,
+      links: [
+        {
+          href: { pathname: "/search", query: { q: token } },
+          label: `Search: "${token}" · 2 dreams`,
+        },
+      ],
+    })
+  })
+
+  it("the count is of the caller's own dreams: someone else finds none", async () => {
+    const { status, result } = await rpc(dalecooper!, "sayToElectricSheep", said(`${token}?`))
+    expect(status).toBe(200)
+    expect(result.links).toEqual([
+      {
+        href: { pathname: "/search", query: { q: token } },
+        label: `Search: "${token}" · 0 dreams`,
+      },
+    ])
+  })
+
+  it("a conversation may be about the caller's own dream or symbol, with what was said before", async () => {
+    const history = [
+      { from: "sheep", text: "baa. a field of clocks." },
+      { from: "you", text: `${token} which clock?` },
+      { from: "sheep", text: "the one that was right." },
+    ]
+    for (const about of [
+      { kind: "dream", id: rich },
+      { kind: "dream", id: thin }, // too short to be read: answered all the same, without it
+      { kind: "symbol", id: mine },
+    ]) {
+      const { status, result } = await rpc(
+        zhuangzi,
+        "sayToElectricSheep",
+        said(`${token} and then?`, { about, history })
+      )
+      expect(status, JSON.stringify(about)).toBe(200)
+      expect(result.ok, JSON.stringify(about)).toBe(true)
+    }
+  })
+
+  it("another user's dream or symbol, a built-in symbol and a card that is not there are a 404", async () => {
+    const builtIns = await rpc(zhuangzi, "getSymbols", { where: { builtIn: true }, take: 1 })
+    for (const [who, about] of [
+      [dalecooper!, { kind: "dream", id: rich }],
+      [dalecooper!, { kind: "symbol", id: mine }],
+      [zhuangzi, { kind: "symbol", id: builtIns.result.symbols[0].id }],
+      [zhuangzi, { kind: "dream", id: 2_000_000_000 }],
+    ] as const) {
+      const { status, error } = await rpc(who, "sayToElectricSheep", said(`${token}?`, { about }))
+      expect(status, JSON.stringify(about)).toBe(404)
+      expect(error?.name).toBe("NotFoundError")
+    }
+  })
+
+  it("what is too long, too much or not a message is refused with a 400 that repeats nothing", async () => {
+    const entry = { from: "you", text: token }
+    for (const [why, input] of [
+      ["1,001 characters", said(token + "a".repeat(1001 - token.length))],
+      ["nothing but spaces", said("   ")],
+      ["21 earlier messages", said(token, { history: Array(21).fill(entry) })],
+      [
+        "an earlier message of 4,001",
+        said(token, { history: [{ from: "you", text: "a".repeat(4001) }] }),
+      ],
+      ["a third voice", said(token, { history: [{ from: "system", text: token }] })],
+      ["an unknown page", said(token, { page: `${token}-page` })],
+      ["an unknown kind of card", said(token, { about: { kind: token, id: 1 } })],
+      ["no message at all", null],
+    ] as const) {
+      const { status, error } = await rpc(zhuangzi, "sayToElectricSheep", input)
+      expect(status, why).toBe(400)
+      expect(error?.name, why).toBe("InvalidMessageError")
+      expect(error?.message, why).not.toContain(token)
+    }
+    // exactly 1,000 and exactly ten exchanges go through
+    const most = await rpc(
+      zhuangzi,
+      "sayToElectricSheep",
+      said(token + " " + "a".repeat(999 - token.length), { history: Array(20).fill(entry) })
+    )
+    expect(most.status).toBe(200)
+  })
+
+  it("nobody logged in: 401", async () => {
+    const context = await browser.createIncognitoBrowserContext()
+    const anonymous = await context.newPage()
+    try {
+      await anonymous.goto(`${BASE}/faq`, { waitUntil: "domcontentloaded" })
+      const { status } = await rpc(anonymous, "sayToElectricSheep", said(`${token}?`))
+      expect(status).toBe(401)
+    } finally {
+      await context.close()
+    }
+  })
+
+  // only where the suite was told where that server writes (see vitest.config.e2e.mts)
+  it.skipIf(!process.env.E2E_SERVER_LOG)(
+    "nothing that was typed is in the server's log, answered or refused",
+    async () => {
+      await sleep(500)
+      const log = readFileSync(process.env.E2E_SERVER_LOG!, "utf8")
+      expect(log).toContain("sayToElectricSheep") // the right file: the requests are in it
+      expect(log).not.toContain(token)
+    }
+  )
+
   it("switched off: 403", async () => {
     await setCheckboxSetting(zhuangzi, "electric-sheep", false)
-    for (const [name, id] of [
-      ["interpretDream", rich],
-      ["interpretSymbol", mine],
+    for (const [name, input] of [
+      ["interpretDream", { id: rich }],
+      ["interpretSymbol", { id: mine }],
+      ["sayToElectricSheep", said("hello")],
     ] as const) {
-      const { status, error } = await rpc(zhuangzi, name, { id })
+      const { status, error } = await rpc(zhuangzi, name, input)
       expect(status, name).toBe(403)
       expect(error?.name, name).toBe("AuthorizationError")
     }

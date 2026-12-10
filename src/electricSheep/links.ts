@@ -14,7 +14,8 @@ export const MAX_LINKS = 3 // under one answer
 const MAX_Q_CHARS = 100 // of a search's words
 
 const CARD_PAGES = ["faq", "privacy-policy", "terms-of-service", "settings"] as const
-const PAGES = [
+// every page of the journal a link can lead to; also the pages a typed message can come from
+export const LINK_PAGES = [
   "dreams",
   "symbols",
   "search",
@@ -25,7 +26,7 @@ const PAGES = [
   "privacy-policy",
   "terms-of-service",
 ] as const
-type Page = typeof PAGES[number]
+export type LinkPage = typeof LINK_PAGES[number]
 const RANGES = ["day", "week", "month", "custom", "all"] as const
 
 const MONTHS = [
@@ -78,7 +79,7 @@ const filters = {
 export const LinkTarget = z.discriminatedUnion("kind", [
   // a card of a hand-written page, or a post's card on the blog's index
   z.object({ kind: z.literal("card"), page: z.enum([...CARD_PAGES, "blog"]), id: z.string() }),
-  z.object({ kind: z.literal("page"), page: z.enum(PAGES) }),
+  z.object({ kind: z.literal("page"), page: z.enum(LINK_PAGES) }),
   z.object({ kind: z.literal("search"), ...filters }),
   z.object({ kind: z.literal("stats"), ...filters }),
   z.object({ kind: z.literal("symbol"), name: z.string() }), // its card on the symbols page
@@ -116,7 +117,7 @@ export const LINK_TARGET_JSON_SCHEMA: object = {
       },
       ["kind", "page", "id"]
     ),
-    shape({ kind: { type: "string", const: "page" }, page: strings(PAGES) }, ["kind", "page"]),
+    shape({ kind: { type: "string", const: "page" }, page: strings(LINK_PAGES) }, ["kind", "page"]),
     shape(
       {
         kind: strings(["search", "stats"]),
@@ -156,7 +157,7 @@ export interface LinkWorld {
 // `search`: the filters behind a Search or Stats link, for the caller to count the dreams with
 export type ResolvedLink = { href: RouteUrlObject; label: string; search?: DreamSearchValues }
 
-const PAGE_ROUTES: Record<Page, () => RouteUrlObject> = {
+const PAGE_ROUTES: Record<LinkPage, () => RouteUrlObject> = {
   dreams: () => Routes.DreamsPage(),
   symbols: () => Routes.SymbolsPage(),
   search: () => Routes.SearchPage(),
@@ -167,7 +168,7 @@ const PAGE_ROUTES: Record<Page, () => RouteUrlObject> = {
   "privacy-policy": () => Routes.PrivacyPolicyPage(),
   "terms-of-service": () => Routes.TermsOfServicePage(),
 }
-const PAGE_LABELS: Record<Page, string> = {
+export const PAGE_LABELS: Record<LinkPage, string> = {
   dreams: "Dreams",
   symbols: "Symbols",
   search: "Search",
