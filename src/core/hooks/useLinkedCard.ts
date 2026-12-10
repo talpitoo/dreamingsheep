@@ -1,0 +1,44 @@
+import { useCallback, useEffect, useRef, type RefObject } from "react"
+import { useRouter } from "next/router"
+import { isLinkedCard, withCard } from "src/core/cardLink"
+
+export interface LinkedCard {
+  ref: RefObject<HTMLDivElement> // what scrolls into view when the card becomes the linked one
+  linked: boolean // the address names this card: show it in the expanded state
+  expand: () => void // "more…": name this card in the address
+  fold: () => void // "less": name none
+}
+
+// One card's side of a card link (`src/core/cardLink.ts`): is it the one the address names, and
+// scroll to it each time it becomes that. Only one card can be named, so only one is expanded.
+// "more…" and "less" rewrite the address in place: no step in the browser's history, no jump.
+export function useLinkedCard(id: string | number): LinkedCard {
+  const router = useRouter()
+  const ref = useRef<HTMLDivElement>(null)
+  // statically optimized pages have an empty query until the router is ready
+  const linked = router.isReady && isLinkedCard(router.query, id)
+
+  useEffect(() => {
+    if (linked) ref.current?.scrollIntoView({ behavior: "smooth" })
+  }, [linked])
+
+  const name = useCallback(
+    (card: string | number | null) => {
+      void router.replace(
+        { pathname: router.pathname, query: withCard(router.query, card) },
+        undefined,
+        {
+          shallow: true,
+          scroll: false,
+        }
+      )
+    },
+    [router]
+  )
+  const expand = useCallback(() => name(id), [name, id])
+  const fold = useCallback(() => name(null), [name])
+
+  return { ref, linked, expand, fold }
+}
+
+export default useLinkedCard
