@@ -3,8 +3,9 @@ import { Browser, Page } from "puppeteer"
 import { BASE, launchBrowser, login, newPage, rpc, sleep, submitForm, waitForText } from "./helpers"
 
 // A link to a card is `?id=<card>`: the card is scrolled to and shown in the expanded state (as
-// wide as a card in edit mode, still grey), never opened for editing. "more…" expands a card the
-// same way, and only one card of a page is expanded at a time.
+// wide as a card in edit mode, still grey), never opened for editing. "… more" expands a card the
+// same way, and only one card of a page is expanded at a time: in a list the one the electric
+// sheep stands on, which a link or "… more" moves.
 const EXPANDED = "[data-card-expanded]"
 const MORE = "[data-card-more]"
 const LONG = "a corridor of doors, each one ajar, and behind every door another corridor. ".repeat(
@@ -228,55 +229,100 @@ describe("card links", () => {
     expect(await page.evaluate(() => window.location.pathname)).toBe("/faq")
   })
 
-  it("more… on a search result shows the whole dream, and on another card folds the first", async () => {
+  // In a list the sheep's card is the expanded one, so one card is expanded before anything is
+  // clicked: the one the sheep rests on, which has no "more" and no "less" (nothing folds it).
+  it("more on a search result shows the whole dream, the sheep's card folds, and less sends both back", async () => {
     await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
     await waitForText(page, SECOND)
-    await sleep(500)
-    expect(await countOf(page, EXPANDED)).toBe(0)
-    expect((await cardWith(page, FIRST))!.clamped).toBe(true)
-    await clickInCard(page, FIRST, MORE)
     await page.waitForSelector(EXPANDED, { timeout: 10_000 })
-    let first = (await cardWith(page, FIRST))!
-    expect(first.expanded).toBe(true)
-    expect(first.clamped).toBe(false)
-    expect(first.form).toBe(false)
-    // the address names it, without a step in the history
-    expect(page.url()).toContain(`id=${firstId}`)
-    await clickInCard(page, SECOND, MORE)
     await sleep(500)
-    first = (await cardWith(page, FIRST))!
-    expect(first.expanded).toBe(false)
-    expect(first.clamped).toBe(true)
-    expect((await cardWith(page, SECOND))!.expanded).toBe(true)
     expect(await countOf(page, EXPANDED)).toBe(1)
-    // "less" folds it again
-    await clickInCard(page, SECOND, MORE)
+    const firstRests = (await cardWith(page, FIRST))!.expanded
+    const [rests, other] = firstRests ? [FIRST, SECOND] : [SECOND, FIRST]
+    const otherId = firstRests ? dreamIds[1]! : dreamIds[0]!
+    const resting = (await cardWith(page, rests))!
+    expect(resting.clamped).toBe(false)
+    expect(resting.form).toBe(false)
+    expect(await countOf(page, `${EXPANDED} ${MORE}`)).toBe(0)
+    expect((await cardWith(page, other))!.clamped).toBe(true)
+
+    await clickInCard(page, other, MORE)
+    await page.waitForFunction(() => window.location.search.includes("id="), { timeout: 10_000 })
     await sleep(500)
-    expect(await countOf(page, EXPANDED)).toBe(0)
+    let card = (await cardWith(page, other))!
+    expect(card.expanded).toBe(true)
+    expect(card.clamped).toBe(false)
+    expect(card.form).toBe(false)
+    // the address names it, without a step in the history
+    expect(page.url()).toContain(`id=${otherId}`)
+    // only one card is expanded: the one the sheep rested on is folded again
+    card = (await cardWith(page, rests))!
+    expect(card.expanded).toBe(false)
+    expect(card.clamped).toBe(true)
+    expect(await countOf(page, EXPANDED)).toBe(1)
+
+    // more on the folded one brings the sheep back to it; there it has no "less"
+    await clickInCard(page, rests, MORE)
+    await sleep(500)
+    expect((await cardWith(page, rests))!.expanded).toBe(true)
+    expect((await cardWith(page, other))!.expanded).toBe(false)
+    expect(await countOf(page, `${EXPANDED} ${MORE}`)).toBe(0)
+    expect(await countOf(page, EXPANDED)).toBe(1)
+
+    // "less" folds the other one, takes its name out of the address, and the sheep is at rest
+    await clickInCard(page, other, MORE)
+    await sleep(500)
+    expect((await cardWith(page, other))!.expanded).toBe(true)
+    await clickInCard(page, other, MORE)
+    await sleep(500)
     expect(page.url()).not.toContain("id=")
+    expect((await cardWith(page, other))!.expanded).toBe(false)
+    expect((await cardWith(page, rests))!.expanded).toBe(true)
+    expect(await countOf(page, EXPANDED)).toBe(1)
   })
 
   it("a search result's title leads to the dream's day, where it is expanded and not edited", async () => {
     await clickInCard(page, FIRST, "a")
     await page.waitForFunction((day) => window.location.search.includes(day), {}, day.param)
-    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    // the day's own cards, not the search results that are still there for a moment (one of
+    // those is expanded too: the sheep's)
+    await page.waitForFunction(
+      (text) =>
+        window.location.pathname === "/dreams" &&
+        [...document.querySelectorAll(".MuiCard-root")].some(
+          (card) => card.textContent?.includes(text) && !!card.closest("[data-card-expanded]")
+        ),
+      { timeout: 10_000 },
+      FIRST
+    )
     const card = (await cardWith(page, FIRST))!
     expect(card.expanded).toBe(true)
     expect(card.form).toBe(false)
+    expect(await countOf(page, EXPANDED)).toBe(1)
   })
 
   it("an id that names nothing changes nothing", async () => {
     errors.length = 0
+    // what the day looks like without a link: the sheep's resting card expanded, nothing else
+    await page.goto(`${BASE}/dreams?date=${day.param}`, { waitUntil: "networkidle2" })
+    await waitForText(page, SECOND)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    const firstRests = (await cardWith(page, FIRST))!.expanded
+    expect(await countOf(page, EXPANDED)).toBe(1)
     for (const id of ["999999999", "nonsense", "%3Cscript%3Ealert(1)%3C%2Fscript%3E", "1&id=2"]) {
       await page.goto(`${BASE}/dreams?date=${day.param}&id=${id}`, { waitUntil: "networkidle2" })
       await waitForText(page, SECOND)
+      await page.waitForSelector(EXPANDED, { timeout: 10_000 })
       await sleep(300)
-      expect(await countOf(page, EXPANDED)).toBe(0)
+      expect(await countOf(page, EXPANDED)).toBe(1)
+      expect((await cardWith(page, FIRST))!.expanded).toBe(firstRests)
       expect((await cardWith(page, FIRST))!.form).toBe(false)
     }
     await page.goto(`${BASE}/symbols?id=nonsense`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
     await sleep(500)
-    expect(await countOf(page, EXPANDED)).toBe(0)
+    expect(await countOf(page, EXPANDED)).toBe(1)
+    expect(await countOf(page, `${EXPANDED} form`)).toBe(0)
     expect(errors).toEqual([])
   })
 })

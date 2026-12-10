@@ -242,9 +242,9 @@ describe("a sheep with a tip on the hand-written pages", () => {
 })
 
 // On the lists (a dreams day, search results, a symbols page) the sheep stands on a card: the one
-// it is talking about, else the one a link names (`?id=`, which "more…" sets too), else at rest
-// on the second-to-last. That card's bubble is always open: its answer, otherwise a tip. An empty
-// list has its sheep on the card that says so.
+// it is talking about, else the one a link names (`?id=`, which "more" sets too), else at rest
+// on the second-to-last. That card is the expanded one, and its bubble is always open: its answer,
+// otherwise a tip. An empty list has its sheep on the card that says so.
 const STANDING = '[data-electric-sheep="standing"]'
 const LIST_TIP = '[data-sheep-bubble="tip"]'
 const MORE = "[data-card-more]"
@@ -390,6 +390,9 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
       if (path === "/search") expect(spot.cards).toBe(ITEMS_PER_PAGE)
       expect(spot.cards, path).toBeGreaterThan(0)
       expect(spot.index, path).toBe(Math.max(spot.cards - 2, 0))
+      // the sheep's card is the expanded one, and the only one
+      expect(spot.expanded, path).toBe(true)
+      expect(await page.$$eval("[data-card-expanded]", (cards) => cards.length)).toBe(1)
       expect(
         spot.bubbles.map((bubble) => bubble.kind),
         path
@@ -407,31 +410,105 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     }
   })
 
-  it("more… on another card moves the sheep there, and less sends it back to rest", async () => {
+  it("more on another card moves the sheep there, and less sends it back to rest", async () => {
+    const expandedCards = () =>
+      page.$$eval("[data-card-expanded]", (cards) => cards.map((card) => card.textContent ?? ""))
+    const moreIn = (title: string) =>
+      page.evaluate(
+        (title, more) => {
+          const card = [...document.querySelectorAll(".MuiCard-root")].find((candidate) =>
+            candidate.textContent?.includes(title)
+          )
+          return card?.querySelector(more)?.textContent ?? null
+        },
+        title,
+        MORE
+      )
     await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
     await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
     await sleep(500)
     const resting = await sheepSpot(page)
     expect(resting.cards).toBe(3)
     expect(resting.on).toContain(SECOND)
-    expect(resting.expanded).toBe(false)
+    // at rest the sheep's card shows the whole dream, and the others are cut
+    expect(resting.expanded).toBe(true)
+    expect(await expandedCards()).toHaveLength(1)
+    expect(await moreIn(FIRST)).toBe("…\u00a0more")
+    // nothing to fold on the card the sheep rests on: no "less" there
+    expect(await moreIn(SECOND)).toBeNull()
     await clickInCard(page, FIRST, MORE)
-    await page.waitForSelector("[data-card-expanded]", { timeout: 10_000 })
+    await page.waitForFunction(
+      (first) =>
+        [...document.querySelectorAll("[data-card-expanded]")].every((card) =>
+          card.textContent?.includes(first)
+        ),
+      { timeout: 10_000 },
+      FIRST
+    )
     await sleep(600)
     const moved = await sheepSpot(page)
     expect(moved.sheep).toBe(1)
     expect(moved.on).toContain(FIRST)
     expect(moved.expanded).toBe(true)
+    expect(await expandedCards()).toHaveLength(1)
+    // the card it left is cut again, and offers "more"
+    expect(await moreIn(SECOND)).toBe("…\u00a0more")
+    expect(await moreIn(FIRST)).toBe("less")
     // it goes on with the tip it was giving
     expect(moved.bubbles).toEqual(resting.bubbles)
     await clickInCard(page, FIRST, MORE)
-    await page.waitForFunction(() => !document.querySelector("[data-card-expanded]"), {
-      timeout: 10_000,
-    })
+    await page.waitForFunction(
+      (second) =>
+        [...document.querySelectorAll("[data-card-expanded]")].every((card) =>
+          card.textContent?.includes(second)
+        ),
+      { timeout: 10_000 },
+      SECOND
+    )
     await sleep(600)
     const back = await sheepSpot(page)
     expect(back.sheep).toBe(1)
     expect(back.on).toContain(SECOND)
+    expect(await expandedCards()).toHaveLength(1)
+  })
+
+  it("the pencil keeps the sheep and its bubble on the card that is edited", async () => {
+    // on its day: FIRST, SECOND, LAST: the sheep rests on SECOND
+    await page.goto(`${BASE}/dreams?date=${day!.param}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+    await sleep(600)
+    const box = () =>
+      page.evaluate((title) => {
+        const card = [...document.querySelectorAll<HTMLElement>(".MuiCard-root")].find(
+          (candidate) =>
+            !candidate.closest("[data-sheep-bubble]") &&
+            (candidate.textContent?.includes(title) ||
+              !!candidate.querySelector(`input[value="${title}"]`))
+        )
+        const rect = card?.getBoundingClientRect()
+        return rect ? { left: Math.round(rect.left), width: Math.round(rect.width) } : null
+      }, SECOND)
+    const resting = await sheepSpot(page)
+    expect(resting.on).toContain(SECOND)
+    const before = await box()
+    await clickInCard(page, SECOND, 'button[aria-label="edit dream"]')
+    await page.waitForSelector(`#update-dream_${dreamIds[1]}`, { timeout: 10_000 })
+    await sleep(600)
+    const editing = await sheepSpot(page)
+    expect(editing.sheep).toBe(1)
+    expect(editing.index).toBe(resting.index)
+    expect(editing.bubbles).toEqual(resting.bubbles)
+    // the expanded card is already as wide as the form: nothing moves
+    expect(await box()).toEqual(before)
+    await page.evaluate((id) => {
+      const form = document.getElementById(`update-dream_${id}`)
+      const cancel = [...(form?.closest(".MuiCard-root")?.querySelectorAll("button") ?? [])].find(
+        (button) => button.textContent?.trim() === "Cancel"
+      )
+      cancel?.click()
+    }, dreamIds[1])
+    await sleep(500)
+    expect((await sheepSpot(page)).on).toContain(SECOND)
   })
 
   it("a link to a card puts the sheep on it; asked about another card it goes there, and comes back", async () => {
@@ -453,6 +530,7 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     const asked = await sheepSpot(page)
     expect(asked.sheep).toBe(1)
     expect(asked.on).toContain(FIRST)
+    expect(asked.expanded).toBe(true)
     expect(asked.bubbles.map((bubble) => bubble.kind)).toEqual(["thread"])
     // with the chat forgotten the sheep is back on the linked card, not at rest
     await page.$eval(`button[aria-label="${CHAT_LABELS.forget}"]`, (forget) =>

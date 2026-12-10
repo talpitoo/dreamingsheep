@@ -78,11 +78,16 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   page and the registry name different cards), a post's slug on the blog index. The named card
   scrolls into view and takes the **expanded state**: as wide as a card in edit mode (`EXPANDED`),
   still grey, never opened for editing. `useLinkedCard` is one card's side of it, `LinkedCard`
-  the card of a hand-written page (`data-card-id`, `data-card-expanded`). A card's own "more…" /
-  "less" (`MoreLess`, where a description is cut to three lines) names it in the address too, in
-  place: no step in the browser's history, no jump. Only one card can be named, so only one is
-  expanded. A slug is an address: once released it does not change. E2E:
-  `test/e2e/card-links.e2e.test.ts`.
+  the card of a hand-written page (`data-card-id`, `data-card-expanded`). A card's own "… more" /
+  "less" (`MoreLess`) names it in the address too, in place: no step in the browser's history, no
+  jump. It reads as the end of the text it belongs to, not as a button (maintainer, 2026-12-10):
+  that text's colour, a little smaller, no caret; on a dream laid over the end of the third line
+  in place of the cut's ellipsis, on a symbol right after its one-line note (alone when there is
+  no note: its dreams are the more), and "less" after the last word of the whole text. Only one
+  card can be named, so only one is expanded. In a list that is the electric sheep's card (below):
+  for everyone on the tour one card of a list is expanded without a link, the one the sheep rests
+  on, and "less" is offered only where it would fold (`foldsWithoutLink`). A slug is an address:
+  once released it does not change. E2E: `test/e2e/card-links.e2e.test.ts`.
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
   two white tabs glued outside its white box (square on that side, tucked 3px over its edge),
@@ -394,8 +399,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 - **Where the sheep is.** In a list of cards (the dreams page's day, Search results, the symbols
   page; `useSheepPlacement`, shared by `DreamList` and `SymbolsList`) there is one sheep:
   on the card the conversation is about (from the click, not from the answer), else on the card a
-  link names (`?id=`, which a card's own "more…" sets too), else at rest on the second-to-last
-  card (`sheepCard` in `sheepPlacement.ts`). An empty list has it on the card that says so
+  link names (`?id=`, which a card's own "… more" sets too), else at rest on the second-to-last
+  card (`sheepCard` in `sheepPlacement.ts`). Its card is the expanded one, linked or not
+  (maintainer, 2026-12-10: "the sheep is always attached to the expanded card"), and the sheep
+  and its bubble stay while that card is edited. An empty list has it on the card that says so
   (`TipSheep`; on the dreams page of an empty journal it starts with the welcome, `WelcomeLine`).
   Outside lists it is a `TipSheep`: on the FAQ, the Privacy Policy and the Terms of Service
   (`PageSheep`), the blog index (under the Patreon post's card) and under a blog post, Stats

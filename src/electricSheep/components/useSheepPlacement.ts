@@ -2,13 +2,18 @@ import { useEffect } from "react"
 import { useRouter } from "next/router"
 import { linkedCardId } from "src/core/cardLink"
 import type { About } from "src/electricSheep/conversation"
-import { sheepCard } from "src/electricSheep/sheepPlacement"
+import { foldsWithoutLink, sheepCard } from "src/electricSheep/sheepPlacement"
 import { useTips, useTour } from "src/electricSheep/components/TipSheep"
 import { useCopilot, type Copilot } from "src/electricSheep/components/useCopilot"
 import type { Tip } from "src/electricSheep/tips"
 
 export interface SheepCardProps {
-  hasSheep: boolean // the electric sheep stands on this card
+  // The electric sheep stands on this card, which is then shown expanded: as wide as a card in
+  // edit mode, with everything a resting card cuts or leaves out
+  hasSheep: boolean
+  // Taking this card's name out of the address ("less") would fold it: false where the sheep
+  // stays on it anyway (its conversation's card, its resting place), so "less" is not offered
+  folds: boolean
   // What the sheep's bubble says while nothing is said to it: a tip of the tour. null on every
   // other card, and until the first tip is picked.
   tip: Tip | null
@@ -21,8 +26,9 @@ export interface SheepCardProps {
 
 // One sheep per list, for everyone on the tour (logged in and online, opted in or not): on the
 // card the conversation is about, else on the linked card, else at rest on the second-to-last one
-// (sheepCard). Its bubble is always open: the conversation while there is one, otherwise a tip,
-// and a click on the sheep shows the next tip. Offline there is no sheep.
+// (sheepCard). Its card is the expanded one, and its bubble is always open: the conversation
+// while there is one, otherwise a tip, and a click on the sheep shows the next tip. Offline there
+// is no sheep, and only a linked card is expanded.
 export function useSheepPlacement({
   cards,
   kind,
@@ -54,6 +60,7 @@ export function useSheepPlacement({
 
   return (id) => ({
     hasSheep: sheepAt === id,
+    folds: !tour || foldsWithoutLink(cards, talkingAbout, id),
     tip: sheepAt === id ? tip : null,
     onSheepClick: talking ? undefined : next,
     copilot,

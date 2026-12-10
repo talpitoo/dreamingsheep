@@ -1,29 +1,35 @@
-import { KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material"
 import classnames from "src/utils/classnames"
 
 export interface MoreLessProps {
   expanded: boolean
   onMore: () => void
   onLess: () => void
+  // in the grey of a symbol's note, where that is the text it ends
+  muted?: boolean
   className?: string
 }
 
-// "more…" on a card that has more to show than fits, "less" while it shows it all: a text link
-// with a caret, nothing more. What it does is the caller's: on the dream and symbol cards it
-// names the card in the address, which expands it exactly as a link to it does.
-export function MoreLess({ expanded, onMore, onLess, className }: MoreLessProps) {
+// "… more" where a card has more to show than fits, "less" while it shows it all. It reads as the
+// end of the text it belongs to, not as a control of its own (maintainer, 2026-12-10): the
+// text's own colour, a little smaller, no caret, underlined only under the pointer. The ellipsis
+// is its own, so the text before it is cut without one. What it does is the caller's: on the
+// dream and symbol cards it names the card in the address, which expands it exactly as a link to
+// it does.
+export function MoreLess({ expanded, onMore, onLess, muted, className }: MoreLessProps) {
   return (
     <button
       type="button"
       data-card-more
+      aria-expanded={expanded}
       onClick={expanded ? onLess : onMore}
       className={classnames(
-        "inline-flex items-center m-0 p-0 border-0 bg-transparent cursor-pointer text-sm [font-family:inherit] text-mui-primary hover:underline",
+        "m-0 p-0 border-0 bg-transparent cursor-pointer text-sm [font-family:inherit] hover:underline",
+        // one colour utility at a time: of two, the stylesheet's order would pick, not this list
+        muted ? "text-gray-400" : "text-inherit",
         className
       )}
     >
-      {expanded ? "less" : "more…"}
-      {expanded ? <KeyboardArrowUp fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
+      {expanded ? "less" : "…\u00a0more"}
     </button>
   )
 }

@@ -102,8 +102,10 @@ interface DreamItemProps {
 
 const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: DreamItemProps) => {
   const router = useRouter()
-  // a link to this card (`?id=`), or its own "more…": shown expanded, never opened for editing
+  // a link to this card (`?id=`), or its own "more": shown expanded, never opened for editing.
+  // So is the card the list's sheep stands on: the sheep's card is the expanded one
   const link = useLinkedCard(dream.id)
+  const expanded = link.linked || sheepCard.hasSheep
   const isDreamPage = Routes.DreamsPage().pathname === router.pathname
   const [formValues, setFormValues] = useState<any>(dream)
   const online = useOnlineStatus()
@@ -122,13 +124,13 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
     setEdit(e)
   }
 
-  // off the dreams page a description is cut to three lines: "more…" only where it really is
+  // off the dreams page a description is cut to three lines: "more" only where it really is
   const descriptionRef = useRef<HTMLElement | null>(null)
   const [isCut, setCut] = useState(false)
   useEffect(() => {
     const text = descriptionRef.current
     if (text) setCut(text.scrollHeight > text.clientHeight + 1)
-  }, [dream.description, link.linked, isEdit])
+  }, [dream.description, expanded, isEdit])
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -140,20 +142,18 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
     <Fragment key={dream.id}>
       <Grid item ref={link.ref} xs={12}>
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
-        <div className="relative" data-card-expanded={link.linked && !isEdit ? "" : undefined}>
-          {sheepCard.hasSheep && !isEdit && (
-            // an expanded card reaches 16px into the margin the sheep stands in
-            <ElectricSheep
-              className={classnames("w-1/4", link.linked && "md:mr-4")}
-              onClick={sheepCard.onSheepClick}
-            />
+        <div className="relative" data-card-expanded={expanded && !isEdit ? "" : undefined}>
+          {sheepCard.hasSheep && (
+            // its card is expanded, or being edited: either reaches 16px into the margin the
+            // sheep stands in. It stays through an edit: the card does not move, nor does it
+            <ElectricSheep className="w-1/4 md:mr-4" onClick={sheepCard.onSheepClick} />
           )}
           <Card
-            // expanded (linked) it is as wide as in edit mode and stays grey: white is edit mode's
+            // expanded it is as wide as in edit mode and stays grey: white is edit mode's
             className={classnames(
               "transition-margin translate-x-0 translate-y-0 transform-gpu",
               !isEdit && "bg-mui-secondary-light",
-              (isEdit || link.linked) && EXPANDED
+              (isEdit || expanded) && EXPANDED
             )}
           >
             {!isEdit && true && (
@@ -192,20 +192,30 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
             )}
             {!isEdit && false && <CardHeader title={dream.title} className="pb-0" component="h2" />}
             {!isEdit && (
-              <CardContent>
+              <CardContent className="relative">
                 <Typography
                   ref={descriptionRef}
                   variant="body1"
-                  className={classnames("pre-wrap", !isDreamPage && !link.linked && "line-clamp")}
+                  className={classnames("pre-wrap", !isDreamPage && !expanded && "line-clamp")}
                 >
                   {dream.description}
+                  {/* "less" ends the text it folds, on its last line. Only where it would fold:
+                      not on the card the sheep stays on anyway */}
+                  {!isDreamPage && link.linked && sheepCard.folds && (
+                    <>
+                      {" "}
+                      <MoreLess expanded onMore={link.expand} onLess={link.fold} />
+                    </>
+                  )}
                 </Typography>
-                {!isDreamPage && (isCut || link.linked) && (
+                {/* "… more" takes the place of the cut's own ellipsis, at the end of the third
+                    line: laid over it, fading in from the card's grey */}
+                {!isDreamPage && !expanded && isCut && (
                   <MoreLess
-                    expanded={link.linked}
+                    expanded={false}
                     onMore={link.expand}
                     onLess={link.fold}
-                    className="mt-2"
+                    className="absolute right-4 bottom-4 pl-8 leading-6 [background-image:linear-gradient(to_right,transparent,var(--color-mui-secondary-light)_1.5rem)]"
                   />
                 )}
               </CardContent>
@@ -318,7 +328,7 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
           </Card>
         </div>
         {/* under the card: from md up under the standing sheep, below md with it hanging over */}
-        {sheepCard.hasSheep && !isEdit && (
+        {sheepCard.hasSheep && (
           <InterpretationBubble
             gap={16}
             onSheepClick={sheepCard.onSheepClick}

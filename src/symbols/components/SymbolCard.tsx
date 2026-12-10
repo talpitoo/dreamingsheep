@@ -79,7 +79,8 @@ function SymbolDreams({ symbol, className }: { symbol: SymbolWithUsage; classNam
 
 const SymbolCard = (props: SymbolCardProps) => {
   const { symbol, onAfterUpdate, edit, onChangeEdit, sheepCard } = props
-  // a link to this card (`?id=`), or its own "more…": shown expanded, never opened for editing
+  // a link to this card (`?id=`), or its own "more": shown expanded, never opened for editing.
+  // So is the card the list's sheep stands on: the sheep's card is the expanded one
   const link = useLinkedCard(symbol.id)
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
@@ -102,7 +103,8 @@ const SymbolCard = (props: SymbolCardProps) => {
   // what a resting card cuts or leaves out, and an expanded one shows: the note beyond its one
   // line, and the dreams the symbol is on
   const hasMore = !!symbol.description || Number(symbol.occurrences) > 0
-  const expanded = link.linked && !isEdit
+  const wide = link.linked || sheepCard.hasSheep
+  const expanded = wide && !isEdit
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -116,19 +118,17 @@ const SymbolCard = (props: SymbolCardProps) => {
       <div className="mb-3" ref={link.ref}>
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
         <div className="relative" data-card-expanded={expanded ? "" : undefined}>
-          {sheepCard.hasSheep && !isEdit && (
-            // an expanded card reaches 16px into the margin the sheep stands in
-            <ElectricSheep
-              className={classnames("w-1/4", link.linked && "md:mr-4")}
-              onClick={sheepCard.onSheepClick}
-            />
+          {sheepCard.hasSheep && (
+            // its card is expanded, or being edited: either reaches 16px into the margin the
+            // sheep stands in. It stays through an edit: the card does not move, nor does it
+            <ElectricSheep className="w-1/4 md:mr-4" onClick={sheepCard.onSheepClick} />
           )}
           <Card
-            // expanded (linked) it is as wide as in edit mode and stays grey: white is edit mode's
+            // expanded it is as wide as in edit mode and stays grey: white is edit mode's
             className={classnames(
               "transition-margin translate-x-0 translate-y-0 transform-gpu",
               !isEdit && "bg-mui-secondary-light",
-              (isEdit || link.linked) && EXPANDED
+              (isEdit || wide) && EXPANDED
             )}
           >
             <CardHeader
@@ -192,8 +192,12 @@ const SymbolCard = (props: SymbolCardProps) => {
             <CardActions
               className={classnames("p-4 flex-column", isEdit ? "pt-0 block sm:flex" : "flex")}
             >
+              {/* The note on one line, and "… more" / "less" as its end: in its grey, right after
+                  it (after nothing, when there is no note: the symbol's dreams are the more).
+                  The note is cut without an ellipsis of its own: "… more" brings one. The
+                  empty box after them takes the rest of the row, so the buttons stay right. */}
               <Box
-                className={`flex-row flex-wrap grow text-gray-400 overflow-hidden truncate ${
+                className={`min-w-0 text-gray-400 overflow-hidden whitespace-nowrap ${
                   isEdit ? "opacity-0" : ""
                 }`}
               >
@@ -204,14 +208,17 @@ const SymbolCard = (props: SymbolCardProps) => {
                 {/* expanded, the note is shown whole above */}
                 {!expanded && symbol.description}
               </Box>
-              {!isEdit && hasMore && (
+              {/* "less" only where it would fold: not on the card the sheep stays on anyway */}
+              {!isEdit && hasMore && (!expanded || (link.linked && sheepCard.folds)) && (
                 <MoreLess
-                  expanded={link.linked}
+                  expanded={expanded}
                   onMore={link.expand}
                   onLess={link.fold}
-                  className="shrink-0 ml-2"
+                  muted
+                  className="shrink-0 ml-0"
                 />
               )}
+              <Box className="grow ml-0" />
               {/* offline, symbols are read-only — no edit/delete controls. An edit already open
                   stays, so a connection drop never discards what was typed: Cancel and a disabled
                   Update until reconnect */}
@@ -275,7 +282,7 @@ const SymbolCard = (props: SymbolCardProps) => {
           </Card>
         </div>
         {/* under the card: from md up under the standing sheep, below md with it hanging over */}
-        {sheepCard.hasSheep && !isEdit && (
+        {sheepCard.hasSheep && (
           <InterpretationBubble
             gap={12}
             onSheepClick={sheepCard.onSheepClick}

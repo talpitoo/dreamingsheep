@@ -20,3 +20,11 @@ export function sheepCard(
   if (linked !== null && ids.includes(linked)) return linked
   return restingCardId(ids)
 }
+
+// The card the sheep stands on is shown expanded (maintainer, 2026-12-10: "the sheep is always
+// attached to the expanded card"). "less" folds a card by taking its name out of the address,
+// which only folds it when the sheep then leaves it: not the card the conversation is about, and
+// not the one the sheep rests on. Where "less" would change nothing, it is not offered.
+export function foldsWithoutLink(ids: number[], about: number | null, id: number): boolean {
+  return sheepCard(ids, about, null) !== id
+}
