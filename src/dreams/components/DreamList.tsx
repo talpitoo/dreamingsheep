@@ -17,6 +17,9 @@ import {
   Typography,
 } from "@mui/material"
 import classnames from "src/utils/classnames"
+import { EXPANDED } from "src/core/cardLink"
+import { useLinkedCard } from "src/core/hooks/useLinkedCard"
+import { MoreLess } from "src/core/components/MoreLess"
 import { Dream, DreamTime, DreamType, RecallTime, Symbol } from "db"
 import { Fragment, useEffect, useRef, useState } from "react"
 import { DreamForm, FORM_ERROR } from "./DreamForm"
@@ -111,7 +114,8 @@ const DreamItem = ({
   sheepCard,
 }: DreamItemProps) => {
   const router = useRouter()
-  const dreamRef = useRef<null | HTMLDivElement>(null)
+  // a link to this card (`?id=`), or its own "more…": shown expanded, never opened for editing
+  const link = useLinkedCard(dream.id)
   const isDreamPage = Routes.DreamsPage().pathname === router.pathname
   const [formValues, setFormValues] = useState<any>(dream)
   const online = useOnlineStatus()
@@ -148,14 +152,13 @@ const DreamItem = ({
     setEdit(e)
   }
 
+  // off the dreams page a description is cut to three lines: "more…" only where it really is
+  const descriptionRef = useRef<HTMLElement | null>(null)
+  const [isCut, setCut] = useState(false)
   useEffect(() => {
-    const id = Number(router.query.id) || undefined
-    if (id && id === dream.id) {
-      changeEdit(true)
-      dreamRef?.current?.scrollIntoView({ behavior: "smooth" })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dream.id, router.query.id])
+    const text = descriptionRef.current
+    if (text) setCut(text.scrollHeight > text.clientHeight + 1)
+  }, [dream.description, link.linked, isEdit])
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -165,16 +168,23 @@ const DreamItem = ({
 
   return (
     <Fragment key={dream.id}>
-      <Grid item ref={dreamRef} xs={12}>
+      <Grid item ref={link.ref} xs={12}>
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
-        <div className="relative">
+        <div className="relative" data-card-expanded={link.linked && !isEdit ? "" : undefined}>
           {sheepCard.hasSheep && !isEdit && (
-            <ElectricSheep className="w-1/4" onClick={onSheepClick} />
+            // an expanded card reaches 16px into the margin the sheep stands in
+            <ElectricSheep
+              className={classnames("w-1/4", link.linked && "md:mr-4")}
+              onClick={onSheepClick}
+            />
           )}
           <Card
-            className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
-              !isEdit ? "bg-mui-secondary-light" : "-mx-4"
-            }`}
+            // expanded (linked) it is as wide as in edit mode and stays grey: white is edit mode's
+            className={classnames(
+              "transition-margin translate-x-0 translate-y-0 transform-gpu",
+              !isEdit && "bg-mui-secondary-light",
+              (isEdit || link.linked) && EXPANDED
+            )}
           >
             {!isEdit && true && (
               <>
@@ -214,11 +224,20 @@ const DreamItem = ({
             {!isEdit && (
               <CardContent>
                 <Typography
+                  ref={descriptionRef}
                   variant="body1"
-                  className={isDreamPage ? "pre-wrap" : "pre-wrap line-clamp"}
+                  className={classnames("pre-wrap", !isDreamPage && !link.linked && "line-clamp")}
                 >
                   {dream.description}
                 </Typography>
+                {!isDreamPage && (isCut || link.linked) && (
+                  <MoreLess
+                    expanded={link.linked}
+                    onMore={link.expand}
+                    onLess={link.fold}
+                    className="mt-2"
+                  />
+                )}
               </CardContent>
             )}
             {isEdit && (

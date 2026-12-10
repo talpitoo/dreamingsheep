@@ -1,13 +1,15 @@
 import SymbolName from "src/symbols/components/SymbolName"
 import Link from "next/link"
 import Image from "next/image"
-import { useRouter } from "next/router"
 import { useMutation } from "src/core/rpc-client"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { Routes } from "src/routes"
 import type { SymbolWithUsage } from "src/symbols/queries/getSymbolsWithUsage"
 import classnames from "src/utils/classnames"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { EXPANDED } from "src/core/cardLink"
+import { useLinkedCard } from "src/core/hooks/useLinkedCard"
+import { MoreLess } from "src/core/components/MoreLess"
+import { Fragment, useEffect, useState } from "react"
 import {
   Box,
   Button,
@@ -48,19 +50,46 @@ interface SymbolCardProps {
   sheepCard: SheepCardProps // where the list's one sheep stands, and what opened on load
 }
 
+// How often the symbol was dreamt, and on which dreams: under its form in edit mode, and on the
+// expanded card, where it can be read without opening the form
+function SymbolDreams({ symbol, className }: { symbol: SymbolWithUsage; className?: string }) {
+  return (
+    <Fragment>
+      <Typography variant="body1" className={className}>
+        {Number(symbol.occurrences)} {symbol.occurrences === 1 ? "occurrence" : "occurrences"}
+      </Typography>
+      <List>
+        {symbol.dreams
+          .map((dream) => (
+            <ListItem key={dream.id} className="p-0 inline">
+              <Link
+                href={Routes.DreamsPage({
+                  date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
+                  id: dream.id,
+                })}
+              >
+                {dream.title}
+              </Link>
+            </ListItem>
+          ))
+          .reduce((arr, el, index, collection) => {
+            return [...arr, el, ...(index < collection.length - 1 ? [", "] : [])]
+          }, [])}
+      </List>
+    </Fragment>
+  )
+}
+
 const SymbolCard = (props: SymbolCardProps) => {
-  const router = useRouter()
-  const symbolRef = useRef<null | HTMLDivElement>(null)
   const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, sheepCard } = props
+  // a link to this card (`?id=`), or its own "more…": shown expanded, never opened for editing
+  const link = useLinkedCard(symbol.id)
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)
   const [deleteSymbolMutation] = useMutation(deleteSymbol)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [pictureFile, setPictureFile] = useState<File | null | undefined>(null)
-  // set while ?id= is what opened this card, so that clearing ?id= can close it again — and only
-  // it, never a card the user opened by hand
-  const openedByDeepLink = useRef(false)
   // only the user's own symbols are read; offline the electric sheep is not there at all, saved
   // readings included
   const sheep = useInterpretation({
@@ -90,22 +119,10 @@ const SymbolCard = (props: SymbolCardProps) => {
     setEdit(e)
   }
 
-  useEffect(() => {
-    const id = Number(router.query.id) || undefined
-    if (id && id === symbol.id) {
-      openedByDeepLink.current = true
-      changeEdit(true)
-      symbolRef?.current?.scrollIntoView({ behavior: "smooth" })
-    } else if (openedByDeepLink.current) {
-      // the deep link is gone (the sheep, or the "custom only" filter, reset the section). On any
-      // other page the card would unmount and take its state with it, but a symbol that sits on
-      // page 1 stays mounted — and this effect only ever opened a card, so it stayed open with
-      // nothing left in the URL to explain why
-      openedByDeepLink.current = false
-      changeEdit(false)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol.id, router.query.id])
+  // what a resting card cuts or leaves out, and an expanded one shows: the note beyond its one
+  // line, and the dreams the symbol is on
+  const hasMore = !!symbol.description || Number(symbol.occurrences) > 0
+  const expanded = link.linked && !isEdit
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -116,17 +133,23 @@ const SymbolCard = (props: SymbolCardProps) => {
   return (
     <Fragment>
       {/* the gap below the card is the wrapper's, so the reading sits between the card and it */}
-      <div className="mb-3">
+      <div className="mb-3" ref={link.ref}>
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
-        <div className="relative">
+        <div className="relative" data-card-expanded={expanded ? "" : undefined}>
           {sheepCard.hasSheep && !isEdit && (
-            <ElectricSheep className="w-1/4" onClick={onSheepClick} />
+            // an expanded card reaches 16px into the margin the sheep stands in
+            <ElectricSheep
+              className={classnames("w-1/4", link.linked && "md:mr-4")}
+              onClick={onSheepClick}
+            />
           )}
           <Card
-            ref={symbolRef}
-            className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
-              !isEdit ? "bg-mui-secondary-light" : "-mx-4"
-            }`}
+            // expanded (linked) it is as wide as in edit mode and stays grey: white is edit mode's
+            className={classnames(
+              "transition-margin translate-x-0 translate-y-0 transform-gpu",
+              !isEdit && "bg-mui-secondary-light",
+              (isEdit || link.linked) && EXPANDED
+            )}
           >
             <CardHeader
               disableTypography={true}
@@ -171,29 +194,19 @@ const SymbolCard = (props: SymbolCardProps) => {
                     onAfterUpdate={onAfterUpdate}
                   />
 
-                  <Typography variant="body1" className="mt-4">
-                    {Number(symbol.occurrences)}{" "}
-                    {symbol.occurrences === 1 ? "occurrence" : "occurrences"}
-                  </Typography>
-                  <List>
-                    {symbol.dreams
-                      .map((dream) => (
-                        <ListItem key={dream.id} className="p-0 inline">
-                          <Link
-                            href={Routes.DreamsPage({
-                              date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
-                              id: dream.id,
-                            })}
-                          >
-                            {dream.title}
-                          </Link>
-                        </ListItem>
-                      ))
-                      .reduce((arr, el, index, collection) => {
-                        return [...arr, el, ...(index < collection.length - 1 ? [", "] : [])]
-                      }, [])}
-                  </List>
+                  <SymbolDreams symbol={symbol} className="mt-4" />
                 </Box>
+              </CardContent>
+            )}
+            {/* expanded, not edited: the whole note and the symbol's dreams, to read */}
+            {expanded && (
+              <CardContent>
+                {symbol.description && (
+                  <Typography variant="body1" className="pre-wrap text-gray-400">
+                    {symbol.description}
+                  </Typography>
+                )}
+                <SymbolDreams symbol={symbol} className={symbol.description ? "mt-4" : undefined} />
               </CardContent>
             )}
             <CardActions
@@ -208,8 +221,17 @@ const SymbolCard = (props: SymbolCardProps) => {
                 <IconWithUsage type="mood" countInfo={symbol.moodInfo} />
                 <IconWithUsage type="recall" countInfo={symbol.recallInfo} />
                 <IconWithUsage type="type" countInfo={symbol.typeInfo} /> */}
-                {symbol.description}
+                {/* expanded, the note is shown whole above */}
+                {!expanded && symbol.description}
               </Box>
+              {!isEdit && hasMore && (
+                <MoreLess
+                  expanded={link.linked}
+                  onMore={link.expand}
+                  onLess={link.fold}
+                  className="shrink-0 ml-2"
+                />
+              )}
               {/* offline, symbols are read-only — no edit/delete controls. An edit already open
                   stays, so a connection drop never discards what was typed: Cancel and a disabled
                   Update until reconnect */}

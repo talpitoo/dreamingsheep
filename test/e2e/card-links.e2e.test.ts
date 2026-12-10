@@ -1,0 +1,244 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { Browser, Page } from "puppeteer"
+import { BASE, launchBrowser, login, newPage, rpc, sleep, waitForText } from "./helpers"
+
+// A link to a card is `?id=<card>`: the card is scrolled to and shown in the expanded state (as
+// wide as a card in edit mode, still grey), never opened for editing. "more…" expands a card the
+// same way, and only one card of a page is expanded at a time.
+const EXPANDED = "[data-card-expanded]"
+const MORE = "[data-card-more]"
+const LONG = "a corridor of doors, each one ajar, and behind every door another corridor. ".repeat(
+  8
+)
+
+function countOf(page: Page, selector: string): Promise<number> {
+  return page.evaluate((selector) => document.querySelectorAll(selector).length, selector)
+}
+
+/** The card (its expanded wrapper included) whose text contains `text`, described. */
+function cardWith(page: Page, text: string) {
+  return page.evaluate((text) => {
+    const card = [...document.querySelectorAll<HTMLElement>(".MuiCard-root")].find((candidate) =>
+      candidate.textContent?.includes(text)
+    )
+    if (!card) return null
+    const box = card.getBoundingClientRect()
+    return {
+      expanded: !!card.closest("[data-card-expanded]"),
+      wide: card.className.includes("-mx-4"),
+      grey: card.className.includes("bg-mui-secondary-light"),
+      form: !!card.querySelector("form"),
+      left: Math.round(box.left),
+      width: Math.round(box.width),
+      clamped: !!card.querySelector(".line-clamp"),
+      inView: box.top >= 0 && box.top < window.innerHeight,
+      text: card.textContent ?? "",
+    }
+  }, text)
+}
+
+async function clickInCard(page: Page, text: string, selector: string) {
+  const clicked = await page.evaluate(
+    (text, selector) => {
+      const card = [...document.querySelectorAll(".MuiCard-root")].find((candidate) =>
+        candidate.textContent?.includes(text)
+      )
+      const target = card?.querySelector(selector) as HTMLElement | null
+      target?.click()
+      return !!target
+    },
+    text,
+    selector
+  )
+  if (!clicked) throw new Error(`no ${selector} in a card containing "${text}"`)
+}
+
+describe("card links", () => {
+  const run = `e2e-sheep-link-${Date.now()}`
+  const FIRST = `${run} first`
+  const SECOND = `${run} second`
+  const SYMBOL = `${run}-symbol`
+  let browser: Browser
+  let page: Page
+  let day: { noon: Date; param: string }
+  let firstId: number
+  let symbolId: number
+  let builtInId: number
+  const dreamIds: number[] = []
+  const errors: string[] = []
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    page.on("pageerror", (error) => errors.push(String(error)))
+    await login(page)
+    // a day of its own, far from anyone's dreams
+    for (let offset = 0; offset < 120 && !day; offset++) {
+      const from = new Date(2018, 2, 10 + offset)
+      const to = new Date(2018, 2, 11 + offset)
+      const found = await rpc(page, "getDreams", {
+        where: { dreamAt: { gte: from.toISOString(), lt: to.toISOString() } },
+        skip: 0,
+        take: 1,
+      })
+      if (found.status !== 200) throw new Error(`getDreams: ${found.status}`)
+      if (found.result.count === 0) {
+        const two = (n: number) => String(n).padStart(2, "0")
+        day = {
+          noon: new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12),
+          param: `${from.getFullYear()}-${two(from.getMonth() + 1)}-${two(from.getDate())}`,
+        }
+      }
+    }
+    const symbol = await rpc(page, "createSymbol", {
+      name: SYMBOL,
+      code: SYMBOL,
+      description: `a note about ${SYMBOL} that is long enough to be cut on one line. `.repeat(4),
+    })
+    if (symbol.status !== 200) throw new Error(`createSymbol: ${symbol.status}`)
+    symbolId = symbol.result.id
+    for (const [title, symbols] of [
+      [FIRST, [{ id: symbolId, name: SYMBOL, code: SYMBOL }]],
+      [SECOND, []],
+    ] as const) {
+      const dream = await rpc(page, "createDream", {
+        dreamAt: day.noon.toISOString(),
+        title,
+        description: LONG,
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols,
+      })
+      if (dream.status !== 200) throw new Error(`createDream: ${dream.status}`)
+      dreamIds.push(dream.result.id)
+    }
+    firstId = dreamIds[0]!
+    const builtIn = await rpc(page, "getSymbols", { where: { builtIn: true }, take: 1 })
+    builtInId = builtIn.result.symbols[0].id
+  })
+  afterAll(async () => {
+    if (page) {
+      for (const id of dreamIds) await rpc(page, "deleteDream", { id })
+      if (symbolId) await rpc(page, "deleteSymbol", { id: symbolId })
+    }
+    await browser?.close()
+  })
+
+  it("a dream link arrives expanded, grey, and not in edit mode", async () => {
+    await page.goto(`${BASE}/dreams?date=${day.param}&id=${firstId}`, { waitUntil: "networkidle2" })
+    await waitForText(page, FIRST)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    const card = (await cardWith(page, FIRST))!
+    expect(card.expanded).toBe(true)
+    expect(card.wide).toBe(true)
+    expect(card.grey).toBe(true)
+    expect(card.form).toBe(false)
+    // the other card of the day is as it always was
+    const other = (await cardWith(page, SECOND))!
+    expect(other.expanded).toBe(false)
+    expect(other.wide).toBe(false)
+    expect(await countOf(page, EXPANDED)).toBe(1)
+  })
+
+  it("the pencil then swaps the text for the form without moving the card", async () => {
+    await sleep(600) // the margin transition has ended
+    const before = (await cardWith(page, FIRST))!
+    await clickInCard(page, FIRST, 'button[aria-label="edit dream"]')
+    await page.waitForSelector(`form[id="update-dream_${firstId}"]`, { timeout: 10_000 })
+    await sleep(600)
+    const editing = await page.evaluate((formId) => {
+      const card = document.getElementById(formId)!.closest<HTMLElement>(".MuiCard-root")!
+      const box = card.getBoundingClientRect()
+      return {
+        left: Math.round(box.left),
+        width: Math.round(box.width),
+        grey: card.className.includes("bg-mui-secondary-light"),
+      }
+    }, `update-dream_${firstId}`)
+    expect(editing.left).toBe(before.left)
+    expect(editing.width).toBe(before.width)
+    // white is for edit mode only
+    expect(editing.grey).toBe(false)
+  })
+
+  it("a symbol link arrives expanded and lists its dreams, without its form", async () => {
+    await page.goto(`${BASE}/symbols?id=${symbolId}`, { waitUntil: "networkidle2" })
+    await waitForText(page, SYMBOL)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await sleep(500)
+    const card = (await cardWith(page, SYMBOL))!
+    expect(card.expanded).toBe(true)
+    expect(card.wide).toBe(true)
+    expect(card.grey).toBe(true)
+    expect(card.form).toBe(false)
+    expect(card.text).toContain("1 occurrence")
+    expect(card.text).toContain(FIRST)
+    expect(await countOf(page, `${EXPANDED} a[href*="/dreams?date=${day.param}"]`)).toBe(1)
+    expect(await countOf(page, EXPANDED)).toBe(1)
+  })
+
+  it("a built-in symbol's link does the same", async () => {
+    await page.goto(`${BASE}/symbols?id=${builtInId}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    expect(await countOf(page, EXPANDED)).toBe(1)
+    expect(await countOf(page, `${EXPANDED} form`)).toBe(0)
+    expect(await page.$eval(`${EXPANDED} .MuiCard-root`, (card) => card.textContent ?? "")).toMatch(
+      /\d+ occurrences?/
+    )
+  })
+
+  it("more… on a search result shows the whole dream, and on another card folds the first", async () => {
+    await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+    await waitForText(page, SECOND)
+    await sleep(500)
+    expect(await countOf(page, EXPANDED)).toBe(0)
+    expect((await cardWith(page, FIRST))!.clamped).toBe(true)
+    await clickInCard(page, FIRST, MORE)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    let first = (await cardWith(page, FIRST))!
+    expect(first.expanded).toBe(true)
+    expect(first.clamped).toBe(false)
+    expect(first.form).toBe(false)
+    // the address names it, without a step in the history
+    expect(page.url()).toContain(`id=${firstId}`)
+    await clickInCard(page, SECOND, MORE)
+    await sleep(500)
+    first = (await cardWith(page, FIRST))!
+    expect(first.expanded).toBe(false)
+    expect(first.clamped).toBe(true)
+    expect((await cardWith(page, SECOND))!.expanded).toBe(true)
+    expect(await countOf(page, EXPANDED)).toBe(1)
+    // "less" folds it again
+    await clickInCard(page, SECOND, MORE)
+    await sleep(500)
+    expect(await countOf(page, EXPANDED)).toBe(0)
+    expect(page.url()).not.toContain("id=")
+  })
+
+  it("a search result's title leads to the dream's day, where it is expanded and not edited", async () => {
+    await clickInCard(page, FIRST, "a")
+    await page.waitForFunction((day) => window.location.search.includes(day), {}, day.param)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    const card = (await cardWith(page, FIRST))!
+    expect(card.expanded).toBe(true)
+    expect(card.form).toBe(false)
+  })
+
+  it("an id that names nothing changes nothing", async () => {
+    errors.length = 0
+    for (const id of ["999999999", "nonsense", "%3Cscript%3Ealert(1)%3C%2Fscript%3E", "1&id=2"]) {
+      await page.goto(`${BASE}/dreams?date=${day.param}&id=${id}`, { waitUntil: "networkidle2" })
+      await waitForText(page, SECOND)
+      await sleep(300)
+      expect(await countOf(page, EXPANDED)).toBe(0)
+      expect((await cardWith(page, FIRST))!.form).toBe(false)
+    }
+    await page.goto(`${BASE}/symbols?id=nonsense`, { waitUntil: "networkidle2" })
+    await sleep(500)
+    expect(await countOf(page, EXPANDED)).toBe(0)
+    expect(errors).toEqual([])
+  })
+})
