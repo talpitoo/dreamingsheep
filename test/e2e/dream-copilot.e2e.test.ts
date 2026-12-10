@@ -1460,4 +1460,38 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       ).toBe(true)
     }
   })
+
+  it("a conversation about a dream that was deleted since goes on without it: an answer, no shrug", async () => {
+    const title = `${run} gone`
+    const made = await rpc(page, "createDream", {
+      dreamAt: day!.noon.toISOString(),
+      title,
+      description: `a ferry that only sailed backwards, and ${token} painted on its hull in letters as tall as the funnel.`,
+      type: "REGULAR",
+      time: "NIGHT",
+      recall: "N_A",
+      mood: 3,
+      favorite: false,
+      symbols: [],
+    })
+    expect(made.status).toBe(200)
+    dreams[title] = made.result.id
+    await open(dayPath())
+    await clickInCard(page, title, ASK)
+    await waitForAnswers(page, 1)
+    // deleted behind the conversation's back: its own trash can, or another tab
+    expect((await rpc(page, "deleteDream", { id: made.result.id })).status).toBe(200)
+    const sent = typedMessages(page)
+    try {
+      await say(page, "and now?")
+      await waitForAnswers(page, 2)
+      // the tab still names the card: it does not know
+      expect(sent.bodies[0]).toMatchObject({ about: { kind: "dream", id: made.result.id } })
+    } finally {
+      sent.stop()
+    }
+    const said = await thread(page)
+    // what was typed is answered: a card that is gone is no reason to shrug, now or ever after
+    expect(said[said.length - 1]).toMatchObject({ by: "sheep", text: PLACEHOLDER_ANSWER })
+  })
 })

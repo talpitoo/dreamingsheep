@@ -8,6 +8,7 @@ const world = {
     { id: 9, name: "Apu" },
   ],
   posts: [{ slug: "use-case-two-add-to-home-screen", title: "Use case two" }],
+  advancedCharting: true,
 }
 
 describe("resolveLinks", () => {
@@ -242,6 +243,35 @@ describe("resolveLinks", () => {
     expect(link!.label).not.toContain("click here")
     expect(link!.label).not.toContain("\n")
     expect(link!.search!.q!.length).toBeLessThanOrEqual(100)
+  })
+
+  it("without advanced charting the charts follow the range only: a filtered Stats target is a Search link", () => {
+    const plain = { ...world, advancedCharting: false }
+    const [filtered, ranged, both] = resolveLinks(
+      [
+        { kind: "stats", type: ["LUCID"] },
+        { kind: "stats", range: "week" },
+        { kind: "stats", symbols: ["flying"], range: "week" },
+      ],
+      plain
+    )
+    // the label and its count say what the page will show: the static charts ignore filters
+    expect(filtered).toEqual({
+      href: { pathname: "/search", query: { type: "LUCID" } },
+      label: "Search: lucid",
+      search: { type: ["LUCID"] },
+    })
+    // a range alone is something every Stats page follows
+    expect(ranged).toEqual({
+      href: { pathname: "/stats", query: { range: "week" } },
+      label: "Stats: last week",
+      search: { range: "week" },
+    })
+    expect(both).toEqual({
+      href: { pathname: "/search", query: { symbols: "5", range: "week" } },
+      label: "Search: flying, last week",
+      search: { symbolIds: [5], range: "week" },
+    })
   })
 
   it("an out-of-range mood or an unknown type drops that link only", () => {

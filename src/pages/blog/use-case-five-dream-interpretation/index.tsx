@@ -89,9 +89,9 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                   A sheep on every page
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  Once you are logged in, the sheep stands on every page with a tip about that page;
-                  click it for the next one. The tips are written by hand, and nothing is sent
-                  anywhere for them. Switch the sheep on, and a box to type in appears in its
+                  Once you are logged in, the sheep stands on every page with a tip about the
+                  journal; click it for the next one. The tips are written by hand, and nothing is
+                  sent anywhere for them. Switch the sheep on, and a box to type in appears in its
                   bubble. Ask it where something is in your journal, or for your flying dreams of
                   last month, and it answers with links that take you there. It only points the way:
                   it cannot change or delete anything.

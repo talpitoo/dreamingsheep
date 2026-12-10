@@ -324,13 +324,16 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   with its `about`, the blog's posts, the rules, and the voice it shares with `prompts.ts`
   (`SHEEP_VOICE`, `FIXED_LINES`). The user prompt (`buildChatPrompt`) has the day and the page,
   then the conversation so far, the card the conversation is about and what was typed, each
-  between tags that the text inside cannot close or open. The card is read by the mutation from
-  the caller's own rows (`buildDreamAbout`: the dream as its button sends it; `buildSymbolAbout`:
-  name, note and the two counts, not its dreams), and is left out when it would be too thin for
-  its button. The answer is asked for as JSON (`ANSWER_JSON_SCHEMA`: a text and link targets);
+  between tags; what was typed and the history cannot close a tag or open one (`material`). The
+  card is the server's own block, read by the mutation from the caller's own rows
+  (`buildDreamAbout`: the dream as its button sends it, laid out as in that prompt;
+  `buildSymbolAbout`: name, note and the two counts, not its dreams). It is left out when it
+  would be too thin for its button, and when the row is not there (deleted since, or never the
+  caller's): the message is then answered without a card, never refused. The answer is asked for as JSON (`ANSWER_JSON_SCHEMA`: a text and link targets);
   `parseAnswer` never throws, and an answer that is not that JSON is shown as the text it is,
   without links.
-- **Links** (`links.ts`): the model picks targets, it never writes an address or a link's words.
+- **Links** (`links.ts`): the model picks targets, it never writes an address, and of a link's
+  words only what a search looks for (`q`: one line, `MAX_Q_CHARS` 100, quoted in the label).
   `LinkTarget` is the fixed list (a card of a hand-written page or a post's card on the blog
   index; a page; a search or Stats with the Search page's filters and a range; one of the user's
   symbols by name; a day of the journal). `resolveLinks` keeps what parses and exists (the card
@@ -338,7 +341,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   address and label, and returns `MAX_LINKS` (3) at most. For a Search or Stats link the mutation
   then counts the caller's own dreams behind it and ends the label with that count (`dreamCount`);
   a count that fails is left out. So a "lookup" is a number next to a link: no dream text reaches
-  the model that way.
+  the model that way. A Stats target with filters becomes a Search link for someone without
+  advanced charting (`LinkWorld.advancedCharting`): the static charts follow the range only.
 - **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned
   answer for demo accounts, the day's budget and the provider, with no await before the
   reservation (parallel asks cannot slip past a limit). Two budgets, `"reading"` and `"message"`,
@@ -349,7 +353,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   never text; a missing key in production logs `error=no_api_key`. Placeholder mode
   (`ELECTRIC_SHEEP_STUB=1`, no key outside production, a DEMO account in production) asks no AI:
   `PLACEHOLDER_READING` for a button, `placeholderAnswer` for a typed message (a fixed sentence
-  and a search for the first word typed, so a link, its label and its count can be tested).
+  and a search for the first word typed, so a link, its label and its count can be tested; the
+  sentence says whether the conversation's card came with the message, which is how the endpoint
+  tests see that a card that is not the caller's never does).
 - **The conversation** lives in the tab and nowhere else. `conversation.ts` is its pure state
   machine, shared by client and server (types, limits, `history`, `cleanMessage`): events
   `started` (a card's button: a fresh conversation about that card), `said`, `answered`, `failed`

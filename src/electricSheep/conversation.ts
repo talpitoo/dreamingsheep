@@ -12,7 +12,8 @@ export const MAX_HISTORY_TEXT_CHARS = 4000 // of one earlier message, when sent 
 // The card a conversation is about: the dream or symbol whose speech bubble button started it.
 // Only that button sends a card; a conversation that was typed from the start is about none.
 export type About = { kind: "dream" | "symbol"; id: number }
-// A link under an answer. Address and label are built by our code (links.ts), never by the model
+// A link under an answer. Address and label are built by our code (links.ts), never by the
+// model: all a label can carry of the model's are the words a search looks for, in quotes
 export type ChatLink = { href: RouteUrlObject; label: string }
 export type ChatMessage =
   | { from: "you"; text: string }

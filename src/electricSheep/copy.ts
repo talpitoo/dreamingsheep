@@ -78,6 +78,10 @@ export const PLACEHOLDER_READING =
 // the same for a typed message: it comes with a search for the first word typed (chatPrompt.ts)
 export const PLACEHOLDER_ANSWER =
   "[placeholder answer, no AI was asked] baa. the journal can look that up for you."
+// when the card the conversation is about came with the message: the only way a test can tell
+// that a card which is not the caller's never does
+export const PLACEHOLDER_ANSWER_ABOUT =
+  "[placeholder answer, no AI was asked] baa. with that card in front of me: the journal can look that up for you."
 // under an answer, once: who said it (spec: "the caption that it is an AI and can be wrong")
 export const BUBBLE_CAPTION =
   "the electric sheep, your dream copilot, is an AI and can be wrong · take it lightly"

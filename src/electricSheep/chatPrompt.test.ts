@@ -11,7 +11,7 @@ import {
   placeholderAnswer,
 } from "./chatPrompt"
 import { MAX_EXCHANGES, MAX_HISTORY_TEXT_CHARS, MAX_MESSAGE_CHARS } from "./conversation"
-import { PLACEHOLDER_ANSWER } from "./copy"
+import { PLACEHOLDER_ANSWER, PLACEHOLDER_ANSWER_ABOUT } from "./copy"
 import { LinkTarget } from "./links"
 import { ANSWER_IN_ENGLISH, FIXED_LINES, SYSTEM_PROMPT } from "./prompts"
 
@@ -212,6 +212,13 @@ describe("placeholder mode", () => {
     expect(PLACEHOLDER_ANSWER).toMatch(/placeholder/)
     expect(answer.links).toEqual([{ kind: "search", q: "Flying" }])
     expect(placeholderAnswer("?!").links).toEqual([])
+  })
+
+  it("says whether a card came with the message, so a test can tell", () => {
+    expect(placeholderAnswer("and then?", true).text).toBe(PLACEHOLDER_ANSWER_ABOUT)
+    expect(placeholderAnswer("and then?", false).text).toBe(PLACEHOLDER_ANSWER)
+    expect(PLACEHOLDER_ANSWER_ABOUT).toMatch(/placeholder/)
+    expect(PLACEHOLDER_ANSWER_ABOUT).not.toBe(PLACEHOLDER_ANSWER)
   })
 })
 

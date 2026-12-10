@@ -6,7 +6,7 @@ import {
   MAX_MESSAGE_CHARS,
   type About,
 } from "./conversation"
-import { PLACEHOLDER_ANSWER } from "./copy"
+import { PLACEHOLDER_ANSWER, PLACEHOLDER_ANSWER_ABOUT } from "./copy"
 import { LINK_PAGES, LINK_TARGET_JSON_SCHEMA, type LinkPage } from "./links"
 import { ANSWER_IN_ENGLISH, FIXED_LINES, SHEEP_VOICE } from "./prompts"
 
@@ -254,10 +254,18 @@ export function parseAnswer(raw: string): { text: string; links: unknown } {
 
 // Placeholder mode (ELECTRIC_SHEEP_STUB=1, no key outside production, a DEMO account in
 // production): no AI is asked. A fixed sentence and a search for the first word typed, so the
-// whole path (a link, its label, its count) can be tried and tested without a key.
-export function placeholderAnswer(text: string): { text: string; links: unknown } {
+// whole path (a link, its label, its count) can be tried and tested without a key. The sentence
+// says whether the conversation's card came with the message: a card that is not the caller's
+// never does, and this is how a test sees it.
+export function placeholderAnswer(
+  text: string,
+  withCard = false
+): { text: string; links: unknown } {
   const word = /[\p{L}\p{N}]+/u.exec(text)?.[0]
-  return { text: PLACEHOLDER_ANSWER, links: word ? [{ kind: "search", q: word }] : [] }
+  return {
+    text: withCard ? PLACEHOLDER_ANSWER_ABOUT : PLACEHOLDER_ANSWER,
+    links: word ? [{ kind: "search", q: word }] : [],
+  }
 }
 
 // What a Search or Stats link's label ends in: how many dreams it finds

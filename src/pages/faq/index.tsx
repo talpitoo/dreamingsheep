@@ -293,8 +293,8 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
                 <Typography variant="body1">
                   Switched off, it is still around: once you are logged in, a sheep on every page
-                  hands out tips about the page you are on. Those are written by hand, and nothing
-                  is sent anywhere for them.
+                  hands out tips about the journal. Those are written by hand, and nothing is sent
+                  anywhere for them.
                 </Typography>
               </CardContent>
             </LinkedCard>

@@ -9,7 +9,9 @@ import { LINK_PAGES, type LinkPage } from "./conversation"
 // Where the electric sheep may point someone (issue #49). The model never writes an address or a
 // link's words: it picks targets from this fixed list, and our code checks each one against what
 // exists (the card registry, the blog's posts, the user's own symbols), then builds the address
-// and the label itself. Whatever does not check out is dropped without a word.
+// and the label itself. Whatever does not check out is dropped without a word. One thing of the
+// model's does reach a link: the words a search looks for (`q`), one line of MAX_Q_CHARS at most,
+// as that address's parameter and, in quotes, in its label.
 
 export const MAX_LINKS = 3 // under one answer
 const MAX_Q_CHARS = 100 // of a search's words
@@ -145,6 +147,8 @@ export const LINK_TARGET_JSON_SCHEMA: object = {
 export interface LinkWorld {
   symbols: { id: number; name: string }[]
   posts: { slug: string; title: string }[]
+  // advanced charting (Settings): only with it do the Stats charts follow a link's filters
+  advancedCharting: boolean
 }
 // `search`: the filters behind a Search or Stats link, for the caller to count the dreams with
 export type ResolvedLink = { href: RouteUrlObject; label: string; search?: DreamSearchValues }
@@ -199,7 +203,6 @@ function searchWords(value: string | null | undefined): string | null {
 type FilterTarget = Extract<LinkTargetT, { kind: "search" | "stats" }>
 
 function resolveFilters(target: FilterTarget, world: LinkWorld): ResolvedLink | null {
-  const page = target.kind
   let q = searchWords(target.q)
   const symbolIds: number[] = []
   const symbolNames: string[] = []
@@ -222,19 +225,24 @@ function resolveFilters(target: FilterTarget, world: LinkWorld): ResolvedLink | 
     if (!target.from || !target.to || target.from > target.to) return null
     custom = { from: target.from, to: target.to }
   }
-  // on Search no range is the whole journal; Stats would read none as "the range i remember"
-  if (range === "all" || range === undefined) range = page === "stats" ? "all" : undefined
 
   const favorite = target.favorite == null ? undefined : target.favorite ? "TRUE" : "FALSE"
   const time = target.time ?? []
   const mood = target.mood ?? []
   const recall = target.recall ?? []
   const type = target.type ?? []
-  const narrowed =
+  const filtered =
     !!q ||
     !!favorite ||
-    time.length + mood.length + recall.length + type.length + symbolIds.length > 0 ||
-    (range !== undefined && range !== "all")
+    time.length + mood.length + recall.length + type.length + symbolIds.length > 0
+  // Without advanced charting the Stats page draws its range and ignores every other filter: a
+  // Stats link that names some would promise, and count, dreams the charts do not show. The
+  // Search page shows exactly those, so that is where such a link leads.
+  const page =
+    target.kind === "stats" && filtered && !world.advancedCharting ? "search" : target.kind
+  // on Search no range is the whole journal; Stats would read none as "the range i remember"
+  if (range === "all" || range === undefined) range = page === "stats" ? "all" : undefined
+  const narrowed = filtered || (range !== undefined && range !== "all")
   // nothing in particular: the page itself, and nothing to count
   if (!narrowed) return { href: PAGE_ROUTES[page](), label: PAGE_LABELS[page] }
 

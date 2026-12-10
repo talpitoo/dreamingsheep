@@ -25,6 +25,7 @@ import {
   LANDING_SHEEP_SIGNATURE,
   partialNote,
   PLACEHOLDER_ANSWER,
+  PLACEHOLDER_ANSWER_ABOUT,
   PRIVACY_SHEEP,
   SETTINGS_LABEL,
   SETTINGS_SHEEP,
@@ -404,33 +405,57 @@ describe("endpoints (placeholder mode)", () => {
       { from: "you", text: `${token} which clock?` },
       { from: "sheep", text: "the one that was right." },
     ]
-    for (const about of [
-      { kind: "dream", id: rich },
-      { kind: "dream", id: thin }, // too short to be read: answered all the same, without it
-      { kind: "symbol", id: mine },
-    ]) {
+    const answers: Record<string, string> = {}
+    for (const [card, about] of [
+      ["a dream", { kind: "dream", id: rich }],
+      ["a dream too short to be read", { kind: "dream", id: thin }],
+      ["a symbol on three dreams", { kind: "symbol", id: mine }],
+    ] as const) {
       const { status, result } = await rpc(
         zhuangzi,
         "sayToElectricSheep",
         said(`${token} and then?`, { about, history })
       )
-      expect(status, JSON.stringify(about)).toBe(200)
-      expect(result.ok, JSON.stringify(about)).toBe(true)
+      expect(status, card).toBe(200)
+      answers[card] = result.text
     }
+    // the placeholder says whether the card came with the message: one too thin for its button
+    // is answered all the same, without it
+    expect(answers).toEqual({
+      "a dream": PLACEHOLDER_ANSWER_ABOUT,
+      "a dream too short to be read": PLACEHOLDER_ANSWER,
+      "a symbol on three dreams": PLACEHOLDER_ANSWER_ABOUT,
+    })
   })
 
-  it("another user's dream or symbol, a built-in symbol and a card that is not there are a 404", async () => {
+  // Not a 404: a card deleted since must not leave its conversation stuck on a shrug. What matters
+  // is that nothing of such a card goes with the message, and the placeholder says so.
+  it("another user's dream or symbol, a built-in symbol and a card that is not there are no card: answered without one", async () => {
+    // a built-in on three of the caller's own dreams: enough for a symbol's card, were it theirs
     const builtIns = await rpc(zhuangzi, "getSymbols", { where: { builtIn: true }, take: 1 })
-    for (const [who, about] of [
-      [dalecooper!, { kind: "dream", id: rich }],
-      [dalecooper!, { kind: "symbol", id: mine }],
-      [zhuangzi, { kind: "symbol", id: builtIns.result.symbols[0].id }],
-      [zhuangzi, { kind: "dream", id: 2_000_000_000 }],
-    ] as const) {
-      const { status, error } = await rpc(who, "sayToElectricSheep", said(`${token}?`, { about }))
-      expect(status, JSON.stringify(about)).toBe(404)
-      expect(error?.name).toBe("NotFoundError")
+    const { id, name, code } = builtIns.result.symbols[0]
+    for (const title of ["built-in 1", "built-in 2", "built-in 3"]) {
+      await createDream(title, RICH, [{ id, name, code }])
     }
+    const answers: Record<string, string> = {}
+    for (const [card, who, about] of [
+      ["another user's dream", dalecooper!, { kind: "dream", id: rich }],
+      ["another user's symbol", dalecooper!, { kind: "symbol", id: mine }],
+      ["a built-in symbol", zhuangzi, { kind: "symbol", id }],
+      ["a dream that is not there", zhuangzi, { kind: "dream", id: 2_000_000_000 }],
+      ["a symbol that is not there", zhuangzi, { kind: "symbol", id: 2_000_000_000 }],
+    ] as const) {
+      const { status, result } = await rpc(who, "sayToElectricSheep", said(`${token}?`, { about }))
+      expect(status, card).toBe(200)
+      answers[card] = result.text
+    }
+    expect(answers).toEqual({
+      "another user's dream": PLACEHOLDER_ANSWER,
+      "another user's symbol": PLACEHOLDER_ANSWER,
+      "a built-in symbol": PLACEHOLDER_ANSWER,
+      "a dream that is not there": PLACEHOLDER_ANSWER,
+      "a symbol that is not there": PLACEHOLDER_ANSWER,
+    })
   })
 
   it("what is too long, too much or not a message is refused with a 400 that repeats nothing", async () => {

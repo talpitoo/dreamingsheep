@@ -150,13 +150,19 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   last ten exchanges (each text cut at 4,000), the name of the page and the user's day; in a
   conversation a button started, the browser names that card by `{ kind, id }` only and the server
   reads it again from the caller's own rows (the dream as its button sends it; of a symbol its
-  name, note and two counts, never its dreams). Typing alone never sends a dream or a symbol:
+  name, note and two counts, never its dreams; a card that is not there any more, or never was
+  the caller's, is no card: the message is answered without one). Typing alone never sends a dream or a symbol:
   nothing looks journal text up for the model. The count next to a Search or Stats link is counted
   on our server after the answer and never goes to the model.
-- **No address and no link label comes from the model.** It picks targets from a fixed list
-  (`links.ts`: a card of the registry, a page, a search, Stats, one of the user's symbols, a day);
-  our code checks each one against what exists and builds the address and the words itself. What
-  does not check out is dropped without a word; three links at most.
+- **No address comes from the model, and no link label but for a search's own words.** It picks
+  targets from a fixed list (`links.ts`: a card of the registry, a page, a search, Stats, one of
+  the user's symbols, a day); our code checks each one against what exists and builds the address
+  and the words itself. The one exception: the words a search looks for are the model's (it has
+  to say what to search for). They are one line of 100 characters at most, the `q` of an address
+  on this site and, in quotes, part of that link's label, a plain text node like the answer
+  above it. What does not check out is dropped without a word; three links at most. A Stats link
+  with filters leads to Search for someone without advanced charting: their charts follow the
+  range only, and the count next to a link has to be of what the page shows.
 - **Read rights only.** The copilot points the way; none of its endpoints writes a row.
 - **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 4000: a
   backstop, the thinking before an answer counts against it). A button asks at effort `medium`, a
@@ -218,7 +224,7 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 
 ```sh
 npm run dev          # next dev → localhost:3000
-npm run build        # next build
+npm run build        # prisma generate, the worker's precache list, next build
 npm run lint         # eslint
 npm run type:check   # tsc --noEmit
 npm run studio       # prisma studio (loads .env.local via node --env-file)
@@ -250,7 +256,8 @@ Postgres runs **locally on the same box**, app config in `.env.local`
 Release flow: bump `"version"` in `package.json` → commit `new version vX.Y.Z`
 → tag `vX.Y.Z` → push tag. GitHub Actions
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml) then SSHes into the
-box, `git pull`, `yarn install`, `yarn build`, restarts. **It does NOT run DB
+box, `git pull`, `yarn install`, `yarn build` (which regenerates the Prisma client
+first), restarts. **It does NOT run DB
 migrations** — those are applied manually with `npm run migrate:deploy`
 (never `migrate dev` in production; the npm script loads `.env.local` via
 Node's `--env-file` — bare `npx prisma` still reads only `.env`). Full DB

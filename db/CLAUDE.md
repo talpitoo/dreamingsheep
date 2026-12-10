@@ -62,7 +62,7 @@ On the EC2 box, before deploying a release that contains a new migration:
 ```sh
 ~/backup.sh                        # 1. extra backup (or: pg_dump -U postgres dreamingsheep > backup/backup-dreamingsheep-manual.sql)
 cd ~/dreamingsheep && git pull     # 2. get the committed migration files
-npx prisma generate                # 3. refresh the client (also runs during build)
+npx prisma generate                # 3. refresh the client (`npm run build` starts with it too)
 npm run migrate:deploy        # 4. apply pending migrations
 # 5. then the usual build/restart (tag push → GitHub Action, or the dream* aliases)
 ```
@@ -75,9 +75,30 @@ npm run migrate:deploy        # 4. apply pending migrations
   deploy first, migrate after.** It drops `Dream.interpretation` and `Symbol.interpretation` and
   switches every opt-in off. The old code reads those columns on every dreams and symbols query,
   so migrating first breaks the running site; the new code does not know them, and runs fine
-  while they are still there. Back up, push the tag and let the deploy finish, then
-  `npm run migrate:deploy`. Dropping is not additive: the saved interpretations are gone for
-  good (they stay in the dumps of `~/backup/` until those expire).
+  while they are still there. Dropping is not additive: the saved interpretations are gone for
+  good (they stay in the dumps of `~/backup/` until those expire). In this order, without a
+  pause between the steps:
+
+  ```sh
+  ~/backup.sh                                                                     # 1. back up
+  psql -U postgres dreamingsheep -c 'UPDATE "User" SET "electricSheep" = false;'  # 2. untick everyone NOW
+  # 3. bump the version, tag, push: the Action pulls, builds and restarts. Wait for it to finish.
+  cd ~/dreamingsheep && nvm use 22 && npm run migrate:deploy                      # 4. drop the columns
+  ```
+
+  Step 2 comes first because the opt-in is consent and its wording changes with this release: a
+  box ticked under the old wording (the buttons only) must not switch the chat box on for the
+  minutes between the deploy and the migration. The old code is fine with it: it only sees the
+  sheep switched off. The migration unticks once more, so whoever ticks the box between steps 3
+  and 4 (under the new wording) finds it unticked again: keep that gap short.
+
+  Step 4 is safe only on a **regenerated Prisma client**, which is why `npm run build` now
+  starts with `prisma generate` (guarded by `src/core/buildScript.test.ts`): the client on the
+  box was generated when the columns existed, selects them on every dream and symbol query, and
+  would fail every one of those queries the moment they are dropped. Before step 4, look for
+  "Generated Prisma Client" in the deploy's build output; if it is not there, run
+  `npx prisma generate` and restart (`dream-restart`) first. The deploy workflow itself runs no
+  generate, and `yarn install` only does when `@prisma/client` is installed anew.
 
 - Use **`npm run migrate:deploy`**, not bare `npx prisma migrate deploy` —
   the npm scripts load `.env.local` via Node's `--env-file` (where `DATABASE_URL` lives); plain Prisma
