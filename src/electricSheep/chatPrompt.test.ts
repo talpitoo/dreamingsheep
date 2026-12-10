@@ -47,7 +47,8 @@ describe("the system prompt of a typed message", () => {
     expect(SYSTEM).toContain("dream copilot")
     expect(SYSTEM).toContain("read rights only")
     expect(SYSTEM).toContain("speech bubble button")
-    expect(SYSTEM).toMatch(/no list of their symbols/)
+    expect(SYSTEM).toMatch(/no list of all their symbols/)
+    expect(SYSTEM).toMatch(/not which filters are set, not what a chart shows/)
     // links are picked, never written
     expect(SYSTEM).toMatch(/Never write an address/)
   })
@@ -55,6 +56,42 @@ describe("the system prompt of a typed message", () => {
   // real answers, 2026-12-10: asked "why do you think…" about a dream, it added the FAQ's "Why?"
   it("says that talking about a dream or a symbol usually needs no link", () => {
     expect(SYSTEM).toMatch(/usually needs no link: leave "links" empty unless they ask where/)
+  })
+
+  // The second round of real answers (2026-12-10). Asked for the symbols of the dream it had just
+  // interpreted, it said it saw only a note: the dream's block has them
+  it("says what a dream that comes with the conversation holds, and to answer from it", () => {
+    expect(SYSTEM).toMatch(
+      /its title, its date and time of dreaming, its type, recall and mood, the symbols it is tagged with/
+    )
+    expect(SYSTEM).toMatch(/Answer from that/)
+  })
+
+  // asked for a dream's mood on Search, it repeated the search they were looking at
+  it("knows what a dream's card shows, and gives no link to what is already in front of them", () => {
+    expect(SYSTEM).toMatch(/in its footer/)
+    expect(SYSTEM).toMatch(/opens the dream on its own day/)
+    expect(SYSTEM).toMatch(/A link is for somewhere else/)
+  })
+
+  // what it cannot see it can still explain how to find (maintainer, 2026-12-10): the steps, by
+  // the labels the page's own controls carry
+  it("knows each page's controls by their labels, and says the steps when it cannot see the answer", () => {
+    for (const label of [
+      "Filters",
+      "View as list",
+      "View stats",
+      "custom only",
+      "from–to",
+      "New dream",
+      "New symbol",
+      "smooth",
+    ]) {
+      expect(SYSTEM, label).toContain(label)
+    }
+    expect(SYSTEM).toMatch(/step by step/)
+    // it does not see their settings: it says what a control needs, not that it is switched off
+    expect(SYSTEM).toMatch(/You do not see their settings/)
   })
 
   it("keeps the fixed lines of the interpretation prompt, word for word", () => {

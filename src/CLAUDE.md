@@ -325,9 +325,14 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   (4,000), a page of `LINK_PAGES` or none, a card as `{ kind, id }` or none, and the browser's
   day (believed only within a day of the server's). Anything else is an `InvalidMessageError`,
   which carries nothing of what was sent. The system prompt (`chatSystemPrompt`) is the same for
-  everyone: what each page is for (`PAGE_NOTES`, written by hand), every card of the registry
+  everyone: what each page is for and what its controls are called (`PAGE_NOTES`, written by
+  hand; it changes in the same commit as a page's controls), every card of the registry
   with its `about`, the blog's posts, the rules, and the voice it shares with `prompts.ts`
-  (`SHEEP_VOICE`, `FIXED_LINES`). The user prompt (`buildChatPrompt`) has the day and the page,
+  (`SHEEP_VOICE`, `FIXED_LINES`). The rules say what a dream's block holds and what its card
+  shows (so a question about the dream in the conversation is answered from it, with where on
+  the card to look), that a link is for somewhere else than what is already on screen, and that
+  what the sheep cannot see (a chart, a count, the filters in use, their settings) it explains
+  how to find, step by step, by the controls' labels: nothing more is sent for that. The user prompt (`buildChatPrompt`) has the day and the page,
   then the conversation so far, the card the conversation is about and what was typed, each
   between tags; what was typed and the history cannot close a tag or open one (`material`). The
   card is the server's own block, read by the mutation from the caller's own rows
