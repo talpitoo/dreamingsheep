@@ -49,14 +49,14 @@ npx playwright test -c test/visual/playwright.config.ts --project=w900 -g "dialo
 
 ## What is covered
 
-29 page states. The set is deliberately lean: visual testing here guards **layout**, not
+30 page states. The set is deliberately lean: visual testing here guards **layout**, not
 functionality, and most screens repeat a handful of layouts. Where two states differ only in which
 field is focused or which card is open, one of them is kept.
 
 | Spec                    | States                                                                                                                                                                                                                                                                 |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `public.visual`         | forgot/reset password, blog index + one article, FAQ, privacy, terms, 404, the session-expired login fallback, the landing page with its cookie notice, and one focused field                                                                                          |
-| `dreams.visual`         | empty day, card edit with "More" expanded, delete dialog, symbols autocomplete, instant-symbol dialog                                                                                                                                                                  |
+| `dreams.visual`         | empty day, card edit with "More" expanded, delete dialog, symbols autocomplete, instant-symbol dialog, the electric sheep switched on (its chat box, the cards' speech bubble buttons)                                                                                 |
 | `search-symbols.visual` | search results and filters panel, symbol card edit, new symbol form                                                                                                                                                                                                    |
 | `settings.visual`       | three cards in edit mode (text fields, the scaled symbols grid, a checkbox), export dialog, delete-account dialog                                                                                                                                                      |
 | `stats.visual`          | the chart grid with the custom from–to pickers, and with the filters panel open                                                                                                                                                                                        |
