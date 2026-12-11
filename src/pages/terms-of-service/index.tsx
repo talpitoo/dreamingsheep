@@ -101,7 +101,9 @@ const TermsOfServicePage: BlitzPage = () => {
                     <li>One person, one account (no shared or automated accounts)</li>
                     <li>
                       The electric sheep, your dream copilot (an optional AI that interprets dreams
-                      and symbols and answers what you type to it), is for users aged 18 or older
+                      and symbols and answers your questions), is for users aged 18 or older,
+                      because its AI provider&apos;s terms ask for extra safeguards for anyone
+                      younger
                     </li>
                   </ul>
                 </Typography>

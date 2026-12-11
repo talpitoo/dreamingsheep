@@ -228,9 +228,9 @@ const NOT_OPTED_IN: Tip[] = [
   [
     "Psst: I am the electric sheep, your dream copilot: an AI that interprets a dream or one of your symbols",
     glyph("tag"),
-    " and answers what you type to it. I am asleep for now: wake me up in ",
+    " and answers your questions. I am asleep for now: wake me up in ",
     settings("electric-sheep"),
-    " (opt-in, 18+, see the ",
+    " (opt-in, 18+ because of the AI provider's safeguards, see the ",
     { link: "Privacy Policy", href: Routes.PrivacyPolicyPage() },
     ").",
   ],

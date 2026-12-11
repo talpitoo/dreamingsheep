@@ -287,10 +287,14 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 - **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
   `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_DAILY_MESSAGES`, `ELECTRIC_SHEEP_STUB`.
 - **User-facing descriptions to keep in sync** (all state that anything in the journal can be
-  sent, to whom and when: by the "interpret" link or a typed message, never by the speech bubble
-  button itself; that nothing it says is stored, and when the tab forgets a conversation (an
-  answer whose link is followed comes along); and 18+; the Settings label says "our AI provider" and links the
-  Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
+  sent, to whom and when: by the "interpret" link or a typed message, the two things that send,
+  and only those are listed (maintainer, 2026-12-11: a speech bubble button that "sends nothing"
+  only confused there; the lines that explain the button as a control keep it); that nothing it
+  says is stored, and when the tab forgets a conversation (an answer whose link is followed
+  comes along); and 18+ **with its reason** wherever 18 is said (maintainer, 2026-12-11: the AI
+  provider's terms ask for extra safeguards for anyone younger; the invitation tip says it
+  shorter, a meta description not at all); the Settings label says "our AI provider" and links
+  the Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
   Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies),
   the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card) and the
   cards' `about` sentences. If

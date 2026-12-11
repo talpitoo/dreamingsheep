@@ -1,6 +1,6 @@
 ---
 title: "Use case five: Dream interpretation"
-date: "Tue Dec 8 2026."
+date: "Fri Dec 11 2026."
 imageUrl: "/assets/screenshot-use-case-five-electric-sheep.png"
 related:
   - "use-case-four-dreaming-offline"

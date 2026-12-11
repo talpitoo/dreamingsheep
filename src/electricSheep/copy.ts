@@ -11,8 +11,11 @@ import { BUILT_IN_GLYPHS, glyph, tipText, type Tip } from "./tips"
 // link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08). It is the
 // consent text, and the consent is all or nothing (maintainer, 2026-12-10): it says first that
 // anything in the journal can be sent, then the two things that send (the "interpret" link in
-// the sheep's bubble, and typing) with what each sends, that a card's speech bubble button sends
-// nothing by itself (maintainer, 2026-12-11), what never is sent, and that nothing is stored.
+// the sheep's bubble, and a typed message) with what each sends, what never is sent, and that
+// nothing is stored. Only what sends is listed: a card's speech bubble button, which sends
+// nothing, is not brought into it (maintainer, 2026-12-11: "bringing the bubble button into the
+// conversation just confuses things"). And 18 comes with its reason, here and wherever a text
+// says 18 (same day).
 // Change it together with the Privacy Policy, the Terms, the FAQ card and the blog post
 // (CLAUDE.md).
 // What ticking the box agrees to, as a number: it goes up whenever the label covers more than it
@@ -24,13 +27,12 @@ export const CONSENT_VERSION = 2
 
 export const SETTINGS_LABEL = {
   before:
-    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you ask it to, and answers what you type to it with your journal in front of it. " +
-    "By ticking this you confirm that you are 18 or older and agree that anything in your dream journal can be sent to our AI provider: " +
+    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you ask it to, and answers your questions with your journal in front of it. " +
+    "By ticking this you confirm that you are 18 or older (our AI provider's terms ask for extra safeguards for anyone younger) and agree that anything in your dream journal can be sent to our AI provider: " +
     "your dreams (title, text, date, time of day, mood, type, recall, favorite and symbols), your symbols with your notes on them, " +
-    "and the numbers the site counts from them. It is all or nothing, and it is sent only when you ask: " +
-    "the speech bubble button on a card only brings the sheep to that card and sends nothing. " +
-    'When you click "interpret this dream" in its bubble: that dream. When you click "interpret this symbol": that symbol with its most recent dreams, ' +
-    "as many as fit (up to 200). When you type to it: what you type, the conversation so far (the last ten exchanges), the date, " +
+    "and the numbers the site counts from them. It is all or nothing, and only two things send anything. " +
+    'A click on "interpret this dream" or "interpret this symbol" in the sheep\'s bubble sends that dream, or that symbol with its most recent dreams, ' +
+    "as many as fit (up to 200). A message you type to the sheep sends what you typed, the conversation so far (the last ten exchanges), the date, " +
     "the page you are on with what it shows, your symbols, your journal's numbers and your most recent dreams, as many as fit (up to 200). ",
   never: "Your email and username are never sent.",
   after:

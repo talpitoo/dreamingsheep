@@ -126,23 +126,28 @@ describe("the copilot's name and its consent", () => {
   it("the opt-in's label says what is sent and when, what never is, and that nothing is stored", () => {
     const label = SETTINGS_LABEL.before + SETTINGS_LABEL.never + SETTINGS_LABEL.after
     expect(label).toContain("your dream copilot")
-    expect(label).toContain("18 or older")
+    // 18, and why, wherever 18 is said (maintainer, 2026-12-11)
+    expect(label).toContain(
+      "18 or older (our AI provider's terms ask for extra safeguards for anyone younger)"
+    )
     expect(label).toContain("our AI provider")
-    // the two things that send: asking for an interpretation in the sheep's bubble, and
-    // typing. A card's speech bubble button only brings the sheep (maintainer, 2026-12-11),
-    // and the label says that it sends nothing
-    expect(label).toMatch(/speech bubble button[^.]*sends nothing/)
+    expect(label).toContain("answers your questions")
+    // only what sends is listed, and it is two things: asking for an interpretation in the
+    // sheep's bubble, and a typed message. A card's speech bubble button sends nothing, and
+    // saying so here only confused (maintainer, 2026-12-11): the label leaves it out
+    expect(label).toContain("only two things send anything")
+    expect(label).not.toContain("speech bubble")
     expect(label).toContain(`"${CARD_HINT.dream.link}"`)
     expect(label).toContain(`"${CARD_HINT.symbol.link}"`)
-    expect(label).toContain("what you type")
+    expect(label).toContain("what you typed")
     expect(label).toContain("the conversation so far")
     expect(SETTINGS_LABEL.never).toBe("Your email and username are never sent.")
     expect(SETTINGS_LABEL.after).toMatch(/stored/)
     expect(label).not.toContain("saved next to")
     // the numbers that bound what is sent stay in the label (the policy has the rest)
     // in both sentences that have one: the symbol's dreams, and the dreams of a typed message
-    const typed = label.indexOf("When you type")
-    const symbol = label.indexOf(`When you click "${CARD_HINT.symbol.link}"`)
+    const typed = label.indexOf("A message you type")
+    const symbol = label.indexOf(`"${CARD_HINT.symbol.link}"`)
     expect(symbol).toBeGreaterThan(-1)
     expect(typed).toBeGreaterThan(symbol)
     expect(label.slice(symbol, typed)).toContain("up to 200")
@@ -153,7 +158,9 @@ describe("the copilot's name and its consent", () => {
     expect(label).toContain("anything in your dream journal can be sent")
     expect(label).toContain("your most recent dreams")
     expect(label).toContain("the page you are on with what it shows")
-    expect(label.indexOf("anything in your dream journal")).toBeLessThan(label.indexOf("When you "))
+    expect(label.indexOf("anything in your dream journal")).toBeLessThan(
+      label.indexOf("only two things")
+    )
   })
 })
 

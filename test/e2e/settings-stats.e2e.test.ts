@@ -95,8 +95,9 @@ describe("settings drive the stats page", () => {
       `${SETTINGS_LABEL.before}${SETTINGS_LABEL.never}${SETTINGS_LABEL.after} More in the Privacy Policy.`
     )
     expect(label.text).toContain("your dream copilot")
-    expect(label.text).toContain("what you type")
-    expect(label.text).toContain("18 or older")
+    expect(label.text).toContain("answers your questions")
+    expect(label.text).toContain("18 or older (our AI provider's terms ask for extra safeguards")
+    expect(label.text).not.toContain("speech bubble")
     expect(label.text).not.toContain("saved next to")
     expect(label.bold).toBe("Your email and username are never sent.")
     expect(label.links).toEqual(["/privacy-policy"])

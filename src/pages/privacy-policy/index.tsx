@@ -129,10 +129,11 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 <Typography variant="body1">
                   We process your data based on: (a) <strong>Contract</strong> — to provide the
                   service you signed up for, (b) <strong>Legitimate interest</strong> — for
-                  anonymous analytics to improve the service, and (c) <strong>Consent</strong> — for
-                  the electric sheep, which is for users aged 18 or older and stays off until you
-                  tick its box in Settings (ticking it also confirms your age); untick it to
-                  withdraw. Unticking it stops new requests, takes its chat box and its speech
+                  anonymous analytics to improve the service, and (c) <strong>Consent</strong>&#32;—
+                  for the electric sheep, which is for users aged 18 or older (its AI
+                  provider&apos;s terms ask for extra safeguards for anyone younger) and stays off
+                  until you tick its box in Settings (ticking it also confirms your age); untick it
+                  to withdraw. Unticking it stops new requests, takes its chat box and its speech
                   bubble buttons away and forgets the conversation kept in your browser tab (a
                   request already on its way when you untick may still be answered). The consent is
                   all or nothing: it covers anything in your dream journal, as listed under
@@ -219,10 +220,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       <strong>Anthropic (Claude)</strong>&#32;(US) — The AI behind the electric
                       sheep, your dream copilot. Nothing is sent unless you opted in (the opt-in is
-                      for users aged 18 or older). Opting in is all or nothing: it means that
+                      for users aged 18 or older, because the AI provider&apos;s terms ask for extra
+                      safeguards for anyone younger). Opting in is all or nothing: it means that
                       anything in your dream journal can be sent, and it is sent only when you do
-                      one of two things. The speech bubble button on a card only brings the sheep to
-                      that card and sends nothing.{" "}
+                      one of two things.{" "}
                       <strong>
                         Clicking &quot;interpret this dream&quot; or &quot;interpret this
                         symbol&quot;

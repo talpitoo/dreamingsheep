@@ -98,7 +98,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "electric-sheep",
     "What is the electric sheep?",
-    "What the electric sheep is: your dream copilot, an opt-in AI (18 or older) that interprets a dream or symbol and answers what is typed, the journal sent along; where that is listed; nothing stored."
+    "The electric sheep: a dream copilot, an opt-in AI that interprets a dream or symbol and answers what is typed, the journal sent along; why 18 or older (its AI provider's safeguards); nothing stored."
   ),
   faq(
     "export",

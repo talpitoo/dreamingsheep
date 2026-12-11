@@ -111,6 +111,9 @@ describe("the tips pool", () => {
       tipLinks(tip).some((link) => link.pathname === "/privacy-policy")
     )
     expect(invitations).toHaveLength(1)
+    // it answers questions, and 18 comes with its reason (maintainer, 2026-12-11)
+    expect(tipText(invitations[0]!)).toContain("and answers your questions.")
+    expect(tipText(invitations[0]!)).toContain("18+ because of the AI provider's safeguards")
     expect(tipLinks(invitations[0]!).map((link) => link.pathname)).toEqual([
       "/settings",
       "/privacy-policy",

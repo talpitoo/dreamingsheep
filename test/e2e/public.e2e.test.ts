@@ -49,8 +49,11 @@ describe("public pages", () => {
 
   // The electric sheep, your dream copilot (issue #49): every text that describes it says that
   // anything in the journal can be sent (the consent is all or nothing), when it is (the
-  // "interpret" link in the sheep's bubble, and what is typed: a card's speech bubble button only
-  // brings the sheep and sends nothing), and that nothing it says is stored.
+  // "interpret" link in the sheep's bubble, and what is typed: the two things that send, and
+  // nothing else is listed; maintainer, 2026-12-11: a button that sends nothing only confused
+  // there), that nothing it says is stored, and why it is for 18 or older.
+  const WHY_18 =
+    /18 or older[,(: ]+(because )?(its|our|the) AI provider's terms ask for extra safeguards for anyone younger/
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
   const LAST_UPDATED = "11 December 2026"
 
@@ -60,11 +63,12 @@ describe("public pages", () => {
     expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
     expect(text).toContain("your dream copilot")
     expect(text).toContain("Anthropic (Claude)")
-    // when something is sent: the bubble's "interpret" link, and typing; never the card's button
-    expect(text).toContain(
-      "The speech bubble button on a card only brings the sheep to that card and sends nothing"
-    )
+    // when something is sent: the bubble's "interpret" link, and typing; nothing else is listed
+    expect(text).toContain("it is sent only when you do one of two things. Clicking")
+    expect(text).not.toContain("sends nothing")
     expect(text).toContain('Clicking "interpret this dream" or "interpret this symbol"')
+    // 18 with its reason, both times it is said
+    expect(text.match(new RegExp(WHY_18, "g"))).toHaveLength(2)
     expect(text).not.toContain("Clicking the speech bubble button")
     expect(text).not.toContain("whose button started the conversation")
     expect(text).not.toContain("start a new one with a speech bubble")
@@ -102,7 +106,9 @@ describe("public pages", () => {
     expect(text).toMatch(/or type to it \(what you type, the conversation so far/)
     expect(text).toMatch(/interpretations and answers are written by an AI/)
     expect(text).toMatch(/typed messages per day/)
-    expect(text).toContain("18 or older")
+    expect(text).toMatch(WHY_18)
+    expect(text).toContain("and answers your questions)")
+    expect(text).not.toContain("answers what you type to it")
   })
 
   it("the FAQ says what the electric sheep is now: a copilot that stores nothing", async () => {
@@ -113,22 +119,23 @@ describe("public pages", () => {
     }))
     expect(card.text).toContain("Your dream copilot, not an oracle")
     expect(card.text).toMatch(/\bAI\b/)
-    expect(card.text).toContain("what you type")
-    expect(card.text).toContain("18 or older")
+    expect(card.text).toContain("and answers your questions, with links into")
+    expect(card.text).toMatch(WHY_18)
     expect(card.text).toMatch(/[Nn]othing it says is stored/)
     expect(card.text).not.toContain("saved next to")
     // a public page names Settings in plain text
     expect(card.links).toEqual(["/privacy-policy", "/blog/use-case-five-dream-interpretation"])
     // and the card on who can read your dreams names typing as well
     const text = await bodyText(page)
-    expect(text).toMatch(/what you type to it/)
+    expect(text).not.toContain("answers what you type to it")
     expect(text).toContain(ALL_OR_NOTHING)
     expect(text).toContain("Type to the sheep, and what you type is sent with the conversation so")
-    // a card's button sends nothing: the link in the bubble does
+    // what sends: the link in the sheep's bubble, and a message; the card's button is not
+    // brought into it
     expect(text).toContain(
-      "The speech bubble button on a dream or a symbol only brings the sheep over"
+      'Click "interpret this dream" or "interpret this symbol" in the sheep\'s bubble'
     )
-    expect(text).toContain('Click "interpret this dream" or "interpret this symbol" in its bubble')
+    expect(text).not.toContain("only brings the sheep over")
     expect(card.text).not.toContain("when you click its speech bubble button")
   })
 
@@ -146,7 +153,8 @@ describe("public pages", () => {
     expect(text).toContain("when you ask the sheep something")
     expect(text).toMatch(/Your email, your username .* are never sent/)
     expect(text).toMatch(/[Nn]othing the sheep says is stored/)
-    expect(text).toContain("18 or older")
+    expect(text).toMatch(WHY_18)
+    expect(text).toContain("Fri Dec 11 2026")
     expect(text).toContain("a box to type in appears. Ask it")
     expect(text).toContain("It only points the way: it cannot change or delete anything")
     // none of the detail it had
