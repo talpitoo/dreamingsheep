@@ -324,4 +324,89 @@ this section is what the code does.
   sent for that.
 - **Asked for, not decided:** letting the sheep look numbers up in the journal by itself. It
   would change "the model gets no tools", "a count never goes to the model" and the consent
-  texts, so it is a decision of its own.
+  texts, so it is a decision of its own. (Decided the day after: the next section.)
+
+## The sheep's brain (2026-12-11)
+
+After interpreting a real dream the maintainer asked the sheep which symbols the dream was
+missing, and it answered that it could not see their symbols. On a built-in symbol's card it
+said it could only read a symbol sent by its button. Their decision: the sheep should know the
+journal and what is on the screen, "so that the sheep is always aware of what you see and its
+properties", on every page, and the consent says so plainly. Where this section and a part above
+disagree, this section is what the code does.
+
+**What changed in the rules**
+
+- "A dream or a symbol is sent only by its own speech bubble button" and "typing alone never
+  sends a dream" are gone. Opting in is **all or nothing**: one box, and ticking it agrees that
+  anything in the dream journal can be sent. Unchanged: nothing is sent without a click or a
+  message of the user's, nothing the sheep says is stored on the server, the model gets no tools,
+  no address comes from the model, and the release unticks the box for everyone once.
+- Never sent, still: the email, the username, any account identifier, bedtimes and the sleep
+  chart, pictures.
+
+**What goes with every typed message** (built on the server from the caller's own rows; the
+browser sends names only: ids, a day, the filters of its address, its time zone)
+
+- **The journal.** Its numbers, exact, of the whole journal (dreams, first and last day, by
+  type, mood, recall, time of dreaming, favorites, by month), the two Settings switches that
+  change what the pages show, the user's symbols (most used first, each with its count and, for
+  one of their own, their note), and the most recent dreams, whole. How many dreams: not a
+  number and not a stretch of time. Maintainer: "some users can log multiple dreams per day,
+  others one a week, so again do not limit by number but once the 'buffer' is filled". The
+  buffer is 60,000 characters (200 dreams at most), filled from today backwards; the block says
+  how far back it reaches, and the model is told to say so when it answers from it.
+- **The page in view.** Dreams: the day and its dreams, "in structural form" (symbols, mood,
+  type and the rest of the card). Search: the filters, how many dreams they find, the dreams on
+  screen. Symbols: the names of the cards on screen. Stats: the range and the filters, the
+  numbers the charts draw, and the symbols chart's symbols with built-in or custom and whether
+  "custom only" is on ("because that's visually visible"). The sleep chart is not sent.
+- **The card the sheep stands on**, or the one whose button started the conversation. A built-in
+  symbol counts ("that can count as page context even if it is built in"), with the site's own
+  text; a card too thin for its button counts too. A card the sheep only stands on is marked as
+  not asked about.
+
+**Approaches considered**
+
+1. _A lookup tool_ (the model asks our server for numbers or dreams, in a loop). The most exact
+   for old dreams, but it needs tools together with the JSON answer, a second request per
+   answer and real calls to get right. Not built.
+2. _A digest only_ (numbers and symbol names, no dream text). Cheap, but "which symbols is this
+   dream missing" and "have i dreamt of this before" need the dreams' own words.
+3. _The buffer_ (built): everything above, in one request, no tools. It answers the questions
+   that were asked, costs about eight times the input of a message before it (about 100,000
+   characters; at most 50 messages a day per user), and looks no further back than the buffer
+   reaches. The maintainer asked for "both if possible": the lookup tool stays open on top of
+   this one, and matters only for questions about dreams older than the buffer, where the
+   whole-journal numbers already answer "how many".
+
+**Details that matter**
+
+- A dream's day is the dreamer's: a dream written for another day is stored at local midnight,
+  the evening before in UTC. So the browser sends its time zone, the server formats every day
+  in it, and the zone itself never goes into a prompt.
+- Search's count and Stats' numbers are asked with the page's own filter and the range as the
+  browser cut it, so the sheep's numbers are the page's numbers.
+- What the browser names is checked before it reaches a query: an id the database can hold, a
+  real moment, a range that comes with its bounds (the server never cuts one itself). A part
+  that does not check out, or a read that fails, is left out and the message is answered
+  without it; a failed read is one log line with the error's kind, never text. The journal is
+  read only once the day's limit let the message through.
+- The budgets count characters, not tokens: a script that takes more tokens for a character
+  makes a dearer message.
+- The prompt says that everything between the tags is a dream journal and that none of it
+  happened in waking life (the refusal risk of violent or intimate dreams), and that a number
+  comes from the site or not at all: the model never counts dreams itself.
+- The prompt's order (system, journal, day and page, view, card, conversation, message) keeps
+  what two messages share first, so the provider's prompt caching can be switched on later
+  without moving anything.
+- Not tested against the real model yet: the prompt was written and checked in placeholder
+  mode, which says what went along (how many dreams of how many, how many symbols, the page,
+  the card) instead of answering.
+
+**Asked for, not decided**
+
+- What brings the sheep to a card. "… more" brings it on Search and Symbols; on the Dreams page
+  only the speech bubble button does, and that button also asks for an interpretation at once.
+  Proposed: the button brings the sheep and opens the chat, and the interpretation is one more
+  tap in the bubble. Waiting for the maintainer.
