@@ -328,6 +328,8 @@ npm run studio       # prisma studio (loads .env.local via node --env-file)
 npm run migrate:dev  # create/apply migrations locally
 npm run migrate:deploy       # apply committed migrations (production runbook)
 npm run db:seed              # seed symbols, demo users, demo dreams
+node scripts/sheep-shot.mjs  # a picture of one card with the sheep and its bubble, staged and
+                             # zoomed (blog, social cards): its knobs are in the file's header
 
 # everything in Docker (see README.md) — add -f docker-compose.dev.yml for hot reload
 docker compose -f docker-compose.production.yml -f docker-compose.dev.yml -f docker-compose.local.yml up -d
