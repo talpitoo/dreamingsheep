@@ -77,8 +77,14 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   Settings, with the one sentence the electric sheep knows about it; `cards.test.ts` fails when a
   page and the registry name different cards), a post's slug on the blog index. The named card
   scrolls into view and takes the **expanded state**: as wide as a card in edit mode (`EXPANDED`),
-  still grey, never opened for editing. `useLinkedCard` is one card's side of it, `LinkedCard`
-  the card of a hand-written page (`data-card-id`, `data-card-expanded`). A card's own "… more" /
+  still grey, never opened for editing (white is for edit mode and the new dream / new symbol
+  forms only: maintainer, 2026-12-11). `useLinkedCard` is one card's side of it, `LinkedCard`
+  the card of a hand-written page (`data-card-id`, `data-card-expanded`). The card the electric
+  sheep stands on is in that state too, on every page: in a list `useSheepCardFold`'s `wide`, on
+  a hand-written page the `LinkedCard` with `rests` (the sheep's usual spot: that card renders
+  the resting sheep itself, `cardSheep` in `sheepPlacement.ts` says which card has the sheep and
+  is wide), on Settings `cardLook` in `UpdateUserForm`. A lone card stays as it is (the card
+  that says a list is empty, a blog post), and so do Stats and the home page. A card's own "… more" /
   "less" (`MoreLess`) names it in the address too, in place: no step in the browser's history, no
   jump to the top of the page. A card that its "… more" names comes into view from its own top,
   like a linked one (`useLinkedCard` scrolls to whatever becomes the named card; the speech
@@ -145,7 +151,10 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
 
 - **Settings page pattern**: `src/users/components/UpdateUserForm.tsx` is a stack
   of `<Form id=…>` cards sharing one `editForm: FormType` state — a pencil
-  IconButton switches a card into edit mode, Cancel `reset()`s it. To add a
+  IconButton switches a card into edit mode (and names it in the address, in place, so the
+  electric sheep comes under it: `onClickEdit`; the effect that opens a _linked_ card leaves a
+  card its own pencil opened alone, or a box ticked right after the click would not count),
+  Cancel `reset()`s it. To add a
   setting: extend the `FormType` union, clone a card (the "bedtime" card is the
   simplest checkbox example), add the field to `UpdateUser` zod schema +
   `updateUser` mutation + `getCurrentUser` select if needed page-side.
@@ -567,13 +576,14 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   the app.
 - **Where the sheep is.** In a list of cards (the dreams page's day, Search results, the symbols
   page; `useSheepPlacement`, shared by `DreamList` and `SymbolsList`) there is one sheep:
-  on the card the address names (`?id=`: a link, the card's own "… more", or its speech bubble
+  on the card the address names (`?id=`: a link, the card's own "… more", its pencil
+  (`useSheepCardFold`'s `edit`: maintainer, 2026-12-11), or its speech bubble
   button, `SpeechBubbleButton`, on every dream and symbol card of someone who opted in, built-in
   symbols too), else at rest on the second-to-last
   card (`sheepCard` in `sheepPlacement.ts`; `namedCard` reads the address the way a card
   reads its own link, so `0x3` or `3.0` names no card). Nothing else moves it, and not
-  "less". Where the card's own button or its "… more" brought it from another card, the page's
-  chat starts over (above); where it went by itself or by a link, the chat goes with it. Its card is the wide one, linked or not
+  "less". Where the card's own button, its "… more" or its pencil brought it from another card,
+  the page's chat starts over (above); where it went by itself or by a link, the chat goes with it. Its card is the wide one, linked or not
   (maintainer, 2026-12-10: "the sheep is always attached to the expanded card"), and the sheep
   and its bubble stay while that card is edited or folded. The button names its card without
   the jump to the card's top (`expandInPlace` in `useLinkedCard`) and brings the sheep into view
@@ -584,16 +594,19 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   list has it on the card that says so
   (`TipSheep`; on the dreams page of an empty journal it starts with the welcome,
   `WELCOME_SHEEP` through `TipLine`).
-  Outside lists it is a `TipSheep`: on the FAQ, the Privacy Policy and the Terms of Service
-  (`PageSheep`), the blog index (under the Patreon post's card) and under a blog post, Stats
-  (`StatsSheep`) and Settings (under the electric sheep card). Such a spot can have a line of its
+  Outside lists it is a `TipSheep`: on the FAQ, the Privacy Policy, the Terms of Service and
+  the blog index (under the Patreon post's card) it is rendered by the card it rests under
+  (`LinkedCard`'s `rests`, which is the wide card for as long); under a blog post, on Stats
+  (`StatsSheep`) and on Settings (under the electric sheep card) by the page. Such a spot can have a line of its
   own (`first`: the FAQ's, Stats' line about the charts in view, Settings' line about the box),
   shown first and all a logged-out visitor sees; without one the sheep starts with a tip and a
   logged-out visitor sees no sheep there. On a page whose cards can be linked the sheep moves
-  under the linked card (`LinkedCard`, `MovableSheep`, Settings' `movedTo`). **Settings has no
+  under the linked card (`LinkedCard`, Settings' `movedTo`); a logged-out visitor's sheep never
+  moves (their page stays as the server renders it, so a linked card and the sheep's are both
+  wide). **Settings has no
   tips** (maintainer, 2026-12-10; `TipSheep`'s `fixed`): under its own card the sheep says what
-  the box switches on (`SETTINGS_SHEEP`), under any other card a link moved it to what that card
-  is for (`SETTINGS_HELP` in `copy.ts`, one line per card of the registry), and a click on it
+  the box switches on (`SETTINGS_SHEEP`), under any other card a link or that card's pencil
+  moved it to what that card is for (`SETTINGS_HELP` in `copy.ts`, one line per card of the registry), and a click on it
   does nothing. So a tip links to a card of Settings only when it is about that one card. The home page's
   sheep is logged-out only (`SheepSays`).
 - **What the bubble holds** (`sheepTalk` in `components/SheepThread.tsx`): the quiet line (a tip,

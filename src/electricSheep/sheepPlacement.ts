@@ -23,3 +23,32 @@ export function sheepCard(ids: number[], linked: number | null): number | null {
   if (linked !== null && ids.includes(linked)) return linked
   return restingCardId(ids)
 }
+
+// The sheep of a hand-written page (the FAQ, the Privacy Policy, the Terms of Service, the blog
+// index), seen from one of its cards. `linked`: the address names this card; `elsewhere`: it
+// names another card of the page; `spot`: this card is the sheep's usual spot on the page;
+// `tour`: whoever looks is on the tour (logged in, online); `line`: the spot has a line written
+// for it, which is all a logged-out visitor sees (without one they see no sheep there).
+//
+// `brought`: a link has the tour's sheep under this card. `rests`: the sheep is in its usual
+// spot under this card. A link takes only the tour's sheep away: a visitor's page stays as the
+// server renders it. `wide`: the card takes the expanded state: the address names it, or a sheep
+// really stands under it (maintainer, 2026-12-11: a card with the sheep on it is the wide one on
+// every page, as in a list).
+export function cardSheep({
+  linked,
+  elsewhere,
+  spot,
+  tour,
+  line,
+}: {
+  linked: boolean
+  elsewhere: boolean
+  spot: boolean
+  tour: boolean
+  line: boolean
+}): { brought: boolean; rests: boolean; wide: boolean } {
+  const brought = linked && tour
+  const rests = spot && !brought && !(tour && elsewhere)
+  return { brought, rests, wide: linked || (rests && (tour || line)) }
+}

@@ -106,6 +106,7 @@ export interface SheepCardFold {
   shown: boolean // wide, and showing everything a resting card cuts or leaves out
   more: () => void // "… more": everything, and the sheep comes over
   call: () => void // the speech bubble button: the same, and the sheep's bubble comes into view
+  edit: () => void // the pencil: the sheep comes over too, and nothing scrolls
   less: () => void // "less": folds what "… more" brought, and leaves the sheep where it is
 }
 
@@ -116,9 +117,14 @@ export interface SheepCardFold {
 // (maintainer, 2026-12-11), both brought into view where the fold left them above the window.
 // Without a sheep (offline) "less" takes the card's name out of the address, as it always did.
 //
-// `startOver`: the page's chat is forgotten when "… more" or the speech bubble button brings the
-// sheep here from another card (maintainer, 2026-12-11): what was said under that card, an
-// interpretation of it above all, is not about this one. Not on the card it already stands on.
+// The pencil names the card in the address too (maintainer, 2026-12-11: opening a card for
+// editing brings the sheep like its button and its "… more" do), where the click was: the form
+// is what the click was for.
+//
+// `startOver`: the page's chat is forgotten when "… more", the speech bubble button or the
+// pencil brings the sheep here from another card (maintainer, 2026-12-11): what was said under
+// that card, an interpretation of it above all, is not about this one. Not on the card it
+// already stands on.
 export function useSheepCardFold(
   link: LinkedCard,
   hasSheep: boolean,
@@ -171,6 +177,10 @@ export function useSheepCardFold(
       if (!hasSheep) startOver()
       if (!link.linked) link.expandInPlace()
       setShowing(true)
+    },
+    edit: () => {
+      if (!hasSheep) startOver()
+      if (!link.linked) link.expandInPlace()
     },
     less: () => {
       if (!hasSheep) return link.fold()

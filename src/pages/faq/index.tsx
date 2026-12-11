@@ -6,13 +6,13 @@ import { Routes } from "src/routes"
 import { Fragment, Suspense } from "react"
 import Layout from "src/core/layouts/Layout"
 import { CardContent, CardHeader, Container, Grid, Typography, Button, Box } from "@mui/material"
+import { isCardOf } from "src/core/cards"
 import { LinkedCard } from "src/core/components/LinkedCard"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
-import { PageSheep } from "src/electricSheep/components/TipSheep"
 import { FAQ_SHEEP } from "src/electricSheep/copy"
 import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 
@@ -276,7 +276,22 @@ const FaqPage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
-            <LinkedCard id="electric-sheep" className="bg-mui-secondary-light mb-4">
+            {/* the sheep's usual spot is under this card. A public page: text and the button's
+                own icon, nothing about the visitor, no link. Logged in it gives the tour from
+                here (a click: the next tip), unless a link has moved it to another card */}
+            <LinkedCard
+              id="electric-sheep"
+              className="bg-mui-secondary-light mb-4"
+              rests={{
+                isCard: isCardOf("faq"),
+                className: "mb-4",
+                first: (
+                  <Typography variant="body2">
+                    <AroundSpeechBubble copy={FAQ_SHEEP} />
+                  </Typography>
+                ),
+              }}
+            >
               <CardHeader title="What is the electric sheep?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -302,18 +317,6 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </LinkedCard>
-            {/* a public page: text and the button's own icon, nothing about the visitor, no link.
-                Logged in it gives the tour from here (a click: the next tip), unless a link has
-                moved it to another card of the page */}
-            <PageSheep
-              page="faq"
-              className="mb-4"
-              first={
-                <Typography variant="body2">
-                  <AroundSpeechBubble copy={FAQ_SHEEP} />
-                </Typography>
-              }
-            />
 
             <LinkedCard id="export" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />

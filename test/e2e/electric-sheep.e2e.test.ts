@@ -881,6 +881,9 @@ function visibleCount(page: Page, selector: string): Promise<number> {
 interface Hanging {
   above: string // the text of what it hangs from
   aboveBottom: number
+  // the column's edges there: a wide card (the sheep's card of a hand-written page) reaches 16px
+  // beyond the column on both sides, and the sheep hangs at the column's left, as from a list's
+  // card (whose wrapper, the thing above the sheep there, keeps the column's width)
   aboveLeft: number
   aboveWidth: number
   sheepTop: number // the turned image's box (the drawing's base is 16.54% of it lower)
@@ -909,11 +912,12 @@ function hangingSheep(page: Page): Promise<Hanging[]> {
           const above = block.previousElementSibling
           const bubble = block.querySelector("[data-sheep-bubble]")
           const caret = bubble?.querySelector("[data-bubble-caret]")
+          const beyond = above?.className.includes("-mx-4") ? 16 : 0
           return {
             above: above?.textContent ?? "",
             aboveBottom: box(above).bottom,
-            aboveLeft: box(above).left,
-            aboveWidth: box(above).width,
+            aboveLeft: box(above).left + beyond,
+            aboveWidth: box(above).width - 2 * beyond,
             sheepTop: box(sheep).top,
             sheepHeight: box(sheep).height,
             rotate: getComputedStyle(sheep).rotate,
@@ -934,8 +938,9 @@ function expectNear(actual: number, expected: number, tolerance = 1.5) {
   expect(Math.abs(actual - expected), `${actual} vs ${expected}`).toBeLessThan(tolerance)
 }
 
-/** Turned upside down, its base on the bottom edge of what is above, at its left, a quarter of its
- * width; the bubble below it 16px in on both sides, the caret just under the drawing. */
+/** Turned upside down, its base on the bottom edge of what is above, at the column's left, a
+ * quarter of its width; the bubble below it 16px in on both sides, the caret just under the
+ * drawing. */
 function expectHangsUnder(hanging: Hanging) {
   expect(hanging.rotate).toBe("180deg")
   expectNear(hanging.sheepTop + 0.1654 * hanging.sheepHeight, hanging.aboveBottom)

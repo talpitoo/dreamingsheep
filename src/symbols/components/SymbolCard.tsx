@@ -280,7 +280,11 @@ const SymbolCard = (props: SymbolCardProps) => {
                     <LabeledIconButton
                       color="primary"
                       label="edit symbol"
-                      onClick={() => changeEdit(true)}
+                      // the sheep comes over to the card that is opened (useSheepCardFold)
+                      onClick={() => {
+                        fold.edit()
+                        changeEdit(true)
+                      }}
                       className="ml-4"
                     >
                       <span className="lucidicon-pencil"></span>

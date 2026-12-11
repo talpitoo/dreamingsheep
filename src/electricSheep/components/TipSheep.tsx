@@ -6,7 +6,6 @@ import { useQuery } from "src/core/rpc-client"
 import { useSession } from "src/auth/client"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { leadsHere, linkedCardId } from "src/core/cardLink"
-import { findCard, type CardPage } from "src/core/cards"
 import { getCurrentUser } from "src/users/client"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { sheepTalk } from "src/electricSheep/components/SheepThread"
@@ -48,9 +47,8 @@ export function useTour(enabled = true): TipContext | null {
   )
 }
 
-// The card a link moved the sheep to (`?id=`), for someone on the tour: on the hand-written pages
-// the sheep then leaves its usual spot and stands under that card. Logged-out visitors keep the
-// page as the server renders it, a linked card or not.
+// The card a link moved the sheep to (`?id=`), for someone on the tour: on Settings the sheep
+// then leaves its usual spot and stands under that card (the other hand-written pages: LinkedCard).
 export function useSheepMoved(isCard: (id: string) => boolean, enabled = true): string | null {
   const router = useRouter()
   const id = router.isReady ? linkedCardId(router.query) : null
@@ -170,7 +168,7 @@ export function TipSheep({ first, firstKey, fixed, gap = 16, shifted, className 
 
   if (!tour) {
     return hasFirst ? (
-      <SheepSays gap={gap} className={className}>
+      <SheepSays gap={gap} shifted={shifted} className={className}>
         {first}
       </SheepSays>
     ) : null
@@ -198,24 +196,6 @@ export function TipSheep({ first, firstKey, fixed, gap = 16, shifted, className 
       {talk.children}
     </SheepSays>
   )
-}
-
-// A sheep in its usual spot on a page whose cards can be linked: gone from there while a link has
-// moved it to one of them (that card then shows it, see LinkedCard). A component of its own on
-// purpose: whether it was moved is only known after mount, and a page that updated itself for
-// that would re-render the parts of it that are still being hydrated (React then drops the
-// server's HTML there and logs an error). Here only the sheep updates.
-export function MovableSheep({
-  isCard,
-  ...props
-}: { isCard: (id: string) => boolean } & TipSheepProps) {
-  const moved = useSheepMoved(isCard)
-  return moved ? null : <TipSheep {...props} />
-}
-
-// The sheep of a hand-written page (the FAQ, the Privacy Policy, the Terms of Service)
-export function PageSheep({ page, ...props }: { page: CardPage } & TipSheepProps) {
-  return <MovableSheep isCard={(id) => !!findCard(page, id)} {...props} />
 }
 
 export default TipSheep

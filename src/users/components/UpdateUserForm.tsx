@@ -11,7 +11,7 @@ import { LabeledTextField } from "src/core/components/LabeledTextField"
 import { SymbolsRadioList } from "src/core/components/SymbolsRadioList"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import React, { Fragment, useEffect, useRef, useState } from "react"
-import { linkedCardId } from "src/core/cardLink"
+import { EXPANDED, linkedCardId, withCard } from "src/core/cardLink"
 import { LinkedCard } from "src/core/components/LinkedCard"
 import { Typography, FormControlLabel, Box } from "@mui/material"
 import { z } from "zod"
@@ -113,21 +113,40 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     router.push(Routes.Home())
   }
 
+  // A link to a card (`/settings?id=<its form's id>`) opens it in edit mode right away, as its
+  // pencil does, and scrolls to it: the next step here is ticking a box, and nothing is saved
+  // until Update. ("Your data" has no form: it is a LinkedCard, and only expands.)
+  const linked = router.isReady ? linkedCardId(router.query) : null
+
+  // The pencil opens its card and names it in the address, in place: the sheep comes over, as it
+  // does for a dream's or a symbol's pencil (maintainer, 2026-12-11), and says what the card is
+  // for.
   function onClickEdit(newFormType: FormType | null, currentFormType: FormType | null) {
     if (currentFormType) {
       ;(document.getElementById(currentFormType) as HTMLFormElement).reset()
     }
     if (newFormType === "electric-sheep") consentClicked.current = false
     setEditForm(newFormType)
+    if (newFormType && newFormType !== linked)
+      void router.replace(
+        { pathname: router.pathname, query: withCard(router.query, newFormType) },
+        undefined,
+        { shallow: true, scroll: false }
+      )
   }
 
-  // A link to a card (`/settings?id=<its form's id>`) opens it in edit mode right away, as its
-  // pencil does, and scrolls to it: the next step here is ticking a box, and nothing is saved
-  // until Update. ("Your data" has no form: it is a LinkedCard, and only expands.)
-  const linked = router.isReady ? linkedCardId(router.query) : null
-  // the card a link has moved the sheep to, if any. On this page the sheep never gives a tip: it
-  // stands under that card and says what the card is for (maintainer, 2026-12-10)
+  // the card a link or a pencil has moved the sheep to, if any. On this page the sheep never
+  // gives a tip: it stands under that card and says what the card is for (maintainer, 2026-12-10)
   const movedTo = useSheepMoved((id) => !!findCard("settings", id))
+  // The card the sheep stands under, its usual spot (the Electric sheep card) included, is as
+  // wide as a card in edit mode, as on every page (maintainer, 2026-12-11). White is for edit
+  // mode only: the sheep's card stays grey until its pencil is clicked.
+  const sheepAt = movedTo ?? "electric-sheep"
+  const cardLook = (form: FormType) =>
+    classnames(
+      editForm !== form && "bg-mui-secondary-light",
+      (editForm === form || sheepAt === form) && EXPANDED
+    )
   const sheepUnder = (card: SettingsHelpCard) =>
     movedTo === card && (
       <TipSheep
@@ -140,10 +159,14 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     )
   useEffect(() => {
     const form = FORM_TYPES.find((type) => type === linked)
-    if (!form) return
+    // Its own pencil has opened it already, where the click was: nothing to scroll to, and
+    // nothing to undo (the address arrives a moment after the click, and a box ticked in
+    // between has to count)
+    if (!form || form === editForm) return
     if (form === "electric-sheep") consentClicked.current = false
     setEditForm(form)
     document.getElementById(form)?.scrollIntoView({ behavior: "smooth" })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linked])
 
   return (
@@ -155,9 +178,10 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         onAfterReset={() => setEditForm(null)}
       >
         <Card
-          className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
-            editForm !== "user" ? "bg-mui-secondary-light" : "-mx-4"
-          }`}
+          className={classnames(
+            "mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu",
+            cardLook("user")
+          )}
         >
           <CardHeader title="Account" className="pb-0" component="h2" />
           <CardContent>
@@ -250,9 +274,10 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         onAfterReset={() => setEditForm(null)}
       >
         <Card
-          className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
-            editForm !== "change-password" ? "bg-mui-secondary-light" : "-mx-4"
-          }`}
+          className={classnames(
+            "mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu",
+            cardLook("change-password")
+          )}
         >
           <CardHeader title="Change Password" className="pb-0" component="h2" />
           <CardContent>
@@ -347,9 +372,12 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         onAfterReset={() => setEditForm(null)}
       >
         <Card
-          className={`mb-3 transition-all ${
-            editForm !== "symbols" ? "bg-mui-secondary-light" : "-mx-4 px-4"
-          }`}
+          // edited, its picker reaches the card's edges: the card takes the padding instead
+          className={classnames(
+            "mb-3 transition-all",
+            cardLook("symbols"),
+            editForm === "symbols" && "px-4"
+          )}
         >
           <CardHeader
             title="Predefined symbols"
@@ -444,9 +472,10 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         onAfterReset={() => setEditForm(null)}
       >
         <Card
-          className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
-            editForm !== "bedtime" ? "bg-mui-secondary-light" : "-mx-4"
-          }`}
+          className={classnames(
+            "mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu",
+            cardLook("bedtime")
+          )}
         >
           <CardHeader title="Bedtime/Wake-up time" className="pb-0" component="h2" />
           <CardContent>
@@ -504,9 +533,10 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         onAfterReset={() => setEditForm(null)}
       >
         <Card
-          className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
-            editForm !== "advanced-charting" ? "bg-mui-secondary-light" : "-mx-4"
-          }`}
+          className={classnames(
+            "mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu",
+            cardLook("advanced-charting")
+          )}
         >
           <CardHeader title="Advanced charting" className="pb-0" component="h2" />
           <CardContent>
@@ -568,9 +598,10 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         onAfterReset={() => setEditForm(null)}
       >
         <Card
-          className={`mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu ${
-            editForm !== "electric-sheep" ? "bg-mui-secondary-light" : "-mx-4"
-          }`}
+          className={classnames(
+            "mb-3 transition-margin translate-x-0 translate-y-0 transform-gpu",
+            cardLook("electric-sheep")
+          )}
         >
           <CardHeader title="Electric sheep" className="pb-0" component="h2" />
           <CardContent>
@@ -628,15 +659,15 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
           </CardActions>
         </Card>
       </Form>
-      {/* the sheep's usual spot here, and where a link to this card leaves it: it says what the
-          box above switches on, and never a tip (a click on it does nothing). It stays while the
-          card above is edited. A link to another card moves it there (the line after each form
-          above), where it says what that card is for */}
-      {(movedTo === null || movedTo === "electric-sheep") && (
+      {/* the sheep's usual spot here, and where a link to this card or its pencil leaves it: it
+          says what the box above switches on, and never a tip (a click on it does nothing). The
+          card above is the wide one for as long. A link to another card, or that card's pencil,
+          moves it there (the line after each form above), where it says what that card is for */}
+      {sheepAt === "electric-sheep" && (
         <TipSheep
           gap={12}
           className="mb-3"
-          shifted={editForm === "electric-sheep"}
+          shifted
           fixed
           first={
             <Typography variant="body2">

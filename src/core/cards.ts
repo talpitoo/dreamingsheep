@@ -222,6 +222,11 @@ export function cardsOf(page: CardPage): SiteCard[] {
   return SITE_CARDS.filter((card) => card.page === page)
 }
 
+// tells the cards of one page by their slugs (the sheep's usual spot on a page: LinkedCard)
+export function isCardOf(page: CardPage): (id: string) => boolean {
+  return (id) => !!findCard(page, id)
+}
+
 export function findCard(page: CardPage, id: string): SiteCard | undefined {
   return SITE_CARDS.find((card) => card.page === page && card.id === id)
 }

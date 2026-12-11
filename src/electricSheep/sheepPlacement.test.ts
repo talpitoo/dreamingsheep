@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { namedCard, restingCardId, sheepCard } from "./sheepPlacement"
+import { cardSheep, namedCard, restingCardId, sheepCard } from "./sheepPlacement"
 
 describe("sheepPlacement", () => {
   it("rests on the second-to-last card, or the only one", () => {
@@ -38,5 +38,74 @@ describe("sheepPlacement", () => {
   it("no cards, no sheep", () => {
     expect(sheepCard([], null)).toBeNull()
     expect(sheepCard([], 2)).toBeNull()
+  })
+})
+
+// A hand-written page (the FAQ, the Privacy Policy, the Terms of Service, the blog index), seen
+// from one of its cards: a card with a sheep under it is the wide one, as in a list (maintainer,
+// 2026-12-11)
+describe("cardSheep", () => {
+  const card = { linked: false, elsewhere: false, spot: false, tour: false, line: false }
+
+  it("a card that is neither linked nor the sheep's spot has no sheep and is not wide", () => {
+    for (const tour of [false, true])
+      expect(cardSheep({ ...card, tour, elsewhere: tour })).toEqual({
+        brought: false,
+        rests: false,
+        wide: false,
+      })
+  })
+
+  it("the sheep's usual spot is wide for as long as a sheep stands there", () => {
+    // the tour's sheep, with or without a line written for the spot
+    expect(cardSheep({ ...card, spot: true, tour: true })).toEqual({
+      brought: false,
+      rests: true,
+      wide: true,
+    })
+    // a logged-out visitor (and anyone offline) sees the spot's own line
+    expect(cardSheep({ ...card, spot: true, line: true }).wide).toBe(true)
+    // no line, no tour: no sheep is drawn there (a page of the blog index without the Patreon
+    // post), so the card is like any other
+    expect(cardSheep({ ...card, spot: true })).toEqual({ brought: false, rests: true, wide: false })
+  })
+
+  it("a link takes the tour's sheep to the card it names, and the spot it left is not wide", () => {
+    expect(cardSheep({ ...card, linked: true, tour: true })).toEqual({
+      brought: true,
+      rests: false,
+      wide: true,
+    })
+    expect(cardSheep({ ...card, spot: true, line: true, tour: true, elsewhere: true })).toEqual({
+      brought: false,
+      rests: false,
+      wide: false,
+    })
+  })
+
+  it("a link to the spot's own card: one sheep, the one the link brought", () => {
+    expect(cardSheep({ ...card, linked: true, spot: true, line: true, tour: true })).toEqual({
+      brought: true,
+      rests: false,
+      wide: true,
+    })
+  })
+
+  it("a logged-out visitor's sheep never moves: a linked card is wide, and so is the spot", () => {
+    expect(cardSheep({ ...card, linked: true })).toEqual({
+      brought: false,
+      rests: false,
+      wide: true,
+    })
+    expect(cardSheep({ ...card, spot: true, line: true, elsewhere: true })).toEqual({
+      brought: false,
+      rests: true,
+      wide: true,
+    })
+    expect(cardSheep({ ...card, linked: true, spot: true, line: true })).toEqual({
+      brought: false,
+      rests: true,
+      wide: true,
+    })
   })
 })

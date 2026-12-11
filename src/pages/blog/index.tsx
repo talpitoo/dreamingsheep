@@ -26,7 +26,6 @@ import { LinkedCard } from "src/core/components/LinkedCard"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
-import { MovableSheep } from "src/electricSheep/components/TipSheep"
 import { BLOG_PATREON_SHEEP } from "src/electricSheep/copy"
 
 const PATREON_POST = "support-us-on-patreon"
@@ -97,7 +96,26 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
 
             {shown.map((blog, index) => (
               <Fragment key={index}>
-                <LinkedCard id={blog.href} className="bg-mui-secondary-light mb-4">
+                <LinkedCard
+                  id={blog.href}
+                  className="bg-mui-secondary-light mb-4"
+                  // The blog's one sheep stands under the Patreon post, on whichever page it
+                  // lands (a public page: plain text, no link, the card above has it). Logged
+                  // in, the other pages of the index have it too, under their last-but-one card
+                  // with a tip; a link moves it to the linked card
+                  rests={
+                    blog.href === sheepOn
+                      ? {
+                          isCard: (id) => shown.some((post) => post.href === id),
+                          className: "mb-4",
+                          first:
+                            blog.href === PATREON_POST ? (
+                              <Typography variant="body2">{BLOG_PATREON_SHEEP}</Typography>
+                            ) : undefined,
+                        }
+                      : undefined
+                  }
+                >
                   <CardHeader
                     title={<Link href={`blog/${blog.href}`}>{blog.title}</Link>}
                     className="pb-0"
@@ -142,21 +160,6 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
                     </Grid>
                   </CardContent>
                 </LinkedCard>
-                {/* the blog's one sheep, under the Patreon post on whichever page it lands (a public
-                  page: plain text, no link, the card above has it). Logged in, the other pages of
-                  the index have it too, on their last-but-one card with a tip; a link moves it to
-                  the linked card, which then shows it itself */}
-                {blog.href === sheepOn && (
-                  <MovableSheep
-                    isCard={(id) => shown.some((post) => post.href === id)}
-                    className="mb-4"
-                    first={
-                      blog.href === PATREON_POST ? (
-                        <Typography variant="body2">{BLOG_PATREON_SHEEP}</Typography>
-                      ) : undefined
-                    }
-                  />
-                )}
               </Fragment>
             ))}
 

@@ -138,7 +138,7 @@ whose link was followed is the first one on the page it leads to (maintainer, 20
 Opted in (Settings; 18+ for this
 feature only, the site stays 16+), the bubble has a chat box too, and every dream and symbol card
 gets a speech bubble button that brings the sheep to that card and sends nothing (maintainer,
-2026-12-11). There the bubble offers a link, "interpret this dream" or "interpret this symbol" (the
+2026-12-11); a card's "… more" and its pencil bring it too. There the bubble offers a link, "interpret this dream" or "interpret this symbol" (the
 user's own symbols only), which asks for the careful interpretation. A typed
 message is answered with the journal in front of the model (the sheep's "brain", below). Claude
 Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
@@ -176,8 +176,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   the **page in view** (the Dreams page's day with its dreams; Search's filters, how many dreams
   they find and the ones on screen; the names of the symbol cards on screen; on Stats the range,
   the filters, the numbers the charts draw and the symbols chart's symbols) and the **card the
-  sheep stands on**, said as the one the user brought it to (the card's button, its "… more" or
-  a link) or as one it only rests on (a built-in symbol too,
+  sheep stands on**, said as the one the user brought it to (the card's button, its "… more", its
+  pencil or a link) or as one it only rests on (a built-in symbol too,
   with the site's own text). The browser names all of that by ids, a day, the filters of its
   address and its time zone; every id is read again under `userId`, and what is not there, or
   not the caller's, names nothing: the message is answered without it, never refused. Never
@@ -209,9 +209,10 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 - **A conversation belongs to the page it was started on** (maintainer, 2026-12-10: "the chat
   should restart"), and a page has one (maintainer, 2026-12-11): an interpretation is one more
   answer in it, and the sheep carries it where it goes by itself, by a link under an answer or
-  with the list. It starts over by its ✕, and when a card's speech bubble button or its "… more"
-  brings the sheep to another dream or symbol (maintainer, 2026-12-11: an interpretation of one
-  card left under another is confusing; on the card the sheep already stands on they keep it).
+  with the list. It starts over by its ✕, and when a card's speech bubble button, its "… more"
+  or its pencil brings the sheep to another dream or symbol (maintainer, 2026-12-11: an
+  interpretation of one card left under another is confusing; on the card the sheep already
+  stands on they keep it).
   Any way to another page ends it: forgotten, not hidden, so Back does not bring it back. **One
   answer goes along** (maintainer, 2026-12-11): the one whose own link was followed is the first
   line of the chat on the page it leads to (`followed` / `arrived` in `conversation.ts`), so the
@@ -232,11 +233,21 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 - **Whatever the sheep says is rendered as a plain text node** (`pre-wrap`), never as HTML.
 - **Clicking the sheep never asks, and neither does a card's speech bubble button**: the sheep
   shows the next tip, and does nothing while a conversation or a card's offer is in the bubble;
-  the button (and a card's "… more") brings the sheep to its card, and "less" folds that card's
-  text while the sheep stays. Asking is the "interpret" link in the bubble or the chat box's
+  the button (and a card's "… more", and its pencil: maintainer, 2026-12-11) brings the sheep
+  to its card, and "less" folds that card's text while the sheep stays. Asking is the "interpret" link in the bubble or the chat box's
   send: the only two things that send anything. Settings
   is the one page without tips: there the sheep says what the card it stands under is for (one
   hardcoded line per card), and a click on it does nothing.
+- **The card the sheep stands on is the wide one, and white is for edit mode only** (maintainer,
+  2026-12-11). Wide is the width of a card in edit mode (`EXPANDED`); whatever makes a card wide
+  without editing it (a link, its "… more", its speech bubble button, the sheep at rest on it)
+  leaves it on the cards' grey. White: a dream, a symbol or a Settings card while it is edited,
+  and the new dream / new symbol forms. On the hand-written pages too (the FAQ, the Privacy
+  Policy, the Terms of Service, the blog index: `LinkedCard`'s `rests`; Settings: the card the
+  sheep stands under), for logged-out visitors as well. **Not** where a card has nothing to
+  stand out from or the layout is its own: a blog post (one card for the page), the card that
+  says a list is empty (a day without dreams, a search without results, no symbols), Stats (its
+  5/7 columns) and the logged-out home page.
 - **Tips and the other hardcoded lines send nothing anywhere**, and are for everyone logged in,
   opted in or not (one tip invites to Settings while the sheep is off). Logged-out visitors keep
   the hardcoded sheep of the public pages (home page, blog, FAQ, privacy policy, terms of service):

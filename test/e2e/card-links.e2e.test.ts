@@ -1,6 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, Page } from "puppeteer"
-import { BASE, launchBrowser, login, newPage, rpc, sleep, submitForm, waitForText } from "./helpers"
+import {
+  BASE,
+  clickButtonWithText,
+  launchBrowser,
+  login,
+  newPage,
+  rpc,
+  setCheckboxSetting,
+  sleep,
+  submitForm,
+  waitForText,
+} from "./helpers"
+import { SETTINGS_HELP } from "src/electricSheep/copy"
+import { tipText } from "src/electricSheep/tips"
 
 // A link to a card is `?id=<card>`: the card is scrolled to and shown in the expanded state (as
 // wide as a card in edit mode, still grey), never opened for editing. "… more" expands a card the
@@ -45,6 +58,26 @@ function sheepCardText(page: Page): Promise<string | null> {
     () =>
       document.querySelector('[data-electric-sheep="standing"]')?.closest(".relative")
         ?.textContent ?? null
+  )
+}
+
+const WHITE = "rgb(255, 255, 255)"
+const STANDING = '[data-electric-sheep="standing"]'
+
+/** A list's cards in order (the sheep's bubble is drawn as a card too: not one of them). */
+function listCards(page: Page) {
+  return page.evaluate(
+    (white, standing) =>
+      [...document.querySelectorAll<HTMLElement>("div.relative > .MuiCard-root")]
+        .filter((card) => !card.closest("[data-sheep-bubble]"))
+        .map((card) => ({
+          wide: card.className.includes("-mx-4"),
+          white: getComputedStyle(card).backgroundColor === white,
+          form: !!card.querySelector("form"),
+          sheep: !!card.parentElement?.querySelector(standing),
+        })),
+    WHITE,
+    STANDING
   )
 }
 
@@ -436,6 +469,140 @@ describe("card links", () => {
     expect(await countOf(page, EXPANDED)).toBe(1)
   })
 
+  // White is for edit mode only (maintainer, 2026-12-11): whatever makes a card wide (the sheep
+  // resting on it, its speech bubble button, its "… more", a link) leaves it on the cards' grey.
+  // And the pencil brings the sheep as those do: the card that was edited stays the wide one.
+  it("a dream's pencil names it and brings the sheep: white while edited, grey and still wide after Cancel", async () => {
+    await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+    await waitForText(page, SECOND)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await sleep(600)
+    const resting = await listCards(page)
+    expect(resting).toHaveLength(2)
+    const rests = resting.findIndex((card) => card.sheep)
+    const other = 1 - rests
+    expect(resting[rests]).toEqual({ wide: true, white: false, form: false, sheep: true })
+    expect(resting[other]).toEqual({ wide: false, white: false, form: false, sheep: false })
+    expect(page.url()).not.toContain("id=")
+
+    await page.evaluate((other) => {
+      const cards = [...document.querySelectorAll("div.relative > .MuiCard-root")].filter(
+        (card) => !card.closest("[data-sheep-bubble]")
+      )
+      cards[other]!.querySelector<HTMLElement>('button[aria-label="edit dream"]')!.click()
+    }, other)
+    await page.waitForFunction(() => new URL(location.href).searchParams.has("id"), {
+      timeout: 10_000,
+    })
+    await sleep(700)
+    let cards = await listCards(page)
+    expect(cards[other]).toEqual({ wide: true, white: true, form: true, sheep: true })
+    expect(cards[rests]).toEqual({ wide: false, white: false, form: false, sheep: false })
+    // the card that is edited is the one the address names
+    const named = new URL(page.url()).searchParams.get("id")
+    expect(await page.$eval("div.relative form", (form) => form.id)).toBe(`update-dream_${named}`)
+
+    await page.evaluate(() => {
+      const cancel = [
+        ...document.querySelectorAll<HTMLElement>("div.relative > .MuiCard-root button"),
+      ].find((button) => button.textContent?.trim() === "Cancel")
+      cancel?.click()
+    })
+    await sleep(700)
+    cards = await listCards(page)
+    expect(cards[other]).toEqual({ wide: true, white: false, form: false, sheep: true })
+    expect(cards[rests]).toEqual({ wide: false, white: false, form: false, sheep: false })
+    expect(new URL(page.url()).searchParams.get("id")).toBe(named)
+    expect(errors).toEqual([])
+  })
+
+  it("a symbol's pencil does the same", async () => {
+    // the page of the list the run's symbol is on, without a link: the sheep rests there
+    await page.goto(`${BASE}/symbols?id=${symbolId}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    const listPage = new URL(page.url()).searchParams.get("page")
+    await page.goto(`${BASE}/symbols${listPage ? `?page=${listPage}` : ""}`, {
+      waitUntil: "networkidle2",
+    })
+    await waitForText(page, SYMBOL)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await sleep(600)
+    const resting = await listCards(page)
+    const rests = resting.findIndex((card) => card.sheep)
+    expect(resting.filter((card) => card.wide)).toHaveLength(1)
+    expect(resting[rests]).toEqual({ wide: true, white: false, form: false, sheep: true })
+    // the pencil of a card the sheep does not rest on
+    const other = await page.evaluate((standing) => {
+      const cards = [...document.querySelectorAll("div.relative > .MuiCard-root")].filter(
+        (card) => !card.closest("[data-sheep-bubble]")
+      )
+      const index = cards.findIndex(
+        (card) =>
+          !card.parentElement?.querySelector(standing) && !!card.querySelector(".lucidicon-pencil")
+      )
+      cards[index]?.querySelector(".lucidicon-pencil")?.closest<HTMLElement>("button")?.click()
+      return index
+    }, STANDING)
+    expect(other).toBeGreaterThanOrEqual(0)
+    await page.waitForFunction(() => new URL(location.href).searchParams.has("id"), {
+      timeout: 10_000,
+    })
+    await sleep(700)
+    let cards = await listCards(page)
+    expect(cards[other]).toEqual({ wide: true, white: true, form: true, sheep: true })
+    expect(cards[rests]).toEqual({ wide: false, white: false, form: false, sheep: false })
+    await page.evaluate(() => {
+      const cancel = [
+        ...document.querySelectorAll<HTMLElement>("div.relative > .MuiCard-root button"),
+      ].find((button) => button.textContent?.trim() === "Cancel")
+      cancel?.click()
+    })
+    await sleep(700)
+    cards = await listCards(page)
+    expect(cards[other]).toEqual({ wide: true, white: false, form: false, sheep: true })
+    expect(cards.filter((card) => card.wide)).toHaveLength(1)
+    expect(errors).toEqual([])
+  })
+
+  it("the new dream and the new symbol forms are wide and white", async () => {
+    for (const [path, button] of [
+      [`/dreams?date=${day.param}`, "New dream"],
+      ["/symbols", "New symbol"],
+    ] as const) {
+      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+      await clickButtonWithText(page, button)
+      await page.waitForSelector(".MuiCard-root form", { timeout: 10_000 })
+      await sleep(600)
+      const card = await page.evaluate((white) => {
+        const card = document.querySelector("form")!.closest<HTMLElement>(".MuiCard-root")!
+        return {
+          wide: card.className.includes("-mx-4"),
+          white: getComputedStyle(card).backgroundColor === white,
+        }
+      }, WHITE)
+      expect(card, path).toEqual({ wide: true, white: true })
+    }
+  })
+
+  // One card alone has nothing to stand out from: the card that says a list is empty keeps its
+  // width with the sheep on it. Nor does anything expand on Stats (its own columns), on a blog
+  // post (one card for the whole page) and on the logged-out home page.
+  it("no card is wide where the page has one card, on Stats and on a blog post", async () => {
+    for (const path of [
+      "/dreams?date=1990-01-01",
+      `/search?q=${encodeURIComponent(`${run} nothing like this`)}`,
+      "/stats",
+      "/blog/the-brainstorming",
+    ]) {
+      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector("[data-sheep-tip]", { timeout: 30_000 })
+      await sleep(600)
+      expect(await countOf(page, EXPANDED), path).toBe(0)
+      expect(await countOf(page, ".MuiCard-root.-mx-4, .MuiPaper-root.-mx-4"), path).toBe(0)
+    }
+  })
+
   // A link that names a card shows it whole. Also the card the sheep rested on, whose text
   // "less" folded before: the sheep keeps that card wide all along, so nothing but the link
   // itself says that it is to be read again.
@@ -803,34 +970,119 @@ describe("card links on the hand-written pages", () => {
     await browser?.close()
   })
 
+  /** The cards of a hand-written page that are in the expanded state, by their slugs. */
+  const expandedIds = (who: Page) =>
+    who.evaluate(() =>
+      [...document.querySelectorAll("[data-card-id][data-card-expanded]")].map(
+        (card) => card.getAttribute("data-card-id")!
+      )
+    )
+  /** The slug of the card right above the page's sheep, with the sheep's own look. */
+  const sheepOn = (who: Page) =>
+    who.evaluate(() => {
+      const sheep = document.querySelector("[data-sheep-says]")
+      const card = sheep?.previousElementSibling as HTMLElement | null
+      if (!sheep || !card) return null
+      return {
+        id: card.getAttribute("data-card-id"),
+        wide: card.className.includes("-mx-4"),
+        grey: card.className.includes("bg-mui-secondary-light"),
+        // the standing sheep is moved out by the 16px its card is wider
+        shifted: !!sheep.querySelector('[data-electric-sheep="standing"].md\\:mr-4'),
+      }
+    })
+
+  // The card the sheep stands under is the wide one on these pages too, as in a list (maintainer,
+  // 2026-12-11): a sheep at rest under a card that is not expanded, and on the same card
+  // expanded after a link, looked like two different things.
   it.each([
-    ["/faq", "export", "Can i export my dream journal?"],
-    ["/privacy-policy", "cookies", "Cookies"],
-    ["/terms-of-service", "your-content", "4. Your Content"],
-  ])("%s?id=%s: scrolled to and expanded, logged in and logged out", async (path, id, title) => {
-    for (const who of [page, visitor]) {
-      await who.goto(`${BASE}${path}?id=${id}`, { waitUntil: "networkidle2" })
-      await who.waitForSelector(EXPANDED, { timeout: 10_000 })
-      await sleep(1200) // the smooth scroll has arrived
-      const card = (await linkedCard(who, id))!
-      expect(card.expanded).toBe(true)
-      expect(card.wide).toBe(true)
-      expect(card.inView).toBe(true)
-      expect(card.text).toContain(title)
-      expect(await countOf(who, EXPANDED)).toBe(1)
+    ["/faq", "electric-sheep"],
+    ["/privacy-policy", "contact"],
+    ["/terms-of-service", "contact"],
+  ])(
+    "%s without a link: the card the sheep rests under (%s) is the one expanded card, logged in and logged out",
+    async (path, id) => {
+      for (const who of [page, visitor]) {
+        await who.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
+        await who.waitForSelector("[data-sheep-says]", { timeout: 10_000 })
+        await sleep(800)
+        expect(await expandedIds(who)).toEqual([id])
+        expect(await sheepOn(who)).toEqual({ id, wide: true, grey: true, shifted: true })
+      }
     }
+  )
+
+  it("the blog index: the card its sheep stands under is the one expanded card", async () => {
+    await page.goto(`${BASE}/blog`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("[data-sheep-says]", { timeout: 10_000 })
+    await sleep(800)
+    const on = (await sheepOn(page))!
+    expect(on).toMatchObject({ wide: true, grey: true, shifted: true })
+    expect(await expandedIds(page)).toEqual([on.id])
+    // a visitor has the blog's one sheep, under the Patreon post: on its page of the index that
+    // card is the wide one, and a page without a sheep has no wide card
+    let withSheep = 0
+    for (const index of [1, 2, 3]) {
+      await visitor.goto(`${BASE}/blog?page=${index}`, { waitUntil: "networkidle2" })
+      await sleep(600)
+      const there = await sheepOn(visitor)
+      if (there) {
+        withSheep++
+        expect(there).toEqual({
+          id: "support-us-on-patreon",
+          wide: true,
+          grey: true,
+          shifted: true,
+        })
+        expect(await expandedIds(visitor)).toEqual(["support-us-on-patreon"])
+      } else expect(await expandedIds(visitor)).toEqual([])
+    }
+    expect(withSheep).toBe(1)
   })
 
-  it("without a link no card of those pages is expanded", async () => {
-    for (const path of ["/faq", "/privacy-policy", "/terms-of-service", "/blog", "/settings"]) {
-      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
-      await sleep(500)
-      expect(await countOf(page, EXPANDED)).toBe(0)
+  it.each([
+    ["/faq", "export", "Can i export my dream journal?", "electric-sheep"],
+    ["/privacy-policy", "cookies", "Cookies", "contact"],
+    ["/terms-of-service", "your-content", "4. Your Content", "contact"],
+  ])(
+    "%s?id=%s: scrolled to and expanded; the sheep comes along when logged in, and its usual card folds",
+    async (path, id, title, usual) => {
+      for (const who of [page, visitor]) {
+        await who.goto(`${BASE}${path}?id=${id}`, { waitUntil: "networkidle2" })
+        await who.waitForSelector(`[data-card-id="${id}"][data-card-expanded]`, { timeout: 10_000 })
+        await sleep(1200) // the smooth scroll has arrived
+        const card = (await linkedCard(who, id))!
+        expect(card.expanded).toBe(true)
+        expect(card.wide).toBe(true)
+        expect(card.inView).toBe(true)
+        expect(card.text).toContain(title)
+        if (who === page) {
+          // one sheep, one wide card
+          expect(await expandedIds(who)).toEqual([id])
+          expect((await sheepOn(who))!.id).toBe(id)
+        } else {
+          // a visitor's sheep never moves: the page stays as the server renders it
+          expect((await expandedIds(who)).sort()).toEqual([id, usual].sort())
+          expect((await sheepOn(who))!.id).toBe(usual)
+        }
+      }
     }
-    // a slug of another page names nothing here
+  )
+
+  it("a slug of another page names nothing: the sheep stays, and only its card is expanded", async () => {
     await page.goto(`${BASE}/faq?id=cookies`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("[data-sheep-says]", { timeout: 10_000 })
+    await sleep(800)
+    expect(await expandedIds(page)).toEqual(["electric-sheep"])
+    expect((await sheepOn(page))!.id).toBe("electric-sheep")
+  })
+
+  it("the logged-out home page has no wide card", async () => {
+    await visitor.goto(BASE, { waitUntil: "networkidle2" })
+    await visitor.waitForSelector("[data-sheep-says]", { timeout: 10_000 })
     await sleep(500)
-    expect(await countOf(page, EXPANDED)).toBe(0)
+    expect(await countOf(visitor, EXPANDED)).toBe(0)
+    expect(await countOf(visitor, ".MuiCard-root.-mx-4")).toBe(0)
   })
 
   it("the blog index opens the page a post's card is on", async () => {
@@ -864,6 +1116,142 @@ describe("card links on the hand-written pages", () => {
     await page.waitForSelector("form#advanced-charting", { timeout: 30_000 })
     await sleep(1500)
     expect(await countOf(page, UPDATES)).toBe(0)
+  })
+
+  /** One of the Settings forms: its card's look, and what the sheep under it says (if any). */
+  const settingsCard = (form: string) =>
+    page.evaluate(
+      (form, white) => {
+        const card = document.querySelector<HTMLElement>(`form#${form} .MuiCard-root`)!
+        const next = card.closest("form")!.nextElementSibling
+        const sheep = next?.matches("[data-sheep-says]") ? next : null
+        return {
+          wide: card.className.includes("-mx-4"),
+          white: getComputedStyle(card).backgroundColor === white,
+          says: sheep ? sheep.querySelector("[data-sheep-bubble] p")?.textContent ?? "" : null,
+        }
+      },
+      form,
+      WHITE
+    )
+  const SETTINGS_FORMS = ["user", "change-password", "symbols", "bedtime", "advanced-charting"]
+
+  // Settings: the card the sheep stands under is wide like everywhere else, and white only while
+  // it is edited
+  it("Settings at rest: the card the sheep stands under is the wide one, and grey", async () => {
+    await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("[data-sheep-says]", { timeout: 10_000 })
+    await sleep(800)
+    const sheeps = await settingsCard("electric-sheep")
+    expect(sheeps.wide).toBe(true)
+    expect(sheeps.white).toBe(false)
+    expect(sheeps.says).not.toBeNull()
+    for (const form of SETTINGS_FORMS)
+      expect(await settingsCard(form), form).toEqual({ wide: false, white: false, says: null })
+    expect(await countOf(page, EXPANDED)).toBe(0) // "Your data", the one LinkedCard here
+  })
+
+  it("a Settings pencil brings the sheep under its card, where the click was; Cancel leaves it there", async () => {
+    await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("[data-sheep-says]", { timeout: 10_000 })
+    await sleep(800)
+    // a click where the button is on screen (the page scrolls smoothly: wait for it to arrive)
+    const pencil = async (form: string) => {
+      await page.evaluate((form) => {
+        document
+          .querySelector(`form#${form} .lucidicon-pencil`)!
+          .closest("button")!
+          .scrollIntoView({ block: "center" })
+      }, form)
+      await sleep(1200)
+      return page.evaluate((form) => {
+        document
+          .querySelector(`form#${form} .lucidicon-pencil`)!
+          .closest<HTMLElement>("button")!
+          .click()
+        return window.scrollY
+      }, form)
+    }
+    const scrolledTo = await pencil("bedtime")
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("id") === "bedtime", {
+      timeout: 10_000,
+    })
+    await sleep(900)
+    expect(await settingsCard("bedtime")).toEqual({
+      wide: true,
+      white: true,
+      says: tipText(SETTINGS_HELP.bedtime),
+    })
+    expect(await settingsCard("electric-sheep")).toEqual({ wide: false, white: false, says: null })
+    expect(await countOf(page, UPDATES)).toBe(1)
+    expect(await countOf(page, "[data-sheep-says]")).toBe(1)
+    // a link to the card scrolls to its top; its own pencil leaves the page where it is
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolledTo)).toBeLessThan(40)
+
+    // Cancel: no longer edited, so grey again, and still the sheep's card
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('button[type="reset"][form="bedtime"]')!.click()
+    })
+    await sleep(700)
+    expect(await settingsCard("bedtime")).toEqual({
+      wide: true,
+      white: false,
+      says: tipText(SETTINGS_HELP.bedtime),
+    })
+    expect(await countOf(page, UPDATES)).toBe(0)
+
+    // another card's pencil takes it along
+    await pencil("user")
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("id") === "user", {
+      timeout: 10_000,
+    })
+    await sleep(900)
+    expect(await settingsCard("user")).toEqual({
+      wide: true,
+      white: true,
+      says: tipText(SETTINGS_HELP.user),
+    })
+    expect(await settingsCard("bedtime")).toEqual({ wide: false, white: false, says: null })
+    expect(await countOf(page, UPDATES)).toBe(1)
+  })
+
+  // The pencil names its card in the address, which arrives a moment later: what is done to the
+  // form in between must not be undone by it (the opt-in counts only when its box was clicked)
+  it("a box ticked right after its pencil still counts", async () => {
+    const before = await setCheckboxSetting(page, "electric-sheep", false)
+    try {
+      await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+      await page.waitForSelector("#electric-sheep input[type=checkbox]", { timeout: 30_000 })
+      await sleep(1000)
+      // the pencil of another card first, so that this one's has an address to change
+      await page.evaluate(() => {
+        document.querySelector("form#bedtime .lucidicon-pencil")!.closest("button")!.click()
+      })
+      await page.waitForFunction(() => location.search.includes("id=bedtime"), { timeout: 10_000 })
+      await sleep(500)
+      // the pencil, and the box as soon as it can be ticked: before the address has arrived
+      const ticked = await page.evaluate(async () => {
+        const form = document.getElementById("electric-sheep")!
+        form.querySelector(".lucidicon-pencil")!.closest("button")!.click()
+        const box = form.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+        for (let turn = 0; turn < 50 && box.disabled; turn++) await Promise.resolve()
+        box.click()
+        return box.checked
+      })
+      expect(ticked).toBe(true)
+      await page.waitForFunction(() => location.search.includes("id=electric-sheep"), {
+        timeout: 10_000,
+      })
+      await sleep(500)
+      await submitForm(page, "electric-sheep")
+      await page
+        .waitForNavigation({ waitUntil: "networkidle2", timeout: 60_000 })
+        .catch(() => undefined)
+      await sleep(2000)
+      expect(await setCheckboxSetting(page, "electric-sheep")).toBe(true)
+    } finally {
+      await setCheckboxSetting(page, "electric-sheep", before)
+    }
   })
 
   it("the Settings card without a form is expanded", async () => {

@@ -7,12 +7,12 @@ import { Routes } from "src/routes"
 import { Fragment, Suspense } from "react"
 import Layout from "src/core/layouts/Layout"
 import { CardContent, CardHeader, Container, Grid, Typography, Alert } from "@mui/material"
+import { isCardOf } from "src/core/cards"
 import { LinkedCard } from "src/core/components/LinkedCard"
 import titleTermsOfService from "public/assets/title-terms-of-service.png"
 import sheepSignup from "public/assets/sheep-signup.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
-import { PageSheep } from "src/electricSheep/components/TipSheep"
 import { TERMS_SHEEP } from "src/electricSheep/copy"
 
 const TermsOfServicePage: BlitzPage = () => {
@@ -233,7 +233,17 @@ const TermsOfServicePage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
-            <LinkedCard id="contact" className="bg-mui-secondary-light mb-4">
+            {/* the end of the terms: the sheep stands under this card (a public page: plain
+                text, no link). Logged in it gives the tour from here, unless a link has moved it
+                to another card */}
+            <LinkedCard
+              id="contact"
+              className="bg-mui-secondary-light mb-4"
+              rests={{
+                isCard: isCardOf("terms-of-service"),
+                first: <Typography variant="body2">{TERMS_SHEEP}</Typography>,
+              }}
+            >
               <CardHeader title="10. Contact" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -242,13 +252,6 @@ const TermsOfServicePage: BlitzPage = () => {
                 </Typography>
               </CardContent>
             </LinkedCard>
-
-            {/* the end of the terms (a public page: plain text, no link). Logged in it gives the
-                tour from here, unless a link has moved it to a card */}
-            <PageSheep
-              page="terms-of-service"
-              first={<Typography variant="body2">{TERMS_SHEEP}</Typography>}
-            />
           </Grid>
         </Grid>
 

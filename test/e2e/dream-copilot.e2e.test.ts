@@ -629,7 +629,9 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     expect((await sheepSpot(page)).on).toContain(FIRST)
   })
 
-  it("the pencil keeps the sheep and its bubble on the card that is edited", async () => {
+  // The pencil of the card the sheep rests on: the sheep stays, nothing moves, and the card is
+  // now the one it was brought to (the address names it, as after its speech bubble button)
+  it("the pencil keeps the sheep on the card that is edited, as the card it was brought to", async () => {
     // on its day: FIRST, SECOND, LAST: the sheep rests on SECOND
     await page.goto(`${BASE}/dreams?date=${day!.param}`, { waitUntil: "networkidle2" })
     await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
@@ -647,6 +649,8 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
       }, SECOND)
     const resting = await sheepSpot(page)
     expect(resting.on).toContain(SECOND)
+    expect(resting.bubbles.map((bubble) => bubble.kind)).toEqual(["tip"])
+    expect(page.url()).not.toContain("id=")
     const before = await box()
     await clickInCard(page, SECOND, 'button[aria-label="edit dream"]')
     await page.waitForSelector(`#update-dream_${dreamIds[1]}`, { timeout: 10_000 })
@@ -654,7 +658,10 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     const editing = await sheepSpot(page)
     expect(editing.sheep).toBe(1)
     expect(editing.index).toBe(resting.index)
-    expect(editing.bubbles).toEqual(resting.bubbles)
+    expect(new URL(page.url()).searchParams.get("id")).toBe(String(dreamIds[1]))
+    // one bubble still: for someone who opted in (this block's account) it offers the card now
+    expect(editing.bubbles.map((bubble) => bubble.kind)).toEqual(["hint"])
+    expect(editing.bubbles[0]!.text).toContain(CARD_HINT.dream.before)
     // the expanded card is already as wide as the form: nothing moves
     expect(await box()).toEqual(before)
     await page.evaluate((id) => {
@@ -752,6 +759,69 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     expect(more.bubbles.map((bubble) => bubble.kind)).toEqual(["hint"])
     expect(await bodyText(page)).not.toContain(PLACEHOLDER_ANSWER)
     expect(await chatKeys(page)).toEqual([])
+  })
+
+  // The pencil is one more way to bring the sheep (maintainer, 2026-12-11): the card that is
+  // opened for editing is the one it stands on, as with the card's speech bubble button
+  it("a card's pencil brings the sheep too: its own card's keeps the chat, another card's starts it over", async () => {
+    const kinds = async () => (await sheepSpot(page)).bubbles.map((bubble) => bubble.kind)
+    // what the form of the card the sheep stands on holds, while that card is edited
+    const edited = () =>
+      page.evaluate((standing) => {
+        const sheep = [...document.querySelectorAll(standing)].find(
+          (one) => one.getBoundingClientRect().width > 0
+        )
+        const card = sheep?.closest(".relative")?.querySelector(".MuiCard-root")
+        if (!card?.querySelector("form")) return null
+        return [...card.querySelectorAll<HTMLInputElement>("input, textarea")].map(
+          (field) => field.value
+        )
+      }, STANDING)
+    const cancel = () =>
+      page.evaluate(() => {
+        const button = [
+          ...document.querySelectorAll<HTMLElement>("div.relative > .MuiCard-root button"),
+        ].find((candidate) => candidate.textContent?.trim() === "Cancel")
+        button?.click()
+      })
+    await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
+    await sleep(500)
+    await interpret(page, FIRST)
+    await waitForText(page, BUBBLE_CAPTION)
+    await sleep(300)
+    expect(await kinds()).toEqual(["thread"])
+    expect(await chatKeys(page)).toHaveLength(1)
+
+    // the pencil of the card the sheep stands on: the sheep is here already, the chat stays
+    await clickInCard(page, FIRST, ".lucidicon-pencil")
+    await sleep(700)
+    expect(await edited()).toContain(FIRST)
+    expect(await kinds()).toEqual(["thread"])
+    expect(await bodyText(page)).toContain(PLACEHOLDER_READING)
+    expect(await chatKeys(page)).toHaveLength(1)
+    await cancel()
+    await sleep(500)
+    expect((await sheepSpot(page)).on).toContain(FIRST)
+    expect(await kinds()).toEqual(["thread"])
+
+    // another card's pencil: the sheep comes over to the card being edited, named in the
+    // address, and nothing of what was said under the first one is left
+    await clickInCard(page, SECOND, ".lucidicon-pencil")
+    await page.waitForSelector(HINT, { timeout: 30_000 })
+    await sleep(500)
+    expect(await edited()).toContain(SECOND)
+    expect(new URL(page.url()).searchParams.get("id")).toBe(String(dreamIds[1]))
+    expect(await kinds()).toEqual(["hint"])
+    expect(await bodyText(page)).not.toContain(PLACEHOLDER_READING)
+    expect(await chatKeys(page)).toEqual([])
+    // and it stays there when the edit is over
+    await cancel()
+    await sleep(500)
+    const after = await sheepSpot(page)
+    expect(after.on).toContain(SECOND)
+    expect(after.sheep).toBe(1)
+    expect(after.bubbles.map((bubble) => bubble.kind)).toEqual(["hint"])
   })
 
   it("a search without results: the sheep stands on the card that says so, with a tip", async () => {
@@ -1483,7 +1553,8 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     try {
       await open("/privacy-policy")
       const steps = await page.evaluate(() => window.history.length)
-      expect(await expanded()).toEqual([])
+      // at rest the sheep's own card is the expanded one
+      expect(await expanded()).toEqual(["contact"])
 
       // one card of this page: the sheep is under it, the card is the expanded one, and the
       // conversation came along. In place: no step in the browser's history
