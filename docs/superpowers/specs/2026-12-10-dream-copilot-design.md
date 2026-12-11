@@ -536,3 +536,57 @@ a part above disagree, this section is what the code does.
 
 **Not tested against the real model yet:** the voice line without the lowercase "i", and the
 sentence about when the conversation starts over and what an answer without a question is.
+
+## After the second hand test (2026-12-11)
+
+Ten more points from the maintainer, about the blog post and about which card is wide and which
+is white. Where this section and a part above disagree, this section is what the code does.
+
+**Decided** (the maintainer's)
+
+- **The blog post says it in short.** "All or nothing" is the message there: anything in the
+  journal can be sent to the AI provider when you ask the sheep something, the email and the
+  username never are, nothing is stored, 18 or older, the rest is in the Privacy Policy. Which
+  click sends what, how the tips are made and the note about the unticked box are gone from it
+  (the Settings label, the FAQ, the Terms and the Privacy Policy keep the detail). The release
+  steps got a query instead, to count who had the sheep switched on.
+- **A card's pencil brings the sheep**, as its speech bubble button and its "… more" do.
+- **White is for edit mode only**: a dream, a symbol or a Settings card while it is edited, and
+  the new dream / new symbol forms. Whatever else makes a card wide (a link, "… more", the
+  speech bubble button, the sheep at rest on it) changes its width and nothing else.
+- **The card the sheep stands under is the wide one on the hand-written pages too**: the FAQ,
+  the Privacy Policy, the Terms of Service, the blog index. A sheep at rest under a card that
+  is not expanded, and on the same card expanded after a link, looked like two different
+  things. For visual consistency only: the Terms' contact card is wide because the sheep stands
+  there.
+- **Not where a card has nothing to stand out from, or the layout is its own**: a blog post (one
+  card for the whole page), the card that says a list is empty (a day without dreams, a search
+  without results, no symbols), Stats (its 5/7 columns), the logged-out home page.
+
+**My calls** (the maintainer can turn each)
+
+- The pencil names its card in the address like the other two, so the card stays the wide one
+  after Cancel or Update and the sheep stays on it. The page does not scroll: the click was
+  for the form. On the card the sheep only rested on, the pencil makes it the card the sheep
+  was brought to: opted in, the bubble then offers to interpret it.
+- The pencil of another card starts the chat over, by the rule of the first hand test (what was
+  said under one card is not about another). The pencil of the card the sheep stands on keeps
+  it. So an answer that says which dream to change is gone once that dream's pencil is clicked,
+  unless the answer's own link was followed first.
+- **Settings follows both rules.** The card the sheep stands under is wide: at rest that is the
+  Electric sheep card, grey until its pencil is clicked. A Settings pencil brings the sheep
+  under its card, where it says what the card is for (until now only a link did that). The
+  maintainer's "settings cards … can be expanded with the edit button only" was written before
+  their point about the resting sheep, which names Settings: this is my reading of the two
+  together.
+- **Logged-out visitors get the wide card too** on the FAQ, the Privacy Policy, the Terms and
+  the blog index's page with the Patreon post: the sheep is attached there for them as well.
+  Their sheep never moves, so with a link to another card two cards are wide (the linked one
+  and the sheep's).
+- The resting sheep is rendered by its card now (`LinkedCard`'s `rests`) instead of by the page:
+  one place decides both whether the sheep is there and whether the card is wide.
+
+**Checked and found as asked already:** a card widened by its speech bubble button, its
+"… more" or a link was grey before this round, and so was every Settings card but the one being
+edited (all six forms are wide and white in edit mode; "Your data" has no form, so a link makes
+it wide and leaves it grey).
