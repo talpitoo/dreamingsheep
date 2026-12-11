@@ -564,23 +564,28 @@ describe("card links", () => {
     expect(errors).toEqual([])
   })
 
+  // Each form by its own id: with bedtimes on, the day's bedtime form is the page's first form
   it("the new dream and the new symbol forms are wide and white", async () => {
-    for (const [path, button] of [
-      [`/dreams?date=${day.param}`, "New dream"],
-      ["/symbols", "New symbol"],
+    for (const [path, button, form] of [
+      [`/dreams?date=${day.param}`, "New dream", "form#create-dream"],
+      ["/symbols", "New symbol", "form#create-symbol"],
     ] as const) {
       await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
       await page.waitForSelector(EXPANDED, { timeout: 10_000 })
       await clickButtonWithText(page, button)
-      await page.waitForSelector(".MuiCard-root form", { timeout: 10_000 })
+      await page.waitForSelector(form, { timeout: 10_000 })
       await sleep(600)
-      const card = await page.evaluate((white) => {
-        const card = document.querySelector("form")!.closest<HTMLElement>(".MuiCard-root")!
-        return {
-          wide: card.className.includes("-mx-4"),
-          white: getComputedStyle(card).backgroundColor === white,
-        }
-      }, WHITE)
+      const card = await page.evaluate(
+        (form, white) => {
+          const card = document.querySelector(form)!.closest<HTMLElement>(".MuiCard-root")!
+          return {
+            wide: card.className.includes("-mx-4"),
+            white: getComputedStyle(card).backgroundColor === white,
+          }
+        },
+        form,
+        WHITE
+      )
       expect(card, path).toEqual({ wide: true, white: true })
     }
   })
