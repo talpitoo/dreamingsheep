@@ -82,15 +82,22 @@ npm run migrate:deploy        # 4. apply pending migrations
   ```sh
   ~/backup.sh                                                                     # 1. back up
   psql -U postgres dreamingsheep -c 'UPDATE "User" SET "electricSheep" = false;'  # 2. untick everyone NOW
-  # 3. bump the version, tag, push: the Action pulls, builds and restarts. Wait for it to finish.
+  # 3. bump the version, tag, push: the Action pulls, stops the old app, builds and restarts.
+  psql -U postgres dreamingsheep -c 'UPDATE "User" SET "electricSheep" = false;'  # 3b. once more WHILE it builds
+  #    (the site shows the maintenance page then). Wait for the Action to finish.
   cd ~/dreamingsheep && nvm use 22 && npm run migrate:deploy                      # 4. drop the columns
   ```
 
   Step 2 comes first because the opt-in is consent and its wording changes with this release: a
   box ticked under the old wording (the buttons only) must not switch the chat box on for the
   minutes between the deploy and the migration. The old code is fine with it: it only sees the
-  sheep switched off. The migration unticks once more, so whoever ticks the box between steps 3
-  and 4 (under the new wording) finds it unticked again: keep that gap short. A Settings tab
+  sheep switched off. Step 3b is the same line again, for the one gap step 2 leaves: until the
+  Action stops it ("Killing processes..." in its log), the old app still takes a tick under the
+  old wording, and the new app would go by it until step 4. While the build runs no app is up
+  and nobody can tick, so unticked there, the new app starts with nobody opted in. (Missed, what
+  is left is that gap alone: a tick in the minutes between step 2 and the old app's stop.) The
+  migration unticks once more, so whoever ticks the box between steps 3 and 4 (under the new
+  wording) finds it unticked again: keep that gap short. A Settings tab
   that was loaded before the deploy still shows the old wording: from step 3 on its tick is not
   taken (its request does not name the current `CONSENT_VERSION`, root `CLAUDE.md`).
 

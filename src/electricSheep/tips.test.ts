@@ -118,6 +118,9 @@ describe("the tips pool", () => {
         .filter((part): part is string => typeof part === "string")
         .join("")
       expect(afterButton, afterButton).toMatch(/\bthen interpret this (dream|symbol)\b/)
+      // and up to that "then" the button promises none: it only brings the sheep
+      const [untilThen] = afterButton.split(/\bthen\b/)
+      expect(untilThen, untilThen).not.toMatch(/interpret/)
     }
     expect(pointing.some((tip) => /whatever you type/.test(tipText(tip)))).toBe(true)
     expect(

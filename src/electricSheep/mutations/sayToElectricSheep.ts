@@ -50,6 +50,8 @@ async function counted(
   try {
     const filters = { ...search, range: undefined, custom: undefined }
     const bounds = linkBounds(search, zone, new Date())
+    // a range that cannot be cut where the page cuts it (no time zone came along): no number
+    if (bounds === undefined) return ""
     const dreams = await db.dream.count({
       where: {
         AND: [

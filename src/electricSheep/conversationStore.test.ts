@@ -7,6 +7,7 @@ import {
   chatKey,
   clearConversation,
   dropAnswers,
+  arrivedBy,
   forgetOtherConversations,
   newQuestion,
   readConversation,
@@ -272,8 +273,33 @@ describe("a stored conversation and the way its page was loaded", () => {
     for (const arrival of ["back_forward", "navigate", "prerender", "something new"])
       expect(takenUpAgain(arrival), arrival).toBe(false)
   })
-  it("a browser that does not say how it loaded the page keeps it, as before", () => {
-    expect(takenUpAgain(undefined)).toBe(true)
+  // forgetting is the safe side: every text says the chat ends when its page is left
+  it("a browser that does not say how it loaded the page starts over", () => {
+    expect(takenUpAgain(undefined)).toBe(false)
+  })
+  it("the way a page was loaded is the navigation's type", () => {
+    for (const type of ["reload", "navigate", "back_forward"])
+      expect(arrivedBy({ getEntriesByType: () => [{ type }] })).toBe(type)
+  })
+  it("a browser without that entry is asked the older way: 1 is a reload, 2 is Back or Forward", () => {
+    const older = (type: number) => ({ getEntriesByType: () => [], navigation: { type } })
+    expect(arrivedBy(older(1))).toBe("reload")
+    expect(arrivedBy(older(2))).toBe("back_forward")
+    expect(arrivedBy(older(0))).toBe("navigate")
+    expect(arrivedBy(older(255))).toBeUndefined()
+    // and one that has no list of entries at all
+    expect(arrivedBy({ navigation: { type: 1 } })).toBe("reload")
+  })
+  it("a browser that says nothing, or throws, says nothing", () => {
+    expect(arrivedBy({})).toBeUndefined()
+    expect(arrivedBy({ getEntriesByType: () => [] })).toBeUndefined()
+    expect(
+      arrivedBy({
+        getEntriesByType: () => {
+          throw new Error("no")
+        },
+      })
+    ).toBeUndefined()
   })
 })
 

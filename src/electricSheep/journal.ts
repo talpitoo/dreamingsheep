@@ -63,7 +63,7 @@ const utcDay: DayOf = (date) => date.toISOString().slice(0, 10)
 
 /**
  * The day a dream is on where the dreamer lives. A dream written down for another day is stored
- * at that day's local midnight, which in UTC is the evening before for half the world: without
+ * at that day's local midnight, which in UTC is still the day before for half the world: without
  * the zone its date would be a day off. The zone is the browser's own name for it; one that does
  * not exist, or none, is UTC.
  */

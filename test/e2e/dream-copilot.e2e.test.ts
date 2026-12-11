@@ -1462,7 +1462,23 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     await page.reload({ waitUntil: "networkidle2" })
     await waitForAnswers(page, 1)
     expect((await thread(page))[0]).toMatchObject({ by: "you", text: "before a reload" })
-    await click(page, FORGET)
+    // A page the browser had kept whole (its back/forward cache) is not loaded at all on Back:
+    // the chat is still in memory, and is forgotten when the page is shown again. A browser
+    // under automation keeps no page that way, so its word for it ("persisted") is said by hand
+    const shown = (persisted: boolean) =>
+      page.evaluate(
+        (persisted) =>
+          void window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted })),
+        persisted
+      )
+    await shown(false)
+    await sleep(500)
+    expect(await thread(page)).toHaveLength(2)
+    await shown(true)
+    await sleep(500)
+    expect(await thread(page)).toEqual([])
+    expect(await page.$(FORGET)).toBeNull()
+    expect(await chatKeys(page)).toEqual([])
   })
 
   it("another user logging in on the same tab sees a tip, never the first one's messages", async () => {

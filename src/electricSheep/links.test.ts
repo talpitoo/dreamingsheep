@@ -294,7 +294,7 @@ describe("resolveLinks", () => {
 // its range in the browser, at the dreamer's own midnight
 describe("linkBounds: a link's stretch of time, in the dreamer's days", () => {
   const NOW = new Date("2026-12-10T09:00:00Z")
-  const iso = (bounds: { gte: Date; lte: Date } | null) =>
+  const iso = (bounds: { gte: Date; lte: Date } | null | undefined) =>
     bounds && { gte: bounds.gte.toISOString(), lte: bounds.lte.toISOString() }
   afterEach(() => {
     vi.useRealTimers()
@@ -339,12 +339,16 @@ describe("linkBounds: a link's stretch of time, in the dreamer's days", () => {
     })
   })
 
-  it("no time zone, or one that does not exist, is UTC", () => {
-    for (const zone of [null, "Mars/Olympus_Mons"]) {
-      expect(iso(linkBounds({ range: "day" }, zone, NOW)), String(zone)).toEqual({
-        gte: "2026-12-10T00:00:00.000Z",
-        lte: "2026-12-11T00:00:00.000Z",
-      })
+  // Cut at UTC's midnight the count would not be the one of the page the link leads to: a
+  // number comes from the site or not at all
+  it("a range without a time zone, or with one that does not exist, cannot be cut", () => {
+    const custom = { from: "2026-07-01", to: "2026-07-02" }
+    for (const zone of [null, "", "Mars/Olympus_Mons"]) {
+      for (const range of ["day", "week", "month", "custom"] as const)
+        expect(linkBounds({ range, custom }, zone, NOW), `${range} in ${zone}`).toBeUndefined()
+      // no range needs no zone: the whole journal
+      expect(linkBounds({}, zone, NOW)).toBeNull()
+      expect(linkBounds({ range: "all" }, zone, NOW)).toBeNull()
     }
   })
 

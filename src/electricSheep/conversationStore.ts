@@ -212,18 +212,30 @@ function abandonPending(): void {
 // the page by the browser's Back or Forward (from another site too) or by a link from elsewhere
 // is arriving: the chat ended when its page was left, which is what every text about it says
 // ("until you go to another page"). `loadedBy` is the navigation's `type` in the browser's own
-// words (to Chrome the page's own address typed again is a reload); a browser that does not
-// say keeps the conversation, as before.
+// words (to Chrome the page's own address typed again is a reload). A browser that does not
+// say starts over: a chat lost on a reload is the smaller mistake than one that comes back.
 export function takenUpAgain(loadedBy: string | undefined): boolean {
-  return loadedBy === undefined || loadedBy === "reload"
+  return loadedBy === "reload"
 }
-function loadedBy(): string | undefined {
+// The older way to ask (`performance.navigation`), for a browser that lists no navigation entry
+const OLDER_TYPES: Record<number, string> = { 0: "navigate", 1: "reload", 2: "back_forward" }
+type NavigationClock = {
+  getEntriesByType?: (type: string) => unknown[]
+  navigation?: { type?: number }
+}
+export function arrivedBy(clock: NavigationClock): string | undefined {
   try {
-    const [navigation] = performance.getEntriesByType("navigation")
-    return (navigation as PerformanceNavigationTiming | undefined)?.type
+    const [entry] = clock.getEntriesByType?.("navigation") ?? []
+    const type = (entry as { type?: unknown } | undefined)?.type
+    if (typeof type === "string") return type
+    const older = clock.navigation?.type
+    return typeof older === "number" ? OLDER_TYPES[older] : undefined
   } catch {
     return undefined
   }
+}
+function loadedBy(): string | undefined {
+  return typeof performance === "undefined" ? undefined : arrivedBy(performance)
 }
 // How the document was loaded has its say once, on what the storage held before it: whatever
 // is in there afterwards, this document wrote itself.

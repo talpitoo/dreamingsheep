@@ -404,7 +404,7 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   on screen; Search's count and Stats' rows are asked with the page's own filter
   (`buildDreamSearchWhere` through `dreamWhere`, the range as the browser cut it at its own
   midnight, `bounds`), always `AND { userId }`. **A dream's day is the dreamer's**: a dream
-  written for another day is stored at local midnight, which east of UTC is the evening before
+  written for another day is stored at local midnight, which east of UTC is still the day before
   in UTC (west of it, some hours into the same day), so `dayIn(zone)`
   formats every day in the browser's time zone (absent or unknown: UTC); the zone never goes
   into a prompt. The buttons' own prompts still print the UTC day.
@@ -432,7 +432,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   then counts the caller's own dreams behind it and ends the label with that count (`dreamCount`);
   a count that fails is left out. Its range is cut at the dreamer's own midnight (`linkBounds`,
   the twin of `resolveRangeBounds` in the browser's time zone: the page the link leads to cuts
-  it there, and the server's clock is not theirs). So a "lookup" is a number next to a link: no dream text reaches
+  it there, and the server's clock is not theirs; a range with no time zone to cut it in, or
+  one that does not exist, gets no count). So a "lookup" is a number next to a link: no dream text reaches
   the model that way. A Stats target with filters becomes a Search link for someone without
   advanced charting (`LinkWorld.advancedCharting`): the static charts follow the range only.
 - **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned
@@ -463,7 +464,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `sessionStorage` under `ds.chat.<userId>` (the newest `MAX_STORED_MESSAGES` 100; whatever lost
   its shape reads as no conversation; never throws; the stored shape is `v: 3`, and an older one
   reads as no conversation; a question at its end is left out: nobody will answer it), so a
-  reload keeps it. A reload only (`takenUpAgain`, by the navigation's `type`): a document the
+  reload keeps it. A reload only (`takenUpAgain`, by the navigation's `type`; `arrivedBy` asks a
+  browser that lists no navigation entry the older way, `performance.navigation`, and one that
+  says neither starts over: a chat lost on a reload is the smaller mistake): a document the
   browser came back to, from another site too, does not take the stored conversation up again,
   and a page it restores whole from its back/forward cache forgets the one in memory
   (`pageshow`). The effect that reads the storage asks the cookie who is logged in, not

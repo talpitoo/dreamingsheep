@@ -310,7 +310,8 @@ this section is what the code does.
   belongs to the page it was started on (the router's pathname: another day, another page of a
   list or another search is the same page). On any other page it is forgotten, not hidden, so
   Back does not bring it back; a reload of its own page keeps it (from the review: a reload
-  only. Back on the page from another site is arriving, and the chat starts over). Maintainer:
+  only. Back on the page from another site is arriving, and the chat starts over; so it does in
+  a browser that does not say how it loaded the page). Maintainer:
   "It is okay to have a chat conversation on one page but once we link to a different page the
   chat should restart."
 - **Part 4, links:** when an answer's only link names a card of the page the sheep is on, the
@@ -392,9 +393,10 @@ browser sends names only: ids, a day, the filters of its address, its time zone)
   taken.
 - The range of a Search or Stats link under an answer is cut at the dreamer's own midnight
   (`linkBounds`), like the page it leads to: the count next to the link is of what that page
-  shows.
+  shows. A request that names no time zone, or none that exists, gets no count next to a link
+  with a range.
 - A dream's day is the dreamer's: a dream written for another day is stored at local midnight,
-  which east of UTC is the evening before in UTC (west of it, some hours into the same day). So
+  which east of UTC is still the day before in UTC (west of it, some hours into the same day). So
   the browser sends its time zone, the server formats every day in it, and the zone itself
   never goes into a prompt.
 - Search's count and Stats' numbers are asked with the page's own filter and the range as the

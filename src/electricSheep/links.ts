@@ -166,18 +166,21 @@ export type ResolvedLink = { href: RouteUrlObject; label: string; search?: Dream
  * cuts in the browser, at the dreamer's own midnight (`resolveRangeBounds`, whose days these
  * are), and the count next to the link has to be of what the page shows: cut at the server's
  * midnight it would miss the dreams of a day at the range's edge. In their time zone, by the
- * browser's name for it (none, or one that does not exist: UTC). null: no range, the whole
- * journal.
+ * browser's name for it. null: no range, the whole journal. undefined: a range that cannot be
+ * cut, as no time zone came along or none that exists: cut at UTC's midnight the count would
+ * not be the page's, so there is none.
  */
 export function linkBounds(
   search: Pick<DreamSearchValues, "range" | "custom">,
   zone: string | null,
   now: Date
-): { gte: Date; lte: Date } | null {
+): { gte: Date; lte: Date } | null | undefined {
   const { range, custom } = search
   if (!range || range === "all") return null
-  const there = DateTime.fromJSDate(now, { zone: zone ?? "utc" })
-  const today = (there.isValid ? there : DateTime.fromJSDate(now, { zone: "utc" })).startOf("day")
+  if (!zone) return undefined
+  const there = DateTime.fromJSDate(now, { zone })
+  if (!there.isValid) return undefined
+  const today = there.startOf("day")
   if (range === "custom" && isCompleteCustomRange(custom)) {
     const day = (value: string) => DateTime.fromISO(value, { zone: today.zone }).startOf("day")
     return { gte: day(custom.from).toJSDate(), lte: day(custom.to).plus({ days: 1 }).toJSDate() }
