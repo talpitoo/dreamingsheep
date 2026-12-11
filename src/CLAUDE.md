@@ -51,6 +51,15 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   else is a 400 (`ClientFilterError`). The column list comes from the Prisma schema, so a new
   relation is closed until it gets a rule there; a new endpoint that takes a `where` uses these
   helpers. `getUsers` (ADMIN-only) is the one exception.
+- `handleRpc` (`src/core/rpc-server.ts`) checks what a request carries before any endpoint runs.
+  A number past `Number.MAX_SAFE_INTEGER` (or an infinite one), wherever it is in the request, is
+  a 400 (`NumberOutOfRangeError`): an id, a `skip`, a page taken from an address (Search's
+  `?page=`) or a number inside a client filter never reaches Prisma that large. A request that
+  holds more than `MAX_VALUES` (100,000) values, each counted as often as it is reached (superjson
+  can put one object in several places of a request, even inside itself), is a 413
+  (`RequestTooLargeError`). No id, count, page or mood of this app comes near the first, and its
+  largest request (the Settings row with its symbols) holds a few thousand values; an endpoint's
+  own schema still checks the rest (a whole number, its range).
 - Zod schemas for form/mutation payloads live in `src/<entity>/validations.ts`.
 
 ## Pages (src/pages/)

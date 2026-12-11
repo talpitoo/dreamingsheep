@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { Browser, Page } from "puppeteer"
+import { Browser, HTTPResponse, Page } from "puppeteer"
 import {
   BASE,
   bodyText,
@@ -97,6 +97,35 @@ describe("search", () => {
       await sleep(1500)
       expect(await page.evaluate(() => (window as any).__searches), focused).toBe(1)
     }
+  })
+
+  // No page, id or count of this app is past Number.MAX_SAFE_INTEGER: a number that is, in an
+  // address or in a request of its own, is refused where requests come in (rpc-server.ts).
+  it("a number past the safe integers is refused before any endpoint reads it: a page in the address too", async () => {
+    const answers: number[] = []
+    const listen = (response: HTTPResponse) => {
+      if (response.url().endsWith("/api/rpc/getDreams")) answers.push(response.status())
+    }
+    page.on("response", listen)
+    await page.goto(`${BASE}/search?page=1e300`, { waitUntil: "networkidle2" })
+    await sleep(2500)
+    page.off("response", listen)
+    expect(answers.length).toBeGreaterThan(0)
+    expect(new Set(answers)).toEqual(new Set([400]))
+
+    for (const [endpoint, input] of [
+      ["getDream", { id: 1e21 }],
+      ["getDreams", { skip: 1e21, take: 10 }],
+      ["getDreams", { where: { id: { in: [7, -1e21] } } }],
+      ["getSymbol", { id: 1e21 }],
+      ["getSymbolsWithUsage", { positionOfId: 1e21 }],
+    ] as const) {
+      const answer = await rpc(page, endpoint, input)
+      expect(answer.status, endpoint).toBe(400)
+      expect(answer.error?.name, endpoint).toBe("NumberOutOfRangeError")
+    }
+    // the largest safe whole number is an id like any other: one that names no dream
+    expect((await rpc(page, "getDream", { id: Number.MAX_SAFE_INTEGER })).status).toBe(404)
   })
 })
 
