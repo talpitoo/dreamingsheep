@@ -107,7 +107,10 @@ export function rangeFromQuery(
       ? { range, custom: { from: query.from, to: query.to } }
       : null
   }
-  return range in RANGE_TO_DAYS ? { range: range as Range, custom: null } : null
+  // its own names only: "constructor" is in every object
+  return Object.prototype.hasOwnProperty.call(RANGE_TO_DAYS, range)
+    ? { range: range as Range, custom: null }
+    : null
 }
 
 // The parameters that say this range. "all" is the absence of a range on Search, so it is only

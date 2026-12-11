@@ -436,6 +436,45 @@ describe("card links", () => {
     expect(await countOf(page, EXPANDED)).toBe(1)
   })
 
+  // A link that names a card shows it whole. Also the card the sheep rested on, whose text
+  // "less" folded before: the sheep keeps that card wide all along, so nothing but the link
+  // itself says that it is to be read again.
+  it("a link to the card the sheep rests on unfolds the text that less folded", async () => {
+    const folded = () =>
+      page.waitForFunction(
+        (expandedCard) => !document.querySelector(expandedCard),
+        { timeout: 10_000 },
+        EXPANDED
+      )
+    const search = `/search?q=${encodeURIComponent(run)}`
+    await page.goto(`${BASE}${search}`, { waitUntil: "networkidle2" })
+    await waitForText(page, SECOND)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await sleep(500)
+    const firstRests = (await cardWith(page, FIRST))!.expanded
+    const [rests, restsId] = firstRests ? [FIRST, dreamIds[0]!] : [SECOND, dreamIds[1]!]
+    // folded where the sheep rests: nothing names the card
+    await clickInCard(page, rests, MORE)
+    await folded()
+    expect(page.url()).not.toContain("id=")
+    expect((await cardWith(page, rests))!.clamped).toBe(true)
+    // a link to it, without a load: the quick jump, a tip, an answer of the sheep's
+    await page.evaluate((url) => (window as any).next.router.push(url), `${search}&id=${restsId}`)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await sleep(500)
+    const card = (await cardWith(page, rests))!
+    expect(card.expanded).toBe(true)
+    expect(card.clamped).toBe(false)
+    expect(await sheepCardText(page)).toContain(rests)
+    // and its "less" still folds the text only: the link stays as it is, and so does the fold
+    await clickInCard(page, rests, MORE)
+    await folded()
+    await sleep(500)
+    expect(page.url()).toContain(`id=${restsId}`)
+    expect((await cardWith(page, rests))!.clamped).toBe(true)
+    expect(await sheepCardText(page)).toContain(rests)
+  })
+
   // "… more" ends the text where the text ends (maintainer, 2026-12-10: "inline next to the last
   // word, just like less"): a third line that stops midway has it right after its last word, in
   // place of the cut's own ellipsis; only a third line that is full keeps it at the right edge.
@@ -522,7 +561,171 @@ describe("card links", () => {
     expect(Math.abs(full[0]!.toRightEdge)).toBeLessThan(3)
   })
 
+  // Measured again when the card's width changes, "… more" needs its own width after the last
+  // word: not the padding it carries at the right edge, where it fades in over a full line
+  it("more comes back to the last word when a resize gives it room there again", async () => {
+    const FIT = `${run}-fit`
+    const THIRD = "thirdly it is so, it is so, it is so, end"
+    const made: number[] = []
+    const viewport = page.viewport()!
+    // the folded card: its text's width, its third line, and where "… more" sits
+    const folded = () =>
+      page.evaluate(
+        (text, third, more) => {
+          const card = [...document.querySelectorAll<HTMLElement>(".MuiCard-root")].find(
+            (candidate) =>
+              candidate.textContent?.includes(text) && !candidate.closest("[data-card-expanded]")
+          )
+          const paragraph = card?.querySelector<HTMLElement>(".line-clamp")
+          const button = card?.querySelector<HTMLElement>(more)
+          const node = paragraph?.firstChild
+          const at = node?.textContent?.indexOf(third) ?? -1
+          if (!paragraph || !button || !node || at < 0) return null
+          const line = document.createRange()
+          line.setStart(node, at)
+          line.setEnd(node, at + third.length)
+          const word = document.createRange()
+          word.setStart(node, at + third.length - 3)
+          word.setEnd(node, at + third.length)
+          const wordBox = word.getBoundingClientRect()
+          const moreBox = button.getBoundingClientRect()
+          const textBox = paragraph.getBoundingClientRect()
+          return {
+            room: paragraph.clientWidth,
+            // the third line's own width, while it is on one line
+            line: line.getClientRects().length === 1 ? line.getBoundingClientRect().width : null,
+            // the words "… more" alone
+            label: button.offsetWidth - parseFloat(getComputedStyle(button).paddingLeft),
+            afterWord: Math.round(moreBox.left - wordBox.right),
+            onWordsLine: Math.abs(moreBox.bottom - wordBox.bottom) < 8,
+            toRightEdge: Math.round(textBox.right - moreBox.right),
+          }
+        },
+        FIT,
+        THIRD,
+        MORE
+      )
+    // the window as wide as it takes for the folded card's text to be this wide
+    const giveRoom = async (room: number) => {
+      for (let step = 0; step < 5; step++) {
+        const now = (await folded())!.room
+        if (Math.abs(now - room) < 1) return
+        await page.setViewport({
+          ...page.viewport()!,
+          width: Math.round(page.viewport()!.width + room - now),
+        })
+        await sleep(500)
+      }
+      throw new Error(`the card's text never got ${room}px wide`)
+    }
+    try {
+      for (const title of ["one", "two"]) {
+        const dream = await rpc(page, "createDream", {
+          dreamAt: new Date(2017, 0, 18, 12).toISOString(),
+          title: `${FIT} ${title}`,
+          description: `it began.\nall quiet.\n${THIRD}\nand then the rest of it,\nwhich nobody sees before more.`,
+          type: "REGULAR",
+          time: "NIGHT",
+          recall: "N_A",
+          mood: 3,
+          favorite: false,
+          symbols: [],
+        })
+        if (dream.status !== 200) throw new Error(`createDream: ${dream.status}`)
+        made.push(dream.result.id)
+      }
+      await page.goto(`${BASE}/search?q=${encodeURIComponent(FIT)}`, { waitUntil: "networkidle2" })
+      await waitForText(page, `${FIT} two`)
+      await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+      await sleep(800)
+      const wide = (await folded())!
+      expect(wide.line).not.toBeNull()
+      expect(wide.afterWord).toBeLessThan(8)
+      const line = Math.ceil(wide.line!)
+      // too narrow for the third line: it wraps, the line that shows is full, and "… more" is
+      // at the right edge
+      await giveRoom(line - 30)
+      const narrow = (await folded())!
+      expect(narrow.line).toBeNull()
+      expect(Math.abs(narrow.toRightEdge)).toBeLessThan(3)
+      // room for the line and for "… more" after it, and not for the edge's padding as well
+      await giveRoom(line + Math.ceil(wide.label) + 16)
+      const again = (await folded())!
+      expect(again.line).not.toBeNull()
+      expect(again.onWordsLine).toBe(true)
+      expect(again.afterWord).toBeGreaterThanOrEqual(0)
+      expect(again.afterWord).toBeLessThan(8)
+    } finally {
+      await page.setViewport(viewport)
+      for (const id of made) await rpc(page, "deleteDream", { id })
+    }
+  })
+
+  // "less" is at the end of a text, and what it folds is above it: on a dream taller than the
+  // window the page under the click would move up by all of it, the card and its sheep out of
+  // sight. They stay where one can see them.
+  it("less on a dream taller than the window leaves the folded card and its sheep in view", async () => {
+    const TALL = `${run}-tall`
+    let made: number | undefined
+    const sheepsCard = () =>
+      page.evaluate(() => {
+        const item = document
+          .querySelector('[data-electric-sheep="standing"]')
+          ?.closest(".relative")?.parentElement
+        if (!item) return null
+        const box = item.getBoundingClientRect()
+        return {
+          taller: box.height > window.innerHeight,
+          inView: box.top >= -1 && box.bottom <= window.innerHeight + 1,
+        }
+      })
+    try {
+      const dream = await rpc(page, "createDream", {
+        dreamAt: new Date(2017, 0, 19, 12).toISOString(),
+        title: `${TALL} one`,
+        description: Array.from(
+          { length: 150 },
+          (_, line) => `${TALL} went on, and this is line ${line + 1} of it.`
+        ).join("\n"),
+        type: "REGULAR",
+        time: "NIGHT",
+        recall: "N_A",
+        mood: 3,
+        favorite: false,
+        symbols: [],
+      })
+      if (dream.status !== 200) throw new Error(`createDream: ${dream.status}`)
+      made = dream.result.id
+      await page.goto(`${BASE}/search?q=${encodeURIComponent(TALL)}&id=${made}`, {
+        waitUntil: "networkidle2",
+      })
+      await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+      await sleep(1200)
+      expect((await sheepsCard())?.taller).toBe(true)
+      // read down to the end of the text, where "less" is, as whoever clicks it has
+      await page.evaluate(
+        (more) =>
+          document
+            .querySelector(`[data-card-expanded] ${more}`)
+            ?.scrollIntoView({ block: "center", behavior: "auto" }),
+        MORE
+      )
+      await sleep(1200)
+      await clickInCard(page, TALL, MORE)
+      await sleep(1500)
+      expect(page.url()).toContain(`id=${made}`)
+      expect(await countOf(page, EXPANDED)).toBe(0)
+      expect(await sheepsCard()).toEqual({ taller: false, inView: true })
+    } finally {
+      if (made) await rpc(page, "deleteDream", { id: made })
+    }
+  })
+
   it("a search result's title leads to the dream's day, where it is expanded and not edited", async () => {
+    await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+    await waitForText(page, SECOND)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+    await sleep(500)
     await clickInCard(page, FIRST, "a")
     await page.waitForFunction((day) => window.location.search.includes(day), {}, day.param)
     // the day's own cards, not the search results that are still there for a moment (one of

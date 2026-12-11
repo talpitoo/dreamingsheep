@@ -276,6 +276,27 @@ describe("buildJournal: what the sheep knows of a journal", () => {
     expect(text).toContain("On no dream yet: the red door (custom), unicorn (built-in)")
   })
 
+  it("a note of their own is listed on a symbol that is on no dream yet, too", () => {
+    const symbols: JournalSymbol[] = [
+      { id: 1, name: "water", builtIn: true, description: "the site's own text about water" },
+      {
+        id: 2,
+        name: "the red door",
+        builtIn: false,
+        description: "grandma's house,\nthe back one",
+      },
+      { id: 3, name: "ladder", builtIn: false, description: "  " },
+      { id: 4, name: "zsuzsi", builtIn: false, description: "my sister" },
+    ]
+    const { text } = journalOf([dream({ symbols: [{ id: 4, name: "zsuzsi" }] })], symbols)
+    expect(text).toContain("- the red door (custom): 0 | their note: grandma's house, the back one")
+    // after the ones that are on a dream
+    expect(text.indexOf("- zsuzsi (custom): 1")).toBeLessThan(text.indexOf("- the red door"))
+    // without a note of theirs: by name, as before (a built-in's text is the site's)
+    expect(text).toContain("On no dream yet: ladder (custom), water (built-in)")
+    expect(text).not.toContain("the site's own text about water")
+  })
+
   it("the list of symbols has a budget too: what does not fit is counted, not listed", () => {
     const many: JournalSymbol[] = Array.from({ length: 400 }, (_, i) => ({
       id: 100 + i,

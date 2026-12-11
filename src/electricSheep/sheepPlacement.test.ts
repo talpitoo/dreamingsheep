@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { restingCardId, sheepCard } from "./sheepPlacement"
+import { namedCard, restingCardId, sheepCard } from "./sheepPlacement"
 
 describe("sheepPlacement", () => {
   it("rests on the second-to-last card, or the only one", () => {
@@ -20,6 +20,19 @@ describe("sheepPlacement", () => {
     // a link to a card that is not here (another page, a deleted dream, a slug): rest
     expect(sheepCard([1, 2, 3], 9)).toBe(2)
     expect(sheepCard([1, 2, 3], NaN)).toBe(2)
+  })
+
+  // The address names a card by the very text a card link is made of (cardLink.ts): what
+  // expands a card and what brings the sheep have to be the same card, or none
+  it("the card the address names is the one whose id is written exactly so", () => {
+    expect(namedCard([1, 2, 3], "3")).toBe(3)
+    expect(namedCard([1, 2, 3], null)).toBeNull()
+    // not on this page of the list, or no card's name at all (a slug)
+    expect(namedCard([1, 2, 3], "9")).toBeNull()
+    expect(namedCard([1, 2, 3], "about")).toBeNull()
+    // a number to Number(), and nobody's link: no card expands for it, so the sheep rests
+    for (const other of ["0x3", "3.0", "03", "3e0", "+3"])
+      expect(namedCard([1, 2, 3], other), other).toBeNull()
   })
 
   it("no cards, no sheep", () => {

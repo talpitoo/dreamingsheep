@@ -241,8 +241,10 @@ export function buildSymbolAbout(
   },
   how: CardHow = {}
 ): string {
+  // whose it is, and no more: whether a built-in one is switched on for them is not read for a
+  // card (the journal block lists the ones that are)
   const whose = symbol.builtIn
-    ? "a built-in symbol of the site, which they switched on"
+    ? "a built-in symbol of the site"
     : "one they made up for their own journal"
   return [
     how.asked === false

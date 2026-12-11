@@ -89,7 +89,13 @@ describe("the copilot's name and its consent", () => {
     expect(SETTINGS_LABEL.after).toMatch(/stored/)
     expect(label).not.toContain("saved next to")
     // the numbers that bound what is sent stay in the label (the policy has the rest)
-    expect(label).toContain("up to 200")
+    // in both sentences that have one: the symbol's dreams, and the dreams of a typed message
+    const typed = label.indexOf("When you type")
+    const symbol = label.indexOf(`When you click "${CARD_HINT.symbol.link}"`)
+    expect(symbol).toBeGreaterThan(-1)
+    expect(typed).toBeGreaterThan(symbol)
+    expect(label.slice(symbol, typed)).toContain("up to 200")
+    expect(label.slice(typed)).toContain("up to 200")
     expect(label).toContain("the last ten exchanges")
     // all or nothing (maintainer, 2026-12-10): the box agrees to the journal being sent, and
     // the label says so before it says when

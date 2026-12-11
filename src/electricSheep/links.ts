@@ -1,8 +1,16 @@
 import { z } from "zod"
+import { DateTime } from "luxon"
 import { DreamTime, DreamType, RecallTime } from "db"
 import { Routes, type RouteUrlObject } from "src/routes"
 import { SITE_CARDS, findCard, type CardPage } from "src/core/cards"
-import { rangeToQuery, type CustomRange, type Range } from "src/stats/helpers/range"
+import {
+  DEFAULT_RANGE,
+  RANGE_TO_DAYS,
+  isCompleteCustomRange,
+  rangeToQuery,
+  type CustomRange,
+  type Range,
+} from "src/stats/helpers/range"
 import type { DreamSearchValues } from "src/dreams/utils/buildDreamSearchWhere"
 import { LINK_PAGES, type LinkPage } from "./conversation"
 
@@ -152,6 +160,32 @@ export interface LinkWorld {
 }
 // `search`: the filters behind a Search or Stats link, for the caller to count the dreams with
 export type ResolvedLink = { href: RouteUrlObject; label: string; search?: DreamSearchValues }
+
+/**
+ * The stretch of time of a Search or Stats link, as the page it leads to will cut it. That page
+ * cuts in the browser, at the dreamer's own midnight (`resolveRangeBounds`, whose days these
+ * are), and the count next to the link has to be of what the page shows: cut at the server's
+ * midnight it would miss the dreams of a day at the range's edge. In their time zone, by the
+ * browser's name for it (none, or one that does not exist: UTC). null: no range, the whole
+ * journal.
+ */
+export function linkBounds(
+  search: Pick<DreamSearchValues, "range" | "custom">,
+  zone: string | null,
+  now: Date
+): { gte: Date; lte: Date } | null {
+  const { range, custom } = search
+  if (!range || range === "all") return null
+  const there = DateTime.fromJSDate(now, { zone: zone ?? "utc" })
+  const today = (there.isValid ? there : DateTime.fromJSDate(now, { zone: "utc" })).startOf("day")
+  if (range === "custom" && isCompleteCustomRange(custom)) {
+    const day = (value: string) => DateTime.fromISO(value, { zone: today.zone }).startOf("day")
+    return { gte: day(custom.from).toJSDate(), lte: day(custom.to).plus({ days: 1 }).toJSDate() }
+  }
+  // an unfinished from–to window is the default range meanwhile, as on the page
+  const days = RANGE_TO_DAYS[range === "custom" ? DEFAULT_RANGE : range] ?? 0
+  return { gte: today.minus({ days }).toJSDate(), lte: today.plus({ days: 1 }).toJSDate() }
+}
 
 const PAGE_ROUTES: Record<LinkPage, () => RouteUrlObject> = {
   dreams: () => Routes.DreamsPage(),

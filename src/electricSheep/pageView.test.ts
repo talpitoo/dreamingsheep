@@ -103,10 +103,22 @@ describe("filtersInView: the filters of Search and Stats, as they are sent", () 
     expect(filters.bounds?.lte).toBe(new Date(2026, 11, 11).toISOString())
   })
 
-  it("leaves out what the server would not take: an address typed by hand can hold anything", () => {
-    const filters = filtersInView({ favorite: "maybe", mood: [NaN, 3] })!
-    expect(filters.favorite).toBeUndefined()
-    expect(filters.mood).toEqual([3])
+  // An address typed by hand can hold anything, and the page asks with what it holds
+  // (buildDreamSearchWhere): the filters said are the ones the page shows, or none at all
+  it("says a favorite as the page reads it: any other word than TRUE is not a favorite", () => {
+    expect(filtersInView({ favorite: "TRUE" })?.favorite).toBe("TRUE")
+    expect(filtersInView({ favorite: "FALSE" })?.favorite).toBe("FALSE")
+    expect(filtersInView({ favorite: "false" })?.favorite).toBe("FALSE")
+    expect(filtersInView({ favorite: "maybe" })?.favorite).toBe("FALSE")
+    expect(filtersInView({ favorite: "" })).not.toHaveProperty("favorite")
+    expect(filtersInView({})).not.toHaveProperty("favorite")
+  })
+
+  it("a mood that is none cannot be said: the page looks for it all the same", () => {
+    expect(filtersInView({ mood: [3, 5] })?.mood).toEqual([3, 5])
+    expect(filtersInView({ mood: [7] })).toBeNull()
+    expect(filtersInView({ mood: [NaN, 3] })).toBeNull()
+    expect(filtersInView({ mood: [2.5] })).toBeNull()
   })
 
   // The server counts with the filters it is sent. Cut short they would be another search than

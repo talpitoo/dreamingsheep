@@ -18,7 +18,13 @@ import {
   type Conversation,
   type SayResult,
 } from "src/electricSheep/conversation"
-import { currentConversation, useConversation } from "src/electricSheep/conversationStore"
+import {
+  currentConversation,
+  dropAnswers,
+  newQuestion,
+  stillWanted,
+  useConversation,
+} from "src/electricSheep/conversationStore"
 import { partialNote } from "src/electricSheep/copy"
 import { currentPageView } from "src/electricSheep/pageView"
 import type { InterpretResult } from "src/electricSheep/interpretation"
@@ -32,10 +38,6 @@ export interface Copilot {
   say: (text: string) => boolean // what was typed; false when nothing went out
   forget: () => void // ✕
 }
-
-// The request whose answer is still wanted, for the whole tab: an answer that comes back after ✕,
-// after a newer question or on another page is nobody's and is dropped.
-let ticket = 0
 
 // an interpretation, or its shrug, says which card it is of
 function interpreted(of: About, result: InterpretResult): ChatMessage {
@@ -69,20 +71,15 @@ function answered(result: SayResult): ChatMessage {
 // in it, and each typed message is about the card the sheep was brought to at that moment.
 //
 // A conversation belongs to the page it was started on (maintainer, 2026-12-10): a link that
-// leads to another page, or any other way there, ends it, and the chat starts again. A reload of
-// its own page keeps it. The one link that does not end it is a card of the same page: the sheep
-// goes there by itself (`jumpTarget`).
+// leads to another page, or any other way there, ends it, and the chat starts again
+// (`ConversationPage`: on every page, one without a sheep too). A reload of its own page keeps
+// it. The one link that does not end it is a card of the same page: the sheep goes there by
+// itself (`jumpTarget`).
 export function useCopilot(tour: TipContext | null): Copilot {
   const { pathname } = useRouter()
   const [tabs, dispatch] = useConversation()
   // what this page has of it: its own conversation, never one that was left on another page
   const conversation = conversationOn(tabs, pathname)
-  const leftBehind = tabs.page !== null && tabs.page !== pathname
-  useEffect(() => {
-    if (!leftBehind) return
-    ticket++ // its answer, if one is still on its way, is nobody's now
-    dispatch({ type: "forgotten" })
-  }, [leftBehind, dispatch])
 
   const enabled = !!tour?.optedIn
   const hasChat = conversation.messages.length > 0 || conversation.pending
@@ -92,7 +89,7 @@ export function useCopilot(tour: TipContext | null): Copilot {
   const optedOut = tour !== null && !tour.optedIn
   useEffect(() => {
     if (optedOut && hasChat) {
-      ticket++
+      dropAnswers()
       dispatch({ type: "forgotten" })
     }
   }, [optedOut, hasChat, dispatch])
@@ -100,10 +97,10 @@ export function useCopilot(tour: TipContext | null): Copilot {
   // a 403, a 401, a dropped connection: the promise is always caught, and is the unavailable shrug
   const wait = useCallback(
     (answer: Promise<ChatMessage>) => {
-      const mine = ++ticket
+      const mine = newQuestion()
       answer.then(
         (message) => {
-          if (mine !== ticket) return
+          if (!stillWanted(mine)) return
           dispatch({ type: "answered", message })
           // The answer is one card of this very page: the sheep goes there, nothing to click.
           // In place, like a card's own "more…": no step in the browser's history. The router
@@ -112,7 +109,7 @@ export function useCopilot(tour: TipContext | null): Copilot {
           if (card) void Router.replace(card, undefined, { shallow: true, scroll: false })
         },
         () => {
-          if (mine === ticket) dispatch({ type: "failed" })
+          if (stillWanted(mine)) dispatch({ type: "failed" })
         }
       )
     },
@@ -173,7 +170,7 @@ export function useCopilot(tour: TipContext | null): Copilot {
   )
 
   const forget = useCallback(() => {
-    ticket++ // an answer still on its way is nobody's now
+    dropAnswers() // an answer still on its way is nobody's now
     dispatch({ type: "forgotten" })
   }, [dispatch])
 

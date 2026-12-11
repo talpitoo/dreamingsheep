@@ -269,8 +269,8 @@ const kindOf = (symbol: JournalSymbol) => (symbol.builtIn ? "built-in" : "custom
 
 /**
  * Their symbols as lines: the ones on a dream, most used first, each with its count and, for one
- * they made up, their note cut short; then the ones on no dream yet, by name. What does not fit
- * into the budget is counted, not listed.
+ * they made up, their note cut short; then the ones on no dream yet: one with a note of theirs
+ * as a line too, the rest by name. What does not fit into the budget is counted, not listed.
  */
 export function symbolLines(
   symbols: JournalSymbol[],
@@ -291,18 +291,19 @@ export function symbolLines(
   for (const symbol of ordered) {
     const dreams = counts.get(symbol.id) ?? 0
     const name = line(symbol.name, MAX_SYMBOL_NAME_CHARS)
-    const entry =
-      dreams > 0
-        ? `- ${name} (${kindOf(symbol)}): ${dreams}${
-            !symbol.builtIn && symbol.description?.trim()
-              ? ` | their note: ${line(symbol.description.trim(), MAX_LISTED_NOTE_CHARS)}`
-              : ""
-          }`
-        : `${name} (${kindOf(symbol)})`
+    // what they wrote about a symbol they made up is theirs to ask about, tagged yet or not
+    const note =
+      !symbol.builtIn && symbol.description?.trim()
+        ? ` | their note: ${line(symbol.description.trim(), MAX_LISTED_NOTE_CHARS)}`
+        : ""
+    const asLine = dreams > 0 || note !== ""
+    const entry = asLine
+      ? `- ${name} (${kindOf(symbol)}): ${dreams}${note}`
+      : `${name} (${kindOf(symbol)})`
     if (left < entry.length + 2) break
     left -= entry.length + 2
     listed++
-    if (dreams > 0) lines.push(entry)
+    if (asLine) lines.push(entry)
     else unused.push(entry)
   }
   if (unused.length > 0) lines.push(`On no dream yet: ${unused.join(", ")}`)

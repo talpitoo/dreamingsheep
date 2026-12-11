@@ -234,14 +234,15 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       as fit into 120,000 characters (200 dreams at most): date, title, mood, the
                       names of their other symbols and the text (cut off beyond 8,000 characters, as
                       for a dream of its own). <strong>Typing a message</strong> to it sends what
-                      you typed (up to 1,000 characters), the conversation so far (your last ten
-                      messages and its answers to them, each cut off beyond 4,000 characters, 24,000
-                      in all), the name of the page you are on and the date where you are. With
-                      every message three more things go along, so that it can answer about your
-                      journal. <strong>Your journal</strong>: its numbers (how many dreams it holds,
-                      the first and the last day, how many of each type, mood, recall and time of
-                      day, how many favorites, how many in each month), whether advanced charting
-                      and bedtime tracking are switched on, your symbols (the ones you made and the
+                      you typed (up to 1,000 characters), the conversation so far (the last twenty
+                      things said in it: your messages, its answers and any interpretation it gave
+                      in that chat, each cut off beyond 4,000 characters, 24,000 in all), the name
+                      of the page you are on and the date where you are. With every message three
+                      more things go along, so that it can answer about your journal.{" "}
+                      <strong>Your journal</strong>: its numbers (how many dreams it holds, the
+                      first and the last day, how many of each type, mood, recall and time of day,
+                      how many favorites, how many in each month), whether advanced charting and
+                      bedtime tracking are switched on, your symbols (the ones you made and the
                       built-in ones you switched on: name, how many dreams each is on, and your note
                       on the ones you made, cut off beyond 300 characters; as many symbols as fit
                       into 12,000 characters), and your most recent dreams, as many as fit into

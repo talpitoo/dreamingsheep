@@ -80,11 +80,14 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   still grey, never opened for editing. `useLinkedCard` is one card's side of it, `LinkedCard`
   the card of a hand-written page (`data-card-id`, `data-card-expanded`). A card's own "… more" /
   "less" (`MoreLess`) names it in the address too, in place: no step in the browser's history, no
-  jump. It reads as the end of the text it belongs to, not as a button (maintainer, 2026-12-10):
+  jump to the top of the page. A card that its "… more" names comes into view from its own top,
+  like a linked one (`useLinkedCard` scrolls to whatever becomes the named card; the speech
+  bubble button is the one that does not, below). It reads as the end of the text it belongs to, not as a button (maintainer, 2026-12-10):
   that text's colour, a little smaller, no caret; on a dream in place of the cut's ellipsis,
   right after the last word of a third line that ends midway and laid over the end of a full one
   (`lastLineEnd` in `DreamList` measures where the text ends, again when the card's width
-  changes), on a symbol right after its one-line note (alone when there is
+  changes; the room "… more" needs there is its words' own, without the padding it carries at
+  the right edge), on a symbol right after its one-line note (alone when there is
   no note: its dreams are the more), and "less" after the last word of the whole text: of a
   symbol's note too, or after the last of its dreams when it has no note, never down in the row
   of a card's buttons ("concatenated just like the more link, so not in the footer"). Only one
@@ -93,7 +96,9 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   on. There "less" folds the card's text and nothing else (`useSheepCardFold` in
   `useSheepPlacement.ts`; maintainer, 2026-12-11: "the sheep + bubble would stay attached to the
   card regardless if it is folded or not"): the card keeps its width, the sheep, its bubble and
-  its name in the address, and its "… more" unfolds it again. On a dream it is offered where the
+  its name in the address, and its "… more" unfolds it again; so does a link that comes to name
+  it. What "less" folds is above the click, so the folded card and the sheep's bubble are
+  brought into view (`showSheep`), or on a long dream they would be left above the window. On a dream it is offered where the
   text is longer than the three lines a resting card shows, on a symbol where there is a note or
   dreams to fold. Without a sheep (offline) "less" takes the card's name out of the address, as
   it always did. A slug is an address:
@@ -309,7 +314,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `declined`, `unavailable`); `sayToElectricSheep` (`src/electricSheep/mutations/`), a typed
   message in and a `SayResult` out (a text with up to three links, or a silence). All three check
   the opt-in first (`consent.ts`), are scoped to `ctx.session.userId`, write nothing and log
-  nothing. There is nothing to forget on the server, so the two forget endpoints of v6.1 are gone,
+  nothing. The opt-in itself is `updateUser`'s: a tick is stored only when the request names
+  the label's current wording (`electricSheepConsent: CONSENT_VERSION`, sent by the Settings
+  card; `optInToStore` in `src/users/validations.ts`), unticking always. There is nothing to forget on the server, so the two forget endpoints of v6.1 are gone,
   and with them the `interpretation` columns (the `dream_copilot` migration, see `db/CLAUDE.md`).
 - **A card's button, server side**: `prompts.ts` builds the dream and symbol prompts from the
   caller's rows and holds the thresholds and the caps on every user-written field
@@ -369,7 +376,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `<journal>` block: `tally` counts every dream (by type, mood, recall, time of dreaming,
   favorites, month, symbol; never a word of a dream),
   `symbolLines` lists the symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,000, a note
-  of their own cut at `MAX_LISTED_NOTE_CHARS` 300; what does not fit is counted, not listed),
+  of their own cut at `MAX_LISTED_NOTE_CHARS` 300; what does not fit is counted, not listed; a
+  symbol on no dream yet is a name in one closing line, unless it has a note of their own:
+  then it is listed with it),
   `dreamBlocks` prints the most recent dreams whole, newest first, until
   `JOURNAL_DREAMS_BUDGET_CHARS` (60,000) fills, `MAX_JOURNAL_DREAMS` (200) at most: the budget
   algorithm of a symbol's prompt (each dream cut at `MAX_DREAM_CHARS`, the last one cut where the
@@ -395,7 +404,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   on screen; Search's count and Stats' rows are asked with the page's own filter
   (`buildDreamSearchWhere` through `dreamWhere`, the range as the browser cut it at its own
   midnight, `bounds`), always `AND { userId }`. **A dream's day is the dreamer's**: a dream
-  written for another day is stored at local midnight, the evening before in UTC, so `dayIn(zone)`
+  written for another day is stored at local midnight, which east of UTC is the evening before
+  in UTC (west of it, some hours into the same day), so `dayIn(zone)`
   formats every day in the browser's time zone (absent or unknown: UTC); the zone never goes
   into a prompt. The buttons' own prompts still print the UTC day.
 - **The page in view, browser side** (`pageView.ts`): what is on screen is registered by the
@@ -403,11 +413,13 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   (`currentPageView()`). `usePageView(key, part)` is one component's word and takes it back on
   unmount: the lists (`useSheepPlacement`: the card the sheep stands on and the ids of the cards
   on screen, `MAX_VIEW_CARDS` 50), the dreams page (its day, unless its list is one found by
-  words), Search (`filtersInView` of its address: only the filters that are set, the range's
+  words), Search (`filtersInView` of its address: only the filters that are set, the favorite
+  filter as the page reads it (anything but `TRUE` finds the ones that are not), the range's
   bounds cut by `resolveRangeBounds`;
   null, and nothing sent, when they cannot be sent whole: search words or a list longer than the
-  server takes, an id no symbol can have: filters cut short would be another search than the
-  page shows), Stats (`StatsSheep`'s `filters`, from the static grid and from `AdvancedStats`)
+  server takes, an id no symbol can have, a mood that is none: filters cut short would be another
+  search than the page shows; both keep the day, or the filters, of the results still on screen
+  while the next ones are on their way, `isPreviousData`, as `AdvancedStats` does), Stats (`StatsSheep`'s `filters`, from the static grid and from `AdvancedStats`)
   and the symbols
   chart (`customOnly`). Names only: ids, a day, filters. No text of a dream is ever in it.
 - **Links** (`links.ts`): the model picks targets, it never writes an address, and of a link's
@@ -418,7 +430,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   registry, the blog's posts read from disk, the user's own and switched-on symbols), builds
   address and label, and returns `MAX_LINKS` (3) at most. For a Search or Stats link the mutation
   then counts the caller's own dreams behind it and ends the label with that count (`dreamCount`);
-  a count that fails is left out. So a "lookup" is a number next to a link: no dream text reaches
+  a count that fails is left out. Its range is cut at the dreamer's own midnight (`linkBounds`,
+  the twin of `resolveRangeBounds` in the browser's time zone: the page the link leads to cuts
+  it there, and the server's clock is not theirs). So a "lookup" is a number next to a link: no dream text reaches
   the model that way. A Stats target with filters becomes a Search link for someone without
   advanced charting (`LinkWorld.advancedCharting`): the static charts follow the range only.
 - **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned
@@ -448,7 +462,13 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `conversationStore.ts` keeps the tab's one conversation in memory and mirrors it into
   `sessionStorage` under `ds.chat.<userId>` (the newest `MAX_STORED_MESSAGES` 100; whatever lost
   its shape reads as no conversation; never throws; the stored shape is `v: 3`, and an older one
-  reads as no conversation), so a reload keeps it. It carries the `page`
+  reads as no conversation; a question at its end is left out: nobody will answer it), so a
+  reload keeps it. A reload only (`takenUpAgain`, by the navigation's `type`): a document the
+  browser came back to, from another site too, does not take the stored conversation up again,
+  and a page it restores whole from its back/forward cache forgets the one in memory
+  (`pageshow`). The effect that reads the storage asks the cookie who is logged in, not
+  `useSession()`: a component that hydrates later than another renders once with nobody, and
+  taking that for a logout wiped the stored conversation. It carries the `page`
   it was started on (the router's pathname) and belongs to that page: `conversationOn` is what
   any other page has of it (nothing), `asked` and `said` name their page, and what is typed on
   another page starts a new conversation whatever was pending on the one before. A
@@ -469,9 +489,11 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   sends nothing. Both are a
   plain `rpcFetch` behind `enabled` (opted in), `isBrowserOnline()` and `pending`, read live at
   the click (`currentConversation`): a double press is one request. An answer that comes back
-  after ✕, after a newer question or on another page is dropped (a ticket for the whole tab).
+  after ✕, after a newer question or on another page is dropped (a ticket for the whole tab:
+  `newQuestion`, `stillWanted`, `dropAnswers` in `conversationStore.ts`).
   Opting out in Settings forgets the tab's conversation, and so does arriving on any other page
-  than its own (an effect here: by a link of the app, by a full load, by Back). After an answer
+  than its own (by a link of the app, by a full load, by Back): that is `ConversationPage`,
+  mounted once in `_app` and not with the sheep, so a page without one (the 404) counts too. After an answer
   whose one link names a card of this page (`jumpTarget`: same pathname, an `id`), the hook moves
   the address there itself (`Router.replace`, shallow, no scroll, no step in the history, like a
   card's own "more…"): the linked card expands, the sheep stands under it and the conversation
@@ -481,14 +503,16 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   pages are server-rendered without a user, and the offline snapshot can restore one before
   hydration). `tipPool` picks the tips that apply (an invitation to switch something on only
   while it is off, a tip about a control only while it is there), `nextTip` never repeats the one
-  shown just before, across pages too. A tip is text, links (to a page or a card, `?id=`) and the
+  shown just before, across pages too; a list that lost its cards (a search that finds nothing)
+  starts anew when they are back (`clear`), after whatever the empty page's sheep said last. A tip is text, links (to a page or a card, `?id=`) and the
   card button's icon. Hardcoded: nothing is sent anywhere for a tip.
 - **Where the sheep is.** In a list of cards (the dreams page's day, Search results, the symbols
   page; `useSheepPlacement`, shared by `DreamList` and `SymbolsList`) there is one sheep:
   on the card the address names (`?id=`: a link, the card's own "… more", or its speech bubble
   button, `SpeechBubbleButton`, on every dream and symbol card of someone who opted in, built-in
   symbols too), else at rest on the second-to-last
-  card (`sheepCard` in `sheepPlacement.ts`). Nothing else moves it: not the conversation, which
+  card (`sheepCard` in `sheepPlacement.ts`; `namedCard` reads the address the way a card
+  reads its own link, so `0x3` or `3.0` names no card). Nothing else moves it: not the conversation, which
   goes with it, and not "less". Its card is the wide one, linked or not
   (maintainer, 2026-12-10: "the sheep is always attached to the expanded card"), and the sheep
   and its bubble stay while that card is edited or folded. The button names its card without

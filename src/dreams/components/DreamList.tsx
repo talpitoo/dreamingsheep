@@ -170,8 +170,13 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
       const lineHeight = parseFloat(getComputedStyle(text).lineHeight)
       setLong(lineHeight > 0 && text.scrollHeight > 3 * lineHeight + 1)
       const end = cut ? lastLineEnd(text) : null
-      // room for "… more" itself after the word: without it, the right edge as before
-      const room = moreRef.current?.offsetWidth ?? MORE_ROOM
+      // Room for "… more" itself after the word: without it, the right edge as before. Its
+      // words only: at the right edge it carries a padding to fade in over, which it would not
+      // have after the word (counted in, a card that grew wider would keep it at the edge).
+      const more = moreRef.current
+      const room = more
+        ? more.offsetWidth - (parseFloat(getComputedStyle(more).paddingLeft) || 0)
+        : MORE_ROOM
       setMoreAt(end !== null && end + room <= text.clientWidth ? end : null)
     }
     measure()

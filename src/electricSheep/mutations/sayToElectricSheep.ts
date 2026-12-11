@@ -18,7 +18,7 @@ import {
 import { assertElectricSheepOn } from "src/electricSheep/consent"
 import { consult } from "src/electricSheep/consult"
 import type { ChatLink, SayResult } from "src/electricSheep/conversation"
-import { resolveLinks } from "src/electricSheep/links"
+import { linkBounds, resolveLinks } from "src/electricSheep/links"
 import { PLACEHOLDER_MODEL } from "src/electricSheep/provider"
 import { sheepSight, type SheepSight } from "src/electricSheep/sheepSight"
 import { getBlogs } from "src/pages/api/blog/get-blogs"
@@ -38,12 +38,26 @@ function blogPosts(): { slug: string; title: string }[] {
   return posts
 }
 
-// How many of the caller's own dreams a Search or Stats link finds, as the end of its label. A
-// count that fails is left out: its error could carry the search's words into the log.
-async function counted(userId: number, search: DreamSearchValues): Promise<string> {
+// How many of the caller's own dreams a Search or Stats link finds, as the end of its label:
+// what the page behind the link will show, so a range is cut at the dreamer's own midnight, as
+// that page cuts it (linkBounds), never at the server's. A count that fails is left out: its
+// error could carry the search's words into the log.
+async function counted(
+  userId: number,
+  search: DreamSearchValues,
+  zone: string | null
+): Promise<string> {
   try {
+    const filters = { ...search, range: undefined, custom: undefined }
+    const bounds = linkBounds(search, zone, new Date())
     const dreams = await db.dream.count({
-      where: { AND: [dreamWhere(buildDreamSearchWhere(search)), { userId }] },
+      where: {
+        AND: [
+          dreamWhere(buildDreamSearchWhere(filters)),
+          ...(bounds ? [{ dreamAt: bounds }] : []),
+          { userId },
+        ],
+      },
     })
     return dreamCount(dreams)
   } catch {
@@ -111,7 +125,7 @@ export default resolver.pipe(
     const links: ChatLink[] = await Promise.all(
       resolveLinks(picked, world).map(async ({ href, label, search }) => ({
         href,
-        label: search ? label + (await counted(userId, search)) : label,
+        label: search ? label + (await counted(userId, search, said.zone)) : label,
       }))
     )
     return { ok: true, text, links }

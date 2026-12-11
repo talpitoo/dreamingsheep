@@ -90,7 +90,9 @@ npm run migrate:deploy        # 4. apply pending migrations
   box ticked under the old wording (the buttons only) must not switch the chat box on for the
   minutes between the deploy and the migration. The old code is fine with it: it only sees the
   sheep switched off. The migration unticks once more, so whoever ticks the box between steps 3
-  and 4 (under the new wording) finds it unticked again: keep that gap short.
+  and 4 (under the new wording) finds it unticked again: keep that gap short. A Settings tab
+  that was loaded before the deploy still shows the old wording: from step 3 on its tick is not
+  taken (its request does not name the current `CONSENT_VERSION`, root `CLAUDE.md`).
 
   Step 4 is safe only on a **regenerated Prisma client**, which is why `npm run build` now
   starts with `prisma generate` (guarded by `src/core/buildScript.test.ts`): the client on the

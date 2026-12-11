@@ -569,6 +569,9 @@ it("a built-in symbol is a card too: it says that it is the site's, with the sit
   )
   expect(about).toMatch(/card you rest on/)
   expect(about).toContain("a built-in symbol of the site")
+  // whose it is, and no more: whether it is switched on for them is not read for a card (the
+  // journal block lists the ones that are)
+  expect(about).not.toMatch(/switched/)
   expect(about).toContain("Symbol: water")
   expect(about).toContain("The site's own text on it: the sea, a river, rain")
   expect(about).toContain("2 of their 9 dreams")

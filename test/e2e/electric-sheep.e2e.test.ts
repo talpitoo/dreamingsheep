@@ -22,6 +22,7 @@ import {
   BUTTON_LABELS,
   CARD_HINT,
   CHAT_LABELS,
+  CONSENT_VERSION,
   FAQ_SHEEP,
   LANDING_SHEEP_SIGNATURE,
   partialNote,
@@ -136,8 +137,37 @@ describe("electric sheep", () => {
   it("unticking and ticking it again in such a tab is a click on the box: that one counts", async () => {
     const sent = await staleConsentSave(2) // off and on again: back where it loaded, yet clicked
     expect(sent).toHaveLength(1)
-    expect(sent[0]).toMatchObject({ electricSheep: true })
+    expect(sent[0]).toMatchObject({ electricSheep: true, electricSheepConsent: CONSENT_VERSION })
     expect(await setCheckboxSetting(page, "electric-sheep")).toBe(true)
+  })
+
+  // The label says what a tick agrees to, and it changes with a release. A tab left open through
+  // that release still shows the old label, and its build names no wording, or an older one
+  it("a tick that does not name the label's current wording does not count; unticking always does", async () => {
+    await setCheckboxSetting(page, "electric-sheep", false)
+    const me = (await rpc(page, "getCurrentUser", null)).result
+    const row = {
+      id: me.id,
+      email: me.email,
+      username: me.username,
+      trackSleepingTime: me.trackSleepingTime,
+      advancedCharting: me.advancedCharting,
+    }
+    const save = async (optIn: Record<string, unknown>) => {
+      const { status } = await rpc(page, "updateUser", { ...row, ...optIn })
+      expect(status).toBe(200)
+      return (await rpc(page, "getCurrentUser", null)).result.electricSheep as boolean
+    }
+    // as a build before this rule sends it: a tick and nothing else
+    expect(await save({ electricSheep: true })).toBe(false)
+    expect(await save({ electricSheep: true, electricSheepConsent: CONSENT_VERSION - 1 })).toBe(
+      false
+    )
+    // under the label as it is now
+    expect(await save({ electricSheep: true, electricSheepConsent: CONSENT_VERSION })).toBe(true)
+    // a save that names no wording leaves a tick alone, and switching off needs none
+    expect(await save({ electricSheep: true })).toBe(true)
+    expect(await save({ electricSheep: false })).toBe(false)
   })
 })
 
@@ -401,11 +431,15 @@ describe("endpoints (placeholder mode)", () => {
 
   // What a placeholder answer says went along with the message (`sentAlong`, copy.ts), in parts:
   // the journal first, then the page in view and the card, when there is one
-  const came = (text: string) =>
-    text
-      .slice(text.indexOf("sent along: ") + "sent along: ".length, -1)
+  const came = (text: string) => {
+    const at = text.indexOf("sent along: ")
+    // without it nothing can be said about what went along: not "nothing did"
+    if (at < 0) throw new Error('the answer has no "sent along"')
+    return text
+      .slice(at + "sent along: ".length, -1)
       .split("; ")
       .slice(2)
+  }
 
   // The sheep's "brain" (maintainer, 2026-12-10): the journal goes along with every typed
   // message, on every page: the most recent dreams, as many as fit, and the symbols
@@ -966,19 +1000,34 @@ function countAsks(page: Page): { count: () => number; stop: () => void } {
 // While the sheep thinks, its card's bubble is open already, with the page loader in it
 const WAITING = '[data-sheep-bubble="waiting"]'
 
-/** Holds the page's interpret requests back for `ms` (the placeholder answers at once); returns the undo. */
-async function holdAsks(page: Page, ms: number): Promise<() => Promise<void>> {
+/**
+ * Holds the page's interpret requests back (the placeholder answers at once) until `release()`:
+ * the waiting state is there for as long as a test looks at it, however slow the run. `stop()`
+ * lets go of whatever is still held and ends the hold.
+ */
+async function holdAsks(page: Page): Promise<{ release: () => void; stop: () => Promise<void> }> {
+  const held: HTTPRequest[] = []
+  let holding = true
   const onRequest = (request: HTTPRequest) => {
     if (request.isInterceptResolutionHandled()) return
-    if (request.method() === "POST" && /\/api\/rpc\/interpret(Dream|Symbol)$/.test(request.url()))
-      setTimeout(() => void request.continue().catch(() => undefined), ms)
+    const ask =
+      request.method() === "POST" && /\/api\/rpc\/interpret(Dream|Symbol)$/.test(request.url())
+    if (ask && holding) held.push(request)
     else void request.continue()
+  }
+  const release = () => {
+    holding = false
+    for (const request of held.splice(0)) void request.continue().catch(() => undefined)
   }
   await page.setRequestInterception(true)
   page.on("request", onRequest)
-  return async () => {
-    page.off("request", onRequest)
-    await page.setRequestInterception(false)
+  return {
+    release,
+    stop: async () => {
+      release()
+      page.off("request", onRequest)
+      await page.setRequestInterception(false)
+    },
   }
 }
 
@@ -1179,6 +1228,10 @@ describe("on the dreams page (placeholder mode)", () => {
   it("the link asks, and the answer appears in the bubble, with a note when the dream was cut", async () => {
     const asks = countAsks(page)
     try {
+      // the sheep at FIRST with its offer, whatever ran before this
+      await openDreams()
+      await bringSheep(page, FIRST)
+      await page.waitForSelector(INTERPRET, { timeout: 30_000 })
       await page.$eval(INTERPRET, (link) => (link as HTMLElement).click())
       await waitForText(page, BUBBLE_CAPTION)
       await sleep(300)
@@ -1516,12 +1569,12 @@ describe("on the dreams page (placeholder mode)", () => {
   })
 
   it("while the sheep thinks its bubble is already open, the page loader in it", async () => {
-    // the sheep stands on SECOND with its interpretation; FIRST's answer is held back
-    const release = await holdAsks(page, 2500)
+    // the sheep stands on SECOND with its interpretation; FIRST's answer is held back until
+    // everything about the waiting is checked
+    const held = await holdAsks(page)
     try {
       await interpret(page, FIRST)
-      // long before the answer
-      await page.waitForSelector(WAITING, { timeout: 2000 })
+      await page.waitForSelector(WAITING, { timeout: 10_000 })
       await sleep(300)
       expect(await countOf(page, `${WAITING} .loading-spiral`)).toBe(1)
       // the sheep is over there, with what it said about SECOND still above the loader
@@ -1543,6 +1596,7 @@ describe("on the dreams page (placeholder mode)", () => {
         await page.$eval(STANDING, (sheep) => window.getComputedStyle(sheep).pointerEvents)
       ).toBe("none")
       // the answer takes the loader's place, in the same bubble, wherever the sheep is by then
+      held.release()
       await waitForText(page, CUT_NOTE)
       await sleep(300)
       expect(await countOf(page, WAITING)).toBe(0)
@@ -1553,29 +1607,30 @@ describe("on the dreams page (placeholder mode)", () => {
       await bringSheep(page, FIRST)
       expect(await countOf(page, INTERPRET)).toBe(0)
     } finally {
-      await release()
+      await held.stop()
     }
   })
 
   it("on a phone the sheep hangs over the waiting bubble, and a shrug takes the loader's place", async () => {
     await page.setViewport({ width: 375, height: 800 })
-    const release = await holdAsks(page, 2000)
+    const held = await holdAsks(page)
     try {
       await openDreams()
       await interpret(page, LAST)
-      await page.waitForSelector(WAITING, { timeout: 2000 })
+      await page.waitForSelector(WAITING, { timeout: 10_000 })
       await sleep(300)
       const [hanging, ...more] = await hangingSheep(page)
       expect(more).toEqual([])
       expect(hanging!.above).toContain(LAST)
       expectHangsUnder(hanging!)
       // LAST is too thin to read
+      held.release()
       await waitForText(page, SILENCE_COPY.thin)
       expect(await countOf(page, WAITING)).toBe(0)
       await forgetChat(page)
       await waitForText(page, SILENCE_COPY.thin, { absent: true })
     } finally {
-      await release()
+      await held.stop()
       await page.setViewport({ width: 1280, height: 900 })
     }
   })

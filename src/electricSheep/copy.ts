@@ -8,6 +8,13 @@ import type { ReadingPartial, SheepSilence } from "./interpretation"
 // nothing by itself (maintainer, 2026-12-11), what never is sent, and that nothing is stored.
 // Change it together with the Privacy Policy, the Terms, the FAQ card and the blog post
 // (CLAUDE.md).
+// What ticking the box agrees to, as a number: it goes up whenever the label covers more than it
+// did (2: a typed message takes the journal along). The Settings card sends it with a tick, and
+// `updateUser` takes a tick only with this one (`optInToStore`, src/users/validations.ts): a tab
+// left open through a release still shows the label of the release before, and a tick under that
+// one is not consent to this one.
+export const CONSENT_VERSION = 2
+
 export const SETTINGS_LABEL = {
   before:
     "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you ask it to, and answers what you type to it with your journal in front of it. " +
@@ -162,7 +169,7 @@ export const SETTINGS_HELP = {
   bedtime:
     "tick this box and the dreams page asks when you went to bed and when you woke up. the Stats page then draws your nights as a sleep chart.",
   "advanced-charting":
-    "tick this box and the Stats page gets a Filters button: pick a mood, a type, a recall, a time of day or some symbols, and every chart follows.",
+    "tick this box and the Stats page gets a Filters button: pick a mood, a type, a recall, a time of day or some symbols, and the dream charts follow.",
   "your-data":
     "the button above turns your whole journal into a PDF: your dreams, your symbols and your charts, to keep or to print.",
 } as const

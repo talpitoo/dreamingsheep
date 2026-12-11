@@ -682,6 +682,49 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
     }
   })
 
+  it("results that come back after a search without any get a new tip, not the one from before", async () => {
+    // The list and the empty page's sheep each give tips. While a search finds nothing the
+    // list has no card to say one on, and the other sheep may come round to the very tip the
+    // list showed before: back with the results, that one must not show again right after it.
+    // With chance pinned the picks are the same on every run
+    const tab = await newPage(browser)
+    const search = (words: string) =>
+      tab.evaluate(
+        (url) => (window as any).next.router.push(url),
+        `/search?q=${encodeURIComponent(words)}`
+      )
+    const listSays = () => tab.$eval(LIST_TIP, (bubble) => bubble.textContent ?? "")
+    try {
+      await tab.evaluateOnNewDocument(() => {
+        Math.random = () => 0
+      })
+      await tab.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
+      await waitForText(tab, SECOND)
+      await tab.waitForSelector(LIST_TIP, { timeout: 30_000 })
+      await sleep(500)
+      const before = await listSays()
+      // a search that finds nothing, without leaving the page: the empty page's sheep takes over
+      await search(`${run} nothing like this`)
+      await waitForText(tab, "No dreams matching your query.")
+      await tab.waitForSelector(TIP, { timeout: 30_000 })
+      await sleep(500)
+      let last = await said(tab)
+      for (let click = 0; click < 5 && last !== before; click++) {
+        await clickSheep(tab)
+        last = await said(tab)
+      }
+      expect(last, "the empty page's sheep came round to the list's old tip").toBe(before)
+      // the results again
+      await search(run)
+      await waitForText(tab, SECOND)
+      await tab.waitForSelector(LIST_TIP, { timeout: 30_000 })
+      await sleep(500)
+      expect(await listSays()).not.toBe(last)
+    } finally {
+      await tab.close()
+    }
+  })
+
   it("an empty symbols list: the sheep stands on the card that says so, with a tip", async () => {
     // the demo account has symbols: the list's answer is made empty, not the database
     const stop = await fakeRpc(
@@ -861,6 +904,55 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
   let about = { title: "", id: 0 }
 
   const dayPath = () => `/dreams?date=${day!.param}`
+  // A day nobody dreamt on, asked for: the first one of the fixtures' own year (they are in May)
+  // that no test has opened yet. A day the tab has shown is in the device's snapshot, and comes
+  // back at once on the next visit: no list of another day would be left on screen to wait with
+  const emptyDaysSeen = new Set<string>()
+  async function dayWithoutDreams(): Promise<string> {
+    const year = Number(day!.param.slice(0, 4))
+    const two = (n: number) => String(n).padStart(2, "0")
+    for (let offset = 0; offset < 60; offset++) {
+      const from = new Date(year, 0, 1 + offset)
+      const to = new Date(year, 0, 2 + offset)
+      const name = `${from.getFullYear()}-${two(from.getMonth() + 1)}-${two(from.getDate())}`
+      if (emptyDaysSeen.has(name)) continue
+      const found = await rpc(page, "getDreams", {
+        where: { dreamAt: { gte: from.toISOString(), lt: to.toISOString() } },
+        skip: 0,
+        take: 1,
+      })
+      if (found.status !== 200) throw new Error(`getDreams: ${found.status}`)
+      if (found.result.count === 0) {
+        emptyDaysSeen.add(name)
+        return name
+      }
+    }
+    throw new Error("no day without dreams found")
+  }
+  // The list's own request is held back: whatever it showed last stays on screen meanwhile
+  // (keepPreviousData), while the address already names the next day or the next search
+  async function whileTheListWaits(url: string, then: () => Promise<void>) {
+    const hold = (request: HTTPRequest) => {
+      if (request.isInterceptResolutionHandled()) return
+      if (request.method() === "POST" && request.url().endsWith("/api/rpc/getDreams")) return
+      void request.continue()
+    }
+    await page.setRequestInterception(true)
+    page.on("request", hold)
+    try {
+      await page.evaluate((url) => (window as any).next.router.push(url), url)
+      await page.waitForFunction(
+        (url) => window.location.pathname + window.location.search === url,
+        { timeout: 30_000 },
+        url
+      )
+      await sleep(500)
+      await then()
+    } finally {
+      page.off("request", hold)
+      await page.setRequestInterception(false)
+    }
+  }
   async function open(path: string, waitFor = CHAT) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
     await page.waitForSelector(waitFor, { timeout: 30_000 })
@@ -1086,6 +1178,18 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     await open("/privacy-policy")
     expect(await thread(page)).toEqual([])
     expect(await chatKeys(page)).toEqual([])
+    // a page that has no sheep to say so forgets it all the same (an address that is no page)
+    await open("/faq")
+    await say(page, "and once more, for this page only")
+    await waitForAnswers(page, 1)
+    expect(await chatKeys(page)).toEqual([`ds.chat.${me}`])
+    await page.goto(`${BASE}/no-such-page-${stamp}`, { waitUntil: "networkidle2" })
+    await sleep(1000)
+    expect(await visibleCount(page, "[data-electric-sheep]")).toBe(0)
+    expect(await chatKeys(page)).toEqual([])
+    await open("/faq")
+    expect(await thread(page)).toEqual([])
+    await open("/privacy-policy")
     // an answer still on its way when the page is left is nobody's: it shows on no page
     const hold = (request: HTTPRequest) => {
       if (request.isInterceptResolutionHandled()) return
@@ -1332,6 +1436,33 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     await open("/faq")
     expect(await thread(page)).toEqual([])
     expect(await page.evaluate(() => document.body.innerText)).not.toContain("one more thing")
+  })
+
+  // Every text about the chat says it lasts "until you go to another page", and that it
+  // survives a reload. So a reload is the one way a stored conversation is taken up again: the
+  // browser's Back from somewhere else is arriving. (The page's own address typed again is a
+  // reload, in the browser's own words.)
+  it("back from another site the chat starts over; a reload keeps it", async () => {
+    await open("/faq")
+    await say(page, "before i leave the site")
+    await waitForAnswers(page, 1)
+    expect(await chatKeys(page)).toEqual([`ds.chat.${me}`])
+    // off the site in the same tab, and back by the browser's Back
+    await page.goto("about:blank")
+    await page.goBack({ waitUntil: "networkidle2" })
+    await page.waitForSelector(CHAT, { timeout: 30_000 })
+    await sleep(500)
+    expect(new URL(page.url()).pathname).toBe("/faq")
+    expect(await thread(page)).toEqual([])
+    expect(await page.$(FORGET)).toBeNull()
+    expect(await chatKeys(page)).toEqual([])
+    // a reload is the one that keeps it
+    await say(page, "before a reload")
+    await waitForAnswers(page, 1)
+    await page.reload({ waitUntil: "networkidle2" })
+    await waitForAnswers(page, 1)
+    expect((await thread(page))[0]).toMatchObject({ by: "you", text: "before a reload" })
+    await click(page, FORGET)
   })
 
   it("another user logging in on the same tab sees a tip, never the first one's messages", async () => {
@@ -1937,21 +2068,17 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     // a day with no dream: the day goes along, with no card. (The chat is the Dreams page's,
     // whichever day it shows: ✕ first, for a thread of its own.)
     await click(page, FORGET)
-    const empty = `/dreams?date=${day!.param.slice(0, 4)}-01-01`
-    await open(empty)
+    const empty = await dayWithoutDreams()
+    await open(`/dreams?date=${empty}`)
     const again = typedMessages(page)
     try {
       await say(page, "and here?")
       await waitForAnswers(page, 1)
       const { view } = again.bodies[0]
-      expect(view.day).toBe(`${day!.param.slice(0, 4)}-01-01`)
-      // an empty day of this test's own year, unless somebody dreamt on its first of January
-      if ((view.dreams ?? []).length === 0) {
-        expect(view.card ?? null).toBeNull()
-        expect(sentWith(await thread(page))).toEqual([
-          `the Dreams page on ${view.day} with 0 dreams`,
-        ])
-      }
+      expect(view.day).toBe(empty)
+      expect(view.dreams ?? []).toEqual([])
+      expect(view.card ?? null).toBeNull()
+      expect(sentWith(await thread(page))).toEqual([`the Dreams page on ${empty} with 0 dreams`])
     } finally {
       again.stop()
     }
@@ -1966,6 +2093,53 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     } finally {
       words.stop()
     }
+  })
+
+  // The list keeps its last answer on screen while the next one is on its way. What a message
+  // says about the page then has to be about those cards, not about the address
+  it("while another day is on its way, the day that goes along is the one whose dreams still show", async () => {
+    await open(dayPath())
+    const other = await dayWithoutDreams()
+    const sent = typedMessages(page)
+    try {
+      await whileTheListWaits(`/dreams?date=${other}`, async () => {
+        await waitForText(page, ONE)
+        await say(page, "which day is this?")
+        await waitForAnswers(page, 1)
+      })
+      expect(sent.bodies[0].view).toMatchObject({
+        day: day!.param,
+        dreams: [dreams[ONE]!, dreams[TWO]!],
+      })
+      expect(sentWith(await thread(page))[0]).toBe(`the Dreams page on ${day!.param} with 2 dreams`)
+    } finally {
+      sent.stop()
+    }
+    await page.waitForSelector(FORGET, { timeout: 30_000 })
+    await click(page, FORGET)
+  })
+
+  it("while another search is on its way, the filters that go along are the ones of the results still on screen", async () => {
+    await open(`/search?q=${token}`)
+    const sent = typedMessages(page)
+    try {
+      await whileTheListWaits(
+        `/search?q=${encodeURIComponent(`${token} and nothing like it`)}`,
+        async () => {
+          await waitForText(page, ONE)
+          await say(page, "what did this search find?")
+          await waitForAnswers(page, 1)
+        }
+      )
+      const { view } = sent.bodies[0]
+      expect(view.search?.q).toBe(token)
+      expect([...view.dreams].sort()).toEqual([dreams[ONE]!, dreams[TWO]!].sort())
+      expect(sentWith(await thread(page))[0]).toBe("the Search page: 2 dreams found, 2 on screen")
+    } finally {
+      sent.stop()
+    }
+    await page.waitForSelector(FORGET, { timeout: 30_000 })
+    await click(page, FORGET)
   })
 
   it("typed on the Symbols page: the cards in view and the symbol the sheep stands on, a built-in one too", async () => {
@@ -2072,8 +2246,9 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     try {
       await say(page, "and now?")
       await waitForAnswers(page, 2)
-      // the tab still names the card: it does not know
+      // the tab still names the card, and lists it among the day's: it does not know
       expect(sent.bodies[0]).toMatchObject({ about: { kind: "dream", id: made.result.id } })
+      expect(sent.bodies[0].view.dreams).toContain(made.result.id)
     } finally {
       sent.stop()
     }
@@ -2083,7 +2258,12 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       by: "sheep",
       text: expect.stringContaining(PLACEHOLDER_ANSWER),
     })
-    // and nothing of it went along: the day it was on, with the dreams that are still there
-    expect(sentWith(said).join()).not.toMatch(/brought me to|i stand on/)
+    // and nothing of it went along: no card, and the day it was on with the dreams that are
+    // still there, one fewer than the tab named
+    const along = sentWith(said).join()
+    expect(along).not.toMatch(/brought me to|i stand on/)
+    const stillThere = sent.bodies[0].view.dreams.length - 1
+    expect(stillThere).toBeGreaterThan(0)
+    expect(along).toMatch(new RegExp(`the Dreams page on \\S+ with ${stillThere} dreams?(;|\\.|$)`))
   })
 })

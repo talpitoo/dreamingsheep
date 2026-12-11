@@ -13,7 +13,9 @@ export interface LinkedCard {
 
 // One card's side of a card link (`src/core/cardLink.ts`): is it the one the address names, and
 // scroll to it each time it becomes that. Only one card can be named, so only one is expanded.
-// "more…" and "less" rewrite the address in place: no step in the browser's history, no jump.
+// "more…" and "less" rewrite the address in place: no step in the browser's history, and no jump
+// to the top of the page. A card that "more…" names still comes into view from its own top, like
+// a linked one; `expandInPlace` names it without that.
 export function useLinkedCard(id: string | number): LinkedCard {
   const router = useRouter()
   const ref = useRef<HTMLDivElement>(null)

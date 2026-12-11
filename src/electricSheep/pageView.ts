@@ -53,8 +53,9 @@ const isId = (value: number) => Number.isInteger(value) && value > 0 && value <=
  * what is set, only what the server takes (an address typed by hand can hold anything), and the
  * stretch of time cut here, at this browser's own midnight, exactly as the page asks for it.
  * null when they cannot be sent whole (search words or a list longer than the server takes, an
- * id no symbol can have): the server counts with what it is sent, and filters cut short would be
- * another search than the page shows.
+ * id no symbol can have, a mood that is none): the server counts with what it is sent, and
+ * filters cut short would be another search than the page shows. The page asks with whatever
+ * its address holds (buildDreamSearchWhere), a hand-typed one too.
  */
 export function filtersInView(values: DreamSearchValues): ViewFilters | null {
   // an unfinished from–to window is the default range meanwhile, as on the page
@@ -62,22 +63,22 @@ export function filtersInView(values: DreamSearchValues): ViewFilters | null {
   const range: Range = unfinished ? DEFAULT_RANGE : values.range ?? "all"
   const custom: CustomRange | undefined = range === "custom" ? values.custom : undefined
   const time = listed(values.time)
-  const mood = listed(values.mood, (value) => Number.isInteger(value) && value >= 1 && value <= 5)
+  const mood = listed(values.mood)
   const recall = listed(values.recall)
   const type = listed(values.type)
   const symbolIds = values.symbolIds ?? []
   if (
     (values.q ?? "").length > MAX_VIEW_Q_CHARS ||
     !symbolIds.every(isId) ||
+    !mood.every((value) => Number.isInteger(value) && value >= 1 && value <= 5) ||
     [time, mood, recall, type, symbolIds].some((list) => list.length > MAX_VIEW_CARDS)
   ) {
     return null
   }
   return {
     ...(values.q && { q: values.q }),
-    ...((values.favorite === "TRUE" || values.favorite === "FALSE") && {
-      favorite: values.favorite,
-    }),
+    // to the page any other word than TRUE is "not a favorite"
+    ...(values.favorite && { favorite: values.favorite === "TRUE" ? "TRUE" : "FALSE" }),
     ...(time.length > 0 && { time }),
     ...(mood.length > 0 && { mood }),
     ...(recall.length > 0 && { recall }),

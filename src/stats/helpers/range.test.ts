@@ -106,6 +106,9 @@ describe("the range in a URL", () => {
     expect(rangeFromQuery({})).toBeNull()
     expect(rangeFromQuery({ range: "fortnight" })).toBeNull()
     expect(rangeFromQuery({ range: ["week", "month"] })).toBeNull()
+    // a name every object answers to is no preset either
+    for (const inherited of ["constructor", "toString", "hasOwnProperty", "__proto__"])
+      expect(rangeFromQuery({ range: inherited }), inherited).toBeNull()
     // custom needs both ends, as real days
     expect(rangeFromQuery({ range: "custom", from: "2026-11-01" })).toBeNull()
     expect(rangeFromQuery({ range: "custom", from: "2026-11-01", to: "soon" })).toBeNull()

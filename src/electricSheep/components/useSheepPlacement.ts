@@ -4,7 +4,7 @@ import { linkedCardId } from "src/core/cardLink"
 import type { LinkedCard } from "src/core/hooks/useLinkedCard"
 import { MAX_VIEW_CARDS, type About } from "src/electricSheep/conversation"
 import { usePageView } from "src/electricSheep/pageView"
-import { sheepCard } from "src/electricSheep/sheepPlacement"
+import { namedCard, sheepCard } from "src/electricSheep/sheepPlacement"
 import { useTips, useTour } from "src/electricSheep/components/TipSheep"
 import { useCopilot, type Copilot } from "src/electricSheep/components/useCopilot"
 import type { Tip } from "src/electricSheep/tips"
@@ -43,7 +43,7 @@ export function useSheepPlacement({
 }): (id: number) => SheepCardProps {
   const router = useRouter()
   const tour = useTour()
-  const { tip, next } = useTips(tour)
+  const { tip, next, clear } = useTips(tour)
   const copilot = useCopilot(tour)
 
   // the first tip, once it is known who is asking and there is a card to say it on (an empty
@@ -52,10 +52,15 @@ export function useSheepPlacement({
   useEffect(() => {
     if (tour && hasCards && tip === null) next()
   }, [tour, hasCards, tip, next])
+  // A list that lost its cards (a search that finds nothing) has no card to say a tip on, and the
+  // empty page's own sheep gives the tips meanwhile. Back with cards this one starts anew, after
+  // whatever was said last: the tip it held before may be the very one the other just showed.
+  useEffect(() => {
+    if (!hasCards) clear()
+  }, [hasCards, clear])
 
   const { talking, enabled } = copilot
-  const linked = router.isReady ? linkedCardId(router.query) : null
-  const named = linked === null ? null : Number(linked)
+  const named = namedCard(cards, router.isReady ? linkedCardId(router.query) : null)
   const sheepAt = tour ? sheepCard(cards, named) : null
   // brought here, not resting: the address names the very card it stands on
   const called = sheepAt !== null && sheepAt === named
@@ -84,9 +89,9 @@ export function useSheepPlacement({
   })
 }
 
-// What comes into view when a card's speech bubble button called the sheep: the card with the
-// sheep's bubble under it when both fit into the window, else the bubble alone (a dream taller
-// than the window: the click was for the sheep)
+// What comes into view when a card's speech bubble button called the sheep, and when its "less"
+// folded the text above the click: the card with the sheep's bubble under it when both fit into
+// the window, else the bubble alone (a dream taller than the window: the click was for the sheep)
 function showSheep(item: HTMLElement | null) {
   const bubble = item?.querySelector("[data-sheep-bubble]")
   if (!item || !bubble) return
@@ -108,8 +113,8 @@ export interface SheepCardFold {
 // "… more" and its speech bubble button all name it in the address, which makes it wide and
 // brings the sheep; so is the card the sheep rests on. A wide card shows everything until its own
 // "less" folds that away again: the content only, the card stays wide and the sheep stays on it
-// (maintainer, 2026-12-11). Without a sheep (offline) "less" takes the card's name out of the
-// address, as it always did.
+// (maintainer, 2026-12-11), both brought into view where the fold left them above the window.
+// Without a sheep (offline) "less" takes the card's name out of the address, as it always did.
 export function useSheepCardFold(link: LinkedCard, hasSheep: boolean): SheepCardFold {
   const wide = link.linked || hasSheep
   const [folded, setFolded] = useState(false)
@@ -117,24 +122,33 @@ export function useSheepCardFold(link: LinkedCard, hasSheep: boolean): SheepCard
   // is what comes into view, wherever on a long card the button was (a link to the card, and its
   // "… more", lead to the card's top instead: useLinkedCard). At once, and again when the page
   // has stopped moving: this card and the one the sheep left wrap their text anew as they change
-  // width, so what was measured at the click is not where things end up.
-  const [calling, setCalling] = useState(false)
+  // width, so what was measured at the click is not where things end up. The same after "less"
+  // under the sheep: it is at the end of a text, and what it folds is above it, so on a long
+  // dream the card and the sheep would be left far above the window.
+  const [showing, setShowing] = useState(false)
   const { ref } = link
   useEffect(() => {
-    if (!calling || !hasSheep) return
+    if (!showing || !hasSheep) return
     showSheep(ref.current)
     const settled = window.setTimeout(() => {
       showSheep(ref.current)
-      setCalling(false)
+      setShowing(false)
     }, CARD_SETTLED_MS)
     return () => window.clearTimeout(settled)
-  }, [calling, hasSheep, ref])
+  }, [showing, hasSheep, ref])
 
   useEffect(() => {
     if (wide) return
     setFolded(false) // the next time it is wide, it shows everything again
-    setCalling(false) // and a call the sheep has left again is over
+    setShowing(false) // and a call the sheep has left again is over
   }, [wide])
+  // A link that comes to name the card shows it whole, as on any page: also where the sheep
+  // rested on it and "less" had folded its text (the sheep kept it wide all along, so the reset
+  // above never ran). A "less" after that folds it again: the link itself has not changed.
+  const { linked } = link
+  useEffect(() => {
+    if (linked) setFolded(false)
+  }, [linked])
 
   return {
     wide,
@@ -146,8 +160,12 @@ export function useSheepCardFold(link: LinkedCard, hasSheep: boolean): SheepCard
     call: () => {
       setFolded(false)
       if (!link.linked) link.expandInPlace()
-      setCalling(true)
+      setShowing(true)
     },
-    less: () => (hasSheep ? setFolded(true) : link.fold()),
+    less: () => {
+      if (!hasSheep) return link.fold()
+      setFolded(true)
+      setShowing(true)
+    },
   }
 }

@@ -6,8 +6,12 @@ import {
   MAX_STORED_MESSAGES,
   chatKey,
   clearConversation,
+  dropAnswers,
   forgetOtherConversations,
+  newQuestion,
   readConversation,
+  takenUpAgain,
+  stillWanted,
   writeConversation,
 } from "./conversationStore"
 
@@ -107,12 +111,12 @@ describe("the conversation in the tab's storage", () => {
       storage.setItem(chatKey(1), JSON.stringify(value))
       return readConversation(storage, 1)
     }
-    const ok = { v: 3, page: "/faq", messages: [{ from: "you", text: "hi" }] }
-    expect(stored(ok)).toEqual({
-      page: "/faq",
-      messages: [{ from: "you", text: "hi" }],
-      pending: false,
-    })
+    const said = [
+      { from: "you", text: "hi" },
+      { from: "sheep", text: "baa", links: [], note: null },
+    ]
+    const ok = { v: 3, page: "/faq", messages: said }
+    expect(stored(ok)).toEqual({ page: "/faq", messages: said, pending: false })
     for (const broken of [
       null,
       [],
@@ -196,16 +200,40 @@ describe("the conversation in the tab's storage", () => {
     expect(readConversation(storage, 1)).toEqual(NO_CONVERSATION)
   })
 
+  it("a question whose answer never came is not restored: its request died with the page", () => {
+    // The tab was discarded, or crashed, with an answer on its way: nothing took the question
+    // back (no pagehide), and nobody will answer it now. What was said before it stays.
+    const storage = fakeStorage()
+    writeConversation(storage, 1, {
+      ...talking,
+      messages: [...talking.messages, { from: "you", text: "and then?" }],
+      pending: true,
+    })
+    expect(readConversation(storage, 1)).toEqual({ ...talking, pending: false })
+    // a first question without its answer is no conversation at all
+    writeConversation(storage, 1, {
+      page: "/faq",
+      messages: [{ from: "you", text: "hello?" }],
+      pending: true,
+    })
+    expect(readConversation(storage, 1)).toEqual(NO_CONVERSATION)
+  })
+
   it("a very long conversation keeps its newest messages", () => {
     const storage = fakeStorage()
-    const messages = Array.from({ length: MAX_STORED_MESSAGES + 30 }, (_, n) => ({
-      from: "you" as const,
-      text: `m${n}`,
-    }))
+    const messages = Array.from({ length: MAX_STORED_MESSAGES + 30 }, (_, n) =>
+      n % 2 === 0
+        ? { from: "you" as const, text: `m${n}` }
+        : { from: "sheep" as const, text: `m${n}`, links: [], note: null }
+    )
     writeConversation(storage, 1, { page: "/faq", messages, pending: false })
     const back = readConversation(storage, 1).messages
     expect(back).toHaveLength(MAX_STORED_MESSAGES)
-    expect(back[back.length - 1]).toEqual({ from: "you", text: `m${MAX_STORED_MESSAGES + 29}` })
+    expect(back[0]).toEqual({ from: "you", text: "m30" })
+    expect(back[back.length - 1]).toMatchObject({
+      from: "sheep",
+      text: `m${MAX_STORED_MESSAGES + 29}`,
+    })
   })
 
   it("forgetDeviceData forgets it", () => {
@@ -235,6 +263,33 @@ function listableStorage(entries: Record<string, string>) {
     keys: () => [...map.keys()],
   }
 }
+
+describe("a stored conversation and the way its page was loaded", () => {
+  it("is taken up again by a reload of its page, and by nothing else", () => {
+    expect(takenUpAgain("reload")).toBe(true)
+    // Back or Forward from another page or another site, a link from elsewhere, a duplicated
+    // tab: that is arriving, and the chat ended when its page was left
+    for (const arrival of ["back_forward", "navigate", "prerender", "something new"])
+      expect(takenUpAgain(arrival), arrival).toBe(false)
+  })
+  it("a browser that does not say how it loaded the page keeps it, as before", () => {
+    expect(takenUpAgain(undefined)).toBe(true)
+  })
+})
+
+describe("the answer that is still wanted", () => {
+  it("is the newest question's only, and nobody's once answers are dropped", () => {
+    const first = newQuestion()
+    expect(stillWanted(first)).toBe(true)
+    const second = newQuestion()
+    expect(stillWanted(first)).toBe(false)
+    expect(stillWanted(second)).toBe(true)
+    // ✕, another page, the opt-in switched off
+    dropAnswers()
+    expect(stillWanted(second)).toBe(false)
+    expect(stillWanted(newQuestion())).toBe(true)
+  })
+})
 
 describe("other users' conversations found in the tab", () => {
   const entries = {

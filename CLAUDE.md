@@ -145,6 +145,10 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   every other Settings card strips it before submitting (each card sends the whole user row as its
   tab loaded it, so a stale tab would otherwise tick the box again). Its own card sends it only when
   its box was clicked in that edit: an untouched Update from such a tab would tick it again too.
+  And a tick counts only when the request names the wording it was given under (`CONSENT_VERSION`
+  in `copy.ts`, sent by the card, checked by `optInToStore`): a Settings tab loaded before a
+  release that changed what the consent covers shows the old label, and its tick is not taken
+  (unticking always is). Raise that number in the same commit as such a change of the label.
   The consent is **all or nothing** (maintainer, 2026-12-10: "clearly state that everything would
   be sent"): one box, and ticking it agrees that anything in the dream journal can be sent. The
   `dream_copilot` migration unticked it for everyone once, because what the consent covers
@@ -153,10 +157,12 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 - **What is sent is built on the server from the caller's own rows; the browser only names
   things.** `interpretDream` and `interpretSymbol` take only `{ id }`. A typed message
   (`sayToElectricSheep`) sends what was typed (up to 1,000 characters), the last ten exchanges
-  (each text cut at 4,000, 24,000 in all), the name of the page and the user's day, and with
+  (twenty texts at most, an interpretation given in that chat among them; each text cut at
+  4,000, 24,000 in all), the name of the page and the user's day, and with
   every message, on every page, the sheep's "brain" (maintainer, 2026-12-10; `sheepSight.ts`):
   the **journal** (its exact numbers, the two Settings switches, the user's symbols with their
-  notes, and the most recent dreams whole, read back from today until a budget of 60,000
+  notes, and the most recent dreams whole (one longer than 8,000 characters is cut there, and so
+  is the one the budget ends in), read back from today until a budget of 60,000
   characters fills, 200 at most: a budget, not a number of dreams or of days, so a quiet journal
   is read further back than a busy one),
   the **page in view** (the Dreams page's day with its dreams; Search's filters, how many dreams
@@ -168,7 +174,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   address and its time zone; every id is read again under `userId`, and what is not there, or
   not the caller's, names nothing: the message is answered without it, never refused. Never
   sent: the email, the username, any account identifier, bedtimes and the sleep chart, pictures.
-  The time zone is used on our server (which day a dream falls on) and never goes into a prompt.
+  The time zone is used on our server (which day a dream falls on, and where the range of a link
+  under an answer begins and ends: `linkBounds`) and never goes into a prompt.
   The count next to a Search or Stats link under an answer is counted on our server after the
   answer. The model is told that all of it is a dream journal, not waking life (the refusal
   risk), and that a number comes from the site or not at all.
@@ -194,7 +201,9 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   should restart"), and a page has one (maintainer, 2026-12-11): the sheep carries it from card
   to card, an interpretation is one more answer in it, and only its ✕ starts over. A link to
   another page, or any other way there, ends it: forgotten, not
-  hidden, so Back does not bring it back. A reload of its own page keeps it. One link does not
+  hidden, so Back does not bring it back. A reload of its own page keeps it, and only a reload:
+  back on the page by the browser's Back, from another site too, the chat starts over
+  (`takenUpAgain`), as the texts say ("until you go to another page"). One link does not
   end it and needs no click: when an answer's only link names a card of the very page the sheep is
   on (`?id=`), the sheep goes to that card by itself, in place (`jumpTarget`).
 - **Dream text, typed text, prompts and answers never reach a log or an error message**:

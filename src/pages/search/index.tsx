@@ -10,7 +10,7 @@ import Layout from "src/core/layouts/Layout"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { getDreams } from "src/dreams/client"
-import React, { Fragment, Suspense, useMemo } from "react"
+import React, { Fragment, Suspense, useMemo, useRef } from "react"
 import titleSearch from "public/assets/title-search.png"
 import sheepSearch from "public/assets/sheep-search.png"
 import { Alert, Button, Container, Grid, Typography, Box } from "@mui/material"
@@ -32,15 +32,20 @@ import { filtersInView, usePageView } from "src/electricSheep/pageView"
 export const SearchList = () => {
   const router = useRouter()
   const page = Number(router.query.page) || 1
-  const [{ dreams, count }, { isLoading, refetch }] = usePaginatedQuery(getDreams, {
+  const [{ dreams, count }, { isLoading, isPreviousData, refetch }] = usePaginatedQuery(getDreams, {
     orderBy: { id: "desc" },
     skip: ITEMS_PER_PAGE * (page - 1),
     take: ITEMS_PER_PAGE,
     where: buildDreamSearchWhere(parseDreamSearchQuery(router.query)),
   })
-  // the filters in use, for a message typed to the electric sheep (pageView.ts)
-  const inView = filtersInView(parseDreamSearchQuery(router.query))
-  usePageView("search", inView && { search: inView })
+  // The filters in use, for a message typed to the electric sheep (pageView.ts).
+  // keepPreviousData keeps the last results on screen while the next ones are on their way:
+  // until they are in, the filters that go along are the ones those results were found with,
+  // not the ones of the address (as AdvancedStats does for its charts).
+  const filters = filtersInView(parseDreamSearchQuery(router.query))
+  const inView = useRef(filters)
+  if (!isPreviousData) inView.current = filters
+  usePageView("search", inView.current && { search: inView.current })
   function onPageChange(_, page: number) {
     router.push({ query: { ...router.query, page: page } })
   }

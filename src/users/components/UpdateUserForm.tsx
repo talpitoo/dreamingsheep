@@ -28,6 +28,7 @@ import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
 import {
+  CONSENT_VERSION,
   SETTINGS_HELP,
   SETTINGS_LABEL,
   SETTINGS_SHEEP,
@@ -78,7 +79,10 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   async function onSubmit(values: z.TypeOf<S>, closeForm: () => void, withConsent = false) {
     const { electricSheep, ...rest } = values
     try {
-      await updateUserMutation(withConsent ? { ...rest, electricSheep } : rest)
+      await updateUserMutation(
+        // with the wording the box was clicked under: the label this tab shows
+        withConsent ? { ...rest, electricSheep, electricSheepConsent: CONSENT_VERSION } : rest
+      )
       onSuccess?.()
       closeForm()
     } catch (error: any) {

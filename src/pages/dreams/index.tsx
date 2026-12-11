@@ -18,7 +18,7 @@ import { useSession } from "src/auth/client"
 import { getDreams } from "src/dreams/client"
 import { CreateDream } from "src/dreams/validations"
 import { createDream } from "src/dreams/client"
-import React, { Fragment, Suspense, useEffect, useMemo, useState } from "react"
+import React, { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { DateTime } from "luxon"
 import titleDreams from "public/assets/title-dreams.png"
 import sheepDreams from "public/assets/sheep-dreamingsheep.png"
@@ -225,9 +225,14 @@ export const DreamsList = () => {
     waiting: pending.length,
   })
   useEffect(() => setLastEmptyOn(emptyOn), [emptyOn])
-  // the day shown, for a message typed to the electric sheep (pageView.ts). A list found by
-  // words (?q=) is not a day's.
-  usePageView("day", dateIso && !query ? { day: dateIso } : null)
+  // The day shown, for a message typed to the electric sheep (pageView.ts). A list found by
+  // words (?q=) is not a day's. keepPreviousData keeps the last day's dreams on screen while the
+  // next day's are on their way: until they are in, the day that goes along is the one whose
+  // dreams still show (its cards are what the list names), not the one the calendar moved to.
+  const day = dateIso && !query ? dateIso : null
+  const dayInView = useRef(day)
+  if (!isPreviousData) dayInView.current = day
+  usePageView("day", dayInView.current ? { day: dayInView.current } : null)
   const journalIsEmpty = online && !query && emptyOn === dateIso
   // What the answers so far do not rule out (a lookup still on its way names no day either): the
   // empty day's sheep waits for them, or a fresh sign-up would see a tip that the welcome

@@ -104,11 +104,20 @@ describe("the tips pool", () => {
       tip.some((part) => typeof part !== "string" && "icon" in part)
     )
     expect(pointing.length).toBeGreaterThan(0)
-    // the button brings the sheep to a card (maintainer, 2026-12-11): a tip that promises an
-    // interpretation names the second tap too, the link in the bubble
-    for (const tip of pointing) {
-      const text = tipText(tip)
-      if (/interpret/.test(text)) expect(text, text).toMatch(/interpret this (dream|symbol)/)
+    // The button brings the sheep to a card and asks nothing (maintainer, 2026-12-11): a tip
+    // that promises an interpretation names both taps, in their order: the button first, then
+    // the link in the bubble. "click the button to interpret this dream" would be wrong.
+    const promising = pointing.filter((tip) => /interpret/.test(tipText(tip)))
+    expect(
+      promising.map((tip) => tipText(tip).match(/interpret this (dream|symbol)/)?.[1])
+    ).toEqual(["dream", "symbol"])
+    for (const tip of promising) {
+      const button = tip.findIndex((part) => typeof part !== "string" && "icon" in part)
+      const afterButton = tip
+        .slice(button + 1)
+        .filter((part): part is string => typeof part === "string")
+        .join("")
+      expect(afterButton, afterButton).toMatch(/\bthen interpret this (dream|symbol)\b/)
     }
     expect(pointing.some((tip) => /whatever you type/.test(tipText(tip)))).toBe(true)
     expect(

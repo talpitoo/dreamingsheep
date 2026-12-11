@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { SITE_CARDS } from "src/core/cards"
-import { LINK_TARGET_JSON_SCHEMA, LinkTarget, MAX_LINKS, resolveLinks } from "./links"
+import { resolveRangeBounds } from "src/stats/helpers/range"
+import { LINK_TARGET_JSON_SCHEMA, LinkTarget, MAX_LINKS, linkBounds, resolveLinks } from "./links"
 
 const world = {
   symbols: [
@@ -286,6 +287,89 @@ describe("resolveLinks", () => {
         world
       )
     ).toHaveLength(1)
+  })
+})
+
+// The count next to a Search or Stats link has to be of what that page shows, and the page cuts
+// its range in the browser, at the dreamer's own midnight
+describe("linkBounds: a link's stretch of time, in the dreamer's days", () => {
+  const NOW = new Date("2026-12-10T09:00:00Z")
+  const iso = (bounds: { gte: Date; lte: Date } | null) =>
+    bounds && { gte: bounds.gte.toISOString(), lte: bounds.lte.toISOString() }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("no range, or all, is the whole journal", () => {
+    expect(linkBounds({}, "Europe/Budapest", NOW)).toBeNull()
+    expect(linkBounds({ range: "all" }, "Europe/Budapest", NOW)).toBeNull()
+  })
+
+  it("today, a week and a month end with their day, not the server's", () => {
+    // Budapest is an hour ahead of UTC in December: its day starts at 23:00 UTC the day before
+    expect(iso(linkBounds({ range: "day" }, "Europe/Budapest", NOW))).toEqual({
+      gte: "2026-12-09T23:00:00.000Z",
+      lte: "2026-12-10T23:00:00.000Z",
+    })
+    expect(iso(linkBounds({ range: "week" }, "Europe/Budapest", NOW))).toEqual({
+      gte: "2026-12-03T23:00:00.000Z",
+      lte: "2026-12-10T23:00:00.000Z",
+    })
+    expect(iso(linkBounds({ range: "month" }, "Europe/Budapest", NOW))).toEqual({
+      gte: "2026-11-08T23:00:00.000Z",
+      lte: "2026-12-10T23:00:00.000Z",
+    })
+    // west of UTC a day starts later
+    expect(iso(linkBounds({ range: "day" }, "America/New_York", NOW))).toEqual({
+      gte: "2026-12-10T05:00:00.000Z",
+      lte: "2026-12-11T05:00:00.000Z",
+    })
+    // and far to the east it is already tomorrow there
+    expect(iso(linkBounds({ range: "day" }, "Pacific/Kiritimati", NOW))).toEqual({
+      gte: "2026-12-09T10:00:00.000Z",
+      lte: "2026-12-10T10:00:00.000Z",
+    })
+  })
+
+  it("a from–to window is whole days of theirs, in summer time too", () => {
+    const custom = { from: "2026-07-01", to: "2026-07-02" }
+    expect(iso(linkBounds({ range: "custom", custom }, "Europe/Budapest", NOW))).toEqual({
+      gte: "2026-06-30T22:00:00.000Z",
+      lte: "2026-07-02T22:00:00.000Z",
+    })
+  })
+
+  it("no time zone, or one that does not exist, is UTC", () => {
+    for (const zone of [null, "Mars/Olympus_Mons"]) {
+      expect(iso(linkBounds({ range: "day" }, zone, NOW)), String(zone)).toEqual({
+        gte: "2026-12-10T00:00:00.000Z",
+        lte: "2026-12-11T00:00:00.000Z",
+      })
+    }
+  })
+
+  it("cuts exactly as the page does, where the page runs", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone
+    for (const range of ["day", "week", "month"] as const) {
+      expect(iso(linkBounds({ range }, here, new Date())), range).toEqual(resolveRangeBounds(range))
+    }
+    // across the night the clocks change in most of Europe and in North America
+    for (const custom of [
+      { from: "2026-03-28", to: "2026-03-30" },
+      { from: "2026-03-07", to: "2026-03-09" },
+      { from: "2026-10-24", to: "2026-11-02" },
+    ]) {
+      expect(iso(linkBounds({ range: "custom", custom }, here, new Date())), custom.from).toEqual(
+        resolveRangeBounds("custom", custom)
+      )
+    }
+    // an unfinished window is the default range meanwhile, as on the page
+    const unfinished = { from: "2026-03-28", to: "" }
+    expect(iso(linkBounds({ range: "custom", custom: unfinished }, here, new Date()))).toEqual(
+      resolveRangeBounds("custom", unfinished)
+    )
   })
 })
 

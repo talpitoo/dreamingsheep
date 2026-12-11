@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react"
-import { useSession } from "src/auth/client"
+import { readPublicDataFromCookie, useSession } from "src/auth/client"
 import type { KeyValueStorage } from "src/core/offline/storage"
 import {
   NO_CONVERSATION,
@@ -13,8 +13,8 @@ import {
 
 // Where the conversation with the electric sheep lives: in the browser tab, and nowhere else
 // (issue #49). One store for the whole tab, mirrored into the tab's `sessionStorage` under the
-// user's own key so a reload keeps it. It belongs to the page it was started on and is forgotten
-// on any other (`useCopilot`), by ✕, on logout and account deletion
+// user's own key so a reload keeps it (a reload only: `takenUpAgain`). It belongs to the page it was started on and is forgotten
+// on any other (`ConversationPage`, mounted once for the whole app), by ✕, on logout and account deletion
 // (`forgetDeviceData`), and when the user changes under an open tab (`OfflineSupport`). Two tabs
 // are two conversations.
 
@@ -67,9 +67,11 @@ function isMessage(value: unknown): value is ChatMessage {
 }
 
 // What the storage holds for this user. Anything that lost its shape reads as no conversation at
-// all, and it never comes back waiting: the request a reload interrupted is gone. With nothing
-// said there is no conversation. One without the page it belongs to (an address on this site)
-// belongs nowhere, and is none; so is one in the shape of an earlier build (`v`). Never throws.
+// all, and it never comes back waiting: the request a reload interrupted is gone. So a question
+// at its end is one nobody will answer (the page went away with the answer on its way, and
+// without the `pagehide` that takes it back: a discarded tab, a crash), and is left out. With
+// nothing said there is no conversation. One without the page it belongs to (an address on this
+// site) belongs nowhere, and is none; so is one in the shape of an earlier build (`v`). Never throws.
 export function readConversation(storage: KeyValueStorage, userId: number): Conversation {
   try {
     const stored: unknown = JSON.parse(storage.getItem(chatKey(userId)) ?? "null")
@@ -77,8 +79,9 @@ export function readConversation(storage: KeyValueStorage, userId: number): Conv
     const { page, messages } = stored
     if (typeof page !== "string" || !/^\/(?!\/)/.test(page)) return NO_CONVERSATION
     if (!Array.isArray(messages) || !messages.every(isMessage)) return NO_CONVERSATION
-    if (messages.length === 0) return NO_CONVERSATION
-    return { page, messages, pending: false }
+    const settled = messages[messages.length - 1]?.from === "you" ? messages.slice(0, -1) : messages
+    if (settled.length === 0) return NO_CONVERSATION
+    return { page, messages: settled, pending: false }
   } catch {
     return NO_CONVERSATION
   }
@@ -168,6 +171,22 @@ export function currentConversation(): Conversation {
   return current
 }
 
+// The request whose answer is still wanted, for the whole tab: an answer that comes back after ✕,
+// after a newer question or on another page is nobody's and is dropped.
+let ticket = 0
+/** A question goes out: its answer is the only one wanted from now on. */
+export function newQuestion(): number {
+  return ++ticket
+}
+/** Whether that question's answer is still wanted. */
+export function stillWanted(question: number): boolean {
+  return question === ticket
+}
+/** ✕, another page, the opt-in switched off: an answer still on its way is nobody's now. */
+export function dropAnswers(): void {
+  ticket++
+}
+
 // Logout, account deletion, the user changing under an open tab: the tab's conversation goes, and
 // that user's copy in the tab's storage. Never throws.
 export function forgetConversation(userId: number | null | undefined): void {
@@ -188,7 +207,42 @@ function abandonPending(): void {
   const storage = tabStorage()
   if (storage) writeConversation(storage, owner, next)
 }
-if (typeof window !== "undefined") window.addEventListener("pagehide", abandonPending)
+
+// A stored conversation is taken up again by a reload of its page, and by nothing else. Coming to
+// the page by the browser's Back or Forward (from another site too) or by a link from elsewhere
+// is arriving: the chat ended when its page was left, which is what every text about it says
+// ("until you go to another page"). `loadedBy` is the navigation's `type` in the browser's own
+// words (to Chrome the page's own address typed again is a reload); a browser that does not
+// say keeps the conversation, as before.
+export function takenUpAgain(loadedBy: string | undefined): boolean {
+  return loadedBy === undefined || loadedBy === "reload"
+}
+function loadedBy(): string | undefined {
+  try {
+    const [navigation] = performance.getEntriesByType("navigation")
+    return (navigation as PerformanceNavigationTiming | undefined)?.type
+  } catch {
+    return undefined
+  }
+}
+// How the document was loaded has its say once, on what the storage held before it: whatever
+// is in there afterwards, this document wrote itself.
+let arrived = false
+
+// Back to a page the browser had kept whole (its back/forward cache): nothing was loaded, so
+// nothing looked into the storage, and the conversation is still in memory. It is arriving all
+// the same.
+function restoredWhole(event: PageTransitionEvent): void {
+  if (!event.persisted) return
+  dropAnswers()
+  const storage = tabStorage()
+  if (storage && owner !== null) clearConversation(storage, owner)
+  set(NO_CONVERSATION)
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", abandonPending)
+  window.addEventListener("pageshow", restoredWhole)
+}
 
 // The conversation of whoever is logged in, and the way to move it on. Read from the tab's
 // storage after mount (the server renders none); every change is written back. Logged out it is
@@ -202,12 +256,19 @@ export function useConversation(): [Conversation, (event: ConversationEvent) => 
   )
 
   useEffect(() => {
-    if (owner === userId) return
+    // Who is logged in, by the cookie itself: a component that hydrates later than another one
+    // renders once with nobody (useSession's server snapshot) after the first has found the
+    // user, and that is not somebody leaving. Taken as one, it wiped the stored conversation.
+    const here = (readPublicDataFromCookie().userId as number | undefined) ?? null
+    if (owner === here) return
     const storage = tabStorage()
     // the one who was here is gone (a logout in another tab): their conversation goes with them
     if (owner !== null && storage) clearConversation(storage, owner)
-    owner = userId
-    set(userId !== null && storage ? readConversation(storage, userId) : NO_CONVERSATION)
+    owner = here
+    if (here === null || !storage) return set(NO_CONVERSATION)
+    if (!arrived && !takenUpAgain(loadedBy())) clearConversation(storage, here)
+    arrived = true
+    set(readConversation(storage, here))
   }, [userId])
 
   const dispatch = useCallback(
