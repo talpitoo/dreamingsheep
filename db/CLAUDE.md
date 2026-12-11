@@ -81,12 +81,18 @@ npm run migrate:deploy        # 4. apply pending migrations
 
   ```sh
   ~/backup.sh                                                                     # 1. back up
+  psql -U postgres dreamingsheep -c 'SELECT count(*) FROM "User" WHERE "electricSheep";'  # 1b. how many had it on
   psql -U postgres dreamingsheep -c 'UPDATE "User" SET "electricSheep" = false;'  # 2. untick everyone NOW
   # 3. bump the version, tag, push: the Action pulls, stops the old app, builds and restarts.
   psql -U postgres dreamingsheep -c 'UPDATE "User" SET "electricSheep" = false;'  # 3b. once more WHILE it builds
   #    (the site shows the maintenance page then). Wait for the Action to finish.
   cd ~/dreamingsheep && nvm use 22 && npm run migrate:deploy                      # 4. drop the columns
   ```
+
+  Step 1b only counts: those are the accounts that find the sheep switched off after this
+  release and have to tick the box again (the blog post does not say so any more: maintainer,
+  2026-12-11). The same line after step 4 must answer 0, until someone ticks under the new
+  wording.
 
   Step 2 comes first because the opt-in is consent and its wording changes with this release: a
   box ticked under the old wording (the buttons only) must not switch the chat box on for the

@@ -71,7 +71,7 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                 />
                 <Typography variant="body1" className="mb-4">
                   Meet the electric sheep, your dream copilot: it interprets your dreams and your
-                  symbols, answers what you type to it, and it sleeps until you wake it up.
+                  symbols, answers your questions, and it sleeps until you wake it up.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   An AI, not an oracle
@@ -90,28 +90,20 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Once you are logged in, the sheep stands on every page with a tip about the
-                  journal; click it for the next one. The tips are written by hand, and nothing is
-                  sent anywhere for them. Switch the sheep on, and a box to type in appears in its
-                  bubble. Ask it where something is in your journal, how many flying dreams you had
-                  last month, or which symbols a dream is missing, and it answers from your journal,
-                  with links that take you there. It only points the way: it cannot change or delete
-                  anything.
+                  journal; click it for the next one. Switch the sheep on, and a box to type in
+                  appears. Ask it where something is in your journal, how many flying dreams you had
+                  last month, or which symbols a dream is missing. It only points the way: it cannot
+                  change or delete anything.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   What is sent to the AI provider
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Switching the sheep on is all or nothing: you agree that anything in your dream
-                  journal can be sent to the AI provider. The speech bubble button on a dream or a
-                  symbol brings the sheep over to it, and sends nothing. Click &quot;interpret this
-                  dream&quot; in its bubble, and that dream is sent; click &quot;interpret this
-                  symbol&quot; on one of your own symbols, and that symbol is sent along with the
-                  dreams it is on. Type to the sheep, and what you type is sent with the
-                  conversation so far, the page in front of you, your symbols, your journal&apos;s
-                  numbers and your most recent dreams. Nothing is sent before that click or that
-                  message. Your email, your username and anything else that links a dream to your
-                  account are never sent (a name you wrote into a dream does go with it). The AI
-                  provider may not use any of it to train its models; the details are in the{" "}
+                  journal can be sent to the AI provider when you ask the sheep something. Your
+                  email, your username and anything else that links a dream to your account are
+                  never sent (a name you wrote into a dream does go with it). The AI provider may
+                  not use any of it to train its models; the details are in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
@@ -121,10 +113,7 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   You can switch it on in Settings if you are 18 or older, because its AI
-                  provider&apos;s terms ask for extra safeguards for anyone younger. If you had
-                  switched it on before the sheep learned to answer what you type, it is off again:
-                  what is sent has changed, so the box was unticked for everyone. Tick it again if
-                  you agree.
+                  provider&apos;s terms ask for extra safeguards for anyone younger.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   Do androids dream of electric sheep?
@@ -153,7 +142,7 @@ ArticlePageUseCaseFiveDreamInterpretation.authenticate = false
 ArticlePageUseCaseFiveDreamInterpretation.getLayout = (page) => (
   <Layout
     title="Use case five: Dream interpretation"
-    description="Meet the electric sheep, your dream copilot: an opt-in AI (18+) that interprets a dream or one of your symbols when you ask and answers what you type. It owns no dream dictionary and predicts nothing."
+    description="Meet the electric sheep, your dream copilot: an opt-in AI (18+) that interprets a dream or one of your symbols when you ask and answers your questions. It owns no dream dictionary and predicts nothing."
     ogCoverImage={blogElectric.src}
     ogCoverImageSecondary={ogCoverImageBlog.src}
   >

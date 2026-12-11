@@ -281,10 +281,16 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   answer whose link is followed comes along); and 18+; the Settings label says "our AI provider" and links the
   Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
   Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies),
-  the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card), the blog
-  post `src/pages/blog/use-case-five-dream-interpretation/` and the cards' `about` sentences. If
+  the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card) and the
+  cards' `about` sentences. If
   `buildDreamPrompt`, `buildSymbolPrompt`, `buildChatPrompt`, `buildJournal` or `buildView` start
-  sending something else, those texts change in the same commit.
+  sending something else, those texts change in the same commit. The blog post
+  `src/pages/blog/use-case-five-dream-interpretation/` says it **in short** (maintainer,
+  2026-12-11: "too detailed (ok for the privacy policy)"): all or nothing, sent to the AI
+  provider when you ask the sheep something, what is never sent, nothing stored, 18+, and a link
+  to the Privacy Policy. Which click sends what, the tips' workings and release notes (the
+  unticked box) stay out of it; it changes only when one of those short statements stops being
+  true.
 
 ## Commands
 

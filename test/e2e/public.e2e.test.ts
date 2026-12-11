@@ -132,22 +132,30 @@ describe("public pages", () => {
     expect(card.text).not.toContain("when you click its speech bubble button")
   })
 
-  it("the blog post on the electric sheep says which click sends what, and what never is", async () => {
+  // The blog says it in short (maintainer, 2026-12-11): the consent is all or nothing, so which
+  // click sends what is for the Settings label and the Privacy Policy, not for a blog post
+  it("the blog post on the electric sheep says it in short: all or nothing, and what never is sent", async () => {
     await page.goto(`${BASE}/blog/use-case-five-dream-interpretation`, {
       waitUntil: "networkidle2",
     })
     const text = await bodyText(page)
     expect(text).toContain("your dream copilot")
-    expect(text).toContain("brings the sheep over to it, and sends nothing")
-    expect(text).toContain('Click "interpret this dream" in its bubble, and that dream is sent')
-    expect(text).not.toContain("Click the speech bubble button on a dream")
+    expect(text).toContain("answers your questions, and it sleeps until you wake it up")
     expect(text).toContain("all or nothing")
     expect(text).toContain(ALL_OR_NOTHING)
-    expect(text).toMatch(/what you type is sent with the conversation so far/)
-    expect(text).not.toContain("typing alone never sends")
+    expect(text).toContain("when you ask the sheep something")
     expect(text).toMatch(/Your email, your username .* are never sent/)
     expect(text).toMatch(/[Nn]othing the sheep says is stored/)
     expect(text).toContain("18 or older")
+    expect(text).toContain("a box to type in appears. Ask it")
+    expect(text).toContain("It only points the way: it cannot change or delete anything")
+    // none of the detail it had
+    expect(text).not.toContain("answers what you type to it")
+    expect(text).not.toContain("interpret this dream")
+    expect(text).not.toContain("sends nothing")
+    expect(text).not.toContain("The tips are written by hand")
+    expect(text).not.toContain("links that take you there")
+    expect(text).not.toContain("unticked for everyone")
     // it does not call itself an oracle any more
     expect(text).not.toContain("call itself a dream oracle")
     // the provider is named in the Privacy Policy, not here
