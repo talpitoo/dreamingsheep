@@ -590,3 +590,37 @@ is white. Where this section and a part above disagree, this section is what the
 "… more" or a link was grey before this round, and so was every Settings card but the one being
 edited (all six forms are wide and white in edit mode; "Your data" has no form, so a link makes
 it wide and leaves it grey).
+
+## After the third hand test (2026-12-11)
+
+**Decided by the maintainer**
+
+- "Answers your questions" replaces "answers what you type to it" everywhere (the Settings
+  label, the invitation tip, the FAQ, the Terms), as in the blog post since the round before.
+- Wherever a text says 18, it says why: the AI provider's terms ask for extra safeguards for
+  anyone younger (the Settings label, the Privacy Policy twice, the Terms, the FAQ, the blog
+  post; the invitation tip in four words; the FAQ card's `about`, so the sheep can answer it).
+- The consent texts list only what sends: a click on "interpret this dream" / "interpret this
+  symbol" in the sheep's bubble, and a typed message. The speech bubble button, which sends
+  nothing, is no longer named there ("bringing the bubble button into the conversation just
+  confuses things"): the Settings label, the Privacy Policy's provider paragraph and the FAQ's
+  "Who can read my dreams?". The label says "only two things send anything". `CONSENT_VERSION`
+  stays 2: the label covers nothing more than it did.
+- The blog post on the sheep is dated the release day.
+- "Open source" stays as the title of its blog post, a buzzword; the post's text, its excerpt
+  and its page description say that the source code is public (the license is source
+  available).
+
+**A bug they found: a card link opened in a new tab did not scroll to its card** (Firefox). A
+link opened in a new tab loads in the background, and a hidden tab that is asked to scroll
+smoothly does not do it then. Measured in a real headless Firefox with a real background tab:
+the card is expanded and the page still at its top when the tab is first looked at. So the
+scroll is asked for once the tab is looked at (`whenVisible`, used by `useLinkedCard` and by
+Settings' own effect).
+
+**Left as it is, for later** (maintainer, the same day: "not that important, just ignore it for
+now"): in that new tab the sheep said another tip than the one whose link was followed. A
+followed tip, and a followed answer, go along in the tab's memory, by a plain click; a new tab
+starts with nothing. If it is wanted one day: the tab that was left still shows the tip, so it
+can tell the new one which tip led there, tab to tab (a `BroadcastChannel`), with nothing
+stored; for a tip that is a few lines, for an answer it would make two chats of one.
