@@ -102,7 +102,8 @@ only in edit mode. No other page has card links.
   another card of the page folds the one that was open: one at a time per page. (Should cross
   linking ever need several open at once, the maintainer is fine with that; nothing here does.)
   On the dreams page nothing is cut, so there is no "more…". **My call:** "more…" replaces the
-  address without adding a step to the browser's history, and does not jump the page.
+  address without adding a step to the browser's history, and does not jump to the top of the
+  page. (The card itself comes into view from its own top, as a linked one does.)
 - **Where the sheep stands, in order:** on the card the conversation is about, while that card
   is on the page; else on the card named by `id`; else at rest. So "more…" on another card moves
   a sheep that is only giving tips, and leaves one that is talking about a dream with that
@@ -308,8 +309,10 @@ this section is what the code does.
 - **Part 4, "The conversation goes with the sheep from page to page": no longer.** A conversation
   belongs to the page it was started on (the router's pathname: another day, another page of a
   list or another search is the same page). On any other page it is forgotten, not hidden, so
-  Back does not bring it back; a reload of its own page keeps it. Maintainer: "It is okay to have
-  a chat conversation on one page but once we link to a different page the chat should restart."
+  Back does not bring it back; a reload of its own page keeps it (from the review: a reload
+  only. Back on the page from another site is arriving, and the chat starts over). Maintainer:
+  "It is okay to have a chat conversation on one page but once we link to a different page the
+  chat should restart."
 - **Part 4, links:** when an answer's only link names a card of the page the sheep is on, the
   sheep goes to that card by itself (the address is replaced in place, the conversation stays in
   the bubble). Any other link waits for a click.
@@ -382,9 +385,18 @@ browser sends names only: ids, a day, the filters of its address, its time zone)
 
 **Details that matter**
 
+- A tick of the opt-in counts only under the wording it was given (from the review): the
+  Settings card sends the number of the label it showed (`CONSENT_VERSION`) with a tick, and a
+  tick without the current one is not stored. A tab loaded before a release that changed what
+  the consent covers cannot agree to the new wording by its old label. Unticking is always
+  taken.
+- The range of a Search or Stats link under an answer is cut at the dreamer's own midnight
+  (`linkBounds`), like the page it leads to: the count next to the link is of what that page
+  shows.
 - A dream's day is the dreamer's: a dream written for another day is stored at local midnight,
-  the evening before in UTC. So the browser sends its time zone, the server formats every day
-  in it, and the zone itself never goes into a prompt.
+  which east of UTC is the evening before in UTC (west of it, some hours into the same day). So
+  the browser sends its time zone, the server formats every day in it, and the zone itself
+  never goes into a prompt.
 - Search's count and Stats' numbers are asked with the page's own filter and the range as the
   browser cut it, so the sheep's numbers are the page's numbers.
 - What the browser names is checked before it reaches a query: an id the database can hold, a
@@ -426,7 +438,8 @@ disagree, this section is what the code does.
 - **"… more" does what the button does**: it brings the sheep and shows the whole card.
 - **"less" folds the card's text and nothing else.** The sheep and its bubble "stay attached to
   the card regardless if it is folded or not"; the card keeps its width and its name in the
-  address.
+  address. (From the review: what "less" folds is above the click, so the folded card and the
+  bubble are brought into view; and a link that comes to name a folded card unfolds it.)
 - **One chat per page.** The sheep carries it from card to card, an interpretation is one more
   answer in it, and only ✕ starts over. (A chat still belongs to its page: another page ends
   it.)
