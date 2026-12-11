@@ -124,17 +124,23 @@ const SLEEP_TRACKING_OFF: Tip[] = [
     " and a sleep chart (bedtime/wake-up time) joins your stats.",
   ],
 ]
-// opted in: the button is on the cards, so the tips may point at it
+// opted in: the button is on the cards, so the tips may point at it. It brings the sheep to its
+// card; the interpretation is the link in the bubble then, and the tips name both
 const OPTED_IN: Tip[] = [
   [
     "psst: did you know that i can interpret your dreams? click the ",
     { icon: "speech bubble" },
-    " on a dream and i will tell you the future.",
+    " on a dream to bring me over, then interpret this dream in my bubble, and i will tell you the future.",
   ],
   [
     "psst: i interpret your own symbols too. click the ",
     { icon: "speech bubble" },
-    " on one of them and i will read the dreams that carry it and tell you your fortune.",
+    " on one of them, then interpret this symbol, and i will read the dreams that carry it and tell you your fortune.",
+  ],
+  [
+    "psst: click the ",
+    { icon: "speech bubble" },
+    " on a dream or a symbol and i come over to it: whatever you type to me then is about that card.",
   ],
   [
     "psst: you can type to me in the box below. ask where something is in your journal, or for your flying dreams of last month, and i will answer with links that take you there.",

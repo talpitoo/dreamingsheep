@@ -3,16 +3,19 @@ import type { ReadingPartial, SheepSilence } from "./interpretation"
 // The opt-in's label, rendered as before + never (bold) + after + "More in the Privacy Policy." (a
 // link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08). It is the
 // consent text, and the consent is all or nothing (maintainer, 2026-12-10): it says first that
-// anything in the journal can be sent, then the two things that send (a card's own button, and
-// typing) with what each sends, what never is sent, and that nothing is stored. Change it together
-// with the Privacy Policy, the Terms, the FAQ card and the blog post (CLAUDE.md).
+// anything in the journal can be sent, then the two things that send (the "interpret" link in
+// the sheep's bubble, and typing) with what each sends, that a card's speech bubble button sends
+// nothing by itself (maintainer, 2026-12-11), what never is sent, and that nothing is stored.
+// Change it together with the Privacy Policy, the Terms, the FAQ card and the blog post
+// (CLAUDE.md).
 export const SETTINGS_LABEL = {
   before:
-    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you click its speech bubble button, and answers what you type to it with your journal in front of it. " +
+    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you ask it to, and answers what you type to it with your journal in front of it. " +
     "By ticking this you confirm that you are 18 or older and agree that anything in your dream journal can be sent to our AI provider: " +
     "your dreams (title, text, date, time of day, mood, type, recall, favorite and symbols), your symbols with your notes on them, " +
-    "and the numbers the site counts from them. It is all or nothing, and it is sent only when you ask. " +
-    "When you click the button on a dream: that dream. When you click it on a symbol: that symbol with its most recent dreams, " +
+    "and the numbers the site counts from them. It is all or nothing, and it is sent only when you ask: " +
+    "the speech bubble button on a card only brings the sheep to that card and sends nothing. " +
+    'When you click "interpret this dream" in its bubble: that dream. When you click "interpret this symbol": that symbol with its most recent dreams, ' +
     "as many as fit (up to 200). When you type to it: what you type, the conversation so far (the last ten exchanges), the date, " +
     "the page you are on with what it shows, your symbols, your journal's numbers and your most recent dreams, as many as fit (up to 200). ",
   never: "Your email and username are never sent.",
@@ -109,9 +112,9 @@ export function aroundIconText(copy: { before: string; after: string }): string 
 }
 // The FAQ's sheep, under "What is the electric sheep?": a public page, so text and the icon only
 export const FAQ_SHEEP = {
-  before: "like this, tada! i hang out on a card, and when you click its ",
+  before: "like this, tada! click the ",
   after:
-    " button my interpretation appears in a bubble just like this one. you can type back, too.",
+    " button on a card and i come over to it. ask me to interpret it, or type whatever you want to know, and my answer appears in a bubble just like this one.",
 }
 // The home page's sheep (logged out, a public page): it says the site's numbers, and its footer
 // introduces it by its name (issue #49: "the electric sheep, your dream copilot, not an oracle",
@@ -135,13 +138,15 @@ export const TERMS_SHEEP =
 export const SETTINGS_SHEEP = {
   off: {
     before:
-      "tick the box and i become your dream copilot: a box to type in appears in my bubble, on every page, and each of your dreams and of your own symbols gets a  ",
-    after: " button that asks me to interpret it. until then i only hand out tips.",
+      "tick the box and i become your dream copilot: a box to type in appears in my bubble, on every page, and each of your dreams and symbols gets a ",
+    after:
+      " button that brings me over to it, to interpret it or to answer what you ask about it. until then i only hand out tips.",
   },
   on: {
     before:
       "i am switched on: type to me in the box below, on any page of your journal, or click the ",
-    after: " button on a dream or on one of your symbols and i will interpret it.",
+    after:
+      " button on a dream or a symbol and i come over, ready to interpret it or to talk about it.",
   },
 }
 // Under every other card of Settings the sheep says what that card is for, and nothing else: on
@@ -182,12 +187,29 @@ export const WELCOME_SHEEP: (
 export function welcomeText(): string {
   return WELCOME_SHEEP.map((part) => (typeof part === "string" ? part : part.link)).join("")
 }
-// A card's speech bubble button: one icon, an hourglass while the answer is on its way. `asking`
-// also names the page loader in the bubble while the sheep thinks, about a card or about what was
-// typed
+// A card's speech bubble button brings the sheep to that card, and that is all it does: it sends
+// nothing (maintainer, 2026-12-11). `asking` names the page loader in the bubble while the sheep
+// thinks, about a card or about what was typed
 export const BUTTON_LABELS = {
-  ask: "ask the electric sheep",
+  call: "bring the electric sheep here",
   asking: "the electric sheep is thinking",
+}
+// What the sheep says on the card it was brought to (that card's speech bubble button, its
+// "… more" or a link), for those who opted in: before + the link that asks for the careful
+// interpretation, counted on its own (interpretDream / interpretSymbol) + after. The same link
+// stands alone under a conversation. A built-in symbol has no interpretation, only the chat.
+export const CARD_HINT = {
+  dream: {
+    before: "i can interpret this dream for you: ",
+    link: "interpret this dream",
+    after: ". or ask me anything about it in the box below.",
+  },
+  symbol: {
+    before: "i can interpret this symbol from the dreams that carry it: ",
+    link: "interpret this symbol",
+    after: ". or ask me anything about it in the box below.",
+  },
+  builtIn: "this one is a built-in symbol: ask me anything about it in the box below.",
 }
 // The chat box in the sheep's bubble, for those who opted in: a field, a send button and, while
 // there is a conversation, the ✕ that forgets it

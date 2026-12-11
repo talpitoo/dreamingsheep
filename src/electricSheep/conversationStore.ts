@@ -14,7 +14,7 @@ import {
 // Where the conversation with the electric sheep lives: in the browser tab, and nowhere else
 // (issue #49). One store for the whole tab, mirrored into the tab's `sessionStorage` under the
 // user's own key so a reload keeps it. It belongs to the page it was started on and is forgotten
-// on any other (`useCopilot`), by ✕, by a new speech bubble click, on logout and account deletion
+// on any other (`useCopilot`), by ✕, on logout and account deletion
 // (`forgetDeviceData`), and when the user changes under an open tab (`OfflineSupport`). Two tabs
 // are two conversations.
 
@@ -54,6 +54,8 @@ function isMessage(value: unknown): value is ChatMessage {
   if (!isRecord(value)) return false
   if (value.from === "you") return typeof value.text === "string"
   if (value.from !== "sheep") return false
+  // the card an interpretation is of, where there is one
+  if (value.of !== undefined && !isAbout(value.of)) return false
   if ("silence" in value)
     return typeof value.silence === "string" && SILENCES.includes(value.silence)
   return (
@@ -65,20 +67,18 @@ function isMessage(value: unknown): value is ChatMessage {
 }
 
 // What the storage holds for this user. Anything that lost its shape reads as no conversation at
-// all, and it never comes back waiting: the request a reload interrupted is gone. So is a card
-// whose answer never came: with nothing said there is no conversation, about anything. One
-// without the page it belongs to (an address on this site) belongs nowhere, and is none. Never
-// throws.
+// all, and it never comes back waiting: the request a reload interrupted is gone. With nothing
+// said there is no conversation. One without the page it belongs to (an address on this site)
+// belongs nowhere, and is none; so is one in the shape of an earlier build (`v`). Never throws.
 export function readConversation(storage: KeyValueStorage, userId: number): Conversation {
   try {
     const stored: unknown = JSON.parse(storage.getItem(chatKey(userId)) ?? "null")
-    if (!isRecord(stored) || stored.v !== 2) return NO_CONVERSATION
-    const { about, page, messages } = stored
-    if (about !== null && !isAbout(about)) return NO_CONVERSATION
+    if (!isRecord(stored) || stored.v !== 3) return NO_CONVERSATION
+    const { page, messages } = stored
     if (typeof page !== "string" || !/^\/(?!\/)/.test(page)) return NO_CONVERSATION
     if (!Array.isArray(messages) || !messages.every(isMessage)) return NO_CONVERSATION
     if (messages.length === 0) return NO_CONVERSATION
-    return { about, page, messages, pending: false }
+    return { page, messages, pending: false }
   } catch {
     return NO_CONVERSATION
   }
@@ -91,9 +91,8 @@ export function writeConversation(
   conversation: Conversation
 ): void {
   try {
-    // nothing said yet (a card's button was just clicked, and its answer is on its way) is
-    // nothing to keep: a reload then must not leave a card behind that the next typed message
-    // would send along without a word of it on the screen
+    // nothing said yet (an interpretation was just asked for, and it is on its way) is nothing
+    // to keep
     if (conversation.messages.length === 0) {
       storage.removeItem(chatKey(userId))
       return
@@ -101,8 +100,7 @@ export function writeConversation(
     storage.setItem(
       chatKey(userId),
       JSON.stringify({
-        v: 2,
-        about: conversation.about,
+        v: 3,
         page: conversation.page,
         messages: conversation.messages.slice(-MAX_STORED_MESSAGES),
       })

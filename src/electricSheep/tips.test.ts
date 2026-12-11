@@ -100,9 +100,17 @@ describe("the tips pool", () => {
 
   it("opted in, it points at its button and does not invite", () => {
     const pool = tipPool(all)
-    expect(pool.some((tip) => tip.some((part) => typeof part !== "string" && "icon" in part))).toBe(
-      true
+    const pointing = pool.filter((tip) =>
+      tip.some((part) => typeof part !== "string" && "icon" in part)
     )
+    expect(pointing.length).toBeGreaterThan(0)
+    // the button brings the sheep to a card (maintainer, 2026-12-11): a tip that promises an
+    // interpretation names the second tap too, the link in the bubble
+    for (const tip of pointing) {
+      const text = tipText(tip)
+      if (/interpret/.test(text)) expect(text, text).toMatch(/interpret this (dream|symbol)/)
+    }
+    expect(pointing.some((tip) => /whatever you type/.test(tipText(tip)))).toBe(true)
     expect(
       pool.some((tip) => tipLinks(tip).some((link) => link.pathname === "/privacy-policy"))
     ).toBe(false)

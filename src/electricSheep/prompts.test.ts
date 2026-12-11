@@ -468,7 +468,7 @@ it("the system prompt no longer says an interpretation is saved, or that nobody 
   // it still answers as if nothing followed
   expect(SYSTEM_PROMPT).toContain("never ask for more details and never offer to continue")
 })
-it("the dream a conversation is about is the dream as an interpretation sends it, minus the ask", () => {
+it("the dream the sheep was brought to is the dream as an interpretation sends it, minus the ask", () => {
   const about = buildDreamAbout(DREAM, JOURNAL)
   const { user } = buildDreamPrompt(DREAM, JOURNAL)
   const itself = user.slice(user.indexOf("Title:"), user.indexOf("</dream>") + "</dream>".length)
@@ -477,13 +477,13 @@ it("the dream a conversation is about is the dream as an interpretation sends it
   expect(about).not.toContain("Read this dream.")
   expect(about).not.toContain(ANSWER_IN_ENGLISH)
 })
-it("a long dream a conversation is about is cut where an interpretation cuts it, and says so", () => {
+it("a long dream the sheep was brought to is cut where an interpretation cuts it, and says so", () => {
   const long = { ...DREAM, description: "a".repeat(MAX_DREAM_CHARS) + "TAIL" }
   const about = buildDreamAbout(long, JOURNAL)
   expect(about).not.toContain("TAIL")
   expect(about).toContain("it was cut here for length")
 })
-it("the symbol a conversation is about: its name, its note and its counts, never its dreams", () => {
+it("the symbol the sheep was brought to: its name, its note and its counts, never its dreams", () => {
   const about = buildSymbolAbout({
     name: "red room",
     description: "where it started",
@@ -498,7 +498,7 @@ it("the symbol a conversation is about: its name, its note and its counts, never
     "The dreamer's own note on it: none"
   )
 })
-it("the symbol a conversation is about is capped like a symbol that is read", () => {
+it("the symbol the sheep was brought to is capped like a symbol that is read", () => {
   const about = buildSymbolAbout({
     name: "n".repeat(MAX_SYMBOL_NAME_CHARS) + "NAMETAIL",
     description: "d".repeat(MAX_SYMBOL_NOTE_CHARS) + "NOTETAIL",
@@ -511,13 +511,28 @@ it("the symbol a conversation is about is capped like a symbol that is read", ()
 
 // The sheep's "brain" (maintainer, 2026-12-10): the card the sheep stands on is in front of
 // whoever types, so it goes with a typed message even when its button was never clicked
-it("a dream's card the sheep only stands on says that nobody asked about it", () => {
+it("a dream's card the sheep only rests on says that nobody asked about it", () => {
   const standing = buildDreamAbout(DREAM, JOURNAL, { asked: false })
-  expect(standing).toMatch(/card you stand on/)
+  expect(standing).toMatch(/card you rest on/)
   expect(standing).toMatch(/Nobody asked you about it/)
-  expect(standing).not.toContain("this conversation is about")
+  expect(standing).not.toContain("they brought you to")
   expect(standing).toContain("owl (in 7 of 143 dreams)")
-  expect(buildDreamAbout(DREAM, JOURNAL)).toContain("this conversation is about")
+  // brought there (the card's speech bubble button, its "… more" or a link): what is typed is
+  // about that card. One chat goes from card to card, so no card is "what the chat is about"
+  const brought = buildDreamAbout(DREAM, JOURNAL)
+  expect(brought).toContain("The dream on the card they brought you to")
+  expect(brought).not.toMatch(/Nobody asked|conversation is about/)
+})
+// "less" folds a card's text and leaves the sheep on it (maintainer, 2026-12-11): the block
+// holds the card whole, and never says that it is expanded on their screen
+it("no card is introduced as expanded: its own less can fold it under the sheep", () => {
+  const symbol = { name: "red room", description: "where it started", dreams: 12, totalDreams: 143 }
+  for (const how of [{ asked: false }, { asked: true }, {}]) {
+    expect(buildDreamAbout(DREAM, JOURNAL, how)).not.toMatch(/expanded/)
+    expect(buildSymbolAbout(symbol, how)).not.toMatch(/expanded/)
+  }
+  expect(buildSymbolAbout(symbol)).toContain("The symbol on the card they brought you to")
+  expect(buildSymbolAbout(symbol)).not.toMatch(/conversation is about/)
 })
 it("in a typed message a dream's day is the day where the dreamer lives", () => {
   const stored = { ...DREAM, dreamAt: new Date("2026-12-02T23:00:00.000Z") }
@@ -552,7 +567,7 @@ it("a built-in symbol is a card too: it says that it is the site's, with the sit
     },
     { asked: false }
   )
-  expect(about).toMatch(/card you stand on/)
+  expect(about).toMatch(/card you rest on/)
   expect(about).toContain("a built-in symbol of the site")
   expect(about).toContain("Symbol: water")
   expect(about).toContain("The site's own text on it: the sea, a river, rain")

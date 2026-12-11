@@ -144,7 +144,7 @@ export const material = (text: string) =>
   text.replace(LONE_SURROGATE, "").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 
 // The dream as it is sent: its facts, the journal's numbers and its text between tags. The same
-// lines whether it is read (its speech bubble button) or a typed message is about it.
+// lines whether it is read (the "interpret this dream" link) or a typed message is about it.
 function dreamLines(
   dream: DreamForPrompt,
   journal: JournalNumbers,
@@ -194,9 +194,11 @@ export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers)
   }
 }
 
-// How a card is introduced in a typed message. `asked`: its own speech bubble button started the
-// conversation (the default). Otherwise the sheep only stands on it: it is expanded in front of
-// whoever types, and that is all (maintainer, 2026-12-10: the card in view is page context).
+// How a card is introduced in a typed message. `asked`: the sheep was brought to it, by the
+// card's speech bubble button, its "… more" or a link (the default): what is typed is about it.
+// Otherwise the sheep only rests on it: it is in front of whoever types, and that is all
+// (maintainer, 2026-12-10: the card in view is page context). Never "expanded": the card's own
+// "less" folds its text under the sheep, and the block holds it whole either way.
 export type CardHow = { asked?: boolean; dayOf?: DayOf }
 const STANDING = "Nobody asked you about it: it is what they are looking at."
 
@@ -217,8 +219,8 @@ export function buildDreamAbout(
   }
   return [
     how.asked === false
-      ? `The dream on the card you stand on, which is expanded in front of them, as they wrote it down. ${STANDING}`
-      : "The dream this conversation is about, as they wrote it down:",
+      ? `The dream on the card you rest on, which is in front of them, as they wrote it down. ${STANDING}`
+      : "The dream on the card they brought you to, which is in front of them, as they wrote it down:",
     "",
     ...dreamLines(safe, journal, how.dayOf).lines,
   ].join("\n")
@@ -244,8 +246,8 @@ export function buildSymbolAbout(
     : "one they made up for their own journal"
   return [
     how.asked === false
-      ? `The symbol on the card you stand on, which is expanded in front of them: ${whose}. ${STANDING}`
-      : `The symbol this conversation is about, ${whose}:`,
+      ? `The symbol on the card you rest on, which is in front of them: ${whose}. ${STANDING}`
+      : `The symbol on the card they brought you to, which is in front of them, ${whose}:`,
     "",
     `Symbol: ${material(clip(symbol.name, MAX_SYMBOL_NAME_CHARS).text)}`,
     `${symbol.builtIn ? "The site's own text on it" : "The dreamer's own note on it"}: ${

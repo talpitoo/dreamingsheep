@@ -2,18 +2,60 @@ import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { Alert, Typography } from "@mui/material"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
-import { silenceKind, type Conversation } from "src/electricSheep/conversation"
-import { BUBBLE_CAPTION, BUTTON_LABELS, silenceText } from "src/electricSheep/copy"
+import {
+  interpretedHere,
+  silenceKind,
+  type About,
+  type Conversation,
+} from "src/electricSheep/conversation"
+import { BUBBLE_CAPTION, BUTTON_LABELS, CARD_HINT, silenceText } from "src/electricSheep/copy"
 import { ChatBox } from "src/electricSheep/components/ChatBox"
 import { SheepCaption, type SheepBubbleProps } from "src/electricSheep/components/SheepBubble"
 import type { Copilot } from "src/electricSheep/components/useCopilot"
 
-// A shrug's line: a card's button and a typed message each have their own (the card's "too thin"
-// names what was thin, a typed message's limit is its own day's count)
+// A shrug's line: an interpretation and a typed message each have their own (the card's "too
+// thin" names what was thin, a typed message's limit is its own day's count)
 function shrug(conversation: Conversation, index: number): string {
   const message = conversation.messages[index]
   if (!message || message.from !== "sheep" || !("silence" in message)) return ""
-  return silenceText(silenceKind(conversation, index), message.silence)
+  return silenceText(silenceKind(conversation.messages, index), message.silence)
+}
+
+// The card the sheep was brought to (its speech bubble button, its "… more" or a link), for
+// those who opted in: what its bubble offers there
+export interface CardOffer {
+  about: About
+  builtIn?: boolean // a built-in symbol: there is no interpretation of it, only the chat
+}
+
+// "interpret this dream" / "interpret this symbol": the one control that asks for the careful
+// interpretation of a card (interpretDream / interpretSymbol, counted on their own). It reads as
+// a link of the line it stands in, and is a button: it leads nowhere, it asks.
+function InterpretLink({ about, onInterpret }: { about: About; onInterpret: () => void }) {
+  return (
+    <button
+      type="button"
+      data-interpret={about.kind}
+      onClick={onInterpret}
+      className="m-0 p-0 border-0 bg-transparent cursor-pointer text-mui-primary [font:inherit] hover:underline"
+    >
+      {CARD_HINT[about.kind].link}
+    </button>
+  )
+}
+
+// What the sheep says on the card it was brought to, while nothing is said yet: that it can
+// interpret it (the link asks, at once) and that anything else goes into the box below
+function CardHint({ offer, onInterpret }: { offer: CardOffer; onInterpret: () => void }) {
+  if (offer.builtIn) return <Typography variant="body2">{CARD_HINT.builtIn}</Typography>
+  const copy = CARD_HINT[offer.about.kind]
+  return (
+    <Typography variant="body2">
+      {copy.before}
+      <InterpretLink about={offer.about} onInterpret={onInterpret} />
+      {copy.after}
+    </Typography>
+  )
 }
 
 // The conversation, oldest first: what you typed and what the sheep said, each as a plain text
@@ -94,17 +136,40 @@ export function SheepThread({ conversation }: { conversation: Conversation }) {
 
 // What the bubble of a sheep on the tour holds: its quiet line (a tip, or the line written for
 // its spot) while nothing is said, the conversation otherwise; and under it, for those who opted
-// in, the caption that an AI said this (once there is an answer) and the chat box.
+// in, the caption that an AI said this (once there is an answer) and the chat box. On a card it
+// was brought to (`offer`, opted in only) the quiet line is the offer to interpret that card, and
+// under a conversation the same link stands alone until that card was interpreted in it.
 export function sheepTalk(
   copilot: Copilot,
   quiet: ReactNode,
-  quietKind: "tip" | "says"
+  quietKind: "tip" | "says",
+  offer?: CardOffer | null
 ): Pick<SheepBubbleProps, "kind" | "children" | "footer"> {
   const { conversation, enabled, talking } = copilot
   const answered = talking && conversation.messages.some((message) => message.from === "sheep")
+  const offered = enabled && offer ? offer : null
+  const interpret = offered ? () => copilot.interpret(offered.about) : undefined
+  const again =
+    offered &&
+    !offered.builtIn &&
+    !conversation.pending &&
+    !interpretedHere(conversation.messages, offered.about)
   return {
-    kind: !talking ? quietKind : conversation.pending ? "waiting" : "thread",
-    children: talking ? <SheepThread conversation={conversation} /> : quiet,
+    kind: talking ? (conversation.pending ? "waiting" : "thread") : offered ? "hint" : quietKind,
+    children: talking ? (
+      <>
+        <SheepThread conversation={conversation} />
+        {again && interpret && (
+          <Typography variant="body2" className="mt-3">
+            <InterpretLink about={offered.about} onInterpret={interpret} />
+          </Typography>
+        )}
+      </>
+    ) : offered && interpret ? (
+      <CardHint offer={offered} onInterpret={interpret} />
+    ) : (
+      quiet
+    ),
     footer: enabled ? (
       // CardActions is a row: one child as wide as the bubble
       <div className="w-full">

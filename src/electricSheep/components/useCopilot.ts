@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react"
 import Router, { useRouter } from "next/router"
 import { rpcFetch } from "src/core/rpc-client"
 import { isBrowserOnline } from "src/core/offline/onlineStatus"
+import { linkedCardId } from "src/core/cardLink"
 import { interpretDream } from "src/dreams/client"
 import { interpretSymbol } from "src/symbols/client"
 import { sayToElectricSheep } from "src/electricSheep/client"
@@ -25,9 +26,9 @@ import type { TipContext } from "src/electricSheep/tips"
 
 export interface Copilot {
   conversation: Conversation
-  enabled: boolean // opted in and online: the chat box shows, and the cards' buttons ask
+  enabled: boolean // opted in and online: the chat box shows, and the cards have their button
   talking: boolean // there is a thread to show: something was said, or an answer is on its way
-  startAbout: (about: About) => void // a card's speech bubble button: sends that card, at once
+  interpret: (about: About) => void // the "interpret" link in the bubble: sends that card
   say: (text: string) => boolean // what was typed; false when nothing went out
   forget: () => void // ✕
 }
@@ -36,10 +37,17 @@ export interface Copilot {
 // after a newer question or on another page is nobody's and is dropped.
 let ticket = 0
 
-function interpreted(kind: About["kind"], result: InterpretResult): ChatMessage {
+// an interpretation, or its shrug, says which card it is of
+function interpreted(of: About, result: InterpretResult): ChatMessage {
   return result.ok
-    ? { from: "sheep", text: result.text, links: [], note: partialNote(kind, result.partial) }
-    : { from: "sheep", silence: result.reason }
+    ? {
+        from: "sheep",
+        text: result.text,
+        links: [],
+        note: partialNote(of.kind, result.partial),
+        of,
+      }
+    : { from: "sheep", silence: result.reason, of }
 }
 function answered(result: SayResult): ChatMessage {
   return result.ok
@@ -47,13 +55,18 @@ function answered(result: SayResult): ChatMessage {
     : { from: "sheep", silence: result.reason }
 }
 
-// The conversation with the electric sheep, and the two ways to move it on (issue #49): a card's
-// speech bubble button, which sends that dream or symbol and nothing typed, and the chat box,
-// which sends what was typed with the conversation so far and the names of what is on screen
-// (the server adds the journal: sheepSight.ts). One thing is asked at a time. Both ask
-// with a plain request, not a react-query mutation: one started offline would not fail, it would
-// wait and go out on reconnect, behind the user's back. Offline, and without the opt-in, there is
+// The conversation with the electric sheep, and the two ways to move it on (issue #49): the
+// "interpret this dream" / "interpret this symbol" link in the bubble of a sheep that was brought
+// to a card, which sends that dream or symbol and nothing typed, and the chat box, which sends
+// what was typed with the conversation so far and the names of what is on screen (the server
+// adds the journal: sheepSight.ts). A card's speech bubble button is neither: it brings the
+// sheep and sends nothing (maintainer, 2026-12-11). One thing is asked at a time. Both ask with a
+// plain request, not a react-query mutation: one started offline would not fail, it would wait
+// and go out on reconnect, behind the user's back. Offline, and without the opt-in, there is
 // nothing: `tour` is whoever is on the tour (TipSheep's `useTour`), null until they are known.
+//
+// One chat per page: the sheep carries it from card to card, an interpretation is one more answer
+// in it, and each typed message is about the card the sheep was brought to at that moment.
 //
 // A conversation belongs to the page it was started on (maintainer, 2026-12-10): a link that
 // leads to another page, or any other way there, ends it, and the chat starts again. A reload of
@@ -106,17 +119,18 @@ export function useCopilot(tour: TipContext | null): Copilot {
     [dispatch]
   )
 
-  const startAbout = useCallback(
+  const interpret = useCallback(
     (about: About) => {
       // the live values: the rendered ones can be a render behind the connection, or a click
       if (!enabled || !isBrowserOnline()) return
       if (conversationOn(currentConversation(), pathname).pending) return
-      if (!dispatch({ type: "started", page: pathname, about }).pending) return // nobody is logged in
+      // what was said so far stays: the interpretation is the chat's next answer
+      if (!dispatch({ type: "asked", page: pathname }).pending) return // nobody is logged in
       const { key } = about.kind === "dream" ? interpretDream : interpretSymbol
       // the card is named by its id, and that is all that is sent: the server reads the row
       wait(
         rpcFetch(key, { id: about.id }).then((result: InterpretResult) =>
-          interpreted(about.kind, result)
+          interpreted(about, result)
         )
       )
     },
@@ -131,19 +145,23 @@ export function useCopilot(tour: TipContext | null): Copilot {
       if (conversationOn(currentConversation(), pathname).pending) return false
       const next = dispatch({ type: "said", page: pathname, text })
       if (!next.pending) return false
+      // What is on screen, by name only (ids, a day, the filters of the address): the card the
+      // sheep stands on, the cards in view, what Search finds and Stats draws. The server reads
+      // the rows itself, along with the journal (sheepSight.ts).
+      const view = currentPageView()
+      // The card the sheep was brought to (its speech bubble button, its "… more" or a link:
+      // the address names it), as it is now: what is typed is about that card. A card the sheep
+      // only rests on goes along in the view, and nobody asked about it.
+      const card = view.card ?? null
+      const about = card !== null && linkedCardId(Router.query) === String(card.id) ? card : null
       wait(
         rpcFetch(sayToElectricSheep.key, {
           text,
           history: history(next.messages), // what was said before; the new message is `text`
           page: linkPageOf(pathname),
-          // the card a button started this conversation about; one that was typed from the
-          // start is about none
-          about: next.about,
+          about,
           today: localDay(new Date()),
-          // What is on screen, by name only (ids, a day, the filters of the address): the card
-          // the sheep stands on, the cards in view, what Search finds and Stats draws. The
-          // server reads the rows itself, along with the journal (sheepSight.ts).
-          view: currentPageView(),
+          view,
           // for the day a dream is on: one written down for another day is stored at this
           // zone's midnight. It never reaches the model.
           zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -159,5 +177,5 @@ export function useCopilot(tour: TipContext | null): Copilot {
     dispatch({ type: "forgotten" })
   }, [dispatch])
 
-  return { conversation, enabled, talking, startAbout, say, forget }
+  return { conversation, enabled, talking, interpret, say, forget }
 }

@@ -8,6 +8,7 @@ import {
   cleanMessage,
   conversationOn,
   history,
+  interpretedHere,
   jumpTarget,
   linkPageOf,
   localDay,
@@ -25,38 +26,36 @@ const PAGE = "/dreams"
 describe("nextConversation", () => {
   // the page goes away (a reload, a full-page link) with an answer on its way: what was asked
   // and not answered is taken back, and nothing is left waiting or shrugging
-  it("abandoned: a card's button that got no answer leaves no conversation", () => {
-    const asked: Conversation = {
-      about: { kind: "dream", id: 1 },
-      page: PAGE,
-      messages: [],
-      pending: true,
-    }
+  it("abandoned: an interpretation that got no answer leaves the chat as it was", () => {
+    const asked: Conversation = { page: PAGE, messages: [], pending: true }
     expect(nextConversation(asked, { type: "abandoned" })).toEqual(NO_CONVERSATION)
+    // asked for in the middle of a chat: nothing was typed for it, so nothing is taken back
+    const later: Conversation = { page: PAGE, messages: [you("hi"), sheep("baa")], pending: true }
+    expect(nextConversation(later, { type: "abandoned" })).toEqual({
+      page: PAGE,
+      messages: [you("hi"), sheep("baa")],
+      pending: false,
+    })
   })
 
   it("abandoned: a typed question that got no answer is taken back, the rest stays", () => {
-    const about = { kind: "symbol" as const, id: 7 }
     const asked: Conversation = {
-      about,
       page: PAGE,
       messages: [sheep("baa"), you("and?"), sheep("baa baa"), you("and then?")],
       pending: true,
     }
     expect(nextConversation(asked, { type: "abandoned" })).toEqual({
-      about,
       page: PAGE,
       messages: [sheep("baa"), you("and?"), sheep("baa baa")],
       pending: false,
     })
     // the first thing typed: nothing is left at all
-    const first: Conversation = { about: null, page: PAGE, messages: [you("hi")], pending: true }
+    const first: Conversation = { page: PAGE, messages: [you("hi")], pending: true }
     expect(nextConversation(first, { type: "abandoned" })).toEqual(NO_CONVERSATION)
   })
 
   it("abandoned: with nothing on its way, nothing changes", () => {
     const settled: Conversation = {
-      about: null,
       page: PAGE,
       messages: [you("hi"), sheep("baa")],
       pending: false,
@@ -65,51 +64,52 @@ describe("nextConversation", () => {
     expect(nextConversation(NO_CONVERSATION, { type: "abandoned" })).toBe(NO_CONVERSATION)
   })
 
-  it("a speech bubble click starts over, about that card, and waits", () => {
+  // "interpret this dream" in the bubble: one chat per page (maintainer, 2026-12-11), so what
+  // was said stays, and the interpretation is added to it
+  it("asking for an interpretation keeps what was said, and waits", () => {
     const talking: Conversation = {
-      about: { kind: "dream", id: 1 },
       page: PAGE,
-      messages: [you("hi")],
+      messages: [you("hi"), sheep("baa")],
       pending: false,
     }
-    expect(
-      nextConversation(talking, { type: "started", page: PAGE, about: { kind: "symbol", id: 7 } })
-    ).toEqual({
-      about: { kind: "symbol", id: 7 },
+    expect(nextConversation(talking, { type: "asked", page: PAGE })).toEqual({
+      page: PAGE,
+      messages: [you("hi"), sheep("baa")],
+      pending: true,
+    })
+    // the first thing in a chat: nothing said yet, and waiting
+    expect(nextConversation(NO_CONVERSATION, { type: "asked", page: PAGE })).toEqual({
       page: PAGE,
       messages: [],
       pending: true,
     })
   })
 
-  it("typing keeps the card the conversation is about, and one thing is asked at a time", () => {
+  it("one thing is asked at a time", () => {
     const said = nextConversation(NO_CONVERSATION, {
       type: "said",
       page: PAGE,
       text: "where are my flying dreams?",
     })
     expect(said).toEqual({
-      about: null,
       page: PAGE,
       messages: [you("where are my flying dreams?")],
       pending: true,
     })
     expect(nextConversation(said, { type: "said", page: PAGE, text: "again" })).toBe(said)
-    // a speech bubble click while it waits asks nothing either
-    expect(
-      nextConversation(said, { type: "started", page: PAGE, about: { kind: "dream", id: 2 } })
-    ).toBe(said)
+    // an interpretation asked for while it waits asks nothing either
+    expect(nextConversation(said, { type: "asked", page: PAGE })).toBe(said)
+    const asked = nextConversation(NO_CONVERSATION, { type: "asked", page: PAGE })
+    expect(nextConversation(asked, { type: "said", page: PAGE, text: "and?" })).toBe(asked)
 
-    const aboutADream: Conversation = {
-      about: { kind: "dream", id: 1 },
+    const interpreted: Conversation = {
       page: PAGE,
       messages: [sheep("a door too many.")],
       pending: false,
     }
     expect(
-      nextConversation(aboutADream, { type: "said", page: PAGE, text: "which door?" })
+      nextConversation(interpreted, { type: "said", page: PAGE, text: "which door?" })
     ).toEqual({
-      about: { kind: "dream", id: 1 },
       page: PAGE,
       messages: [sheep("a door too many."), you("which door?")],
       pending: true,
@@ -125,32 +125,25 @@ describe("nextConversation", () => {
       note: null,
     }
     expect(nextConversation(waiting, { type: "answered", message: answer })).toEqual({
-      about: null,
       page: PAGE,
       messages: [you("baa?"), answer],
       pending: false,
     })
     const shrug: ChatMessage = { from: "sheep", silence: "limit" }
     expect(nextConversation(waiting, { type: "answered", message: shrug })).toEqual({
-      about: null,
       page: PAGE,
       messages: [you("baa?"), shrug],
       pending: false,
     })
     expect(nextConversation(waiting, { type: "failed" })).toEqual({
-      about: null,
       page: PAGE,
       messages: [you("baa?"), { from: "sheep", silence: "unavailable" }],
       pending: false,
     })
   })
 
-  it("✕ forgets everything, the card too, even while it waits", () => {
-    const waiting = nextConversation(NO_CONVERSATION, {
-      type: "started",
-      page: PAGE,
-      about: { kind: "dream", id: 1 },
-    })
+  it("✕ forgets everything, even while it waits", () => {
+    const waiting = nextConversation(NO_CONVERSATION, { type: "asked", page: PAGE })
     expect(nextConversation(waiting, { type: "forgotten" })).toBe(NO_CONVERSATION)
   })
 
@@ -165,7 +158,7 @@ describe("nextConversation", () => {
   })
 
   it("never changes the state it was given", () => {
-    const before: Conversation = { about: null, page: PAGE, messages: [you("a")], pending: true }
+    const before: Conversation = { page: PAGE, messages: [you("a")], pending: true }
     const copy = JSON.parse(JSON.stringify(before))
     nextConversation(before, { type: "answered", message: sheep("b") })
     expect(before).toEqual(copy)
@@ -176,7 +169,6 @@ describe("nextConversation", () => {
 // the chat starts again.
 describe("a conversation and its page", () => {
   const onDreams: Conversation = {
-    about: { kind: "dream", id: 1 },
     page: "/dreams",
     messages: [sheep("a door too many."), you("which?"), sheep("the red one.")],
     pending: false,
@@ -189,24 +181,28 @@ describe("a conversation and its page", () => {
     expect(conversationOn(NO_CONVERSATION, "/dreams")).toBe(NO_CONVERSATION)
   })
 
-  it("what is typed on another page starts a new one: no card, nothing said before", () => {
+  it("what is typed on another page starts a new one: nothing said before", () => {
     expect(
       nextConversation(onDreams, { type: "said", page: "/symbols", text: "and here?" })
-    ).toEqual({ about: null, page: "/symbols", messages: [you("and here?")], pending: true })
+    ).toEqual({ page: "/symbols", messages: [you("and here?")], pending: true })
+    // and so does an interpretation asked for there
+    expect(nextConversation(onDreams, { type: "asked", page: "/symbols" })).toEqual({
+      page: "/symbols",
+      messages: [],
+      pending: true,
+    })
   })
 
   it("an answer still on its way on the page that was left holds nothing back", () => {
     const waiting: Conversation = { ...onDreams, messages: [you("hm?")], pending: true }
     expect(
       nextConversation(waiting, { type: "said", page: "/symbols", text: "and here?" })
-    ).toEqual({ about: null, page: "/symbols", messages: [you("and here?")], pending: true })
-    expect(
-      nextConversation(waiting, {
-        type: "started",
-        page: "/symbols",
-        about: { kind: "symbol", id: 7 },
-      })
-    ).toEqual({ about: { kind: "symbol", id: 7 }, page: "/symbols", messages: [], pending: true })
+    ).toEqual({ page: "/symbols", messages: [you("and here?")], pending: true })
+    expect(nextConversation(waiting, { type: "asked", page: "/symbols" })).toEqual({
+      page: "/symbols",
+      messages: [],
+      pending: true,
+    })
   })
 
   it("a reload in the middle keeps the page", () => {
@@ -309,7 +305,7 @@ describe("history", () => {
     expect(history([{ from: "sheep", silence: "thin" }])).toEqual([])
   })
 
-  it("an answer to a speech bubble click has no question, and is kept while it fits", () => {
+  it("an interpretation has no question before it, and is kept while it fits", () => {
     expect(
       history([sheep("your dream has a door too many."), you("which?"), sheep("the red one.")])
     ).toEqual([
@@ -373,24 +369,44 @@ describe("the browser's own day", () => {
   })
 })
 
+// A shrug says what it could not do: read a dream, read a symbol, or answer what was typed. An
+// interpretation and its shrug carry the card they are of; an answer to what was typed does not.
 describe("silenceKind", () => {
-  const shrug: ChatMessage = { from: "sheep", silence: "limit" }
+  const typed: ChatMessage = { from: "sheep", silence: "limit" }
+  const ofDream: ChatMessage = { from: "sheep", silence: "thin", of: { kind: "dream", id: 1 } }
+  const ofSymbol: ChatMessage = { from: "sheep", silence: "thin", of: { kind: "symbol", id: 2 } }
 
-  it("a card's button was not answered: the shrug is about that dream or symbol", () => {
-    expect(silenceKind({ about: { kind: "dream", id: 1 }, messages: [shrug] }, 0)).toBe("dream")
-    expect(silenceKind({ about: { kind: "symbol", id: 2 }, messages: [shrug] }, 0)).toBe("symbol")
+  it("an interpretation was not given: the shrug is about that dream or symbol", () => {
+    expect(silenceKind([ofDream], 0)).toBe("dream")
+    expect(silenceKind([ofSymbol], 0)).toBe("symbol")
+    // in the middle of a chat too, whatever was typed around it
+    expect(silenceKind([you("hi"), sheep("baa"), ofSymbol, you("and?"), typed], 2)).toBe("symbol")
   })
 
   it("a typed message was not answered: the shrug is about what was typed", () => {
-    expect(silenceKind({ about: null, messages: [you("hi"), shrug] }, 1)).toBe("typed")
-    // in a conversation about a card too
-    const about = { kind: "symbol" as const, id: 2 }
-    expect(silenceKind({ about, messages: [sheep("baa"), you("and?"), shrug] }, 2)).toBe("typed")
-    // the card's own shrug stays the card's, whatever is typed after it
-    expect(silenceKind({ about, messages: [shrug, you("and?"), shrug] }, 0)).toBe("symbol")
+    expect(silenceKind([you("hi"), typed], 1)).toBe("typed")
+    expect(silenceKind([ofSymbol, you("and?"), typed], 2)).toBe("typed")
+    // the unavailable shrug of a request that failed carries no card either
+    expect(silenceKind([typed], 0)).toBe("typed")
+  })
+})
+
+// The bubble offers "interpret this dream" for the card the sheep was brought to, until that card
+// was interpreted in this very chat.
+describe("interpretedHere", () => {
+  const dream = { kind: "dream" as const, id: 1 }
+  const read: ChatMessage = { ...sheep("a door too many."), of: dream } as ChatMessage
+
+  it("is true once the chat holds an interpretation of that card", () => {
+    expect(interpretedHere([you("hi"), sheep("baa"), read], dream)).toBe(true)
+    expect(interpretedHere([read, you("which door?"), sheep("the red one.")], dream)).toBe(true)
   })
 
-  it("a shrug out of nowhere reads as a dream's", () => {
-    expect(silenceKind({ about: null, messages: [shrug] }, 0)).toBe("dream")
+  it("another card's interpretation, a shrug and a typed answer do not count", () => {
+    expect(interpretedHere([read], { kind: "dream", id: 2 })).toBe(false)
+    expect(interpretedHere([read], { kind: "symbol", id: 1 })).toBe(false)
+    expect(interpretedHere([{ from: "sheep", silence: "limit", of: dream }], dream)).toBe(false)
+    expect(interpretedHere([you("interpret it"), sheep("baa")], dream)).toBe(false)
+    expect(interpretedHere([], dream)).toBe(false)
   })
 })

@@ -48,8 +48,9 @@ describe("public pages", () => {
   })
 
   // The electric sheep, your dream copilot (issue #49): every text that describes it says that
-  // anything in the journal can be sent (the consent is all or nothing), when it is (a card's own
-  // button, and what is typed), and that nothing it says is stored.
+  // anything in the journal can be sent (the consent is all or nothing), when it is (the
+  // "interpret" link in the sheep's bubble, and what is typed: a card's speech bubble button only
+  // brings the sheep and sends nothing), and that nothing it says is stored.
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
   const LAST_UPDATED = "11 December 2026"
 
@@ -59,8 +60,14 @@ describe("public pages", () => {
     expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
     expect(text).toContain("your dream copilot")
     expect(text).toContain("Anthropic (Claude)")
-    // when something is sent: a card's own button, and typing
-    expect(text).toContain("speech bubble button")
+    // when something is sent: the bubble's "interpret" link, and typing; never the card's button
+    expect(text).toContain(
+      "The speech bubble button on a card only brings the sheep to that card and sends nothing"
+    )
+    expect(text).toContain('Clicking "interpret this dream" or "interpret this symbol"')
+    expect(text).not.toContain("Clicking the speech bubble button")
+    expect(text).not.toContain("whose button started the conversation")
+    expect(text).not.toContain("start a new one with a speech bubble")
     expect(text).toContain("what you typed")
     expect(text).toContain("the conversation so far")
     // the consent is all or nothing, and what goes with a message is listed with its budgets
@@ -88,6 +95,10 @@ describe("public pages", () => {
     expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
     expect(text).toContain("your dream copilot")
     expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toContain(
+      'It is sent only when you click "interpret this dream" or "interpret this symbol" in the electric sheep\'s bubble'
+    )
+    expect(text).not.toContain("speech bubble button")
     expect(text).toMatch(/or type to it \(what you type, the conversation so far/)
     expect(text).toMatch(/interpretations and answers are written by an AI/)
     expect(text).toMatch(/typed messages per day/)
@@ -113,6 +124,12 @@ describe("public pages", () => {
     expect(text).toMatch(/what you type to it/)
     expect(text).toContain(ALL_OR_NOTHING)
     expect(text).toContain("Type to the sheep, and what you type is sent with the conversation so")
+    // a card's button sends nothing: the link in the bubble does
+    expect(text).toContain(
+      "The speech bubble button on a dream or a symbol only brings the sheep over"
+    )
+    expect(text).toContain('Click "interpret this dream" or "interpret this symbol" in its bubble')
+    expect(card.text).not.toContain("when you click its speech bubble button")
   })
 
   it("the blog post on the electric sheep says which click sends what, and what never is", async () => {
@@ -121,7 +138,9 @@ describe("public pages", () => {
     })
     const text = await bodyText(page)
     expect(text).toContain("your dream copilot")
-    expect(text).toContain("Click the speech bubble button on a dream")
+    expect(text).toContain("brings the sheep over to it, and sends nothing")
+    expect(text).toContain('Click "interpret this dream" in its bubble, and that dream is sent')
+    expect(text).not.toContain("Click the speech bubble button on a dream")
     expect(text).toContain("all or nothing")
     expect(text).toContain(ALL_OR_NOTHING)
     expect(text).toMatch(/what you type is sent with the conversation so far/)

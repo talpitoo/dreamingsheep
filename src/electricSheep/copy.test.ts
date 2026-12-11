@@ -3,6 +3,8 @@ import { cardsOf } from "src/core/cards"
 import {
   BLOG_PATREON_SHEEP,
   BUBBLE_CAPTION,
+  BUTTON_LABELS,
+  CARD_HINT,
   FAQ_SHEEP,
   LANDING_SHEEP_SIGNATURE,
   PRIVACY_SHEEP,
@@ -75,8 +77,12 @@ describe("the copilot's name and its consent", () => {
     expect(label).toContain("your dream copilot")
     expect(label).toContain("18 or older")
     expect(label).toContain("our AI provider")
-    // the two things that send: a card's own button, and typing
-    expect(label).toContain("speech bubble button")
+    // the two things that send: asking for an interpretation in the sheep's bubble, and
+    // typing. A card's speech bubble button only brings the sheep (maintainer, 2026-12-11),
+    // and the label says that it sends nothing
+    expect(label).toMatch(/speech bubble button[^.]*sends nothing/)
+    expect(label).toContain(`"${CARD_HINT.dream.link}"`)
+    expect(label).toContain(`"${CARD_HINT.symbol.link}"`)
     expect(label).toContain("what you type")
     expect(label).toContain("the conversation so far")
     expect(SETTINGS_LABEL.never).toBe("Your email and username are never sent.")
@@ -90,9 +96,41 @@ describe("the copilot's name and its consent", () => {
     expect(label).toContain("anything in your dream journal can be sent")
     expect(label).toContain("your most recent dreams")
     expect(label).toContain("the page you are on with what it shows")
-    expect(label.indexOf("anything in your dream journal")).toBeLessThan(
-      label.indexOf("When you click")
-    )
+    expect(label.indexOf("anything in your dream journal")).toBeLessThan(label.indexOf("When you "))
+  })
+})
+
+// A card's speech bubble button brings the sheep to that card and sends nothing (maintainer,
+// 2026-12-11). The interpretation is one more tap, on a link in the sheep's bubble.
+describe("the card the sheep was brought to", () => {
+  it("the card's button says what it does: it brings the sheep, it asks nothing", () => {
+    expect(BUTTON_LABELS.call).toContain("electric sheep")
+    expect(BUTTON_LABELS.call).not.toMatch(/\b(ask|interpret)/)
+    expect("ask" in BUTTON_LABELS).toBe(false)
+  })
+
+  it("the sheep offers the interpretation as a link, and the chat for everything else", () => {
+    for (const kind of ["dream", "symbol"] as const) {
+      const hint = CARD_HINT[kind]
+      expect(hint.link).toBe(`interpret this ${kind}`)
+      const line = hint.before + hint.link + hint.after
+      expect(line).toContain("ask me")
+      expect(line).not.toContain("  ")
+      expect(line).not.toMatch(/\bI\b/)
+      expect(line).not.toMatch(/\bAI\b/)
+    }
+    // a built-in symbol has no interpretation of its own: the chat only
+    expect(CARD_HINT.builtIn).not.toContain("interpret")
+    expect(CARD_HINT.builtIn).toContain("ask me")
+    expect(CARD_HINT.builtIn).not.toMatch(/\bI\b/)
+  })
+
+  it("the lines that show the card's button say that it brings the sheep over", () => {
+    for (const copy of [FAQ_SHEEP, SETTINGS_SHEEP.on, SETTINGS_SHEEP.off]) {
+      const line = aroundIconText(copy)
+      expect(line, line).toMatch(/i come over|brings me over/)
+      expect(line, line).not.toContain("  ")
+    }
   })
 })
 

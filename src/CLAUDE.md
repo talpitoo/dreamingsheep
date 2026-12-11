@@ -90,7 +90,13 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   of a card's buttons ("concatenated just like the more link, so not in the footer"). Only one
   card can be named, so only one is expanded. In a list that is the electric sheep's card (below):
   for everyone on the tour one card of a list is expanded without a link, the one the sheep rests
-  on, and "less" is offered only where it would fold (`foldsWithoutLink`). A slug is an address:
+  on. There "less" folds the card's text and nothing else (`useSheepCardFold` in
+  `useSheepPlacement.ts`; maintainer, 2026-12-11: "the sheep + bubble would stay attached to the
+  card regardless if it is folded or not"): the card keeps its width, the sheep, its bubble and
+  its name in the address, and its "… more" unfolds it again. On a dream it is offered where the
+  text is longer than the three lines a resting card shows, on a symbol where there is a note or
+  dreams to fold. Without a sheep (offline) "less" takes the card's name out of the address, as
+  it always did. A slug is an address:
   once released it does not change. E2E: `test/e2e/card-links.e2e.test.ts`.
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
@@ -379,8 +385,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   Stats the range and filters, the numbers the charts draw (by day too, up to 62 days) and the
   symbols chart's symbols (`MAX_VIEW_SYMBOLS` 80, built-in or custom, and whether "custom only"
   is on); the sleep chart is not sent, and the block says so. The card is `buildDreamAbout` /
-  `buildSymbolAbout` (`prompts.ts`): the one whose button started the conversation
-  (`about`), else the one the sheep stands on (`view.card`; `asked: false` says nobody asked
+  `buildSymbolAbout` (`prompts.ts`): the one the user brought the sheep to (`about`: the card the
+  address names at the moment of sending, by its speech bubble button, its "… more" or a link),
+  else the one the sheep rests on (`view.card`; `asked: false` says nobody asked
   about it); a built-in symbol too, with the site's own text; never a symbol's dreams. The thin
   rules are the buttons' own: as a card in front of the user a short dream or a rarely used
   symbol goes along. Every id the browser names is read again under `userId` (a symbol: the
@@ -433,24 +440,33 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   nothing was read for it).
 - **The conversation** lives in the tab and nowhere else. `conversation.ts` is its pure state
   machine, shared by client and server (types, limits, `history`, `cleanMessage`): events
-  `started` (a card's button: a fresh conversation about that card), `said`, `answered`, `failed`
+  `asked` (the bubble's "interpret" link: nothing typed, an answer awaited, what was said stays),
+  `said`, `answered`, `failed`
   (the `unavailable` shrug), `abandoned` and `forgotten`; `pending` guards one request at a time.
+  One chat per page (maintainer, 2026-12-11): the sheep carries it from card to card, and an
+  interpretation is one more answer in it, which says the card it is `of` (so does its shrug).
   `conversationStore.ts` keeps the tab's one conversation in memory and mirrors it into
   `sessionStorage` under `ds.chat.<userId>` (the newest `MAX_STORED_MESSAGES` 100; whatever lost
-  its shape reads as no conversation; never throws), so a reload keeps it. It carries the `page`
+  its shape reads as no conversation; never throws; the stored shape is `v: 3`, and an older one
+  reads as no conversation), so a reload keeps it. It carries the `page`
   it was started on (the router's pathname) and belongs to that page: `conversationOn` is what
-  any other page has of it (nothing), `started` and `said` name their page, and what is typed on
+  any other page has of it (nothing), `asked` and `said` name their page, and what is typed on
   another page starts a new conversation whatever was pending on the one before. A
   conversation in which nothing was said yet is never stored, and a page going away with an
   answer on its way takes the question back (`pagehide` → `abandoned`): the browser reports the
   dying request as a failure, which would otherwise be stored as a shrug. A shrug is not sent
   along as history, nor is the question it answered. `silenceKind` says whether a shrug answered
-  a typed message or a card's button: the two have lines of their own in `copy.ts`
-  (`silenceText`).
+  a typed message or an interpretation (by its `of`): the two have lines of their own in `copy.ts`
+  (`silenceText`). `interpretedHere` says whether the chat holds an interpretation of a card
+  already (a shrug is none).
 - **`useCopilot(tour)`** (`components/useCopilot.ts`) is the conversation plus the two ways to
-  move it on: `startAbout` (a card's button: sends `{ id }`, nothing typed) and `say` (the chat
-  box: the text, `history`, the page, the browser's day, the conversation's card, the page in
-  view and the browser's time zone). Both are a
+  move it on: `interpret` (the "interpret" link in the bubble: sends `{ id }`, nothing typed) and
+  `say` (the chat
+  box: the text, `history`, the page, the browser's day, the card the sheep was brought to, the
+  page in view and the browser's time zone). That card is read at the moment of sending: the one
+  the address names when the sheep stands on it, so after ✕ and after a reload a message is still
+  about it, and at rest it is about none. A card's speech bubble button is neither of the two: it
+  sends nothing. Both are a
   plain `rpcFetch` behind `enabled` (opted in), `isBrowserOnline()` and `pending`, read live at
   the click (`currentConversation`): a double press is one request. An answer that comes back
   after ✕, after a newer question or on another page is dropped (a ticket for the whole tab).
@@ -469,11 +485,19 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   card button's icon. Hardcoded: nothing is sent anywhere for a tip.
 - **Where the sheep is.** In a list of cards (the dreams page's day, Search results, the symbols
   page; `useSheepPlacement`, shared by `DreamList` and `SymbolsList`) there is one sheep:
-  on the card the conversation is about (from the click, not from the answer), else on the card a
-  link names (`?id=`, which a card's own "… more" sets too), else at rest on the second-to-last
-  card (`sheepCard` in `sheepPlacement.ts`). Its card is the expanded one, linked or not
+  on the card the address names (`?id=`: a link, the card's own "… more", or its speech bubble
+  button, `SpeechBubbleButton`, on every dream and symbol card of someone who opted in, built-in
+  symbols too), else at rest on the second-to-last
+  card (`sheepCard` in `sheepPlacement.ts`). Nothing else moves it: not the conversation, which
+  goes with it, and not "less". Its card is the wide one, linked or not
   (maintainer, 2026-12-10: "the sheep is always attached to the expanded card"), and the sheep
-  and its bubble stay while that card is edited. An empty list has it on the card that says so
+  and its bubble stay while that card is edited or folded. The button names its card without
+  the jump to the card's top (`expandInPlace` in `useLinkedCard`) and brings the sheep into view
+  instead (`showSheep`): the card with the bubble under it when both fit into the window, else
+  the bubble alone (on a dream taller than the window it would be off screen). At once, and
+  again `CARD_SETTLED_MS` later: the card the sheep left and the one it came to wrap their text
+  anew as they change width, so the page is still moving at the click. An empty
+  list has it on the card that says so
   (`TipSheep`; on the dreams page of an empty journal it starts with the welcome, `WelcomeLine`).
   Outside lists it is a `TipSheep`: on the FAQ, the Privacy Policy and the Terms of Service
   (`PageSheep`), the blog index (under the Patreon post's card) and under a blog post, Stats
@@ -488,15 +512,20 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   does nothing. So a tip links to a card of Settings only when it is about that one card. The home page's
   sheep is logged-out only (`SheepSays`).
 - **What the bubble holds** (`sheepTalk` in `components/SheepThread.tsx`): the quiet line (a tip,
-  or the spot's own line) while nothing is said, the conversation otherwise (`SheepThread`:
+  or the spot's own line) while nothing is said; on a card the sheep was brought to, for those
+  who opted in, the offer instead (`CardHint`, `CARD_HINT` in `copy.ts`: a line with the
+  "interpret this dream" / "interpret this symbol" link in it, a plain line without one on a
+  built-in symbol), during which a click on the sheep does nothing; the conversation otherwise,
+  with that link alone under it until this chat holds an interpretation of the card
+  (`interpretedHere`; again after a shrug) (`SheepThread`:
   every message a plain text node, the links under an answer, the note when something was cut, a
   shrug as its line, the page loader while an answer is on its way; from `md` up it scrolls
   inside itself, no taller than half the window, and on a phone the whole conversation shows and
   the bubble grows: no box scrolling inside the page). For those who opted in the footer has `BUBBLE_CAPTION` (once the
   sheep has said something) and the `ChatBox`: a form of its own, never inside another form, a
   16px field (anything smaller makes a phone zoom in), send, and ✕ while there is a conversation.
-  While an answer is on its way every asking control is disabled and the card's button is an
-  hourglass (`InterpretButton`). The bubble never folds. In a list the bubble is
+  While an answer is on its way every asking control is disabled and the "interpret" link is
+  gone. The bubble never folds. In a list the bubble is
   `InterpretationBubble`, under the sheep's card on every width.
 - **The drawing** (`components/ElectricSheep.tsx`) has two poses: **standing** from `md` up, in
   the card's left margin, turned a quarter (`DRAWING_TURN`, position knob `DRAWING_OFFSET`);
@@ -538,8 +567,11 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   hardcoded sheep) and `test/e2e/card-links.e2e.test.ts` need the dev server started with
   `ELECTRIC_SHEEP_STUB=1`, `ELECTRIC_SHEEP_DAILY_LIMIT=1000` and
   `ELECTRIC_SHEEP_DAILY_MESSAGES=1000` (placeholder answers still count against the limits). The
-  DOM's side of the contract: `[data-sheep-bubble]` is `"tip"` (a tip under a card), `"says"` (a
-  hardcoded line, or a tip outside a list), `"thread"` or `"waiting"`; `[data-sheep-thread]` with
+  DOM's side of the contract: `[data-sheep-bubble]` is `"tip"` (a tip under a card), `"hint"`
+  (the offer on a card the sheep was brought to), `"says"` (a
+  hardcoded line, or a tip outside a list), `"thread"` or `"waiting"`; `[data-interpret]` the
+  "interpret" link (`"dream"` / `"symbol"`); `button[aria-label="bring the electric sheep here"]`
+  a card's speech bubble button; `[data-sheep-thread]` with
   `[data-said-by="you"|"sheep"]` and `[data-said]`; `[data-chat-box]` (the form: its `input`,
   `button[aria-label="send your message"]`, `button[aria-label="forget this chat"]`);
   `[data-sheep-says]` a sheep outside lists, with `[data-sheep-tip]` while it is on the tour;

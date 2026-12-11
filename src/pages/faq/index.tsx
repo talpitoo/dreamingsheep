@@ -131,12 +131,13 @@ const FaqPage: BlitzPage = () => {
                 <Typography variant="body1" className="mb-4">
                   One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
                   you agree that anything in your dream journal can be sent to Claude,
-                  Anthropic&apos;s AI, to be read. Click the speech bubble button on a dream or a
-                  symbol, and that one is sent (a symbol together with the most recent dreams tagged
-                  with it). Type to the sheep, and what you type is sent with the conversation so
-                  far, the page in front of you, your symbols, your journal&apos;s numbers and your
-                  most recent dreams. Never your email or username, and never without your click or
-                  your message. The full list is in the{" "}
+                  Anthropic&apos;s AI, to be read. The speech bubble button on a dream or a symbol
+                  only brings the sheep over. Click &quot;interpret this dream&quot; or
+                  &quot;interpret this symbol&quot; in its bubble, and that one is sent (a symbol
+                  together with the most recent dreams tagged with it). Type to the sheep, and what
+                  you type is sent with the conversation so far, the page in front of you, your
+                  symbols, your journal&apos;s numbers and your most recent dreams. Never your email
+                  or username, and never without your click or your message. The full list is in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Box className="ratio ratio-16x9">
@@ -280,12 +281,12 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1" className="mb-4">
                   Your dream copilot, not an oracle: an AI that interprets a dream or one of your
-                  own symbols when you click its speech bubble button, and answers what you type to
-                  it, with links into your own journal. To answer, it gets your journal along with
-                  your message: the page in front of you, your symbols, the journal&apos;s numbers
-                  and your most recent dreams. It is off until you opt in on the Settings page, and
-                  it is for dreamers aged 18 or older: its AI provider&apos;s terms ask for extra
-                  safeguards for anyone younger. What is sent, and to whom, is in the{" "}
+                  own symbols when you ask it to, and answers what you type to it, with links into
+                  your own journal. To answer, it gets your journal along with your message: the
+                  page in front of you, your symbols, the journal&apos;s numbers and your most
+                  recent dreams. It is off until you opt in on the Settings page, and it is for
+                  dreamers aged 18 or older: its AI provider&apos;s terms ask for extra safeguards
+                  for anyone younger. What is sent, and to whom, is in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Nothing it says is
                   stored: the conversation lives in your browser tab and is forgotten when you go to
                   another page or log out. More in{" "}

@@ -102,15 +102,17 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Switching the sheep on is all or nothing: you agree that anything in your dream
-                  journal can be sent to the AI provider. Click the speech bubble button on a dream,
-                  and that dream is sent; click it on one of your own symbols, and that symbol is
-                  sent along with the dreams it is on. Type to the sheep, and what you type is sent
-                  with the conversation so far, the page in front of you, your symbols, your
-                  journal&apos;s numbers and your most recent dreams. Nothing is sent before that
-                  click or that message. Your email, your username and anything else that links a
-                  dream to your account are never sent (a name you wrote into a dream does go with
-                  it). The AI provider may not use any of it to train its models; the details are in
-                  the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  journal can be sent to the AI provider. The speech bubble button on a dream or a
+                  symbol brings the sheep over to it, and sends nothing. Click &quot;interpret this
+                  dream&quot; in its bubble, and that dream is sent; click &quot;interpret this
+                  symbol&quot; on one of your own symbols, and that symbol is sent along with the
+                  dreams it is on. Type to the sheep, and what you type is sent with the
+                  conversation so far, the page in front of you, your symbols, your journal&apos;s
+                  numbers and your most recent dreams. Nothing is sent before that click or that
+                  message. Your email, your username and anything else that links a dream to your
+                  account are never sent (a name you wrote into a dream does go with it). The AI
+                  provider may not use any of it to train its models; the details are in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Nothing the sheep says is stored on our server: the conversation stays in your

@@ -33,11 +33,14 @@ import { loader } from "src/utils/loader"
 import { deleteFile, uploadFile } from "src/core/components/FileUpload/hooks"
 import { Config } from "src/config"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
-import { InterpretButton } from "src/electricSheep/components/InterpretButton"
+import { SpeechBubbleButton } from "src/electricSheep/components/SpeechBubbleButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
 import { TipLine } from "src/electricSheep/components/TipSheep"
-import type { SheepCardProps } from "src/electricSheep/components/useSheepPlacement"
+import {
+  useSheepCardFold,
+  type SheepCardProps,
+} from "src/electricSheep/components/useSheepPlacement"
 
 interface SymbolCardProps {
   symbol: SymbolWithUsage
@@ -94,9 +97,12 @@ function SymbolDreams({
 
 const SymbolCard = (props: SymbolCardProps) => {
   const { symbol, onAfterUpdate, edit, onChangeEdit, sheepCard } = props
-  // a link to this card (`?id=`), or its own "more": shown expanded, never opened for editing.
-  // So is the card the list's sheep stands on: the sheep's card is the expanded one
+  // A link to this card (`?id=`), its own "… more" or its speech bubble button: shown wide, never
+  // opened for editing. So is the card the list's sheep stands on. A wide card shows its whole
+  // note and its dreams until its own "less" folds them away again: the card stays wide and the
+  // sheep stays where it is (useSheepCardFold).
   const link = useLinkedCard(symbol.id)
+  const fold = useSheepCardFold(link, sheepCard.hasSheep)
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)
@@ -104,11 +110,9 @@ const SymbolCard = (props: SymbolCardProps) => {
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [pictureFile, setPictureFile] = useState<File | null | undefined>(null)
   // the speech bubble button, for those who opted in (offline the electric sheep is not there
-  // at all): it starts a conversation about this symbol in the sheep's bubble. Only the user's
-  // own symbols can be asked about
+  // at all): it brings the sheep to this symbol and sends nothing. A built-in symbol has it too:
+  // the sheep can talk about it, only the interpretation is for the user's own symbols
   const { copilot } = sheepCard
-  const askMode =
-    !copilot.enabled || symbol.builtIn || isEdit ? "hidden" : sheepCard.asking ? "asking" : "ask"
 
   function changeEdit(e: boolean) {
     onChangeEdit?.(e ? symbol.id : null)
@@ -118,10 +122,10 @@ const SymbolCard = (props: SymbolCardProps) => {
   // what a resting card cuts or leaves out, and an expanded one shows: the note beyond its one
   // line, and the dreams the symbol is on
   const hasMore = !!symbol.description || Number(symbol.occurrences) > 0
-  const wide = link.linked || sheepCard.hasSheep
-  const expanded = wide && !isEdit
-  // "less" only where it would fold: not on the card the sheep stays on anyway
-  const less = expanded && hasMore && link.linked && sheepCard.folds
+  const { wide } = fold
+  const expanded = fold.shown && !isEdit
+  // "less" where there is something to fold
+  const less = expanded && hasMore
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -207,7 +211,7 @@ const SymbolCard = (props: SymbolCardProps) => {
                     {less && (
                       <>
                         {" "}
-                        <MoreLess expanded onMore={link.expand} onLess={link.fold} />
+                        <MoreLess expanded onMore={fold.more} onLess={fold.less} />
                       </>
                     )}
                   </Typography>
@@ -218,7 +222,7 @@ const SymbolCard = (props: SymbolCardProps) => {
                   end={
                     less &&
                     !symbol.description && (
-                      <MoreLess expanded onMore={link.expand} onLess={link.fold} muted />
+                      <MoreLess expanded onMore={fold.more} onLess={fold.less} muted />
                     )
                   }
                 />
@@ -247,8 +251,8 @@ const SymbolCard = (props: SymbolCardProps) => {
               {!isEdit && hasMore && !expanded && (
                 <MoreLess
                   expanded={false}
-                  onMore={link.expand}
-                  onLess={link.fold}
+                  onMore={fold.more}
+                  onLess={fold.less}
                   muted
                   className="shrink-0 ml-0"
                 />
@@ -269,13 +273,8 @@ const SymbolCard = (props: SymbolCardProps) => {
                       <span className="lucidicon-trash"></span>
                     </LabeledIconButton>
                   )}
-                  {!isEdit && (
-                    <InterpretButton
-                      className="ml-4"
-                      mode={askMode}
-                      disabled={copilot.conversation.pending}
-                      onClick={sheepCard.onAsk}
-                    />
+                  {!isEdit && copilot.enabled && (
+                    <SpeechBubbleButton className="ml-4" onClick={fold.call} />
                   )}
                   {!isEdit && (
                     <LabeledIconButton
@@ -322,6 +321,11 @@ const SymbolCard = (props: SymbolCardProps) => {
             gap={12}
             onSheepClick={sheepCard.onSheepClick}
             tip={sheepCard.tip && <TipLine tip={sheepCard.tip} />}
+            offer={
+              sheepCard.called
+                ? { about: { kind: "symbol", id: symbol.id }, builtIn: symbol.builtIn }
+                : null
+            }
             copilot={copilot}
           />
         )}

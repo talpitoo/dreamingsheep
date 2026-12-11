@@ -5,7 +5,8 @@ import { BASE, launchBrowser, login, newPage, rpc, sleep, submitForm, waitForTex
 // A link to a card is `?id=<card>`: the card is scrolled to and shown in the expanded state (as
 // wide as a card in edit mode, still grey), never opened for editing. "… more" expands a card the
 // same way, and only one card of a page is expanded at a time: in a list the one the electric
-// sheep stands on, which a link or "… more" moves.
+// sheep stands on, which a link or "… more" moves. "less" folds that card's text and nothing
+// else: the sheep stays where it is, and so does the card's name in the address.
 const EXPANDED = "[data-card-expanded]"
 const MORE = "[data-card-more]"
 const LONG = "a corridor of doors, each one ajar, and behind every door another corridor. ".repeat(
@@ -36,6 +37,15 @@ function cardWith(page: Page, text: string) {
       text: card.textContent ?? "",
     }
   }, text)
+}
+
+/** The text of the card the electric sheep stands on (md up), or null when there is no sheep. */
+function sheepCardText(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () =>
+      document.querySelector('[data-electric-sheep="standing"]')?.closest(".relative")
+        ?.textContent ?? null
+  )
 }
 
 async function clickInCard(page: Page, text: string, selector: string) {
@@ -199,57 +209,49 @@ describe("card links", () => {
     const NOTE = `a note about ${run} that takes more than one line of its card to say. `.repeat(3)
     const made: { id: number; name: string; code: string }[] = []
     let dreamId: number | undefined
-    // "less" is offered only on a card that folds, never on the one the sheep rests on. Of two
-    // symbols next to each other in the list at most one is that card: the first whose linked
-    // card offers "less" is the one to look at.
-    async function lessOnOneOf(ids: number[]) {
-      for (const id of ids) {
-        await page.goto(`${BASE}/symbols?id=${id}`, { waitUntil: "networkidle2" })
-        await page.waitForSelector(EXPANDED, { timeout: 10_000 })
-        await sleep(500)
-        const found = await page.evaluate((expandedCard) => {
-          const card = document.querySelector(`${expandedCard} .MuiCard-root`)
-          const all = [...(card?.querySelectorAll<HTMLElement>("[data-card-more]") ?? [])]
-          const less = all.find((button) => button.textContent === "less")
-          if (!card || !less) return null
-          const note = less.closest<HTMLElement>(".pre-wrap")
-          const links = [...card.querySelectorAll('.MuiCardContent-root a[href*="/dreams?date="]')]
-          const lastDream = links[links.length - 1]
-          return {
-            buttons: all.length,
-            inFooter: !!less.closest(".MuiCardActions-root"),
-            inNote: !!note,
-            noteText: note?.textContent ?? null,
-            sameColour: !!note && getComputedStyle(note).color === getComputedStyle(less).color,
-            afterLastDream:
-              !!lastDream &&
-              !!(lastDream.compareDocumentPosition(less) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-              !!less.closest(".MuiCardContent-root"),
-            // on the line of the dream it follows, not on one of its own
-            onLastDreamsLine:
-              !!lastDream &&
-              Math.abs(
-                lastDream.getBoundingClientRect().bottom - less.getBoundingClientRect().bottom
-              ) < 8,
-          }
-        }, EXPANDED)
-        if (found) return found
-      }
-      return null
+    // the "less" of the card a link names: that is the sheep's card, and it folds like any other
+    async function lessOn(id: number) {
+      await page.goto(`${BASE}/symbols?id=${id}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(EXPANDED, { timeout: 10_000 })
+      await sleep(500)
+      return page.evaluate((expandedCard) => {
+        const card = document.querySelector(`${expandedCard} .MuiCard-root`)
+        const all = [...(card?.querySelectorAll<HTMLElement>("[data-card-more]") ?? [])]
+        const less = all.find((button) => button.textContent === "less")
+        if (!card || !less) return null
+        const note = less.closest<HTMLElement>(".pre-wrap")
+        const links = [...card.querySelectorAll('.MuiCardContent-root a[href*="/dreams?date="]')]
+        const lastDream = links[links.length - 1]
+        return {
+          buttons: all.length,
+          inFooter: !!less.closest(".MuiCardActions-root"),
+          inNote: !!note,
+          noteText: note?.textContent ?? null,
+          sameColour: !!note && getComputedStyle(note).color === getComputedStyle(less).color,
+          afterLastDream:
+            !!lastDream &&
+            !!(lastDream.compareDocumentPosition(less) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+            !!less.closest(".MuiCardContent-root"),
+          // on the line of the dream it follows, not on one of its own
+          onLastDreamsLine:
+            !!lastDream &&
+            Math.abs(
+              lastDream.getBoundingClientRect().bottom - less.getBoundingClientRect().bottom
+            ) < 8,
+        }
+      }, EXPANDED)
     }
     try {
       for (const [name, description] of [
-        ["noted-one", NOTE],
-        ["noted-two", NOTE],
-        ["bare-one", undefined],
-        ["bare-two", undefined],
+        ["noted", NOTE],
+        ["bare", undefined],
       ] as const) {
         const code = `${run}-${name}`
         const symbol = await rpc(page, "createSymbol", { name: code, code, description })
         if (symbol.status !== 200) throw new Error(`createSymbol: ${symbol.status}`)
         made.push({ id: symbol.result.id, name: code, code })
       }
-      // one dream on all four: a symbol without a note has a "more" only through its dreams
+      // one dream on both: a symbol without a note has a "more" only through its dreams
       const dream = await rpc(page, "createDream", {
         dreamAt: new Date(2017, 0, 15, 12).toISOString(),
         title: `${run} third`,
@@ -264,7 +266,7 @@ describe("card links", () => {
       if (dream.status !== 200) throw new Error(`createDream: ${dream.status}`)
       dreamId = dream.result.id
 
-      const noted = await lessOnOneOf([made[0]!.id, made[1]!.id])
+      const noted = await lessOn(made[0]!.id)
       expect(noted).not.toBeNull()
       expect(noted!.inFooter).toBe(false)
       expect(noted!.inNote).toBe(true)
@@ -272,15 +274,24 @@ describe("card links", () => {
       expect(noted!.noteText).toBe(`${NOTE} less`)
       expect(noted!.sameColour).toBe(true)
       expect(noted!.buttons).toBe(1)
-      // and it folds the card it is on
+      // and it folds the card it is on, and nothing else: the address still names the card, and
+      // the sheep that came with the link stays on it
       await page.evaluate((expandedCard) => {
         document.querySelector<HTMLElement>(`${expandedCard} [data-card-more]`)?.click()
       }, EXPANDED)
-      await page.waitForFunction(() => !new URL(location.href).searchParams.has("id"), {
-        timeout: 10_000,
-      })
+      await page.waitForFunction(
+        (expandedCard) => !document.querySelector(expandedCard),
+        { timeout: 10_000 },
+        EXPANDED
+      )
+      await sleep(500)
+      expect(new URL(page.url()).searchParams.get("id")).toBe(String(made[0]!.id))
+      expect(await sheepCardText(page)).toContain(made[0]!.name)
+      const folded = (await cardWith(page, made[0]!.name))!
+      expect(folded.text).not.toContain(`${NOTE} less`)
+      expect(folded.text).toContain("more")
 
-      const bare = await lessOnOneOf([made[2]!.id, made[3]!.id])
+      const bare = await lessOn(made[1]!.id)
       expect(bare).not.toBeNull()
       expect(bare!.inFooter).toBe(false)
       expect(bare!.afterLastDream).toBe(true)
@@ -331,8 +342,21 @@ describe("card links", () => {
   })
 
   // In a list the sheep's card is the expanded one, so one card is expanded before anything is
-  // clicked: the one the sheep rests on, which has no "more" and no "less" (nothing folds it).
-  it("more on a search result shows the whole dream, the sheep's card folds, and less sends both back", async () => {
+  // clicked: the one the sheep rests on. "… more" on another card brings the sheep there, and
+  // "less" folds a card's text without sending the sheep anywhere (maintainer, 2026-12-10: "the
+  // sheep + bubble would stay attached to the card regardless if it is folded or not").
+  it("more on a search result shows the whole dream and brings the sheep, the card it left folds, and less folds the text only", async () => {
+    const lessIn = (text: string) =>
+      page.evaluate(
+        (text, more) => {
+          const card = [...document.querySelectorAll(".MuiCard-root")].find((candidate) =>
+            candidate.textContent?.includes(text)
+          )
+          return card?.querySelector(more)?.textContent ?? null
+        },
+        text,
+        MORE
+      )
     await page.goto(`${BASE}/search?q=${encodeURIComponent(run)}`, { waitUntil: "networkidle2" })
     await waitForText(page, SECOND)
     await page.waitForSelector(EXPANDED, { timeout: 10_000 })
@@ -340,11 +364,15 @@ describe("card links", () => {
     expect(await countOf(page, EXPANDED)).toBe(1)
     const firstRests = (await cardWith(page, FIRST))!.expanded
     const [rests, other] = firstRests ? [FIRST, SECOND] : [SECOND, FIRST]
-    const otherId = firstRests ? dreamIds[1]! : dreamIds[0]!
+    const [restsId, otherId] = firstRests
+      ? [dreamIds[0]!, dreamIds[1]!]
+      : [dreamIds[1]!, dreamIds[0]!]
     const resting = (await cardWith(page, rests))!
     expect(resting.clamped).toBe(false)
     expect(resting.form).toBe(false)
-    expect(await countOf(page, `${EXPANDED} ${MORE}`)).toBe(0)
+    // a text longer than three lines can be folded where the sheep rests too
+    expect(await lessIn(rests)).toBe("less")
+    expect(page.url()).not.toContain("id=")
     expect((await cardWith(page, other))!.clamped).toBe(true)
 
     await clickInCard(page, other, MORE)
@@ -361,24 +389,50 @@ describe("card links", () => {
     expect(card.expanded).toBe(false)
     expect(card.clamped).toBe(true)
     expect(await countOf(page, EXPANDED)).toBe(1)
+    expect(await sheepCardText(page)).toContain(other)
 
-    // more on the folded one brings the sheep back to it; there it has no "less"
+    // more on the folded one brings the sheep back to it, by its name in the address
     await clickInCard(page, rests, MORE)
+    await page.waitForFunction(
+      (id) => new URL(location.href).searchParams.get("id") === id,
+      { timeout: 10_000 },
+      String(restsId)
+    )
     await sleep(500)
     expect((await cardWith(page, rests))!.expanded).toBe(true)
     expect((await cardWith(page, other))!.expanded).toBe(false)
-    expect(await countOf(page, `${EXPANDED} ${MORE}`)).toBe(0)
+    expect(await lessIn(rests)).toBe("less")
     expect(await countOf(page, EXPANDED)).toBe(1)
+    expect(await sheepCardText(page)).toContain(rests)
 
-    // "less" folds the other one, takes its name out of the address, and the sheep is at rest
+    // "less" folds the other one's text and nothing else: its name stays in the address, the
+    // sheep stays on it, and no other card unfolds in its place
     await clickInCard(page, other, MORE)
     await sleep(500)
     expect((await cardWith(page, other))!.expanded).toBe(true)
+    expect(await lessIn(other)).toBe("less")
+    const wide = (await cardWith(page, other))!.width
     await clickInCard(page, other, MORE)
+    await page.waitForFunction(
+      (expandedCard) => !document.querySelector(expandedCard),
+      { timeout: 10_000 },
+      EXPANDED
+    )
+    await sleep(600)
+    expect(page.url()).toContain(`id=${otherId}`)
+    card = (await cardWith(page, other))!
+    expect(card.expanded).toBe(false)
+    expect(card.clamped).toBe(true)
+    // folded, the sheep's card is as wide as it was: only its text is cut
+    expect(card.width).toBe(wide)
+    expect((await cardWith(page, rests))!.expanded).toBe(false)
+    expect(await sheepCardText(page)).toContain(other)
+    // and its "… more" unfolds it again, in place
+    await clickInCard(page, other, MORE)
+    await page.waitForSelector(EXPANDED, { timeout: 10_000 })
     await sleep(500)
-    expect(page.url()).not.toContain("id=")
-    expect((await cardWith(page, other))!.expanded).toBe(false)
-    expect((await cardWith(page, rests))!.expanded).toBe(true)
+    expect((await cardWith(page, other))!.expanded).toBe(true)
+    expect(page.url()).toContain(`id=${otherId}`)
     expect(await countOf(page, EXPANDED)).toBe(1)
   })
 

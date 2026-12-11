@@ -128,8 +128,10 @@ the rules every change must keep:
 "The electric sheep, your dream copilot, not an oracle" ("copilot" lowercase). One sheep on every
 page for everyone logged in: its bubble is always open (it does not fold) and shows a hardcoded tip
 of a small product tour; a click on the sheep shows the next tip. Opted in (Settings; 18+ for this
-feature only, the site stays 16+), the bubble has a chat box too, and every dream and every one of
-the user's own symbols gets a speech bubble button that starts a conversation about it. A typed
+feature only, the site stays 16+), the bubble has a chat box too, and every dream and symbol card
+gets a speech bubble button that brings the sheep to that card and sends nothing (maintainer,
+2026-12-11). There the bubble offers a link, "interpret this dream" or "interpret this symbol" (the
+user's own symbols only), which asks for the careful interpretation. A typed
 message is answered with the journal in front of the model (the sheep's "brain", below). Claude
 Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 [docs/superpowers/specs/2026-12-10-dream-copilot-design.md](docs/superpowers/specs/2026-12-10-dream-copilot-design.md)
@@ -160,7 +162,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   the **page in view** (the Dreams page's day with its dreams; Search's filters, how many dreams
   they find and the ones on screen; the names of the symbol cards on screen; on Stats the range,
   the filters, the numbers the charts draw and the symbols chart's symbols) and the **card the
-  sheep stands on**, or the one whose button started the conversation (a built-in symbol too,
+  sheep stands on**, said as the one the user brought it to (the card's button, its "… more" or
+  a link) or as one it only rests on (a built-in symbol too,
   with the site's own text). The browser names all of that by ids, a day, the filters of its
   address and its time zone; every id is read again under `userId`, and what is not there, or
   not the caller's, names nothing: the message is answered without it, never refused. Never
@@ -184,11 +187,13 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   typed message at `low` with a JSON schema for the answer (text + link targets).
 - **Nothing the sheep says is stored on the server**: no column, no table, no log. The
   conversation lives in the browser tab (`sessionStorage`, `ds.chat.<userId>`) and is forgotten by
-  its ✕, by a new speech bubble click (which starts a fresh one), on any other page, by unticking
+  its ✕, on any other page, by unticking
   the opt-in, on logout and account deletion (`forgetDeviceData`), and when the tab closes; other
   users' are dropped at boot (`forgetOtherConversations`). Two tabs are two conversations.
 - **A conversation belongs to the page it was started on** (maintainer, 2026-12-10: "the chat
-  should restart"). A link to another page, or any other way there, ends it: forgotten, not
+  should restart"), and a page has one (maintainer, 2026-12-11): the sheep carries it from card
+  to card, an interpretation is one more answer in it, and only its ✕ starts over. A link to
+  another page, or any other way there, ends it: forgotten, not
   hidden, so Back does not bring it back. A reload of its own page keeps it. One link does not
   end it and needs no click: when an answer's only link names a card of the very page the sheep is
   on (`?id=`), the sheep goes to that card by itself, in place (`jumpTarget`).
@@ -198,8 +203,11 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing key in
   production): never text.
 - **Whatever the sheep says is rendered as a plain text node** (`pre-wrap`), never as HTML.
-- **Clicking the sheep never asks**: it shows the next tip, and does nothing while a conversation
-  is in the bubble. Asking is the labeled speech bubble button or the chat box's send. Settings
+- **Clicking the sheep never asks, and neither does a card's speech bubble button**: the sheep
+  shows the next tip, and does nothing while a conversation or a card's offer is in the bubble;
+  the button (and a card's "… more") brings the sheep to its card, and "less" folds that card's
+  text while the sheep stays. Asking is the "interpret" link in the bubble or the chat box's
+  send: the only two things that send anything. Settings
   is the one page without tips: there the sheep says what the card it stands under is for (one
   hardcoded line per card), and a click on it does nothing.
 - **Tips and the other hardcoded lines send nothing anywhere**, and are for everyone logged in,
@@ -216,7 +224,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   and 50 typed messages (`ELECTRIC_SHEEP_DAILY_MESSAGES`). A failed ask is not counted, but every
   ask takes one of 3 × its limit attempts a day, never given back. The hard money limit is the
   Claude Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3
-  dreams are not read by their button (as the card the sheep stands on they go along with a typed
+  dreams are not interpreted: their "interpret" link is answered by a line that says so (as the
+  card the sheep stands on they go along with a typed
   message all the same: that card is what is in front of the user); the dream text, title,
   symbol names and the symbol's note are capped, and a symbol is read with its most recent dreams,
   as many as fit into a budget of 120,000 characters, 200 at most (`prompts.ts`). Those numbers,
@@ -240,7 +249,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 - **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
   `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_DAILY_MESSAGES`, `ELECTRIC_SHEEP_STUB`.
 - **User-facing descriptions to keep in sync** (all state that anything in the journal can be
-  sent, to whom and when; that nothing it says is stored; and 18+; the Settings label says "our AI provider" and links the
+  sent, to whom and when: by the "interpret" link or a typed message, never by the speech bubble
+  button itself; that nothing it says is stored; and 18+; the Settings label says "our AI provider" and links the
   Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
   Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies),
   the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card), the blog

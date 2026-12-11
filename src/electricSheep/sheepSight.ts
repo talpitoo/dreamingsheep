@@ -171,8 +171,9 @@ async function viewOf(
   return { text: buildView(input), words, dreams: onScreen }
 }
 
-// The card the sheep stands on: the one a button started the conversation about, else the one
-// the browser says it stands on. A row that is not there, or not the caller's, is no card.
+// The card the sheep stands on: the one it was brought to (`about`: the browser says the address
+// names it), else the one the browser says it rests on. A row that is not there, or not the
+// caller's, is no card.
 async function cardOf(
   userId: number,
   said: SayInput,
@@ -181,7 +182,7 @@ async function cardOf(
   const named = said.about ?? said.view?.card ?? null
   if (!named) return { text: null, words: null }
   const asked = said.about !== null
-  const how = asked ? "this chat is about" : "i stand on"
+  const how = asked ? "you brought me to" : "i stand on"
   const { numbers } = known
   if (named.kind === "dream") {
     const dream =

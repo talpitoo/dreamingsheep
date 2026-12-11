@@ -17,7 +17,7 @@ import {
   MAX_MESSAGE_CHARS,
   MAX_VIEW_CARDS,
 } from "./conversation"
-import { PLACEHOLDER_ANSWER, sentAlong } from "./copy"
+import { CARD_HINT, PLACEHOLDER_ANSWER, sentAlong } from "./copy"
 import { LinkTarget } from "./links"
 import { ANSWER_IN_ENGLISH, FIXED_LINES, SYSTEM_PROMPT } from "./prompts"
 
@@ -89,8 +89,33 @@ describe("the system prompt of a typed message", () => {
     expect(SYSTEM).toMatch(/their email, their username/)
   })
 
-  it("leaves a card it only stands on alone unless they ask about it", () => {
-    expect(SYSTEM).toMatch(/A card you only stand on is different/)
+  it("leaves a card it only rests on alone unless they ask about it", () => {
+    expect(SYSTEM).toMatch(/A card you only rest on is different/)
+  })
+
+  // A card's speech bubble button brings the sheep and sends nothing (maintainer, 2026-12-11):
+  // the interpretation is a link in the sheep's own bubble, by the words the bubble shows
+  it("knows that the speech bubble button only brings it, and where the interpretation is asked for", () => {
+    expect(SYSTEM).toMatch(/speech bubble button on a card brings you to that card/)
+    expect(SYSTEM).toContain(`"${CARD_HINT.dream.link}"`)
+    expect(SYSTEM).toContain(`"${CARD_HINT.symbol.link}"`)
+    expect(SYSTEM).not.toMatch(/is what the speech bubble button on its card is for/)
+    expect(SYSTEM).not.toMatch(/started (this conversation |the conversation )?from/)
+    // a built-in symbol has the chat only
+    expect(SYSTEM).toMatch(/built-in symbol has no such link/)
+  })
+
+  // one chat per page: the sheep carries it from card to card
+  it("knows that the conversation goes with it from card to card", () => {
+    expect(SYSTEM).toMatch(/from card to card/)
+    expect(SYSTEM).toMatch(/may be about another card/)
+  })
+
+  // "less" folds a card's text under the sheep: the card it stands on is not always whole on
+  // their screen, though it is always whole in the block
+  it("does not take the card in front of them for an expanded one", () => {
+    expect(SYSTEM).not.toMatch(/shown expanded in front of them/)
+    expect(SYSTEM).toMatch(/"less" folds/)
   })
 
   // real answers, 2026-12-10: asked "why do you think…" about a dream, it added the FAQ's "Why?"
@@ -218,7 +243,8 @@ describe("buildChatPrompt", () => {
   })
 
   it("a card goes in as the server built it, between its own tags", () => {
-    const card = "The dream this conversation is about:\nTitle: Owls\n<dream>\nan owl\n</dream>"
+    const card =
+      "The dream on the card they brought you to:\nTitle: Owls\n<dream>\nan owl\n</dream>"
     const prompt = buildChatPrompt({ ...base, card })
     expect(prompt).toContain(`<card>\n${card}\n</card>`)
     // before what they typed last

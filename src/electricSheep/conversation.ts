@@ -2,16 +2,17 @@ import type { RouteUrlObject } from "src/routes"
 import type { SheepSilence } from "src/electricSheep/interpretation"
 
 // The conversation with the electric sheep, as a pure state machine (issue #49). It lives in the
-// browser tab only: nothing of it is stored on the server, and the tab forgets it on ✕, on a new
-// speech bubble click, on another page and on logout. Shared by client and server: types, limits
-// and pure helpers.
+// browser tab only: nothing of it is stored on the server, and the tab forgets it on ✕, on
+// another page and on logout. One chat per page (maintainer, 2026-12-11): the sheep carries it
+// from card to card, and an interpretation is added to it. Shared by client and server: types,
+// limits and pure helpers.
 
 export const MAX_MESSAGE_CHARS = 1000 // of one typed message
 export const MAX_EXCHANGES = 10 // sent along with a message
 export const MAX_HISTORY_TEXT_CHARS = 4000 // of one earlier message, when sent along
 
-// The card a conversation is about: the dream or symbol whose speech bubble button started it.
-// Only that button sends a card; a conversation that was typed from the start is about none.
+// A card of a list, by name: the dream or symbol the sheep was brought to (what a typed message
+// is about), and the one an interpretation is of.
 export type About = { kind: "dream" | "symbol"; id: number }
 // What is on screen when a message is typed, as the browser names it: the card the sheep stands
 // on, the cards in view, a day, and the filters of its own address. Names only, never a word of a
@@ -43,12 +44,13 @@ export interface PageView {
 // A link under an answer. Address and label are built by our code (links.ts), never by the
 // model: all a label can carry of the model's are the words a search looks for, in quotes
 export type ChatLink = { href: RouteUrlObject; label: string }
+// `of`: the card an interpretation is of (the "interpret" link in the bubble), on the answer and
+// on its shrug alike. An answer to what was typed has none.
 export type ChatMessage =
   | { from: "you"; text: string }
-  | { from: "sheep"; text: string; links: ChatLink[]; note: string | null }
-  | { from: "sheep"; silence: SheepSilence } // a shrug: no answer, and why
+  | { from: "sheep"; text: string; links: ChatLink[]; note: string | null; of?: About }
+  | { from: "sheep"; silence: SheepSilence; of?: About } // a shrug: no answer, and why
 export interface Conversation {
-  about: About | null
   // The page it was started on, as the router names it ("/dreams", "/blog/<post>"). A
   // conversation belongs to that page (maintainer, 2026-12-10): on any other page the chat
   // starts again. null: no conversation.
@@ -57,7 +59,6 @@ export interface Conversation {
   pending: boolean // an answer is on its way: one thing is asked at a time
 }
 export const NO_CONVERSATION: Conversation = {
-  about: null,
   page: null,
   messages: [],
   pending: false,
@@ -99,7 +100,7 @@ export function localDay(now: Date): string {
 }
 
 export type ConversationEvent =
-  | { type: "started"; page: string; about: About } // a speech bubble click: forgets what was there
+  | { type: "asked"; page: string } // the bubble's "interpret" link: nothing typed, an answer awaited
   | { type: "said"; page: string; text: string }
   | { type: "answered"; message: ChatMessage }
   | { type: "failed" } // the unavailable shrug
@@ -110,15 +111,16 @@ export function nextConversation(state: Conversation, event: ConversationEvent):
   switch (event.type) {
     // while an answer is on its way nothing else is asked: that ask cannot be taken back. On
     // this page, that is: what was left on another page holds nothing back here
-    case "started":
-      return conversationOn(state, event.page).pending
-        ? state
-        : { about: event.about, page: event.page, messages: [], pending: true }
+    // what was said stays: the interpretation is one more answer of the page's one chat
+    case "asked": {
+      const here = conversationOn(state, event.page)
+      if (here.pending) return state
+      return { page: event.page, messages: here.messages, pending: true }
+    }
     case "said": {
       const here = conversationOn(state, event.page)
       if (here.pending) return state
       return {
-        about: here.about,
         page: event.page,
         messages: [...here.messages, { from: "you", text: event.text }],
         pending: true,
@@ -160,16 +162,24 @@ export function jumpTarget(message: ChatMessage, pathname: string): RouteUrlObje
   return href.pathname === pathname && card !== undefined && card !== "" ? href : null
 }
 
-// What a shrug of the sheep's answered, by its place in the conversation: a typed message (the one
-// right before it), or a card's button (the first thing in a conversation about that card). The
-// two have lines of their own in copy.ts: a typed message is counted apart from an interpretation
-// and is never "too thin".
-export function silenceKind(
-  conversation: Pick<Conversation, "about" | "messages">,
-  index: number
-): "dream" | "symbol" | "typed" {
-  if (conversation.messages[index - 1]?.from === "you") return "typed"
-  return conversation.about?.kind ?? "dream"
+// What a shrug of the sheep's answered: an interpretation that was asked for (the shrug carries
+// its card), or a typed message. The two have lines of their own in copy.ts: a typed message is
+// counted apart from an interpretation and is never "too thin".
+export function silenceKind(messages: ChatMessage[], index: number): "dream" | "symbol" | "typed" {
+  const message = messages[index]
+  return message?.from === "sheep" && message.of ? message.of.kind : "typed"
+}
+
+// Whether this chat holds an interpretation of that card already (a shrug is none): the bubble
+// stops offering one that is right there to read.
+export function interpretedHere(messages: ChatMessage[], card: About): boolean {
+  return messages.some(
+    (message) =>
+      message.from === "sheep" &&
+      !("silence" in message) &&
+      message.of?.kind === card.kind &&
+      message.of.id === card.id
+  )
 }
 
 // Cuts at `max` UTF-16 units and drops a high surrogate left dangling at the end (half an emoji):
@@ -189,8 +199,8 @@ export function cleanMessage(text: string): string | null {
 // What goes along with a new message: the last MAX_EXCHANGES exchanges, who said what and nothing
 // else (no links, no notes), each text cut. A shrug is no answer, so it is left out together with
 // the question it was the answer to; the question still waiting for its answer is the message
-// being sent, not history. The answer to a speech bubble click has no question before it and is
-// kept while it fits.
+// being sent, not history. An interpretation has no question before it and is kept while it
+// fits.
 export function history(messages: ChatMessage[]): { from: "you" | "sheep"; text: string }[] {
   const said: { from: "you" | "sheep"; text: string }[] = []
   const dropQuestion = () => {
