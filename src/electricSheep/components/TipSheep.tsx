@@ -60,9 +60,11 @@ export function useSheepMoved(isCard: (id: string) => boolean, enabled = true): 
 // never the same tip twice in a row, from one page to the next either: the first tip of a page
 // is not the last one of the page before
 let lastTip: Tip | null = null
-// The tip whose own link was just followed: the sheep of the page it leads to says it first
-// (maintainer, 2026-12-11: "for every page jump show the last tip which lead there"). Hardcoded
-// words, nothing of anybody's: it only has to be dropped where it does not belong.
+// The tip whose own link was just followed: the sheep of the page it leads to says it as its
+// first tip (maintainer, 2026-12-11: "for every page jump show the last tip which lead there"),
+// after the spot's own line where it has one (the FAQ's, Stats' line about its charts, the
+// Patreon post's): `next` takes it, and a spot with a line asks for a tip at the first click.
+// Hardcoded words, nothing of anybody's: it only has to be dropped where it does not belong.
 let carried: CarriedTip | null = null
 
 // One line of the sheep's own, as its bubble's one paragraph (a tip, the welcome, what a card of

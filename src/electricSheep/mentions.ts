@@ -63,6 +63,8 @@ export function findMentions(text: string, symbols: readonly NamedSymbol[]): Men
     byName.set(key, { name, symbol })
   }
   const found: Mention[] = []
+  // every place a longer name stands, linked or not: a shorter name is never read inside one
+  const taken: { start: number; end: number }[] = []
   const longestFirst = [...byName.values()].sort((a, b) => b.name.length - a.name.length)
   for (const { name, symbol } of longestFirst) {
     const words = name.split(" ").map(literally).join("\\s+")
@@ -72,14 +74,18 @@ export function findMentions(text: string, symbols: readonly NamedSymbol[]): Men
     } catch {
       continue // a name no pattern can be made of names nothing: the answer is not at stake
     }
+    const places: { start: number; end: number }[] = []
     for (const match of text.matchAll(pattern)) {
       const start = match.index ?? 0
       const end = start + match[0].length
       // these words are part of a longer name already: its next mention, if there is one
-      if (found.some((other) => start < other.end && other.start < end)) continue
-      found.push({ start, end, symbol: symbol.id, icon: iconName(symbol.icon) })
-      break
+      if (taken.some((other) => start < other.end && other.start < end)) continue
+      // linked where it is named first
+      if (places.length === 0)
+        found.push({ start, end, symbol: symbol.id, icon: iconName(symbol.icon) })
+      places.push({ start, end })
     }
+    taken.push(...places)
   }
   return found.sort((a, b) => a.start - b.start).slice(0, MAX_MENTIONS)
 }

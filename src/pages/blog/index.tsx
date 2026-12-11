@@ -94,8 +94,10 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
           <Grid item md={8}>
             <PageTitle image={titleBlog} text="Blog" width={63} height={55} />
 
-            {shown.map((blog, index) => (
-              <Fragment key={index}>
+            {/* keyed by the post: a card is a post, not a place in the list (it scrolls into
+                view when it becomes the linked one, and another post in its place is not that) */}
+            {shown.map((blog) => (
+              <Fragment key={blog.href}>
                 <LinkedCard
                   id={blog.href}
                   className="bg-mui-secondary-light mb-4"

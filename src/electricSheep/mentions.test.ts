@@ -65,6 +65,16 @@ describe("findMentions", () => {
     expect(mentions[1]!.start).toBe(text.lastIndexOf("alarm"))
   })
 
+  it("the shorter name is not inside any place the longer one stands, its first one or a later one", () => {
+    const text = "A false alarm, another false alarm, then an alarm."
+    const mentions = findMentions(text, SYMBOLS)
+    expect(named(text, mentions)).toEqual([
+      ["false alarm", 5],
+      ["alarm", 6],
+    ])
+    expect(mentions[1]!.start).toBe(text.lastIndexOf("alarm"))
+  })
+
   it("a name with brackets, a slash or a dot is read as it is written, not as a pattern", () => {
     const symbols: NamedSymbol[] = [...SYMBOLS, { id: 8, name: "a.b+", icon: null, builtIn: false }]
     const text = "Mostly (under)water, never axb+, once a.b+ too."

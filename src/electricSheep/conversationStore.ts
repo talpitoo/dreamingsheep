@@ -194,8 +194,10 @@ export function dropAnswers(): void {
 }
 
 // Logout, account deletion, the user changing under an open tab: the tab's conversation goes, and
-// that user's copy in the tab's storage. Never throws.
+// that user's copy in the tab's storage, and an answer still on its way is nobody's (it must not
+// move the address of whoever is here next). Never throws.
 export function forgetConversation(userId: number | null | undefined): void {
+  dropAnswers()
   owner = null
   set(NO_CONVERSATION)
   const storage = tabStorage()
@@ -280,7 +282,9 @@ export function useConversation(): [Conversation, (event: ConversationEvent) => 
     const here = (readPublicDataFromCookie().userId as number | undefined) ?? null
     if (owner === here) return
     const storage = tabStorage()
-    // the one who was here is gone (a logout in another tab): their conversation goes with them
+    // the one who was here is gone (a logout in another tab): their conversation goes with them,
+    // and so does an answer to them still on its way
+    if (owner !== null) dropAnswers()
     if (owner !== null && storage) clearConversation(storage, owner)
     owner = here
     if (here === null || !storage) return set(NO_CONVERSATION)

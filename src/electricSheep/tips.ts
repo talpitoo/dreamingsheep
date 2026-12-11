@@ -268,8 +268,9 @@ export function tipLinks(tip: Tip): RouteUrlObject[] {
 }
 
 // The tip that goes along to the page its own link leads to (maintainer, 2026-12-11: "for every
-// page jump show the last tip which lead there"): the sheep of that page says it first, where it
-// would have picked a new one. It is that page's only: on any other it is nobody's.
+// page jump show the last tip which lead there"): the sheep of that page says it as its first
+// tip, where it would have picked a new one (after the spot's own line, where it has one). It is
+// that page's only: on any other it is nobody's.
 export interface CarriedTip {
   tip: Tip
   to: string // the pathname its link leads to

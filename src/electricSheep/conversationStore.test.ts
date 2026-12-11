@@ -7,6 +7,7 @@ import {
   chatKey,
   clearConversation,
   dropAnswers,
+  forgetConversation,
   arrivedBy,
   forgetOtherConversations,
   newQuestion,
@@ -354,6 +355,16 @@ describe("the answer that is still wanted", () => {
     dropAnswers()
     expect(stillWanted(second)).toBe(false)
     expect(stillWanted(newQuestion())).toBe(true)
+  })
+
+  it("is nobody's once the tab forgets its conversation: a logout, the account deleted", () => {
+    vi.stubGlobal("window", { sessionStorage: fakeStorage(), localStorage: fakeStorage() })
+    const asked = newQuestion()
+    forgetConversation(1)
+    expect(stillWanted(asked)).toBe(false)
+    const again = newQuestion()
+    forgetDeviceData(1)
+    expect(stillWanted(again)).toBe(false)
   })
 })
 

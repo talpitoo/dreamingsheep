@@ -183,8 +183,10 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   back). The words themselves wait for the search button or Enter (`router.push`), and
   nothing is searched while a from–to window has one of its two days
   (`searchesAtOnce` in `src/dreams/utils/searchAtOnce.ts`, called from the form's
-  `SearchAtOnce`). The page's own symbols query keeps its previous data meanwhile, so the
-  form (and its open panel) stays mounted across the round trip through the address. And
+  `SearchAtOnce`). Such a window is no range, in an address as on the search button: that
+  search finds everything, and the form is filled with what was searched, so it says "all".
+  The page's own symbols query keeps its previous data meanwhile, so the form (and its open
+  panel) stays mounted across the round trip through the address. And
   the form is filled from the address only when the address is somebody else's (Back, a
   link, the navbar's search): one it asked for itself tells it nothing new, and filling it
   again took away what was typed meanwhile, the first letters of the next symbol right
@@ -352,8 +354,11 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `thin`, `limit`, `declined`, `unavailable`); `sayToElectricSheep`
   (`src/electricSheep/mutations/`), a typed message in and a `SayResult` out (a text with up to
   three links and the symbols it names, or a silence). All three check
-  the opt-in first (`consent.ts`), are scoped to `ctx.session.userId`, write nothing and log
-  nothing. The opt-in itself is `updateUser`'s: a tick is stored only when the request names
+  the opt-in first (`consent.ts`), are scoped to `ctx.session.userId` and write nothing, and
+  nothing of what was sent reaches a log: a failure is one line without a word of it (the
+  provider's, below; for a typed message also a failed read of the page or the card,
+  `[electric-sheep] sight failure`). The opt-in itself is `updateUser`'s: a tick is stored only
+  when the request names
   the label's current wording (`electricSheepConsent: CONSENT_VERSION`, sent by the Settings
   card; `optInToStore` in `src/users/validations.ts`), unticking always. There is nothing to forget on the server, so the two forget endpoints of v6.1 are gone,
   and with them the `interpretation` columns (the `dream_copilot` migration, see `db/CLAUDE.md`).

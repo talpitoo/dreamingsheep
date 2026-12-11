@@ -26,7 +26,7 @@ import {
   parseDreamSearchQuery,
   safeDecodeURI,
 } from "src/dreams/utils/buildDreamSearchWhere"
-import { rangeFromQuery, rangeToQuery } from "src/stats/helpers/range"
+import { isCompleteCustomRange, rangeFromQuery, rangeToQuery } from "src/stats/helpers/range"
 import { addressKey, arrivedAt, askedFor, type OwnSearch } from "src/dreams/utils/searchAtOnce"
 import { filtersInView, usePageView } from "src/electricSheep/pageView"
 
@@ -146,6 +146,13 @@ const SearchPage: BlitzPage = () => {
   // clicked in the panel narrows the one on screen, in place: five toggles are not five steps
   // back.
   function search(data, how: "push" | "replace" = "push") {
+    // A from–to window without both of its days is no range, here as in an address: the search
+    // finds everything, and the form is filled with what was searched, so it says "all" (from
+    // here: the address may be the one on screen already, which fills nothing)
+    if (data.range === "custom" && !isCompleteCustomRange({ from: data.from, to: data.to })) {
+      data = { ...data, range: "all", from: "", to: "" }
+      settledValues.current = data
+    }
     const to = Routes.SearchPage({
       ...(data.q && { q: encodeURI(data.q as string) }),
       ...(data.favorite && { favorite: encodeURI(data.favorite as string) }),

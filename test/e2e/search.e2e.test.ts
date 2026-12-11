@@ -319,6 +319,30 @@ describe("the range on Search", () => {
     expect(await page.evaluate(() => window.history.length)).toBe(steps + 1)
   })
 
+  // A from–to window without both of its days is no range, in an address as on the search
+  // button: that search finds everything, and the form says "all" instead of the window it
+  // did not use. From a range in the address (the address changes) and from none (it does not)
+  it("the search button with a from–to window not picked whole searches everything, and says all", async () => {
+    const click = (selector: string) =>
+      page.$eval(selector, (element) => (element as HTMLElement).click())
+    const param = (name: string) => new URL(page.url()).searchParams.get(name)
+    for (const start of [`?q=${TITLE}&range=day`, `?q=${TITLE}`]) {
+      await results(start)
+      await click('button[aria-label="filters"]')
+      await sleep(600)
+      await click(`${RANGE} button[value="custom"]`)
+      await sleep(1500)
+      expect(await pressed(), start).toEqual(["custom"])
+      await click('button[type="submit"][form="search-dream"]')
+      await page.waitForFunction(() => !window.location.search.includes("range="), {
+        timeout: 30_000,
+      })
+      await sleep(2000)
+      expect(param("q"), start).toBe(TITLE)
+      expect(await pressed(), start).toEqual(["all"])
+    }
+  })
+
   // The address a filter asks for is the form's own: the form is not filled from it again, so
   // what is typed right after the click stays (it used to lose the next symbol's first letter)
   it("a symbol picked searches at once, and what is typed right after it stays in its box", async () => {

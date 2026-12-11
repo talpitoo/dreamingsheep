@@ -1101,6 +1101,37 @@ describe("card links on the hand-written pages", () => {
     expect(page.url()).not.toContain("page=")
   })
 
+  // Each post is a card of its own, not a place in the list: from a post of one page of the
+  // index to the post in the same place of another page, the card comes into view like any
+  // linked one. The move is the electric sheep's own, in place (an answer whose one link is a
+  // card of this page: shallow, no scroll), so nothing else scrolls the page
+  it("the post in the same place of another page of the index comes into view when named", async () => {
+    await page.goto(`${BASE}/blog?page=2`, { waitUntil: "networkidle2" })
+    const second = await page.$eval("[data-card-id]", (card) => card.getAttribute("data-card-id")!)
+    await page.goto(`${BASE}/blog`, { waitUntil: "networkidle2" })
+    const first = await page.$eval("[data-card-id]", (card) => card.getAttribute("data-card-id")!)
+    await page.goto(`${BASE}/blog?id=${second}`, { waitUntil: "networkidle2" })
+    await page.waitForSelector(`[data-card-id="${second}"][data-card-expanded]`, {
+      timeout: 10_000,
+    })
+    await sleep(1500)
+    // further down the page, then the move
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await sleep(500)
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await page.evaluate(
+      (url) =>
+        (window as any).next.router.replace(url, undefined, { shallow: true, scroll: false }),
+      `/blog?id=${first}`
+    )
+    const card = `[data-card-id="${first}"][data-card-expanded]`
+    await page.waitForSelector(card, { timeout: 10_000 })
+    await sleep(1500) // the smooth scroll has arrived
+    const top = await page.$eval(card, (element) => element.getBoundingClientRect().top)
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(top).toBeLessThan(await page.evaluate(() => window.innerHeight))
+  })
+
   // the Update button of a Settings card in edit mode
   const UPDATES = 'button[type="submit"][form]'
 
