@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react"
 import { useRouter } from "next/router"
 import { isLinkedCard, withCard } from "src/core/cardLink"
+import { whenVisible } from "src/core/whenVisible"
 
 export interface LinkedCard {
   ref: RefObject<HTMLDivElement> // what scrolls into view when the card becomes the linked one
@@ -24,8 +25,11 @@ export function useLinkedCard(id: string | number): LinkedCard {
 
   const inPlace = useRef(false)
   useEffect(() => {
-    if (linked && !inPlace.current) ref.current?.scrollIntoView({ behavior: "smooth" })
+    const arrived = linked && !inPlace.current
     inPlace.current = false
+    if (!arrived) return undefined
+    // in a tab that is not looked at (a link opened in a new tab) once it is: `whenVisible`
+    return whenVisible(() => ref.current?.scrollIntoView({ behavior: "smooth" }))
   }, [linked])
 
   const name = useCallback(

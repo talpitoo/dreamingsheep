@@ -1254,6 +1254,63 @@ describe("card links on the hand-written pages", () => {
     }
   })
 
+  // A link opened in a new tab loads in the background, and a tab that is not looked at does
+  // not scroll smoothly when asked (maintainer, 2026-12-11, Firefox: on the page "but without
+  // scrollto"; after a reload it scrolled). So a hidden tab is not asked: the card comes into
+  // view when the tab is looked at. The browser of this suite shows every tab, so the page is
+  // told it is hidden, and then that it is looked at.
+  it.each([
+    ["/faq", "export", false],
+    ["/settings", "advanced-charting", true],
+  ])(
+    "%s?id=%s in a background tab: the card comes into view when the tab is looked at, not before",
+    async (path, id, loggedIn) => {
+      const tab = await (loggedIn ? page : visitor).browserContext().newPage()
+      try {
+        await tab.setViewport({ width: 1280, height: 900 })
+        await tab.evaluateOnNewDocument(() => {
+          let state = "hidden"
+          Object.defineProperty(document, "visibilityState", {
+            configurable: true,
+            get: () => state,
+          })
+          Object.defineProperty(document, "hidden", {
+            configurable: true,
+            get: () => state === "hidden",
+          })
+          ;(window as unknown as { lookAt: () => void }).lookAt = () => {
+            state = "visible"
+            document.dispatchEvent(new Event("visibilitychange"))
+          }
+        })
+        await tab.goto(`${BASE}${path}?id=${id}`, { waitUntil: "networkidle2" })
+        const card =
+          path === "/settings"
+            ? `form#${id} .MuiCard-root.-mx-4`
+            : `[data-card-id="${id}"][data-card-expanded]`
+        await tab.waitForSelector(card, { timeout: 15_000 })
+        await sleep(1500)
+        const where = () =>
+          tab.evaluate((card) => {
+            const box = document.querySelector(card)!.getBoundingClientRect()
+            return {
+              scrollY: Math.round(window.scrollY),
+              inView: box.top >= 0 && box.top < window.innerHeight,
+            }
+          }, card)
+        // expanded already, and the page is where it was loaded
+        expect(await where()).toEqual({ scrollY: 0, inView: false })
+        await tab.evaluate(() => (window as unknown as { lookAt: () => void }).lookAt())
+        await sleep(1500) // the smooth scroll has arrived
+        const looked = await where()
+        expect(looked.inView).toBe(true)
+        expect(looked.scrollY).toBeGreaterThan(0)
+      } finally {
+        await tab.close()
+      }
+    }
+  )
+
   it("the Settings card without a form is expanded", async () => {
     await page.goto(`${BASE}/settings?id=your-data`, { waitUntil: "networkidle2" })
     await page.waitForSelector(EXPANDED, { timeout: 10_000 })

@@ -12,6 +12,7 @@ import { SymbolsRadioList } from "src/core/components/SymbolsRadioList"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import React, { Fragment, useEffect, useRef, useState } from "react"
 import { EXPANDED, linkedCardId, withCard } from "src/core/cardLink"
+import { whenVisible } from "src/core/whenVisible"
 import { LinkedCard } from "src/core/components/LinkedCard"
 import { Typography, FormControlLabel, Box } from "@mui/material"
 import { z } from "zod"
@@ -162,10 +163,11 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     // Its own pencil has opened it already, where the click was: nothing to scroll to, and
     // nothing to undo (the address arrives a moment after the click, and a box ticked in
     // between has to count)
-    if (!form || form === editForm) return
+    if (!form || form === editForm) return undefined
     if (form === "electric-sheep") consentClicked.current = false
     setEditForm(form)
-    document.getElementById(form)?.scrollIntoView({ behavior: "smooth" })
+    // in a tab that is not looked at (a link opened in a new tab) once it is
+    return whenVisible(() => document.getElementById(form)?.scrollIntoView({ behavior: "smooth" }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linked])
 

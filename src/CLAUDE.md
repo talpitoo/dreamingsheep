@@ -76,7 +76,9 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   `src/core/cards.ts`: every card of the FAQ, the Privacy Policy, the Terms of Service and
   Settings, with the one sentence the electric sheep knows about it; `cards.test.ts` fails when a
   page and the registry name different cards), a post's slug on the blog index. The named card
-  scrolls into view and takes the **expanded state**: as wide as a card in edit mode (`EXPANDED`),
+  scrolls into view (in a tab that is not looked at, a link opened in a new tab, once it is:
+  `whenVisible`, since a hidden tab does not scroll smoothly when asked) and takes the
+  **expanded state**: as wide as a card in edit mode (`EXPANDED`),
   still grey, never opened for editing (white is for edit mode and the new dream / new symbol
   forms only: maintainer, 2026-12-11). `useLinkedCard` is one card's side of it, `LinkedCard`
   the card of a hand-written page (`data-card-id`, `data-card-expanded`). The card the electric
