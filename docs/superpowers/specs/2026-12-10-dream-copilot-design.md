@@ -361,10 +361,10 @@ browser sends names only: ids, a day, the filters of its address, its time zone)
   screen. Symbols: the names of the cards on screen. Stats: the range and the filters, the
   numbers the charts draw, and the symbols chart's symbols with built-in or custom and whether
   "custom only" is on ("because that's visually visible"). The sleep chart is not sent.
-- **The card the sheep stands on**, or the one whose button started the conversation. A built-in
-  symbol counts ("that can count as page context even if it is built in"), with the site's own
-  text; a card too thin for its button counts too. A card the sheep only stands on is marked as
-  not asked about.
+- **The card the sheep stands on**: the one the user brought it to, or the one it rests on. A
+  built-in symbol counts ("that can count as page context even if it is built in"), with the
+  site's own text; a card too thin to interpret counts too. A card the sheep only rests on is
+  marked as not asked about.
 
 **Approaches considered**
 
@@ -404,9 +404,57 @@ browser sends names only: ids, a day, the filters of its address, its time zone)
   mode, which says what went along (how many dreams of how many, how many symbols, the page,
   the card) instead of answering.
 
-**Asked for, not decided**
+## What brings the sheep, and what asks (2026-12-11)
 
-- What brings the sheep to a card. "… more" brings it on Search and Symbols; on the Dreams page
-  only the speech bubble button does, and that button also asks for an interpretation at once.
-  Proposed: the button brings the sheep and opens the chat, and the interpretation is one more
-  tap in the bubble. Waiting for the maintainer.
+Until here a card's speech bubble button did two things at once: it brought the sheep and asked
+for an interpretation. The maintainer: "the chat bubble icon button is a straight ui action to
+show the sheep or to jump to that card", because "the user might not trigger the chat for
+interpretation but to ask eg about a symbol or mood". Where this section and a part above
+disagree, this section is what the code does.
+
+**Decided**
+
+- **The speech bubble button only brings the sheep.** It names its card in the address, like a
+  link to the card does, and sends nothing. Every dream and symbol card of someone who opted in
+  has it, built-in symbols too.
+- **Asking is one more tap, in the bubble.** On a card the sheep was brought to, the bubble
+  says "i can interpret this dream for you: interpret this dream. or ask me anything about it in
+  the box below." The words "interpret this dream" / "interpret this symbol" are a link that
+  asks for the careful interpretation (`interpretDream` / `interpretSymbol`, `{ id }`, its own
+  budget of 20 a day, as before). A built-in symbol has no such link: there is nothing of the
+  user's to interpret, only the chat.
+- **"… more" does what the button does**: it brings the sheep and shows the whole card.
+- **"less" folds the card's text and nothing else.** The sheep and its bubble "stay attached to
+  the card regardless if it is folded or not"; the card keeps its width and its name in the
+  address.
+- **One chat per page.** The sheep carries it from card to card, an interpretation is one more
+  answer in it, and only ✕ starts over. (A chat still belongs to its page: another page ends
+  it.)
+- **Only two things send anything**: the "interpret" link and the chat box's send. The consent
+  texts say so.
+
+**My calls** (the maintainer can turn each)
+
+- Where the sheep stands is the address and nothing else: the card it names, else at rest. A
+  conversation no longer holds it anywhere.
+- The offer shows only on a card the address names. At rest the sheep keeps giving tips, and a
+  typed message there is about no card in particular (the card it rests on still goes along,
+  marked as not asked about).
+- What is typed is about the card the address names at that moment, so after ✕ and after a
+  reload it is still about that card.
+- An interpretation has no "you" line before it. Under a conversation the "interpret" link
+  stands alone until this chat holds an interpretation of that card, and comes back after a
+  shrug (each try takes one attempt of the day's budget).
+- An interpretation shown while the sheep stands on another card does not say which card it is
+  of. A label would fix that; not built.
+- A click on the sheep does nothing while the offer shows.
+- "less" on a dream is offered where its text is longer than the three lines a resting card
+  shows, on the card the sheep rests on too.
+- The button brings the sheep into view: the card with the bubble under it when both fit into
+  the window, else the bubble alone (on a dream taller than the window the bubble would be off
+  screen); "… more" and a link lead to the card's top, as before.
+- The button's label is "bring the electric sheep here". All copy is a draft.
+
+**Not tested against the real model yet:** the prompt now says that the button only brings the
+sheep, where an interpretation is asked for, and that the conversation may be about another
+card than the one in front of it.
