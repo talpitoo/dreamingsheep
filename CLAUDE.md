@@ -21,7 +21,10 @@ Product philosophy (distilled from the blog under `src/pages/blog/`):
   everything from Settings.
 - **Free forever**: no subscription tiers; optional Patreon only.
 - **Source-available, not open source**: see [LICENSE.txt](LICENSE.txt) — only
-  dreamingsheep.net may be deployed publicly. Contributions come back via PR.
+  dreamingsheep.net may be deployed publicly. Contributions come back via PR. "Open source"
+  stays in one place, as a buzzword: the title of the blog post
+  `dreamingsheep-is-now-open-source` (maintainer, 2026-12-11); running text says that the source
+  code is public, or "source available".
 - Tone of all user-facing copy: playful, literary, lowercase "i", footnotes,
   pop-culture quotes, sign-offs like "Long time no sleep" / "Meh!". One exception
   (maintainer, 2026-12-11): everything in the electric sheep's bubble is ordinary English,

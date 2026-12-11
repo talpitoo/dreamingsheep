@@ -77,7 +77,7 @@ const ArticlePageDreamingsheepIsNowOpenSource: BlitzPage<{ related: Blog[] }> = 
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   After much deliberation, <em>dreamingsheep</em> has officially taken the red pill¹
-                  and gone open source! The code now lives at{" "}
+                  and made its source code public! The code now lives at{" "}
                   <Link href="https://github.com/talpitoo/dreamingsheep">
                     github.com/talpitoo/dreamingsheep
                   </Link>{" "}
@@ -171,7 +171,7 @@ ArticlePageDreamingsheepIsNowOpenSource.authenticate = false
 ArticlePageDreamingsheepIsNowOpenSource.getLayout = (page) => (
   <Layout
     title="dreamingsheep is now open source"
-    description="dreamingsheep took the red pill and went open source: read, study and contribute to the dream journal's code on GitHub."
+    description="dreamingsheep took the red pill and made its source code public: read, study and contribute to the dream journal's code on GitHub."
     ogCoverImage={blogMatrixSheep.src}
     ogCoverImageSecondary={ogCoverImageBlog.src}
   >

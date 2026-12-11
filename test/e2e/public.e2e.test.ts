@@ -139,6 +139,33 @@ describe("public pages", () => {
     expect(card.text).not.toContain("when you click its speech bubble button")
   })
 
+  // "Open source" is that post's title, a buzzword that stays; what it says below the title is
+  // what is true: the code is public, under a source-available license (maintainer, 2026-12-11)
+  it("the open source post keeps its title, and its text says the code is public, source available", async () => {
+    await page.goto(`${BASE}/blog/dreamingsheep-is-now-open-source`, { waitUntil: "networkidle2" })
+    expect(await page.title()).toContain("dreamingsheep is now open source")
+    const text = await bodyText(page)
+    expect(text).toContain("made its source code public")
+    expect(text).toContain("source available")
+    expect(text).not.toMatch(/(gone|went) open source/)
+    const description = await page.$eval('meta[name="description"]', (meta) =>
+      meta.getAttribute("content")
+    )
+    expect(description).toContain("made its source code public")
+    expect(description).not.toContain("open source")
+    // its card on the blog index: the title, and the same words
+    await page.goto(`${BASE}/blog?id=dreamingsheep-is-now-open-source`, {
+      waitUntil: "networkidle2",
+    })
+    const card = await page.$eval(
+      '[data-card-id="dreamingsheep-is-now-open-source"]',
+      (card) => card.textContent ?? ""
+    )
+    expect(card).toContain("dreamingsheep is now open source")
+    expect(card).toContain("made its source code public")
+    expect(card).not.toMatch(/(gone|went) open source/)
+  })
+
   // The blog says it in short (maintainer, 2026-12-11): the consent is all or nothing, so which
   // click sends what is for the Settings label and the Privacy Policy, not for a blog post
   it("the blog post on the electric sheep says it in short: all or nothing, and what never is sent", async () => {
