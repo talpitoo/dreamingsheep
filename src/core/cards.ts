@@ -58,7 +58,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "who-can-read-my-dreams",
     "Who can read my dreams?",
-    "Who can read your dreams: only you, with the electric sheep as the one opt-in exception."
+    "Who can read your dreams: only you, with the electric sheep as the one opt-in exception, and what a button click and a typed message send to its AI."
   ),
   faq(
     "who-can-see-my-symbols",
@@ -98,7 +98,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "electric-sheep",
     "What is the electric sheep?",
-    "What the electric sheep is: your dream copilot, an opt-in AI (18 or older) that interprets a dream or symbol and answers what you type; where to read what is sent, and that nothing it says is stored."
+    "What the electric sheep is: your dream copilot, an opt-in AI (18 or older) that interprets a dream or symbol and answers what is typed, the journal sent along; where that is listed; nothing stored."
   ),
   faq(
     "export",
@@ -115,7 +115,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   privacy(
     "legal-basis",
     "Legal Basis (GDPR)",
-    "The GDPR legal bases: contract, legitimate interest, and consent for the electric sheep, with how to withdraw it and why its box was unticked for everyone in December 2026."
+    "The GDPR legal bases: contract, legitimate interest, and the all-or-nothing consent for the electric sheep, how to withdraw it and why its box was unticked for everyone in December 2026."
   ),
   privacy(
     "data-retention",
@@ -130,7 +130,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   privacy(
     "third-party-services",
     "Third-Party Services",
-    "Which outside services receive data, and what each one gets: for the electric sheep's AI provider, the full list of what a button click and a typed message send."
+    "Which outside services receive data and what each gets: for the electric sheep's AI provider, the full list of what a button click and a typed message send, and what is never sent."
   ),
   privacy(
     "international-transfers",
@@ -213,7 +213,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   settings(
     "electric-sheep",
     "Electric sheep",
-    "Switching the electric sheep, your dream copilot, on or off, with what a button click and a typed message send when it is on."
+    "Switching the electric sheep, your dream copilot, on or off: its box is the all-or-nothing consent that anything in the journal can be sent on a button click or a typed message."
   ),
   settings("your-data", "Your data", "Downloading your dreams, symbols and stats as a PDF."),
 ]

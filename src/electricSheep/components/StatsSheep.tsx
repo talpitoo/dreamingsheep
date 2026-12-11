@@ -1,5 +1,7 @@
 import { Grid, Typography } from "@mui/material"
 import type { Range } from "src/stats/helpers/range"
+import type { ViewFilters } from "src/electricSheep/conversation"
+import { usePageView } from "src/electricSheep/pageView"
 import { statsSheepLines } from "src/electricSheep/statsLines"
 import { TipSheep } from "src/electricSheep/components/TipSheep"
 
@@ -12,11 +14,17 @@ export function StatsSheep({
   count,
   range,
   filtersActive,
+  filters,
 }: {
   count: number // the dreams the charts are drawn from
   range: Range
   filtersActive: boolean
+  // what the charts are drawn from, as a typed message names it (pageView.ts): the range and,
+  // on the advanced page, the filters. The server counts the same dreams from it. null: filters
+  // that cannot be sent whole, so nothing is said about the charts.
+  filters: ViewFilters | null
 }) {
+  usePageView("stats", filters && { stats: filters })
   const { line } = statsSheepLines({ count, range, filtersActive })
   return (
     <Grid item xs={12}>

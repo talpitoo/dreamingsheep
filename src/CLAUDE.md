@@ -326,26 +326,83 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 - **A typed message, server side** (`chatPrompt.ts`, pure): `parseSayInput` checks what the
   browser sent: the text (1 to `MAX_MESSAGE_CHARS` 1,000 after trimming; longer is refused, the
   browser cuts), at most `MAX_EXCHANGES` (10) exchanges of texts up to `MAX_HISTORY_TEXT_CHARS`
-  (4,000), a page of `LINK_PAGES` or none, a card as `{ kind, id }` or none, and the browser's
-  day (believed only within a day of the server's). Anything else is an `InvalidMessageError`,
-  which carries nothing of what was sent. The system prompt (`chatSystemPrompt`) is the same for
-  everyone: what each page is for and what its controls are called (`PAGE_NOTES`, written by
-  hand; it changes in the same commit as a page's controls), every card of the registry
-  with its `about`, the blog's posts, the rules, and the voice it shares with `prompts.ts`
-  (`SHEEP_VOICE`, `FIXED_LINES`). The rules say what a dream's block holds and what its card
-  shows (so a question about the dream in the conversation is answered from it, with where on
-  the card to look), that a link is for somewhere else than what is already on screen, and that
-  what the sheep cannot see (a chart, a count, the filters in use, their settings) it explains
-  how to find, step by step, by the controls' labels: nothing more is sent for that. The user prompt (`buildChatPrompt`) has the day and the page,
-  then the conversation so far, the card the conversation is about and what was typed, each
-  between tags; what was typed and the history cannot close a tag or open one (`material`). The
-  card is the server's own block, read by the mutation from the caller's own rows
-  (`buildDreamAbout`: the dream as its button sends it, laid out as in that prompt;
-  `buildSymbolAbout`: name, note and the two counts, not its dreams). It is left out when it
-  would be too thin for its button, and when the row is not there (deleted since, or never the
-  caller's): the message is then answered without a card, never refused. The answer is asked for as JSON (`ANSWER_JSON_SCHEMA`: a text and link targets);
-  `parseAnswer` never throws, and an answer that is not that JSON is shown as the text it is,
-  without links.
+  (4,000; all of them together cut to the most recent `MAX_HISTORY_CHARS` 24,000, counted as
+  they go out: escaped), a page of `LINK_PAGES` or none, a card as `{ kind, id }` or none (`Id`:
+  a positive whole number an INT4 column holds), and the browser's day (believed only within a
+  day of the server's). Anything else is an `InvalidMessageError`, which carries nothing
+  of what was sent. Two things are never a reason to refuse: the page in view (`parseView`: each
+  part checked on its own, one that makes no sense is dropped: an id that is no `Id`, a moment
+  that is no real one between 1900 and 2200, a range other than "all" without its `bounds`, as
+  the server never cuts a range itself) and the time zone (`parseZone`: a
+  name of 64 characters at most, else none). The system prompt (`chatSystemPrompt`) is the same
+  for everyone: what each page is for and what its controls are called (`PAGE_NOTES`, written by
+  hand; it changes in the same commit as a page's controls), every card of the registry with its
+  `about`, the blog's posts, the rules, and the voice it shares with `prompts.ts` (`SHEEP_VOICE`,
+  `FIXED_LINES`). The rules say what the three blocks hold (`<journal>`, `<view>`, `<card>`),
+  that all of it is a dream journal and none of it happened, that a number comes from the site
+  or not at all (it never counts dreams itself, and says how far back it looked), how to answer
+  "which symbols is this dream missing" (the dream's text against their list of symbols; it
+  cannot tag anything), that a card it only stands on is not a request to interpret it, that a
+  link is for somewhere else than what is already on screen, and what it is not sent (the sleep
+  chart, bedtimes, the email, the username): that it explains how to find, step by step, by the
+  controls' labels. The user prompt (`buildChatPrompt`) puts what two messages share first: the
+  journal, then the day and the page, the view, the card, the conversation so far and what was
+  typed, each between tags; what the dreamer wrote, typed or said before cannot close a tag or
+  open one (`material`, in `prompts.ts`). The answer is asked for as JSON (`ANSWER_JSON_SCHEMA`:
+  a text and link targets); `parseAnswer` never throws, and an answer that is not that JSON is
+  shown as the text it is, without links.
+- **The brain** (maintainer, 2026-12-10: the sheep should know the journal and "what you see and
+  its properties"). `sheepSight.ts` reads it for every typed message, from the caller's own rows,
+  and keeps none of it: four queries at once (the 200 most recent dreams, the facets of every
+  dream, the user's own and switched-on symbols, two Settings switches), then the page in view
+  and the card, each read `quietly`: a read that fails is one log line
+  (`[electric-sheep] sight failure part=<view|card> error=<class name>`) and the message is
+  answered without that part (a database error prints the filter it was given, and `rpc-server`
+  logs every throw). All of it
+  is read inside `consult`, after the day's reservation (below). `journal.ts` (pure) builds the
+  `<journal>` block: `tally` counts every dream (by type, mood, recall, time of dreaming,
+  favorites, month, symbol; never a word of a dream),
+  `symbolLines` lists the symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,000, a note
+  of their own cut at `MAX_LISTED_NOTE_CHARS` 300; what does not fit is counted, not listed),
+  `dreamBlocks` prints the most recent dreams whole, newest first, until
+  `JOURNAL_DREAMS_BUDGET_CHARS` (60,000) fills, `MAX_JOURNAL_DREAMS` (200) at most: the budget
+  algorithm of a symbol's prompt (each dream cut at `MAX_DREAM_CHARS`, the last one cut where the
+  budget ends, or left out under `MIN_SYMBOL_DREAM_PIECE_CHARS`), and the block says how far back
+  it reaches. The budgets count characters, not tokens: a script that takes more tokens for a
+  character makes a dearer message. `view.ts` (pure) builds the `<view>` block: the Dreams
+  page's day with its dreams (a list found by words, `?q=`, has no day),
+  Search's filters in the page's own words (`viewFilterWords`, over `filterWords` in `links.ts`:
+  one line each, and a symbol id that is not on their list is said as such, so the words and
+  the count agree), how many dreams they find and the ones on screen
+  (`VIEW_DREAMS_BUDGET_CHARS` 20,000; a dream that is in the journal block already is a line
+  and a pointer to it), the names of the symbol cards on screen, and on
+  Stats the range and filters, the numbers the charts draw (by day too, up to 62 days) and the
+  symbols chart's symbols (`MAX_VIEW_SYMBOLS` 80, built-in or custom, and whether "custom only"
+  is on); the sleep chart is not sent, and the block says so. The card is `buildDreamAbout` /
+  `buildSymbolAbout` (`prompts.ts`): the one whose button started the conversation
+  (`about`), else the one the sheep stands on (`view.card`; `asked: false` says nobody asked
+  about it); a built-in symbol too, with the site's own text; never a symbol's dreams. The thin
+  rules are the buttons' own: as a card in front of the user a short dream or a rarely used
+  symbol goes along. Every id the browser names is read again under `userId` (a symbol: the
+  caller's own, or a built-in one), so what is not there or not theirs is no card and no dream
+  on screen; Search's count and Stats' rows are asked with the page's own filter
+  (`buildDreamSearchWhere` through `dreamWhere`, the range as the browser cut it at its own
+  midnight, `bounds`), always `AND { userId }`. **A dream's day is the dreamer's**: a dream
+  written for another day is stored at local midnight, the evening before in UTC, so `dayIn(zone)`
+  formats every day in the browser's time zone (absent or unknown: UTC); the zone never goes
+  into a prompt. The buttons' own prompts still print the UTC day.
+- **The page in view, browser side** (`pageView.ts`): what is on screen is registered by the
+  components that show it, in memory only, and read at the moment of sending
+  (`currentPageView()`). `usePageView(key, part)` is one component's word and takes it back on
+  unmount: the lists (`useSheepPlacement`: the card the sheep stands on and the ids of the cards
+  on screen, `MAX_VIEW_CARDS` 50), the dreams page (its day, unless its list is one found by
+  words), Search (`filtersInView` of its address: only the filters that are set, the range's
+  bounds cut by `resolveRangeBounds`;
+  null, and nothing sent, when they cannot be sent whole: search words or a list longer than the
+  server takes, an id no symbol can have: filters cut short would be another search than the
+  page shows), Stats (`StatsSheep`'s `filters`, from the static grid and from `AdvancedStats`)
+  and the symbols
+  chart (`customOnly`). Names only: ids, a day, filters. No text of a dream is ever in it.
 - **Links** (`links.ts`): the model picks targets, it never writes an address, and of a link's
   words only what a search looks for (`q`: one line, `MAX_Q_CHARS` 100, quoted in the label).
   `LinkTarget` is the fixed list (a card of a hand-written page or a post's card on the blog
@@ -359,7 +416,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   advanced charting (`LinkWorld.advancedCharting`): the static charts follow the range only.
 - **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned
   answer for demo accounts, the day's budget and the provider, with no await before the
-  reservation (parallel asks cannot slip past a limit). Two budgets, `"reading"` and `"message"`,
+  reservation (parallel asks cannot slip past a limit). The prompt may be a function, called
+  only once the reservation is made: a typed message reads the journal there, so at the limit,
+  and for a canned answer, nothing is read. Two budgets, `"reading"` and `"message"`,
   each with its attempt budget (`ATTEMPTS_PER_READING` 3 × the limit, never refunded).
   `provider.ts` is the one Anthropic call (plain `fetch`, never throws): `output_config.effort`
   `medium` unless told `low`, and a JSON schema when given one; a failure logs one
@@ -368,8 +427,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   (`ELECTRIC_SHEEP_STUB=1`, no key outside production, a DEMO account in production) asks no AI:
   `PLACEHOLDER_READING` for a button, `placeholderAnswer` for a typed message (a fixed sentence
   and a search for the first word typed, so a link, its label and its count can be tested; the
-  sentence says whether the conversation's card came with the message, which is how the endpoint
-  tests see that a card that is not the caller's never does).
+  sentence ends with what went along, `sentAlong` in `copy.ts`: how many dreams of how many, how
+  many symbols, the page in view, the card, which is how the endpoint tests see that nothing of
+  another user's ever does; a DEMO account's canned answer in production has no such ending:
+  nothing was read for it).
 - **The conversation** lives in the tab and nowhere else. `conversation.ts` is its pure state
   machine, shared by client and server (types, limits, `history`, `cleanMessage`): events
   `started` (a card's button: a fresh conversation about that card), `said`, `answered`, `failed`
@@ -388,7 +449,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   (`silenceText`).
 - **`useCopilot(tour)`** (`components/useCopilot.ts`) is the conversation plus the two ways to
   move it on: `startAbout` (a card's button: sends `{ id }`, nothing typed) and `say` (the chat
-  box: the text, `history`, the page, the browser's day and the conversation's card). Both are a
+  box: the text, `history`, the page, the browser's day, the conversation's card, the page in
+  view and the browser's time zone). Both are a
   plain `rpcFetch` behind `enabled` (opted in), `isBrowserOnline()` and `pending`, read live at
   the click (`currentConversation`): a double press is one request. An answer that comes back
   after ✕, after a newer question or on another page is dropped (a ticket for the whole tab).

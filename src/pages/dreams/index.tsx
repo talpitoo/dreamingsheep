@@ -52,6 +52,7 @@ import { isBrowserOnline, useOnlineStatus } from "src/core/offline/onlineStatus"
 import { enqueueDream, OutboxWriteError } from "src/dreams/offline/outbox"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
 import { WelcomeLine } from "src/electricSheep/components/WelcomeLine"
+import { usePageView } from "src/electricSheep/pageView"
 import { autocompleteSymbolsParams } from "src/dreams/components/SymbolsAutocomplete"
 import {
   AUTOCOMPLETE_SYMBOLS_QUERY_KEY,
@@ -224,6 +225,9 @@ export const DreamsList = () => {
     waiting: pending.length,
   })
   useEffect(() => setLastEmptyOn(emptyOn), [emptyOn])
+  // the day shown, for a message typed to the electric sheep (pageView.ts). A list found by
+  // words (?q=) is not a day's.
+  usePageView("day", dateIso && !query ? { day: dateIso } : null)
   const journalIsEmpty = online && !query && emptyOn === dateIso
   // What the answers so far do not rule out (a lookup still on its way names no day either): the
   // empty day's sheep waits for them, or a fresh sign-up would see a tip that the welcome

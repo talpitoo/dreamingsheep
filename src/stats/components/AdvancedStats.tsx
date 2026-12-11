@@ -35,6 +35,7 @@ import {
 } from "src/stats/helpers/range"
 import { getSymbols } from "src/symbols/client"
 import { StatsSheep } from "src/electricSheep/components/StatsSheep"
+import { filtersInView } from "src/electricSheep/pageView"
 
 interface AdvancedStatsFormValues {
   q: string
@@ -102,8 +103,25 @@ const AdvancedStatsQueryAndCharts = ({
   // keepPreviousData keeps the last answer's charts in view while the next one loads: until it is
   // in, the sheep talks about those charts (the range and filters they were drawn for), not about
   // the new selection ("no dreams yet" under charts that are only waiting would be a lie)
-  const inView = useRef({ count: dreams.length, range, filtersActive })
-  if (!isPreviousData) inView.current = { count: dreams.length, range, filtersActive }
+  const drawn = {
+    count: dreams.length,
+    range,
+    filtersActive,
+    // the same for a message typed to the sheep: the range and filters these charts are drawn for
+    filters: filtersInView({
+      q: values.q,
+      favorite: values.favorite,
+      time: values.time,
+      mood: values.mood,
+      recall: values.recall,
+      type: values.type,
+      symbolIds: (values.symbols ?? []).map((symbol) => symbol.id),
+      range,
+      custom: custom ?? undefined,
+    }),
+  }
+  const inView = useRef(drawn)
+  if (!isPreviousData) inView.current = drawn
 
   // facet breakdowns of the filtered subset: "for these dreams, how do the
   // other dimensions distribute?" (e.g. symbol 'dao' -> mostly night? mostly lucid?)

@@ -53,7 +53,7 @@ const dayWords = (value: string): string => {
   return `${parts.day} ${MONTHS[parts.month - 1]} ${parts.year}`
 }
 
-const Day = z.string().refine((value) => dayParts(value) !== null)
+export const Day = z.string().refine((value) => dayParts(value) !== null)
 // the filters of the Search page, which the advanced Stats charts share. A field the model left
 // empty may arrive as null
 const filters = {
@@ -202,6 +202,40 @@ function searchWords(value: string | null | undefined): string | null {
 
 type FilterTarget = Extract<LinkTargetT, { kind: "search" | "stats" }>
 
+/**
+ * Some filters in words, as a Search or Stats link is labelled with them. The same words say
+ * which filters are set on the page someone is looking at (view.ts).
+ */
+export function filterWords(filters: {
+  q?: string | null
+  symbolNames: string[]
+  favorite?: string
+  type: string[]
+  time: string[]
+  recall: string[]
+  mood: number[]
+  range?: Range
+  custom?: CustomRange | null
+}): string[] {
+  const { q, favorite, range, custom } = filters
+  return [
+    ...(q ? [`"${q}"`] : []),
+    ...filters.symbolNames,
+    ...(favorite ? [favorite === "TRUE" ? "favorites" : "not favorites"] : []),
+    ...filters.type.map(enumWords),
+    ...filters.time.map(enumWords),
+    ...filters.recall.map((value) =>
+      value === RecallTime.N_A ? "N/A recall" : `${enumWords(value)} recall`
+    ),
+    ...filters.mood.map((value) => MOOD_WORDS[value - 1]!),
+    ...(range === "custom" && custom
+      ? [`${dayWords(custom.from)} to ${dayWords(custom.to)}`]
+      : range && range !== "all" && range !== "custom"
+      ? [RANGE_WORDS[range]]
+      : []),
+  ]
+}
+
 function resolveFilters(target: FilterTarget, world: LinkWorld): ResolvedLink | null {
   let q = searchWords(target.q)
   const symbolIds: number[] = []
@@ -268,22 +302,7 @@ function resolveFilters(target: FilterTarget, world: LinkWorld): ResolvedLink | 
     ...(symbolIds.length > 0 && { symbols: symbolIds.join(",") }),
     ...rangeToQuery(range ?? "all", custom, page === "stats"),
   }
-  const words = [
-    ...(q ? [`"${q}"`] : []),
-    ...symbolNames,
-    ...(favorite ? [favorite === "TRUE" ? "favorites" : "not favorites"] : []),
-    ...type.map(enumWords),
-    ...time.map(enumWords),
-    ...recall.map((value) =>
-      value === RecallTime.N_A ? "N/A recall" : `${enumWords(value)} recall`
-    ),
-    ...mood.map((value) => MOOD_WORDS[value - 1]!),
-    ...(range === "custom" && custom
-      ? [`${dayWords(custom.from)} to ${dayWords(custom.to)}`]
-      : range && range !== "all" && range !== "custom"
-      ? [RANGE_WORDS[range]]
-      : []),
-  ]
+  const words = filterWords({ q, symbolNames, favorite, type, time, recall, mood, range, custom })
   const route = page === "stats" ? Routes.StatsPage : Routes.SearchPage
   return {
     href: route(query),

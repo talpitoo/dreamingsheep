@@ -129,7 +129,8 @@ the rules every change must keep:
 page for everyone logged in: its bubble is always open (it does not fold) and shows a hardcoded tip
 of a small product tour; a click on the sheep shows the next tip. Opted in (Settings; 18+ for this
 feature only, the site stays 16+), the bubble has a chat box too, and every dream and every one of
-the user's own symbols gets a speech bubble button that starts a conversation about it. Claude
+the user's own symbols gets a speech bubble button that starts a conversation about it. A typed
+message is answered with the journal in front of the model (the sheep's "brain", below). Claude
 Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 [docs/superpowers/specs/2026-12-10-dream-copilot-design.md](docs/superpowers/specs/2026-12-10-dream-copilot-design.md)
 (issue #49; v6.1's MVP stored its interpretations, this design stores nothing). How it is built:
@@ -142,18 +143,32 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   every other Settings card strips it before submitting (each card sends the whole user row as its
   tab loaded it, so a stale tab would otherwise tick the box again). Its own card sends it only when
   its box was clicked in that edit: an untouched Update from such a tab would tick it again too.
-  The `dream_copilot` migration unticked it for everyone once, because what the consent covers
-  changed (typed text is sent): whenever what is sent grows again, that question is reopened.
-- **A dream or a symbol is sent only by its own speech bubble button.** `interpretDream` and
-  `interpretSymbol` take only `{ id }`; the server builds the prompt itself from the caller's own
-  rows. A typed message (`sayToElectricSheep`) sends what was typed (up to 1,000 characters), the
-  last ten exchanges (each text cut at 4,000), the name of the page and the user's day; in a
-  conversation a button started, the browser names that card by `{ kind, id }` only and the server
-  reads it again from the caller's own rows (the dream as its button sends it; of a symbol its
-  name, note and two counts, never its dreams; a card that is not there any more, or never was
-  the caller's, is no card: the message is answered without one). Typing alone never sends a dream or a symbol:
-  nothing looks journal text up for the model. The count next to a Search or Stats link is counted
-  on our server after the answer and never goes to the model.
+  The consent is **all or nothing** (maintainer, 2026-12-10: "clearly state that everything would
+  be sent"): one box, and ticking it agrees that anything in the dream journal can be sent. The
+  `dream_copilot` migration unticked it for everyone once, because what the consent covers
+  changed (typed text is sent, and the journal with it): whenever what is sent grows beyond the
+  journal, that question is reopened.
+- **What is sent is built on the server from the caller's own rows; the browser only names
+  things.** `interpretDream` and `interpretSymbol` take only `{ id }`. A typed message
+  (`sayToElectricSheep`) sends what was typed (up to 1,000 characters), the last ten exchanges
+  (each text cut at 4,000, 24,000 in all), the name of the page and the user's day, and with
+  every message, on every page, the sheep's "brain" (maintainer, 2026-12-10; `sheepSight.ts`):
+  the **journal** (its exact numbers, the two Settings switches, the user's symbols with their
+  notes, and the most recent dreams whole, read back from today until a budget of 60,000
+  characters fills, 200 at most: a budget, not a number of dreams or of days, so a quiet journal
+  is read further back than a busy one),
+  the **page in view** (the Dreams page's day with its dreams; Search's filters, how many dreams
+  they find and the ones on screen; the names of the symbol cards on screen; on Stats the range,
+  the filters, the numbers the charts draw and the symbols chart's symbols) and the **card the
+  sheep stands on**, or the one whose button started the conversation (a built-in symbol too,
+  with the site's own text). The browser names all of that by ids, a day, the filters of its
+  address and its time zone; every id is read again under `userId`, and what is not there, or
+  not the caller's, names nothing: the message is answered without it, never refused. Never
+  sent: the email, the username, any account identifier, bedtimes and the sleep chart, pictures.
+  The time zone is used on our server (which day a dream falls on) and never goes into a prompt.
+  The count next to a Search or Stats link under an answer is counted on our server after the
+  answer. The model is told that all of it is a dream journal, not waking life (the refusal
+  risk), and that a number comes from the site or not at all.
 - **No address comes from the model, and no link label but for a search's own words.** It picks
   targets from a fixed list (`links.ts`: a card of the registry, a page, a search, Stats, one of
   the user's symbols, a day); our code checks each one against what exists and builds the address
@@ -201,12 +216,18 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   and 50 typed messages (`ELECTRIC_SHEEP_DAILY_MESSAGES`). A failed ask is not counted, but every
   ask takes one of 3 × its limit attempts a day, never given back. The hard money limit is the
   Claude Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3
-  dreams are not read (by the button, nor sent along with a message); the dream text, title,
+  dreams are not read by their button (as the card the sheep stands on they go along with a typed
+  message all the same: that card is what is in front of the user); the dream text, title,
   symbol names and the symbol's note are capped, and a symbol is read with its most recent dreams,
   as many as fit into a budget of 120,000 characters, 200 at most (`prompts.ts`). Those numbers,
-  and the 1,000 / ten / 4,000 of a typed message, are in the Privacy Policy's wording; the Settings
-  label has the two that bound what is sent (the 200, the last ten exchanges) and links the policy
-  for the rest: change them together.
+  the 1,000 / ten / 4,000 / 24,000 of a typed message and the brain's budgets (`journal.ts`,
+  `view.ts`: 60,000 characters of recent dreams, 200 at most; 12,000 of symbols, a note cut at
+  300; 20,000 of dreams on screen) are in the Privacy Policy's wording; the Settings label has
+  the two that bound what is sent (the 200, the last ten exchanges) and links the policy for the
+  rest: change them together. A typed message is a prompt of about 100,000 characters now; its
+  order (the system prompt, the journal, the day and page, the view, the card, the conversation,
+  the message) puts what two messages share first, for the provider's prompt caching, which is
+  not switched on.
 - **Offline the copilot is hidden completely** (tips, chat box, the conversation, the buttons; the
   conversation is back with the connection). A hand-written page keeps the line written for its
   spot: that is page content. Every ask is a plain `rpcFetch` behind an `isBrowserOnline()` check,
@@ -218,14 +239,14 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   text.
 - **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
   `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_DAILY_MESSAGES`, `ELECTRIC_SHEEP_STUB`.
-- **User-facing descriptions to keep in sync** (all state what is sent, to whom, when; that
-  nothing it says is stored; and 18+; the Settings label says "our AI provider" and links the
+- **User-facing descriptions to keep in sync** (all state that anything in the journal can be
+  sent, to whom and when; that nothing it says is stored; and 18+; the Settings label says "our AI provider" and links the
   Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
   Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies),
   the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card), the blog
   post `src/pages/blog/use-case-five-dream-interpretation/` and the cards' `about` sentences. If
-  `buildDreamPrompt`, `buildSymbolPrompt` or `buildChatPrompt` start sending something else, those
-  texts change in the same commit.
+  `buildDreamPrompt`, `buildSymbolPrompt`, `buildChatPrompt`, `buildJournal` or `buildView` start
+  sending something else, those texts change in the same commit.
 
 ## Commands
 

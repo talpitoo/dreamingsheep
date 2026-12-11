@@ -1,7 +1,8 @@
 import { useEffect } from "react"
 import { useRouter } from "next/router"
 import { linkedCardId } from "src/core/cardLink"
-import type { About } from "src/electricSheep/conversation"
+import { MAX_VIEW_CARDS, type About } from "src/electricSheep/conversation"
+import { usePageView } from "src/electricSheep/pageView"
 import { foldsWithoutLink, sheepCard } from "src/electricSheep/sheepPlacement"
 import { useTips, useTour } from "src/electricSheep/components/TipSheep"
 import { useCopilot, type Copilot } from "src/electricSheep/components/useCopilot"
@@ -57,6 +58,20 @@ export function useSheepPlacement({
   const sheepAt = tour
     ? sheepCard(cards, talkingAbout, named === null ? null : Number(named))
     : null
+
+  // What a typed message takes along of this list (pageView.ts): which cards are on screen and
+  // the one the sheep stands on, expanded in front of whoever types. By id only: the server
+  // reads the rows. Nothing while there is no sheep (offline, logged out, not known yet).
+  const inView = cards.slice(0, MAX_VIEW_CARDS)
+  usePageView(
+    "cards",
+    tour
+      ? {
+          card: sheepAt === null ? null : { kind, id: sheepAt },
+          ...(kind === "dream" ? { dreams: inView } : { symbols: inView }),
+        }
+      : null
+  )
 
   return (id) => ({
     hasSheep: sheepAt === id,

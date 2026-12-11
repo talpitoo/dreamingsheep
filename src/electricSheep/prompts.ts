@@ -118,24 +118,37 @@ const MOODS: Record<number, string> = {
   4: "happy",
   5: "laughing",
 }
-const moodWord = (mood: number) => MOODS[mood] ?? String(mood)
-const word = (value: string) => (value === "N_A" ? "n/a" : value.toLowerCase().replace(/_/g, " "))
+export const moodWord = (mood: number) => MOODS[mood] ?? String(mood)
+export const word = (value: string) =>
+  value === "N_A" ? "n/a" : value.toLowerCase().replace(/_/g, " ")
 const day = (date: Date) => date.toISOString().slice(0, 10)
+// The day a dream is on, as it is printed: the UTC day unless the caller knows better (a typed
+// message comes with the dreamer's time zone, journal.ts)
+export type DayOf = (date: Date) => string
 
 // Cuts at `max` UTF-16 units and drops a high surrogate left dangling at the end (half an emoji
 // or of an astral character): a lone surrogate makes the request invalid for the API.
-function clip(value: string, max: number): { text: string; cut: boolean } {
+export function clip(value: string, max: number): { text: string; cut: boolean } {
   if (value.length <= max) return { text: value, cut: false }
   const text = value.slice(0, max)
   const last = text.charCodeAt(text.length - 1)
   return { text: last >= 0xd800 && last <= 0xdbff ? text.slice(0, -1) : text, cut: true }
 }
 
+// A lone surrogate (half an emoji, cut somewhere on the way) makes the request invalid for the
+// API: dropped. A whole pair stays.
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
+// What someone wrote is put between tags in a typed message's prompt (chatPrompt.ts, journal.ts):
+// it must not be able to close one or to open another
+export const material = (text: string) =>
+  text.replace(LONE_SURROGATE, "").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
 // The dream as it is sent: its facts, the journal's numbers and its text between tags. The same
 // lines whether it is read (its speech bubble button) or a typed message is about it.
 function dreamLines(
   dream: DreamForPrompt,
-  journal: JournalNumbers
+  journal: JournalNumbers,
+  dayOf: DayOf = day
 ): { lines: string[]; cut: boolean } {
   let cutText = dream.symbols.length > MAX_DREAM_SYMBOLS
   const cap = (value: string, max: number) => {
@@ -158,7 +171,7 @@ function dreamLines(
     : "none"
   const lines = [
     `Title: ${title}`,
-    `Date: ${day(dream.dreamAt)}, ${word(dream.time)}`,
+    `Date: ${dayOf(dream.dreamAt)}, ${word(dream.time)}`,
     `Type: ${word(dream.type)}`,
     `Recall: ${word(dream.recall)}`,
     `Mood: ${moodWord(dream.mood)}`,
@@ -181,34 +194,62 @@ export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers)
   }
 }
 
+// How a card is introduced in a typed message. `asked`: its own speech bubble button started the
+// conversation (the default). Otherwise the sheep only stands on it: it is expanded in front of
+// whoever types, and that is all (maintainer, 2026-12-10: the card in view is page context).
+export type CardHow = { asked?: boolean; dayOf?: DayOf }
+const STANDING = "Nobody asked you about it: it is what they are looking at."
+
 /**
- * The dream a conversation is about, for a typed message (chatPrompt.ts): the lines a reading
- * sends, without the ask around them.
+ * A dream's card, for a typed message (chatPrompt.ts): the lines an interpretation sends, without
+ * the ask around them. Whatever the dreamer wrote cannot close a tag of that prompt or open one.
  */
-export function buildDreamAbout(dream: DreamForPrompt, journal: JournalNumbers): string {
+export function buildDreamAbout(
+  dream: DreamForPrompt,
+  journal: JournalNumbers,
+  how: CardHow = {}
+): string {
+  const safe: DreamForPrompt = {
+    ...dream,
+    title: material(dream.title),
+    description: material(dream.description),
+    symbols: dream.symbols.map((symbol) => ({ ...symbol, name: material(symbol.name) })),
+  }
   return [
-    "The dream this conversation is about, as they wrote it down:",
+    how.asked === false
+      ? `The dream on the card you stand on, which is expanded in front of them, as they wrote it down. ${STANDING}`
+      : "The dream this conversation is about, as they wrote it down:",
     "",
-    ...dreamLines(dream, journal).lines,
+    ...dreamLines(safe, journal, how.dayOf).lines,
   ].join("\n")
 }
 
 /**
- * The symbol a conversation is about, for a typed message: its name, the dreamer's note and its
- * counts. Never its dreams: those went with the click on its button, not with every message.
+ * A symbol's card, for a typed message: its name, the dreamer's note (of a built-in one the
+ * site's own text) and its counts. Never its dreams: the recent ones are in the journal block,
+ * each with its symbols.
  */
-export function buildSymbolAbout(symbol: {
-  name: string
-  description: string | null
-  dreams: number
-  totalDreams: number
-}): string {
+export function buildSymbolAbout(
+  symbol: {
+    name: string
+    description: string | null
+    dreams: number
+    totalDreams: number
+    builtIn?: boolean
+  },
+  how: CardHow = {}
+): string {
+  const whose = symbol.builtIn
+    ? "a built-in symbol of the site, which they switched on"
+    : "one they made up for their own journal"
   return [
-    "The symbol this conversation is about, one they made up for their own journal:",
+    how.asked === false
+      ? `The symbol on the card you stand on, which is expanded in front of them: ${whose}. ${STANDING}`
+      : `The symbol this conversation is about, ${whose}:`,
     "",
-    `Symbol: ${clip(symbol.name, MAX_SYMBOL_NAME_CHARS).text}`,
-    `The dreamer's own note on it: ${
-      symbol.description ? clip(symbol.description, MAX_SYMBOL_NOTE_CHARS).text : "none"
+    `Symbol: ${material(clip(symbol.name, MAX_SYMBOL_NAME_CHARS).text)}`,
+    `${symbol.builtIn ? "The site's own text on it" : "The dreamer's own note on it"}: ${
+      symbol.description ? material(clip(symbol.description, MAX_SYMBOL_NOTE_CHARS).text) : "none"
     }`,
     `It is tagged on ${symbol.dreams} of their ${symbol.totalDreams} dreams.`,
   ].join("\n")

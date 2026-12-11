@@ -56,7 +56,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             <PageTitle image={titlePrivacyPolicy} text="Privacy policy" width={195} height={55} />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 10 December 2026, <strong> Data Controller:</strong>{" "}
+              <strong>Last updated:</strong> 11 December 2026, <strong> Data Controller:</strong>{" "}
               Tóth Tamás, Serbia
             </Alert>
 
@@ -85,9 +85,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       <strong>Electric sheep conversations</strong> — Not collected. If you switch
-                      the electric sheep on in Settings, what you ask it and what it answers pass
-                      through our server on the way to our AI provider and back, and are not stored
-                      on our server or written to its logs (see Third-Party Services and Cookies)
+                      the electric sheep on in Settings, what you ask it, what goes along from your
+                      journal and what it answers pass through our server on the way to our AI
+                      provider and back, and are not stored on our server or written to its logs
+                      (see Third-Party Services and Cookies)
                     </li>
                     <li>
                       <strong>Usage analytics</strong> — Anonymous data via Google Analytics
@@ -109,8 +110,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       <strong>Dream journal data</strong> — To provide the core journaling service
                     </li>
                     <li>
-                      <strong>What you send to the electric sheep</strong> — To get you its answer:
-                      it is used for that one request and not kept
+                      <strong>What is sent to the electric sheep</strong> — To get you its answer:
+                      what you typed and what goes along from your journal are used for that one
+                      request and not kept
                     </li>
                     <li>
                       <strong>Analytics</strong> — To understand how people use the app and improve
@@ -132,10 +134,12 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   tick its box in Settings (ticking it also confirms your age); untick it to
                   withdraw. Unticking it stops new requests, takes its chat box and its speech
                   bubble buttons away and forgets the conversation kept in your browser tab (a
-                  request already on its way when you untick may still be answered). In December
-                  2026 what this consent covers changed: what you type to the electric sheep is sent
-                  too, and nothing it says is stored any more. The box was therefore unticked for
-                  everyone, and it stays off until you tick it again under the new wording.
+                  request already on its way when you untick may still be answered). The consent is
+                  all or nothing: it covers anything in your dream journal, as listed under
+                  Third-Party Services. In December 2026 what this consent covers changed: what you
+                  type to the electric sheep is sent too, your journal goes along with it, and
+                  nothing it says is stored any more. The box was therefore unticked for everyone,
+                  and it stays off until you tick it again under the new wording.
                 </Typography>
               </CardContent>
             </LinkedCard>
@@ -213,27 +217,44 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     <li>
                       <strong>Anthropic (Claude)</strong>&#32;(US) — The AI behind the electric
                       sheep, your dream copilot. Nothing is sent unless you opted in (the opt-in is
-                      for users aged 18 or older), and then only by two things you do.{" "}
-                      <strong>Clicking the speech bubble button</strong> on a dream or on one of
-                      your own symbols sends that one dream or symbol. Sent for a dream: its title
-                      and text as you wrote it (text beyond 8,000 characters is cut off), date and
-                      time of day, type, recall, mood, the names of its symbols with how many of
-                      your dreams carry each, and the total number of dreams in your journal. Sent
-                      for a symbol: its name, your note on it, how many dreams it is on, and for the
-                      most recent of those dreams, as many as fit into 120,000 characters (200
-                      dreams at most): date, title, mood, the names of their other symbols and the
-                      text (cut off beyond 8,000 characters, as for a dream of its own).{" "}
-                      <strong>Typing a message</strong> to it sends what you typed (up to 1,000
-                      characters), the conversation so far (your last ten messages and its answers
-                      to them, each cut off beyond 4,000 characters), the name of the page you are
-                      on and the date where you are. If you started the conversation with the button
-                      on a dream, that dream is sent again with each message, as listed above; if
-                      with the button on a symbol, its name, your note on it, how many dreams it is
-                      on and how many your journal holds are sent with each message, without those
-                      dreams. A dream or symbol is never sent by typing alone, only by its own
-                      button. When an answer comes with a link to a search, the number of dreams it
-                      finds is counted on our server and is not sent. Never sent: your email,
-                      username or any account identifier. None of it is stored on our server or
+                      for users aged 18 or older). Opting in is all or nothing: it means that
+                      anything in your dream journal can be sent, and it is sent only when you do
+                      one of two things. <strong>Clicking the speech bubble button</strong> on a
+                      dream or on one of your own symbols sends that one dream or symbol. Sent for a
+                      dream: its title and text as you wrote it (text beyond 8,000 characters is cut
+                      off), date and time of day, type, recall, mood, the names of its symbols with
+                      how many of your dreams carry each, and the total number of dreams in your
+                      journal. Sent for a symbol: its name, your note on it, how many dreams it is
+                      on, and for the most recent of those dreams, as many as fit into 120,000
+                      characters (200 dreams at most): date, title, mood, the names of their other
+                      symbols and the text (cut off beyond 8,000 characters, as for a dream of its
+                      own). <strong>Typing a message</strong> to it sends what you typed (up to
+                      1,000 characters), the conversation so far (your last ten messages and its
+                      answers to them, each cut off beyond 4,000 characters, 24,000 in all), the
+                      name of the page you are on and the date where you are. With every message
+                      three more things go along, so that it can answer about your journal.{" "}
+                      <strong>Your journal</strong>: its numbers (how many dreams it holds, the
+                      first and the last day, how many of each type, mood, recall and time of day,
+                      how many favorites, how many in each month), whether advanced charting and
+                      bedtime tracking are switched on, your symbols (the ones you made and the
+                      built-in ones you switched on: name, how many dreams each is on, and your note
+                      on the ones you made, cut off beyond 300 characters; as many symbols as fit
+                      into 12,000 characters), and your most recent dreams, as many as fit into
+                      60,000 characters (200 dreams at most): date, time of day, title, type,
+                      recall, mood, favorite, the names of their symbols and the text (cut off
+                      beyond 8,000 characters). <strong>What the page shows</strong>: on Dreams the
+                      day you are on with its dreams; on Search your filters and search words, how
+                      many dreams they find and the dreams on screen; on Symbols the names of the
+                      symbols on screen; on Stats the range and the filters, the numbers the charts
+                      are drawn from, and the symbols of the symbols chart with how many dreams each
+                      is on (the dreams on screen are sent like the ones above, as many as fit into
+                      20,000 characters). <strong>The card the sheep stands on</strong>, or the one
+                      whose button started the conversation: a dream as its button sends it; of a
+                      symbol its name, the note on it (for a built-in symbol the site&apos;s own
+                      text) and how many dreams it is on, without those dreams. Never sent: your
+                      email, username, password or any account identifier, your bedtimes and wake-up
+                      times, and your pictures. Your time zone is used on our server to put each
+                      dream on its day, and is not sent. None of it is stored on our server or
                       written to its logs: the conversation is kept in your browser tab only (see
                       Cookies). Anthropic may not use it to train its models (its{" "}
                       <Link href="https://www.anthropic.com/legal/commercial-terms">
@@ -392,9 +413,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   The electric sheep
                 </Typography>
                 <Typography variant="body1" className="mb-6">
-                  It does not read over your shoulder. It sees a dream, or a symbol with the dreams
-                  tagged with it, only when you hand it one, and whatever you type to it. It keeps
-                  no diary of its own either: what it told you is gone when you leave the page.
+                  It reads your journal only while you are talking to it: click a speech bubble
+                  button or type to it, and it looks up from the grass. Otherwise it grazes. It
+                  keeps no diary of its own either: what it told you is gone when you leave the
+                  page.
                 </Typography>
 
                 <Typography variant="h6" component="h3">

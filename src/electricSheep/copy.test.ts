@@ -82,8 +82,17 @@ describe("the copilot's name and its consent", () => {
     expect(SETTINGS_LABEL.never).toBe("Your email and username are never sent.")
     expect(SETTINGS_LABEL.after).toMatch(/stored/)
     expect(label).not.toContain("saved next to")
-    // the number that bounds what a symbol sends stays in the label (the policy has the rest)
+    // the numbers that bound what is sent stay in the label (the policy has the rest)
     expect(label).toContain("up to 200")
+    expect(label).toContain("the last ten exchanges")
+    // all or nothing (maintainer, 2026-12-10): the box agrees to the journal being sent, and
+    // the label says so before it says when
+    expect(label).toContain("anything in your dream journal can be sent")
+    expect(label).toContain("your most recent dreams")
+    expect(label).toContain("the page you are on with what it shows")
+    expect(label.indexOf("anything in your dream journal")).toBeLessThan(
+      label.indexOf("When you click")
+    )
   })
 })
 

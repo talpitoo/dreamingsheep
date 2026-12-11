@@ -18,15 +18,9 @@ import {
 import { assertElectricSheepOn } from "src/electricSheep/consent"
 import { consult } from "src/electricSheep/consult"
 import type { ChatLink, SayResult } from "src/electricSheep/conversation"
-import { journalNumbers } from "src/electricSheep/journalNumbers"
 import { resolveLinks } from "src/electricSheep/links"
-import {
-  MIN_SYMBOL_DREAMS,
-  buildDreamAbout,
-  buildSymbolAbout,
-  isDreamTooThin,
-} from "src/electricSheep/prompts"
 import { PLACEHOLDER_MODEL } from "src/electricSheep/provider"
+import { sheepSight, type SheepSight } from "src/electricSheep/sheepSight"
 import { getBlogs } from "src/pages/api/blog/get-blogs"
 
 // The blog's posts, read from disk like the blog's own pages do. They change with a deploy only,
@@ -67,77 +61,59 @@ export default resolver.pipe(
     const said = parseSayInput(input)
     const who = await assertElectricSheepOn(userId)
 
-    // The card the conversation is about is only named by the browser: it is read here, from the
-    // caller's own rows, and what is too little to be read by its button is not sent with a
-    // message either. A card that is not there (deleted since, or never the caller's) is no card:
-    // the message is answered without one. Refusing it would leave the conversation stuck on a
-    // shrug for as long as the tab remembers the card.
-    let about: string | null = null
-    if (said.about?.kind === "dream") {
-      const dream = await db.dream.findFirst({
-        where: { id: said.about.id, userId },
-        include: { symbols: true },
-      })
-      if (dream && !isDreamTooThin(dream.description)) {
-        about = buildDreamAbout(dream, await journalNumbers(userId, dream.symbols))
-      }
-    } else if (said.about?.kind === "symbol") {
-      // only the user's own creations, as for the symbol's button
-      const symbol = await db.symbol.findFirst({
-        where: { id: said.about.id, authorId: userId, builtIn: false },
-      })
-      const [dreams, totalDreams] = symbol
-        ? await Promise.all([
-            db.dream.count({ where: { userId, symbols: { some: { id: symbol.id } } } }),
-            db.dream.count({ where: { userId } }),
-          ])
-        : [0, 0]
-      // its name, its note and its counts: its dreams went with the button's click, not again
-      if (symbol && dreams >= MIN_SYMBOL_DREAMS) {
-        about = buildSymbolAbout({
-          name: symbol.name,
-          description: symbol.description,
-          dreams,
-          totalDreams,
-        })
-      }
-    }
-
+    // What the sheep sees (maintainer, 2026-12-10): the journal, the page in view and the card it
+    // stands on, read from the caller's own rows for this one message. The browser only names
+    // the page's cards and filters; a card that is not there (deleted since, or never the
+    // caller's) is no card, and the message is answered without it. Refusing it would leave a
+    // conversation stuck on a shrug for as long as the tab remembers the card.
+    // Read by `consult`, once the day's reservation is made: at the limit nothing is read, and
+    // neither is it for a demo account's canned answer (`seen.sight` stays null).
+    const seen: { sight: SheepSight | null } = { sight: null }
     const blog = blogPosts()
     const answer = await consult(
       { userId, role: who.role },
-      { system: chatSystemPrompt(blog), user: buildChatPrompt({ ...said, about }) },
+      async () => {
+        const sight = await sheepSight(userId, said)
+        seen.sight = sight
+        return {
+          system: chatSystemPrompt(blog),
+          user: buildChatPrompt({
+            text: said.text,
+            history: said.history,
+            page: said.page,
+            today: said.today,
+            journal: sight.journal,
+            view: sight.view,
+            card: sight.card,
+          }),
+        }
+      },
       {},
       { budget: "message", effort: "low", schema: ANSWER_JSON_SCHEMA }
     )
     if (!answer.ok) return answer
 
+    const { sight } = seen
     const { text, links: picked } =
       answer.model === PLACEHOLDER_MODEL
-        ? placeholderAnswer(said.text, about !== null)
+        ? placeholderAnswer(said.text, sight?.came ?? null)
         : parseAnswer(answer.text)
     if (text === "") return { ok: false, reason: "unavailable" }
 
     // The links are picked by the model from a fixed list and made by us: checked against the
-    // user's own and switched-on symbols and the blog's posts, addressed and labelled here.
-    let links: ChatLink[] = []
-    if (Array.isArray(picked) && picked.length > 0) {
-      const [symbols, settings] = await Promise.all([
-        db.symbol.findMany({
-          where: { OR: [{ authorId: userId }, { relatedTo: { some: { id: userId } } }] },
-          select: { id: true, name: true },
-        }),
-        // which Stats page they have: only the advanced one follows a link's filters
-        db.user.findFirst({ where: { id: userId }, select: { advancedCharting: true } }),
-      ])
-      const world = { symbols, posts: blog, advancedCharting: !!settings?.advancedCharting }
-      links = await Promise.all(
-        resolveLinks(picked, world).map(async ({ href, label, search }) => ({
-          href,
-          label: search ? label + (await counted(userId, search)) : label,
-        }))
-      )
+    // user's own and switched-on symbols and the blog's posts, addressed and labelled here. Only
+    // the advanced Stats page follows a link's filters.
+    const world = {
+      symbols: sight?.symbols ?? [],
+      posts: blog,
+      advancedCharting: sight?.advancedCharting ?? false,
     }
+    const links: ChatLink[] = await Promise.all(
+      resolveLinks(picked, world).map(async ({ href, label, search }) => ({
+        href,
+        label: search ? label + (await counted(userId, search)) : label,
+      }))
+    )
     return { ok: true, text, links }
   }
 )

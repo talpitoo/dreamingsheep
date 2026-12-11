@@ -27,6 +27,7 @@ import {
   safeDecodeURI,
 } from "src/dreams/utils/buildDreamSearchWhere"
 import { rangeFromQuery, rangeToQuery } from "src/stats/helpers/range"
+import { filtersInView, usePageView } from "src/electricSheep/pageView"
 
 export const SearchList = () => {
   const router = useRouter()
@@ -37,6 +38,9 @@ export const SearchList = () => {
     take: ITEMS_PER_PAGE,
     where: buildDreamSearchWhere(parseDreamSearchQuery(router.query)),
   })
+  // the filters in use, for a message typed to the electric sheep (pageView.ts)
+  const inView = filtersInView(parseDreamSearchQuery(router.query))
+  usePageView("search", inView && { search: inView })
   function onPageChange(_, page: number) {
     router.push({ query: { ...router.query, page: page } })
   }

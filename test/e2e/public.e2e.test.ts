@@ -47,9 +47,11 @@ describe("public pages", () => {
     }
   })
 
-  // The electric sheep, your dream copilot (issue #49): every text that describes it says what is
-  // sent and when (a card's own button, and what is typed), and that nothing it says is stored.
-  const LAST_UPDATED = "10 December 2026"
+  // The electric sheep, your dream copilot (issue #49): every text that describes it says that
+  // anything in the journal can be sent (the consent is all or nothing), when it is (a card's own
+  // button, and what is typed), and that nothing it says is stored.
+  const ALL_OR_NOTHING = "anything in your dream journal can be sent"
+  const LAST_UPDATED = "11 December 2026"
 
   it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
     await page.goto(`${BASE}/privacy-policy`, { waitUntil: "networkidle2" })
@@ -61,7 +63,16 @@ describe("public pages", () => {
     expect(text).toContain("speech bubble button")
     expect(text).toContain("what you typed")
     expect(text).toContain("the conversation so far")
-    expect(text).toContain("Never sent: your email, username or any account identifier")
+    // the consent is all or nothing, and what goes with a message is listed with its budgets
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toContain("all or nothing")
+    expect(text).toContain("as many as fit into 60,000 characters (200 dreams at most)")
+    expect(text).toContain("What the page shows")
+    expect(text).toContain("The card the sheep stands on")
+    expect(text).not.toContain("never sent by typing alone")
+    expect(text).toContain(
+      "Never sent: your email, username, password or any account identifier, your bedtimes and wake-up times, and your pictures"
+    )
     // where the conversation lives, and that the server keeps none of it
     expect(text).toMatch(/not stored on our server/)
     expect(text).toContain("ds.chat.")
@@ -76,7 +87,8 @@ describe("public pages", () => {
     const text = await bodyText(page)
     expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
     expect(text).toContain("your dream copilot")
-    expect(text).toMatch(/whatever you type to it/)
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toMatch(/or type to it \(what you type, the conversation so far/)
     expect(text).toMatch(/interpretations and answers are written by an AI/)
     expect(text).toMatch(/typed messages per day/)
     expect(text).toContain("18 or older")
@@ -99,6 +111,8 @@ describe("public pages", () => {
     // and the card on who can read your dreams names typing as well
     const text = await bodyText(page)
     expect(text).toMatch(/what you type to it/)
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toContain("Type to the sheep, and what you type is sent with the conversation so")
   })
 
   it("the blog post on the electric sheep says which click sends what, and what never is", async () => {
@@ -108,7 +122,10 @@ describe("public pages", () => {
     const text = await bodyText(page)
     expect(text).toContain("your dream copilot")
     expect(text).toContain("Click the speech bubble button on a dream")
-    expect(text).toMatch(/What you type .* is sent too/)
+    expect(text).toContain("all or nothing")
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toMatch(/what you type is sent with the conversation so far/)
+    expect(text).not.toContain("typing alone never sends")
     expect(text).toMatch(/Your email, your username .* are never sent/)
     expect(text).toMatch(/[Nn]othing the sheep says is stored/)
     expect(text).toContain("18 or older")

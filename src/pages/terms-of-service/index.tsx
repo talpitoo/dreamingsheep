@@ -60,7 +60,7 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 10 December 2026
+              <strong>Last updated:</strong> 11 December 2026
             </Alert>
 
             <LinkedCard id="what-is-dreamingsheep" className="bg-mui-secondary-light mb-4">
@@ -119,12 +119,14 @@ const TermsOfServicePage: BlitzPage = () => {
                   By using <em>dreamingsheep</em>, you grant us a limited license to store and
                   display your content back to you. We do not claim ownership of your content, and
                   we do not sell, share, or analyze your dreams. There is one exception, and only
-                  you can trigger it: if you switch on the electric sheep in Settings and click its
-                  speech bubble button on a dream or a symbol, that entry (for a symbol, with the
-                  most recent dreams tagged with it), together with a few counts from your journal,
-                  is sent to an AI provider, Anthropic (Claude), to write the interpretation. So is
-                  whatever you type to it, with the conversation so far. Nothing it answers is
-                  stored on our server. See the{" "}
+                  you can trigger it: if you switch on the electric sheep in Settings, you agree
+                  that anything in your dream journal can be sent to an AI provider, Anthropic
+                  (Claude), to write its interpretations and answers. It is sent only when you click
+                  the electric sheep&apos;s speech bubble button on a dream or a symbol (that entry;
+                  for a symbol, with the most recent dreams tagged with it) or type to it (what you
+                  type, the conversation so far, the page in front of you, your symbols, your
+                  journal&apos;s numbers and your most recent dreams). Nothing it answers is stored
+                  on our server. See the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1">

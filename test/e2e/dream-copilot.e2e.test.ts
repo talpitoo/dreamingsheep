@@ -713,6 +713,20 @@ function thread(page: Page): Promise<Said[]> {
   )
 }
 
+/**
+ * What the last answer of the thread says went along with its message, besides the journal: the
+ * page in view and the card, in the placeholder's own words (`sentAlong`, copy.ts).
+ */
+function sentWith(said: Said[]): string[] {
+  const { text } = said[said.length - 1]!
+  const at = text.indexOf("sent along: ")
+  if (at < 0) throw new Error(`no "sent along" in: ${text}`)
+  return text
+    .slice(at + "sent along: ".length, -1)
+    .split("; ")
+    .slice(2)
+}
+
 /** Waits until the thread holds this many answers of the sheep's and nothing is on its way. */
 async function waitForAnswers(page: Page, answers: number) {
   await page.waitForFunction(
@@ -903,19 +917,37 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       await waitForAnswers(page, 1)
       expect(await thread(page)).toEqual([
         { by: "you", text: ASKED, links: [] },
-        { by: "sheep", text: PLACEHOLDER_ANSWER, links: [`Search: "${token}" · 2 dreams`] },
+        {
+          by: "sheep",
+          text: expect.stringContaining(`${PLACEHOLDER_ANSWER} sent along: `),
+          links: [`Search: "${token}" · 2 dreams`],
+        },
       ])
-      // what went out: the words, the page's name and the browser's day; no card, nothing before
+      // what went out: the words, the page's name, the browser's day and its time zone; no
+      // card, nothing before, and of this page nothing in view (it shows nothing of the journal)
       expect(sent.bodies).toHaveLength(1)
-      expect(sent.bodies[0]).toMatchObject({ text: ASKED, history: [], page: "faq", about: null })
+      expect(sent.bodies[0]).toMatchObject({
+        text: ASKED,
+        history: [],
+        page: "faq",
+        about: null,
+        view: {},
+      })
       expect(sent.bodies[0].today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(sent.bodies[0].zone).toBe(
+        await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+      )
       expect(Object.keys(sent.bodies[0]).sort()).toEqual([
         "about",
         "history",
         "page",
         "text",
         "today",
+        "view",
+        "zone",
       ])
+      // the journal went along, as on every page: the answer says so, and nothing of a page
+      expect(sentWith(await thread(page))).toEqual([])
     } finally {
       sent.stop()
     }
@@ -1131,8 +1163,10 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     expect(await visibleCount(page, CHAT)).toBe(1)
   })
 
-  it("what is typed after it goes out with that card and no other", async () => {
+  it("what is typed after it goes out with that card, and with what the page shows", async () => {
     const sent = typedMessages(page)
+    // the results in view, newest first, as Search lists them
+    const onScreen = [dreams[TWO]!, dreams[ONE]!]
     try {
       await say(page, "and the door?")
       await waitForAnswers(page, 2)
@@ -1142,13 +1176,28 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
         page: "search",
         about: { kind: "dream", id: about.id },
         history: [{ from: "sheep", text: PLACEHOLDER_READING }],
+        // by name only: the card the sheep stands on, the cards in view, the filters in use
+        view: {
+          card: { kind: "dream", id: about.id },
+          dreams: onScreen,
+          search: { q: token, range: "all", bounds: null },
+        },
       })
+      // not a word of a dream leaves the browser: the server reads the rows
+      expect(JSON.stringify(sent.bodies[0].view)).not.toMatch(/clocks|dial|e2e-sheep-chat/)
+      expect(sentWith(await thread(page))).toEqual([
+        "the Search page: 2 dreams found, 2 on screen",
+        "the dream this chat is about",
+      ])
       // the sheep stays with the card it is talking about
       expect((await sheepSpot(page)).on).toContain(about.title)
-      // ✕, then typed with no button clicked: no card goes along, though the sheep rests on one
+      // ✕, then typed with no button clicked: the conversation is about no card, and the card
+      // the sheep rests on goes along as what it is, the card in front of whoever types
       await click(page, FORGET)
       await page.waitForSelector(LIST_TIP, { timeout: 30_000 })
-      expect((await sheepSpot(page)).sheep).toBe(1)
+      const resting = await sheepSpot(page)
+      expect(resting.sheep).toBe(1)
+      const restsOn = resting.on!.includes(ONE) ? dreams[ONE]! : dreams[TWO]!
       await say(page, "hello there")
       await waitForAnswers(page, 1)
       expect(sent.bodies).toHaveLength(2)
@@ -1157,7 +1206,12 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
         page: "search",
         about: null,
         history: [],
+        view: { card: { kind: "dream", id: restsOn }, dreams: onScreen },
       })
+      expect(sentWith(await thread(page))).toEqual([
+        "the Search page: 2 dreams found, 2 on screen",
+        "the dream i stand on",
+      ])
     } finally {
       sent.stop()
     }
@@ -1760,6 +1814,144 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     }
   })
 
+  // The sheep's "brain" (maintainer, 2026-12-10): "the sheep is always aware of what you see"
+  it("typed on the Dreams page: the day, its cards and the card the sheep stands on go along", async () => {
+    await open(dayPath())
+    const sent = typedMessages(page)
+    try {
+      await say(page, "what is on this day?")
+      await waitForAnswers(page, 1)
+      // the day's dreams in the page's order; the sheep rests on the second-to-last
+      expect(sent.bodies[0]).toMatchObject({
+        page: "dreams",
+        about: null,
+        view: {
+          day: day!.param,
+          dreams: [dreams[ONE]!, dreams[TWO]!],
+          card: { kind: "dream", id: dreams[ONE]! },
+        },
+      })
+      expect(sentWith(await thread(page))).toEqual([
+        `the Dreams page on ${day!.param} with 2 dreams`,
+        "the dream i stand on",
+      ])
+    } finally {
+      sent.stop()
+    }
+    // a day with no dream: the day goes along, with no card. (The chat is the Dreams page's,
+    // whichever day it shows: ✕ first, for a thread of its own.)
+    await click(page, FORGET)
+    const empty = `/dreams?date=${day!.param.slice(0, 4)}-01-01`
+    await open(empty)
+    const again = typedMessages(page)
+    try {
+      await say(page, "and here?")
+      await waitForAnswers(page, 1)
+      const { view } = again.bodies[0]
+      expect(view.day).toBe(`${day!.param.slice(0, 4)}-01-01`)
+      // an empty day of this test's own year, unless somebody dreamt on its first of January
+      if ((view.dreams ?? []).length === 0) {
+        expect(view.card ?? null).toBeNull()
+        expect(sentWith(await thread(page))).toEqual([
+          `the Dreams page on ${view.day} with 0 dreams`,
+        ])
+      }
+    } finally {
+      again.stop()
+    }
+    // a list found by words (?q= next to the date) is not a day's: no day goes along with it
+    await click(page, FORGET)
+    await open(`${dayPath()}&q=${encodeURIComponent("no dream says this anywhere")}`)
+    const words = typedMessages(page)
+    try {
+      await say(page, "and this list?")
+      await waitForAnswers(page, 1)
+      expect(words.bodies[0].view?.day ?? null).toBeNull()
+    } finally {
+      words.stop()
+    }
+  })
+
+  it("typed on the Symbols page: the cards in view and the symbol the sheep stands on, a built-in one too", async () => {
+    await open("/symbols")
+    const sent = typedMessages(page)
+    try {
+      await say(page, "what is this symbol?")
+      await waitForAnswers(page, 1)
+      const { view, about } = sent.bodies[0]
+      expect(about).toBeNull()
+      // the first page of the list, as the page itself asks for it
+      const list = await rpc(page, "getSymbolsWithUsage", {
+        skip: 0,
+        take: ITEMS_PER_PAGE,
+        customOnly: false,
+      })
+      const cards: number[] = list.result.symbols.map((symbol: { id: number }) => symbol.id)
+      expect(cards.length).toBeGreaterThan(0)
+      expect(view.symbols).toEqual(cards)
+      expect(view.card.kind).toBe("symbol")
+      expect(cards).toContain(view.card.id)
+      const [where, card] = sentWith(await thread(page))
+      expect(where).toBe(
+        `the Symbols page with ${view.symbols.length} symbol${view.symbols.length === 1 ? "" : "s"}`
+      )
+      // the first page of the list is the most used symbols: built-in or their own, a card
+      expect(card).toMatch(/^the (built-in )?symbol i stand on$/)
+    } finally {
+      sent.stop()
+    }
+  })
+
+  it("typed on Stats: what the charts are drawn from goes along, and the server counts the same dreams", async () => {
+    await open("/stats?range=all")
+    await page.waitForSelector("svg", { timeout: 30_000 })
+    await sleep(1000)
+    const total = (await rpc(page, "getDreams", { take: 1 })).result.count as number
+    const sent = typedMessages(page)
+    try {
+      await say(page, "what do these charts show?")
+      await waitForAnswers(page, 1)
+      const { view } = sent.bodies[0]
+      expect(view.stats).toMatchObject({ range: "all", bounds: null })
+      expect(typeof view.customOnly).toBe("boolean")
+      // no card on this page, and no list of cards
+      expect(view.card).toBeUndefined()
+      expect(view.dreams).toBeUndefined()
+      // with advanced charting the filters this tab remembers narrow it: never more than all
+      const [where] = sentWith(await thread(page))
+      const counted = Number(/^the Stats page: (\d+) dreams? in the charts$/.exec(where ?? "")?.[1])
+      expect(counted).toBeGreaterThan(0)
+      expect(counted).toBeLessThanOrEqual(total)
+      const shown = await page.evaluate(
+        () => /(\d+) matching dream/.exec(document.body.innerText)?.[1] ?? null
+      )
+      expect(counted).toBe(shown === null ? total : Number(shown))
+    } finally {
+      sent.stop()
+    }
+    // a narrower range: cut at this browser's own midnight, as the page asks for it
+    await click(page, FORGET)
+    await open("/stats?range=week")
+    await sleep(1000)
+    const week = typedMessages(page)
+    try {
+      await say(page, "and this week?")
+      await waitForAnswers(page, 1)
+      const { stats } = week.bodies[0].view
+      expect(stats.range).toBe("week")
+      const midnight = await page.evaluate(() => {
+        const now = new Date()
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString()
+      })
+      expect(stats.bounds.lte).toBe(midnight)
+      expect(Date.parse(stats.bounds.lte) - Date.parse(stats.bounds.gte)).toBeGreaterThan(
+        6.9 * 86_400_000
+      )
+    } finally {
+      week.stop()
+    }
+  })
+
   it("a conversation about a dream that was deleted since goes on without it: an answer, no shrug", async () => {
     const title = `${run} gone`
     const made = await rpc(page, "createDream", {
@@ -1791,6 +1983,11 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     }
     const said = await thread(page)
     // what was typed is answered: a card that is gone is no reason to shrug, now or ever after
-    expect(said[said.length - 1]).toMatchObject({ by: "sheep", text: PLACEHOLDER_ANSWER })
+    expect(said[said.length - 1]).toMatchObject({
+      by: "sheep",
+      text: expect.stringContaining(PLACEHOLDER_ANSWER),
+    })
+    // and nothing of it went along: the day it was on, with the dreams that are still there
+    expect(sentWith(said).join()).not.toMatch(/chat is about|i stand on/)
   })
 })

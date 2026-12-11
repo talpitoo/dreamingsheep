@@ -25,7 +25,6 @@ import {
   LANDING_SHEEP_SIGNATURE,
   partialNote,
   PLACEHOLDER_ANSWER,
-  PLACEHOLDER_ANSWER_ABOUT,
   PRIVACY_SHEEP,
   SETTINGS_LABEL,
   SETTINGS_SHEEP,
@@ -378,7 +377,7 @@ describe("endpoints (placeholder mode)", () => {
     expect(status).toBe(200)
     expect(result, "restart the dev server with ELECTRIC_SHEEP_STUB=1").toEqual({
       ok: true,
-      text: PLACEHOLDER_ANSWER,
+      text: expect.stringContaining(`${PLACEHOLDER_ANSWER} sent along: `),
       links: [
         {
           href: { pathname: "/search", query: { q: token } },
@@ -399,17 +398,45 @@ describe("endpoints (placeholder mode)", () => {
     ])
   })
 
+  // What a placeholder answer says went along with the message (`sentAlong`, copy.ts), in parts:
+  // the journal first, then the page in view and the card, when there is one
+  const came = (text: string) =>
+    text
+      .slice(text.indexOf("sent along: ") + "sent along: ".length, -1)
+      .split("; ")
+      .slice(2)
+
+  // The sheep's "brain" (maintainer, 2026-12-10): the journal goes along with every typed
+  // message, on every page: the most recent dreams, as many as fit, and the symbols
+  it("the caller's own journal goes along with every typed message, and nobody else's", async () => {
+    for (const who of [zhuangzi, dalecooper!]) {
+      const total = (await rpc(who, "getDreams", { take: 1 })).result.count as number
+      const { status, result } = await rpc(who, "sayToElectricSheep", said(`${token}?`))
+      expect(status).toBe(200)
+      const [, sent, of, symbols] =
+        /sent along: the (\d+) most recent of your (\d+) dreams; your (\d+) symbols[.;]/.exec(
+          result.text
+        ) ?? []
+      expect(Number(of), result.text).toBe(total)
+      expect(Number(sent)).toBeGreaterThan(0)
+      expect(Number(sent)).toBeLessThanOrEqual(total)
+      expect(Number(symbols)).toBeGreaterThan(0)
+      // nothing of a page or a card, when none was named
+      expect(came(result.text)).toEqual([])
+    }
+  })
+
   it("a conversation may be about the caller's own dream or symbol, with what was said before", async () => {
     const history = [
       { from: "sheep", text: "baa. a field of clocks." },
       { from: "you", text: `${token} which clock?` },
       { from: "sheep", text: "the one that was right." },
     ]
-    const answers: Record<string, string> = {}
+    const answers: Record<string, string[]> = {}
     for (const [card, about] of [
       ["a dream", { kind: "dream", id: rich }],
-      ["a dream too short to be read", { kind: "dream", id: thin }],
-      ["a symbol on three dreams", { kind: "symbol", id: mine }],
+      ["a dream too short for its button", { kind: "dream", id: thin }],
+      ["a symbol", { kind: "symbol", id: mine }],
     ] as const) {
       const { status, result } = await rpc(
         zhuangzi,
@@ -417,45 +444,217 @@ describe("endpoints (placeholder mode)", () => {
         said(`${token} and then?`, { about, history })
       )
       expect(status, card).toBe(200)
-      answers[card] = result.text
+      answers[card] = came(result.text)
     }
-    // the placeholder says whether the card came with the message: one too thin for its button
-    // is answered all the same, without it
+    // the placeholder says which card came with the message. What is too little for its button
+    // to interpret is still a card in front of whoever types
     expect(answers).toEqual({
-      "a dream": PLACEHOLDER_ANSWER_ABOUT,
-      "a dream too short to be read": PLACEHOLDER_ANSWER,
-      "a symbol on three dreams": PLACEHOLDER_ANSWER_ABOUT,
+      "a dream": ["the dream this chat is about"],
+      "a dream too short for its button": ["the dream this chat is about"],
+      "a symbol": ["the symbol this chat is about"],
     })
   })
 
   // Not a 404: a card deleted since must not leave its conversation stuck on a shrug. What matters
   // is that nothing of such a card goes with the message, and the placeholder says so.
-  it("another user's dream or symbol, a built-in symbol and a card that is not there are no card: answered without one", async () => {
-    // a built-in on three of the caller's own dreams: enough for a symbol's card, were it theirs
-    const builtIns = await rpc(zhuangzi, "getSymbols", { where: { builtIn: true }, take: 1 })
-    const { id, name, code } = builtIns.result.symbols[0]
-    for (const title of ["built-in 1", "built-in 2", "built-in 3"]) {
-      await createDream(title, RICH, [{ id, name, code }])
-    }
-    const answers: Record<string, string> = {}
-    for (const [card, who, about] of [
+  it("another user's dream or symbol and a card that is not there are no card: answered without one", async () => {
+    const answers: Record<string, string[]> = {}
+    for (const [card, who, named] of [
       ["another user's dream", dalecooper!, { kind: "dream", id: rich }],
       ["another user's symbol", dalecooper!, { kind: "symbol", id: mine }],
-      ["a built-in symbol", zhuangzi, { kind: "symbol", id }],
       ["a dream that is not there", zhuangzi, { kind: "dream", id: 2_000_000_000 }],
       ["a symbol that is not there", zhuangzi, { kind: "symbol", id: 2_000_000_000 }],
     ] as const) {
-      const { status, result } = await rpc(who, "sayToElectricSheep", said(`${token}?`, { about }))
+      // as the card a conversation is about, and as the card the sheep stands on
+      for (const extra of [{ about: named }, { view: { card: named } }]) {
+        const { status, result } = await rpc(who, "sayToElectricSheep", said(`${token}?`, extra))
+        expect(status, card).toBe(200)
+        answers[`${card}, ${Object.keys(extra)[0]}`] = came(result.text)
+      }
+    }
+    expect(
+      Object.values(answers).every((parts) => parts.length === 0),
+      JSON.stringify(answers)
+    ).toBe(true)
+  })
+
+  // "that can count as page context even if it is built in" (maintainer, 2026-12-10)
+  it("the card the sheep stands on goes along without its button: a dream, a symbol, a built-in symbol too", async () => {
+    const builtIns = await rpc(zhuangzi, "getSymbols", { where: { builtIn: true }, take: 1 })
+    const builtIn = builtIns.result.symbols[0].id
+    const answers: Record<string, string[]> = {}
+    for (const [card, named] of [
+      ["a dream", { kind: "dream", id: rich }],
+      ["a dream too short for its button", { kind: "dream", id: thin }],
+      ["a symbol of their own", { kind: "symbol", id: mine }],
+      ["a built-in symbol", { kind: "symbol", id: builtIn }],
+    ] as const) {
+      const { status, result } = await rpc(
+        zhuangzi,
+        "sayToElectricSheep",
+        said(`${token}?`, { view: { card: named } })
+      )
       expect(status, card).toBe(200)
-      answers[card] = result.text
+      answers[card] = came(result.text)
     }
     expect(answers).toEqual({
-      "another user's dream": PLACEHOLDER_ANSWER,
-      "another user's symbol": PLACEHOLDER_ANSWER,
-      "a built-in symbol": PLACEHOLDER_ANSWER,
-      "a dream that is not there": PLACEHOLDER_ANSWER,
-      "a symbol that is not there": PLACEHOLDER_ANSWER,
+      "a dream": ["the dream i stand on"],
+      "a dream too short for its button": ["the dream i stand on"],
+      "a symbol of their own": ["the symbol i stand on"],
+      "a built-in symbol": ["the built-in symbol i stand on"],
     })
+    // the card a button started the conversation about is the one that counts
+    const both = await rpc(
+      zhuangzi,
+      "sayToElectricSheep",
+      said(`${token}?`, {
+        about: { kind: "dream", id: rich },
+        view: { card: { kind: "symbol", id: mine } },
+      })
+    )
+    expect(came(both.result.text)).toEqual(["the dream this chat is about"])
+  })
+
+  it("the page in view goes along by name only: the server reads the caller's own rows", async () => {
+    const day = new Date().toISOString().slice(0, 10)
+    const view = async (who: Page, page: string, view: unknown) => {
+      const { status, result } = await rpc(
+        who,
+        "sayToElectricSheep",
+        said(`${token}?`, { page, view })
+      )
+      expect(status, page).toBe(200)
+      return came(result.text)
+    }
+    // Dreams: the day and its dream cards
+    expect(await view(zhuangzi, "dreams", { day, dreams: [rich, thin] })).toEqual([
+      `the Dreams page on ${day} with 2 dreams`,
+    ])
+    expect(await view(zhuangzi, "dreams", { day, dreams: [] })).toEqual([
+      `the Dreams page on ${day} with 0 dreams`,
+    ])
+    // Search: the filters of its address, counted on the server, and the results in view
+    expect(await view(zhuangzi, "search", { search: { q: token }, dreams: [rich] })).toEqual([
+      "the Search page: 2 dreams found, 1 on screen",
+    ])
+    // Symbols: the cards in view
+    expect(await view(zhuangzi, "symbols", { symbols: [mine] })).toEqual([
+      "the Symbols page with 1 symbol",
+    ])
+    // Stats: what the charts are drawn from, counted on the server
+    expect(
+      await view(zhuangzi, "stats", { stats: { q: token, range: "all", bounds: null } })
+    ).toEqual(["the Stats page: 2 dreams in the charts"])
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString()
+    const later = new Date(Date.now() + 2 * 86_400_000).toISOString()
+    expect(
+      await view(zhuangzi, "stats", {
+        stats: { q: token, range: "custom", bounds: { gte: tomorrow, lte: later } },
+      })
+    ).toEqual(["the Stats page: 0 dreams in the charts"])
+    // the view of a page is for that page: a day is nothing on Search
+    expect(await view(zhuangzi, "faq", { day, dreams: [rich] })).toEqual([])
+  })
+
+  it("someone else's ids in the view name nothing: no dream, no symbol, no count of theirs", async () => {
+    const day = new Date().toISOString().slice(0, 10)
+    const view = async (page: string, view: unknown) => {
+      const { status, result } = await rpc(
+        dalecooper!,
+        "sayToElectricSheep",
+        said(`${token}?`, { page, view })
+      )
+      expect(status, page).toBe(200)
+      return came(result.text)
+    }
+    expect(await view("dreams", { day, dreams: [rich, thin] })).toEqual([
+      `the Dreams page on ${day} with 0 dreams`,
+    ])
+    expect(await view("search", { search: { q: token }, dreams: [rich] })).toEqual([
+      "the Search page: 0 dreams found, 0 on screen",
+    ])
+    expect(await view("search", { search: { symbolIds: [mine] }, dreams: [] })).toEqual([
+      "the Search page: 0 dreams found, 0 on screen",
+    ])
+    expect(await view("symbols", { symbols: [mine] })).toEqual(["the Symbols page with 0 symbols"])
+    expect(await view("stats", { stats: { q: token, range: "all", bounds: null } })).toEqual([
+      "the Stats page: 0 dreams in the charts",
+    ])
+  })
+
+  it("a view that makes no sense never stops an answer", async () => {
+    for (const view of [
+      "everything",
+      { dreams: "all" },
+      { search: { mood: ["x"] }, dreams: [rich] },
+      { stats: { bounds: { gte: token, lte: token } } },
+      { card: { kind: token, id: 1 } },
+    ]) {
+      const { status, result } = await rpc(
+        zhuangzi,
+        "sayToElectricSheep",
+        said(`${token}?`, { page: "search", view, zone: token })
+      )
+      expect(status, JSON.stringify(view)).toBe(200)
+      expect(result.ok, JSON.stringify(view)).toBe(true)
+    }
+  })
+
+  // What gets past the parse goes into a query of the database, and a database error prints
+  // what it was given: the search's words, into the server's log. An id no row can have and a
+  // date that is none never arrive there; the part that held them is left out, the message is
+  // answered. (The log is read by the last test of this group.)
+  it("ids and dates the database cannot hold name nothing, and stop nothing", async () => {
+    const TOO_BIG = 2_147_483_648
+    const noDate = { gte: "2026-99-99T00:00:00Z", lte: "2026-13-45T99:99:99Z" }
+    for (const [page, view, left] of [
+      ["dreams", { dreams: [TOO_BIG] }, []],
+      ["symbols", { symbols: [99_999_999_999] }, []],
+      ["dreams", { card: { kind: "dream", id: 99_999_999_999 } }, []],
+      ["symbols", { card: { kind: "symbol", id: TOO_BIG } }, []],
+      ["search", { search: { q: token, symbolIds: [TOO_BIG] } }, []],
+      ["search", { search: { q: token, range: "week", bounds: noDate } }, []],
+      ["stats", { stats: { q: token, range: "week", bounds: noDate } }, []],
+      // a range the server would have to cut itself is not believed either
+      ["stats", { stats: { q: token, range: "month" } }, []],
+      [
+        "search",
+        { search: { q: token, range: "custom", custom: { from: "9999-12-31", to: "9999-12-31" } } },
+        [],
+      ],
+      // the rest of a view stays: the search without its cards
+      [
+        "search",
+        { dreams: [TOO_BIG], search: { q: token } },
+        ["the Search page: N found, 0 on screen"],
+      ],
+    ] as const) {
+      const { status, result } = await rpc(
+        zhuangzi,
+        "sayToElectricSheep",
+        said(`${token}?`, { page, view })
+      )
+      // every case is tried, whatever the one before did
+      expect.soft(status, JSON.stringify(view)).toBe(200)
+      expect.soft(result?.ok, JSON.stringify(view)).toBe(true)
+      // (how many dreams hold the token depends on the fixtures of the tests before)
+      expect
+        .soft(
+          result?.ok
+            ? came(result.text).map((part) => part.replace(/\d+ dreams? found/, "N found"))
+            : null,
+          JSON.stringify(view)
+        )
+        .toEqual(left)
+    }
+    // the conversation's own card is part of the message, not a help: refused, and nothing repeated
+    const { status, error } = await rpc(
+      zhuangzi,
+      "sayToElectricSheep",
+      said(token, { about: { kind: "dream", id: TOO_BIG } })
+    )
+    expect(status).toBe(400)
+    expect(error?.name).toBe("InvalidMessageError")
   })
 
   it("what is too long, too much or not a message is refused with a 400 that repeats nothing", async () => {

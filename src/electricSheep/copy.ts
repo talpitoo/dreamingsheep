@@ -2,19 +2,19 @@ import type { ReadingPartial, SheepSilence } from "./interpretation"
 
 // The opt-in's label, rendered as before + never (bold) + after + "More in the Privacy Policy." (a
 // link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08). It is the
-// consent text: it says the two things that send (a card's own button, and typing), what each
-// sends, what never is sent, and that nothing is stored. Change it together with the Privacy
-// Policy, the Terms, the FAQ card and the blog post (CLAUDE.md).
+// consent text, and the consent is all or nothing (maintainer, 2026-12-10): it says first that
+// anything in the journal can be sent, then the two things that send (a card's own button, and
+// typing) with what each sends, what never is sent, and that nothing is stored. Change it together
+// with the Privacy Policy, the Terms, the FAQ card and the blog post (CLAUDE.md).
 export const SETTINGS_LABEL = {
   before:
-    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you click its speech bubble button, and answers what you type to it. " +
-    "By ticking this you confirm that you are 18 or older and agree that the following is sent to our AI provider. " +
-    "When you click the button on a dream: its title, text, date, time of day, mood, type, recall, the names of its symbols " +
-    "with how many of your dreams carry each, and how many dreams your journal holds. When you click it on a symbol: its name, your note " +
-    "on it, how many of your dreams carry it, and from the most recent ones, as many as fit (up to 200), their date, " +
-    "title, mood, other symbol names and text. When you type to it: what you type, the conversation so far (the last ten exchanges), " +
-    "the page you are on and the date; and, in a conversation you started with a dream's or a symbol's button, that dream again, " +
-    "or that symbol's name, your note on it and its counts. ",
+    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you click its speech bubble button, and answers what you type to it with your journal in front of it. " +
+    "By ticking this you confirm that you are 18 or older and agree that anything in your dream journal can be sent to our AI provider: " +
+    "your dreams (title, text, date, time of day, mood, type, recall, favorite and symbols), your symbols with your notes on them, " +
+    "and the numbers the site counts from them. It is all or nothing, and it is sent only when you ask. " +
+    "When you click the button on a dream: that dream. When you click it on a symbol: that symbol with its most recent dreams, " +
+    "as many as fit (up to 200). When you type to it: what you type, the conversation so far (the last ten exchanges), the date, " +
+    "the page you are on with what it shows, your symbols, your journal's numbers and your most recent dreams, as many as fit (up to 200). ",
   never: "Your email and username are never sent.",
   after:
     " Nothing it says is stored on our server: the conversation stays in your browser tab until you forget it, go to another page, close the tab or log out.",
@@ -78,10 +78,24 @@ export const PLACEHOLDER_READING =
 // the same for a typed message: it comes with a search for the first word typed (chatPrompt.ts)
 export const PLACEHOLDER_ANSWER =
   "[placeholder answer, no AI was asked] baa. the journal can look that up for you."
-// when the card the conversation is about came with the message: the only way a test can tell
-// that a card which is not the caller's never does
-export const PLACEHOLDER_ANSWER_ABOUT =
-  "[placeholder answer, no AI was asked] baa. with that card in front of me: the journal can look that up for you."
+// No AI is asked in placeholder mode, so the answer ends with what one would have been sent with
+// the message: how a test sees it (a card that is not the caller's never is), and whoever tries
+// the site without a key. `view` and `card` are the server's own words for the page and the card
+// (sheepSight.ts), null when there is none.
+export function sentAlong(came: {
+  dreams: number // whose text went along
+  total: number // of the journal
+  symbols: number
+  view: string | null
+  card: string | null
+}): string {
+  return `sent along: ${[
+    `the ${came.dreams} most recent of your ${came.total} dreams`,
+    `your ${came.symbols} symbols`,
+    ...(came.view ? [came.view] : []),
+    ...(came.card ? [came.card] : []),
+  ].join("; ")}.`
+}
 // under an answer, once: who said it (spec: "the caption that it is an AI and can be wrong")
 export const BUBBLE_CAPTION =
   "the electric sheep, your dream copilot, is an AI and can be wrong · take it lightly"

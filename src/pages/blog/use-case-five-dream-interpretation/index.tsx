@@ -92,23 +92,25 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                   Once you are logged in, the sheep stands on every page with a tip about the
                   journal; click it for the next one. The tips are written by hand, and nothing is
                   sent anywhere for them. Switch the sheep on, and a box to type in appears in its
-                  bubble. Ask it where something is in your journal, or for your flying dreams of
-                  last month, and it answers with links that take you there. It only points the way:
-                  it cannot change or delete anything.
+                  bubble. Ask it where something is in your journal, how many flying dreams you had
+                  last month, or which symbols a dream is missing, and it answers from your journal,
+                  with links that take you there. It only points the way: it cannot change or delete
+                  anything.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   What is sent to the AI provider
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  Click the speech bubble button on a dream, and that dream is sent to the AI
-                  provider; click it on one of your own symbols, and that symbol is sent along with
-                  the dreams it is on. What you type to the sheep is sent too, with the conversation
-                  so far and the dream or symbol whose button started it. Nothing is sent before
-                  that click or that message, and typing alone never sends a dream. Your email, your
-                  username and anything else that links a dream to your account are never sent (a
-                  name you wrote into a dream does go with it). The AI provider may not use any of
-                  it to train its models; the details are in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  Switching the sheep on is all or nothing: you agree that anything in your dream
+                  journal can be sent to the AI provider. Click the speech bubble button on a dream,
+                  and that dream is sent; click it on one of your own symbols, and that symbol is
+                  sent along with the dreams it is on. Type to the sheep, and what you type is sent
+                  with the conversation so far, the page in front of you, your symbols, your
+                  journal&apos;s numbers and your most recent dreams. Nothing is sent before that
+                  click or that message. Your email, your username and anything else that links a
+                  dream to your account are never sent (a name you wrote into a dream does go with
+                  it). The AI provider may not use any of it to train its models; the details are in
+                  the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Nothing the sheep says is stored on our server: the conversation stays in your

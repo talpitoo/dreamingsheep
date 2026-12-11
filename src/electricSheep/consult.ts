@@ -16,11 +16,14 @@ export function isCanned(role: string, env: Env = process.env): boolean {
   return role === "DEMO" && env.NODE_ENV === "production"
 }
 
-// Not async on purpose: the canned check, the reservation and the call to `ask` all happen
-// before the first await, so parallel consults cannot slip past the limit.
+// Not async on purpose: the canned check and the reservation happen before the first await, so
+// parallel consults cannot slip past the limit. A prompt can be a function: it is then built only
+// once the reservation is made. A typed message reads the journal for its prompt, so at the day's
+// limit, and for a canned answer, nothing is read at all: the limit bounds the work, not only the
+// asking. A prompt that cannot be built is a failed ask.
 export function consult(
   who: { userId: number; role: string },
-  prompt: SheepPrompt,
+  prompt: SheepPrompt | (() => Promise<SheepPrompt>),
   deps: { ask?: typeof askElectricSheep; now?: () => Date; env?: Env } = {},
   options: ConsultOptions = {}
 ): Promise<ConsultAnswer> {
@@ -35,7 +38,11 @@ export function consult(
   const ask = deps.ask ?? askElectricSheep
   return (async (): Promise<ConsultAnswer> => {
     try {
-      const answer = await ask(prompt, undefined, asked)
+      const answer = await ask(
+        typeof prompt === "function" ? await prompt() : prompt,
+        undefined,
+        asked
+      )
       // a failed ask is not counted; its attempt stays spent (see limiter.ts)
       if (!answer.ok) refund(who.userId, reservedAt, budget)
       return answer

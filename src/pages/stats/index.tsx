@@ -20,6 +20,7 @@ import { StatSymbolChart } from "src/stats/components/StatSymbolChart"
 import { AdvancedStats } from "src/stats/components/AdvancedStats"
 import { SleepChart } from "src/stats/components/SleepChart"
 import { StatsSheep } from "src/electricSheep/components/StatsSheep"
+import { filtersInView } from "src/electricSheep/pageView"
 import { RangeButtons, RangeWindow } from "src/stats/components/RangeToggle"
 import { setChartsData } from "src/stats/helpers/chartsData"
 import {
@@ -81,7 +82,12 @@ const StaticStatsCharts = ({ range, custom }: { range: Range; custom: CustomRang
         <StatGoogleChart data={chartsData.recall} type="recall" />
       </Grid>
 
-      <StatsSheep count={dreams.length} range={range} filtersActive={false} />
+      <StatsSheep
+        count={dreams.length}
+        range={range}
+        filtersActive={false}
+        filters={filtersInView({ range, custom: custom ?? undefined })}
+      />
     </Grid>
   )
 }

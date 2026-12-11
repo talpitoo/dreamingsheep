@@ -13,6 +13,33 @@ export const MAX_HISTORY_TEXT_CHARS = 4000 // of one earlier message, when sent 
 // The card a conversation is about: the dream or symbol whose speech bubble button started it.
 // Only that button sends a card; a conversation that was typed from the start is about none.
 export type About = { kind: "dream" | "symbol"; id: number }
+// What is on screen when a message is typed, as the browser names it: the card the sheep stands
+// on, the cards in view, a day, and the filters of its own address. Names only, never a word of a
+// dream: the server reads every row again, from the caller's own (sheepSight.ts).
+export const MAX_VIEW_CARDS = 50 // ids of one kind named in a view
+export const MAX_VIEW_Q_CHARS = 200 // of the words a search on screen looks for
+export interface ViewFilters {
+  q?: string
+  favorite?: "TRUE" | "FALSE"
+  time?: string[]
+  mood?: number[]
+  recall?: string[]
+  type?: string[]
+  symbolIds?: number[]
+  range?: "day" | "week" | "month" | "custom" | "all"
+  custom?: { from: string; to: string } | null
+  // the stretch of time as the browser cut it (its own midnight): null is the whole journal
+  bounds?: { gte: string; lte: string } | null
+}
+export interface PageView {
+  card?: About | null // the card the sheep stands on, in a list of cards
+  dreams?: number[] // the dream cards on screen, in the page's order
+  symbols?: number[] // the symbol cards on screen
+  day?: string // Dreams: the day shown (yyyy-MM-dd)
+  search?: ViewFilters // Search: the filters in use
+  stats?: ViewFilters // Stats: what the charts are drawn from
+  customOnly?: boolean // Stats: the bubble chart's box
+}
 // A link under an answer. Address and label are built by our code (links.ts), never by the
 // model: all a label can carry of the model's are the words a search looks for, in quotes
 export type ChatLink = { href: RouteUrlObject; label: string }

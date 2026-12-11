@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { consult, isCanned, type ConsultAnswer } from "./consult"
 import { resetLimiter } from "./limiter"
 import { cannedAnswer } from "./provider"
@@ -120,4 +120,54 @@ it("hands the effort and the schema to the provider, and nothing of its own with
   expect(ask).toHaveBeenLastCalledWith(PROMPT, undefined, { effort: "low", schema })
   await consult(WHO, PROMPT, { ask, env: {} })
   expect(ask).toHaveBeenLastCalledWith(PROMPT, undefined, {})
+})
+
+// A typed message reads the journal to build its prompt (sheepSight.ts): that reading waits for
+// the reservation, so the day's limit bounds the work and not only the asking.
+describe("a prompt that is built on demand", () => {
+  it("is built after the reservation and asked with", async () => {
+    const env = { ELECTRIC_SHEEP_DAILY_LIMIT: "1" }
+    const ask = vi.fn(async (_prompt: unknown) => OK)
+    const build = vi.fn(async () => PROMPT)
+    expect(await consult(WHO, build, { ask, env })).toEqual(OK)
+    expect(build).toHaveBeenCalledTimes(1)
+    expect(ask.mock.calls[0]![0]).toBe(PROMPT)
+  })
+  it("is not built at the day's limit", async () => {
+    const env = { ELECTRIC_SHEEP_DAILY_LIMIT: "1" }
+    const build = vi.fn(async () => PROMPT)
+    await consult(WHO, build, { ask: async () => OK, env })
+    expect(await consult(WHO, build, { ask: async () => OK, env })).toEqual({
+      ok: false,
+      reason: "limit",
+    })
+    expect(build).toHaveBeenCalledTimes(1)
+  })
+  it("is not built for a canned answer", async () => {
+    const build = vi.fn(async () => PROMPT)
+    const env = { NODE_ENV: "production" }
+    expect(await consult({ userId: 2, role: "DEMO" }, build, { env })).toEqual(cannedAnswer())
+    expect(build).not.toHaveBeenCalled()
+  })
+  it("that cannot be built is unavailable, and its reservation is given back", async () => {
+    const env = { ELECTRIC_SHEEP_DAILY_LIMIT: "1" }
+    const ask = vi.fn(async () => OK)
+    const broken = async () => {
+      throw new Error("boom")
+    }
+    expect(await consult(WHO, broken, { ask, env })).toEqual({ ok: false, reason: "unavailable" })
+    expect(ask).not.toHaveBeenCalled()
+    expect(await consult(WHO, PROMPT, { ask, env })).toEqual(OK)
+  })
+  it("parallel asks cannot slip past the limit while their prompts are built", async () => {
+    const env = { ELECTRIC_SHEEP_DAILY_LIMIT: "2" }
+    const build = vi.fn(async () => PROMPT)
+    const three = await Promise.all([
+      consult(WHO, build, { ask: async () => OK, env }),
+      consult(WHO, build, { ask: async () => OK, env }),
+      consult(WHO, build, { ask: async () => OK, env }),
+    ])
+    expect(three.filter((answer) => answer.ok)).toHaveLength(2)
+    expect(build).toHaveBeenCalledTimes(2)
+  })
 })

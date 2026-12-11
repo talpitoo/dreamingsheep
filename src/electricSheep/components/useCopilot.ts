@@ -19,6 +19,7 @@ import {
 } from "src/electricSheep/conversation"
 import { currentConversation, useConversation } from "src/electricSheep/conversationStore"
 import { partialNote } from "src/electricSheep/copy"
+import { currentPageView } from "src/electricSheep/pageView"
 import type { InterpretResult } from "src/electricSheep/interpretation"
 import type { TipContext } from "src/electricSheep/tips"
 
@@ -48,7 +49,8 @@ function answered(result: SayResult): ChatMessage {
 
 // The conversation with the electric sheep, and the two ways to move it on (issue #49): a card's
 // speech bubble button, which sends that dream or symbol and nothing typed, and the chat box,
-// which sends what was typed with the conversation so far. One thing is asked at a time. Both ask
+// which sends what was typed with the conversation so far and the names of what is on screen
+// (the server adds the journal: sheepSight.ts). One thing is asked at a time. Both ask
 // with a plain request, not a react-query mutation: one started offline would not fail, it would
 // wait and go out on reconnect, behind the user's back. Offline, and without the opt-in, there is
 // nothing: `tour` is whoever is on the tour (TipSheep's `useTour`), null until they are known.
@@ -134,10 +136,17 @@ export function useCopilot(tour: TipContext | null): Copilot {
           text,
           history: history(next.messages), // what was said before; the new message is `text`
           page: linkPageOf(pathname),
-          // only a card's own button sends a card: a conversation that was typed from the start
-          // names none, wherever the sheep stands
+          // the card a button started this conversation about; one that was typed from the
+          // start is about none
           about: next.about,
           today: localDay(new Date()),
+          // What is on screen, by name only (ids, a day, the filters of the address): the card
+          // the sheep stands on, the cards in view, what Search finds and Stats draws. The
+          // server reads the rows itself, along with the journal (sheepSight.ts).
+          view: currentPageView(),
+          // for the day a dream is on: one written down for another day is stored at this
+          // zone's midnight. It never reaches the model.
+          zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }).then(answered)
       )
       return true

@@ -10,6 +10,7 @@ import {
   Typography,
 } from "@mui/material"
 import { SYMBOL_CHART_CUSTOM_ONLY_STORAGE_KEY } from "src/stats/helpers/range"
+import { usePageView } from "src/electricSheep/pageView"
 
 export interface StatSymbolChartProps {
   data: {
@@ -45,6 +46,9 @@ export function StatSymbolChart({ data, isPdf = false }: StatSymbolChartProps) {
     setCustomOnly(checked)
     window.sessionStorage.setItem(SYMBOL_CHART_CUSTOM_ONLY_STORAGE_KEY, String(checked))
   }
+
+  // the box's state, for a message typed to the electric sheep (pageView.ts); never the PDF's
+  usePageView("symbolChart", isPdf ? null : { customOnly })
 
   // "custom only" hides the built-in symbols so the user's own creations get the room;
   // purely client-side — the aggregated data already carries each symbol's builtIn flag.
