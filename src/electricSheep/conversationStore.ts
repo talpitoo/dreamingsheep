@@ -10,6 +10,7 @@ import {
   type Conversation,
   type ConversationEvent,
 } from "./conversation"
+import { isMention } from "./mentions"
 
 // Where the conversation with the electric sheep lives: in the browser tab, and nowhere else
 // (issue #49). One store for the whole tab, mirrored into the tab's `sessionStorage` under the
@@ -58,11 +59,16 @@ function isMessage(value: unknown): value is ChatMessage {
   if (value.of !== undefined && !isAbout(value.of)) return false
   if ("silence" in value)
     return typeof value.silence === "string" && SILENCES.includes(value.silence)
+  const { text, mentions } = value
   return (
-    typeof value.text === "string" &&
+    typeof text === "string" &&
     Array.isArray(value.links) &&
     value.links.every(isLink) &&
-    (value.note === null || typeof value.note === "string")
+    (value.note === null || typeof value.note === "string") &&
+    // the symbols it names, where it names any: each one inside its text
+    (mentions === undefined ||
+      (Array.isArray(mentions) &&
+        mentions.every((mention) => isMention(mention) && mention.end <= text.length)))
   )
 }
 

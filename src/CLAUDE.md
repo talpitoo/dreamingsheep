@@ -339,9 +339,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 
 - **Endpoints** (three, registry count is 35): `interpretDream` (`src/dreams/mutations/`) and
   `interpretSymbol` (`src/symbols/mutations/`), `{ id }` in and an `InterpretResult` out
-  (`interpretation.ts`: the text and what was cut, or a `SheepSilence`: `thin`, `limit`,
-  `declined`, `unavailable`); `sayToElectricSheep` (`src/electricSheep/mutations/`), a typed
-  message in and a `SayResult` out (a text with up to three links, or a silence). All three check
+  (`interpretation.ts`: the text, what was cut and the symbols it names, or a `SheepSilence`:
+  `thin`, `limit`, `declined`, `unavailable`); `sayToElectricSheep`
+  (`src/electricSheep/mutations/`), a typed message in and a `SayResult` out (a text with up to
+  three links and the symbols it names, or a silence). All three check
   the opt-in first (`consent.ts`), are scoped to `ctx.session.userId`, write nothing and log
   nothing. The opt-in itself is `updateUser`'s: a tick is stored only when the request names
   the label's current wording (`electricSheepConsent: CONSENT_VERSION`, sent by the Settings
@@ -465,6 +466,28 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   one that does not exist, gets no count). So a "lookup" is a number next to a link: no dream text reaches
   the model that way. A Stats target with filters becomes a Search link for someone without
   advanced charting (`LinkWorld.advancedCharting`): the static charts follow the range only.
+- **Symbols named inside an answer** (`mentions.ts`, pure; maintainer, 2026-12-11: "if an
+  existing symbol is mentioned, custom or built-in, include those as inline links in the
+  middle of the sentence"). The model marks nothing: once an answer is there, `findMentions`
+  looks for the names of the caller's own and switched-on symbols in its text (the list
+  `resolveLinks` checks against: `ownAndSwitchedOn` in `symbolMentions.ts`, read by
+  `sheepSight` for a typed message and by `mentionsIn` for an interpretation, where a read that
+  fails costs the links only) and returns where each one stands: `{ start, end, symbol, icon }`,
+  counted as a string counts. A name is a whole (never inside a longer word), whatever its
+  capitals, a blank in it any run of blanks; each symbol once, where it is named first; of two
+  names in one place the longer; of a built-in and an own symbol with one name the own one; no
+  name under `MIN_MENTION_NAME_CHARS` (3); `MAX_MENTIONS` (12) at most. Names go into a
+  pattern escaped (under the `u` flag only the signs a pattern reads as its own may be: a
+  hyphen must not), and a name that makes no valid pattern is skipped. `icon` is the name of the
+  row's lucidicon (`iconName`: nothing but a lucidicon's name ever, the tag where there is
+  none). The browser cuts the text at those places (`mentionParts`, which leaves out whatever
+  does not fit the text) and puts a link of ours around the words (`Answer` in
+  `SheepThread.tsx`: `Routes.SymbolsPage({ id })`, the icon after the words, `aria-hidden`);
+  where that link `leadsHere` the words are a plain span. A click on it is the answer's own
+  link (`onFollow`). A link under the answer to a symbol linked inside it is left out
+  (`saidInline`); `jumpTarget` still reads the links as the server sent them. A common word
+  that is a symbol's name ("love", "fire") is linked wherever the answer uses it: the price of
+  finding instead of asking the model, which would need a prompt and a schema change.
 - **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned
   answer for demo accounts, the day's budget and the provider, with no await before the
   reservation (parallel asks cannot slip past a limit). The prompt may be a function, called
@@ -498,7 +521,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `conversationStore.ts` keeps the tab's one conversation in memory and mirrors it into
   `sessionStorage` under `ds.chat.<userId>` (the newest `MAX_STORED_MESSAGES` 100; whatever lost
   its shape reads as no conversation; never throws; the stored shape is `v: 3`, and an older one
-  reads as no conversation; a question at its end is left out: nobody will answer it), so a
+  reads as no conversation; an answer's `mentions` are optional in it, and each one has to fit
+  its text; a question at its end is left out: nobody will answer it), so a
   reload keeps it. A reload only (`takenUpAgain`, by the navigation's `type`; `arrivedBy` asks a
   browser that lists no navigation entry the older way, `performance.navigation`, and one that
   says neither starts over: a chat lost on a reload is the smaller mistake): a document the
@@ -618,7 +642,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   built-in symbol), during which a click on the sheep does nothing; the conversation otherwise,
   with that link alone under it until this chat holds an interpretation of the card
   (`interpretedHere`; again after a shrug) (`SheepThread`:
-  every message a plain text node, the links under an answer, the note when something was cut, a
+  every message plain text nodes, the symbols an answer names linked inside it, the links under
+  an answer, the note when something was cut, a
   shrug as its line, the page loader while an answer is on its way; from `md` up it scrolls
   inside itself, no taller than half the window, and on a phone the whole conversation shows and
   the bubble grows: no box scrolling inside the page). For those who opted in the footer has `BUBBLE_CAPTION` (once the
@@ -672,7 +697,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   hardcoded line, or a tip outside a list), `"thread"` or `"waiting"`; `[data-interpret]` the
   "interpret" link (`"dream"` / `"symbol"`); `button[aria-label="bring the electric sheep here"]`
   a card's speech bubble button; `[data-sheep-thread]` with
-  `[data-said-by="you"|"sheep"]` and `[data-said]`; `[data-chat-box]` (the form: its `input`,
+  `[data-said-by="you"|"sheep"]` and `[data-said]` (inside it `[data-mention="symbol"]`: a
+  symbol the answer names, an `a` or, on that symbol's own card, a `span`); `[data-chat-box]` (the form: its `input`,
   `button[aria-label="send your message"]`, `button[aria-label="forget this chat"]`);
   `[data-sheep-says]` a sheep outside lists, with `[data-sheep-tip]` while it is on the tour;
   `[data-card-id]` a card that can be linked; `[data-electric-sheep="standing"]` / `"hanging"`

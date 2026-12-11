@@ -177,6 +177,46 @@ describe("the conversation in the tab's storage", () => {
     }
   })
 
+  it("an answer comes back with the symbols it names", () => {
+    const storage = fakeStorage()
+    const naming: Conversation = {
+      page: "/dreams",
+      messages: [
+        {
+          from: "sheep",
+          text: "dao fits best.",
+          links: [],
+          note: null,
+          mentions: [{ start: 0, end: 3, symbol: 5, icon: "tag" }],
+        },
+      ],
+      pending: false,
+    }
+    writeConversation(storage, 1, naming)
+    expect(readConversation(storage, 1)).toEqual(naming)
+  })
+
+  it("a mention that lost its shape, or does not fit its text: the whole thing is dropped", () => {
+    for (const mentions of [
+      "dao",
+      [{ start: 0, end: 3, symbol: 5 }],
+      [{ start: 0, end: 3, symbol: 5, icon: "tag hidden" }],
+      [{ start: 0, end: 300, symbol: 5, icon: "tag" }],
+      [{ start: 2, end: 1, symbol: 5, icon: "tag" }],
+    ]) {
+      const storage = fakeStorage()
+      storage.setItem(
+        chatKey(1),
+        JSON.stringify({
+          v: 3,
+          page: "/dreams",
+          messages: [{ from: "sheep", text: "dao fits best.", links: [], note: null, mentions }],
+        })
+      )
+      expect(readConversation(storage, 1)).toEqual(NO_CONVERSATION)
+    }
+  })
+
   it("no conversation takes no room, and forgetting removes the key", () => {
     const storage = fakeStorage()
     writeConversation(storage, 1, talking)

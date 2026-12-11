@@ -1,5 +1,6 @@
 import type { RouteUrlObject } from "src/routes"
 import type { SheepSilence } from "src/electricSheep/interpretation"
+import type { Mention } from "src/electricSheep/mentions"
 
 // The conversation with the electric sheep, as a pure state machine (issue #49). It lives in the
 // browser tab only: nothing of it is stored on the server, and the tab forgets it on ✕, on
@@ -46,10 +47,18 @@ export interface PageView {
 // model: all a label can carry of the model's are the words a search looks for, in quotes
 export type ChatLink = { href: RouteUrlObject; label: string }
 // `of`: the card an interpretation is of (the "interpret" link in the bubble), on the answer and
-// on its shrug alike. An answer to what was typed has none.
+// on its shrug alike. An answer to what was typed has none. `mentions`: where the answer names
+// symbols of the user's, found by our code (mentions.ts); the bubble links those words.
 export type ChatMessage =
   | { from: "you"; text: string }
-  | { from: "sheep"; text: string; links: ChatLink[]; note: string | null; of?: About }
+  | {
+      from: "sheep"
+      text: string
+      links: ChatLink[]
+      note: string | null
+      of?: About
+      mentions?: Mention[]
+    }
   | { from: "sheep"; silence: SheepSilence; of?: About } // a shrug: no answer, and why
 export interface Conversation {
   // The page it was started on, as the router names it ("/dreams", "/blog/<post>"). A
@@ -87,7 +96,7 @@ export function conversationOn(conversation: Conversation, page: string): Conver
 }
 // What a typed message is answered with (sayToElectricSheep)
 export type SayResult =
-  | { ok: true; text: string; links: ChatLink[] }
+  | { ok: true; text: string; links: ChatLink[]; mentions: Mention[] }
   | { ok: false; reason: SheepSilence }
 
 // every page of the journal a link can lead to; also the pages a typed message can come from

@@ -12,6 +12,7 @@ import {
   MIN_SYMBOL_DREAMS,
   SYSTEM_PROMPT,
 } from "src/electricSheep/prompts"
+import { mentionsIn } from "src/electricSheep/symbolMentions"
 
 const InterpretSymbol = z.object({
   id: z.number(),
@@ -55,6 +56,11 @@ export default resolver.pipe(
     if (!answer.ok) return answer
 
     // nothing is saved: the answer goes to the tab that asked, and every ask is a new one
-    return { ok: true, text: answer.text, partial: built.partial }
+    return {
+      ok: true,
+      text: answer.text,
+      partial: built.partial,
+      mentions: await mentionsIn(userId, answer.text),
+    }
   }
 )

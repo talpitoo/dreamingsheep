@@ -28,6 +28,7 @@ import {
 import { partialNote } from "src/electricSheep/copy"
 import { currentPageView } from "src/electricSheep/pageView"
 import type { InterpretResult } from "src/electricSheep/interpretation"
+import type { Mention } from "src/electricSheep/mentions"
 import type { TipContext } from "src/electricSheep/tips"
 
 export interface Copilot {
@@ -41,6 +42,9 @@ export interface Copilot {
   forget: () => void // ✕, and the sheep brought to another dream or symbol: the chat starts over
 }
 
+// the symbols an answer names, where it names any (a server of the release before says none)
+const naming = (mentions: Mention[] | undefined) =>
+  mentions && mentions.length > 0 ? { mentions } : {}
 // an interpretation, or its shrug, says which card it is of
 function interpreted(of: About, result: InterpretResult): ChatMessage {
   return result.ok
@@ -50,12 +54,19 @@ function interpreted(of: About, result: InterpretResult): ChatMessage {
         links: [],
         note: partialNote(of.kind, result.partial),
         of,
+        ...naming(result.mentions),
       }
     : { from: "sheep", silence: result.reason, of }
 }
 function answered(result: SayResult): ChatMessage {
   return result.ok
-    ? { from: "sheep", text: result.text, links: result.links, note: null }
+    ? {
+        from: "sheep",
+        text: result.text,
+        links: result.links,
+        note: null,
+        ...naming(result.mentions),
+      }
     : { from: "sheep", silence: result.reason }
 }
 

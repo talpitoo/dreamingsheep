@@ -618,6 +618,35 @@ the card is expanded and the page still at its top when the tab is first looked 
 scroll is asked for once the tab is looked at (`whenVisible`, used by `useLinkedCard` and by
 Settings' own effect).
 
+**The symbols an answer names are links inside its sentences** (maintainer: "if an existing
+symbol is mentioned, custom or built-in, include those as inline links in the middle of the
+sentence", with "their icons or the tag icon for a custom symbol"). They had asked the sheep
+which symbols a dream is missing, and the answer listed five of theirs as words.
+
+- **Our code finds them, the model marks nothing** (`findMentions` in `mentions.ts`, on the
+  server, in the finished text): the names of the caller's own and switched-on built-in symbols,
+  the list a link under an answer is checked against. So no prompt and no schema changed, and
+  "no address comes from the model" holds as it is: the server says where a name stands and
+  which symbol it is, the browser builds the address from that id.
+- A name counts as a whole (never inside a longer word), whatever its capitals; each symbol
+  once, where it is named first; of two names in one place the longer ("false alarm", not
+  "alarm"); of a built-in and an own symbol with one name the own one; a name under three
+  characters never (too often just a word); twelve in an answer at most.
+- In the bubble the answer is still text nodes, cut at those places (`mentionParts`), with a
+  link of ours around the words and the symbol's own icon after them, the tag where it has none
+  (as in a tip: decoration, not read out). On the card it leads to the words are plain. Followed
+  to another page it is the answer's own link: the answer goes along. A link _under_ the answer
+  to a symbol that is linked inside it is left out (`saidInline`).
+- For a typed message's answer and for an interpretation alike. An interpretation reads the
+  caller's symbol list for it, once the answer is there; a read that fails costs the links only.
+- Where a name stands is kept with the answer in the tab (`mentions`, the stored shape is still
+  `v: 3`: the field is optional) and nowhere else. Nothing more is sent to the provider, nothing
+  is stored on the server: the consent texts stand.
+- My call, to be judged on the real model: a built-in name that is also a common word ("love",
+  "fire", "abstract") is linked wherever the answer uses that word. The other way would be the
+  model listing the symbols it means, which needs a prompt and a schema change.
+- Dreams are not linked (maintainer: "dreams we can leave for now").
+
 **Left as it is, for later** (maintainer, the same day: "not that important, just ignore it for
 now"): in that new tab the sheep said another tip than the one whose link was followed. A
 followed tip, and a followed answer, go along in the tab's memory, by a plain click; a new tab

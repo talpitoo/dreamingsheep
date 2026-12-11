@@ -196,7 +196,11 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   and the words itself. The one exception: the words a search looks for are the model's (it has
   to say what to search for). They are one line of 100 characters at most, the `q` of an address
   on this site and, in quotes, part of that link's label, a plain text node like the answer
-  above it. What does not check out is dropped without a word; three links at most. A Stats link
+  above it. What does not check out is dropped without a word; three links at most. The
+  symbols an answer names are links too, inside its sentences (maintainer, 2026-12-11), and
+  the model marks none of them: our code finds the names of the caller's own and switched-on
+  symbols in the finished text (`mentions.ts`: whole names, each symbol once, twelve at most)
+  and the browser builds the address from the symbol's id. A Stats link
   with filters leads to Search for someone without advanced charting: their charts follow the
   range only, and the count next to a link has to be of what the page shows.
 - **Read rights only.** The copilot points the way; none of its endpoints writes a row.
@@ -233,7 +237,10 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   carries nothing of what was sent. The provider's one failure line carries only the status, error
   type, stop reason, request id, or the name of a thrown error (`no_api_key` for a missing key in
   production): never text.
-- **Whatever the sheep says is rendered as a plain text node** (`pre-wrap`), never as HTML.
+- **Whatever the sheep says is rendered as plain text nodes** (`pre-wrap`), never as HTML. The
+  one thing inside an answer that is not its text is ours: around the name of one of the user's
+  symbols a link to that symbol's card, with the symbol's own icon after it (the tag where it
+  has none), for a typed message's answer and an interpretation alike.
 - **Clicking the sheep never asks, and neither does a card's speech bubble button**: the sheep
   shows the next tip, and does nothing while a conversation or a card's offer is in the bubble;
   the button (and a card's "… more", and its pencil: maintainer, 2026-12-11) brings the sheep

@@ -19,6 +19,7 @@ import { assertElectricSheepOn } from "src/electricSheep/consent"
 import { consult } from "src/electricSheep/consult"
 import type { ChatLink, SayResult } from "src/electricSheep/conversation"
 import { linkBounds, resolveLinks } from "src/electricSheep/links"
+import { findMentions } from "src/electricSheep/mentions"
 import { PLACEHOLDER_MODEL } from "src/electricSheep/provider"
 import { sheepSight, type SheepSight } from "src/electricSheep/sheepSight"
 import { getBlogs } from "src/pages/api/blog/get-blogs"
@@ -130,6 +131,8 @@ export default resolver.pipe(
         label: search ? label + (await counted(userId, search, said.zone)) : label,
       }))
     )
-    return { ok: true, text, links }
+    // The symbols of theirs the answer names, by where they stand in its text: found by our
+    // code in the finished answer (the model marks nothing), for the bubble to link those words
+    return { ok: true, text, links, mentions: findMentions(text, world.symbols) }
   }
 )

@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import { Alert, Typography } from "@mui/material"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { leadsHere } from "src/core/cardLink"
+import { Routes } from "src/routes"
 import {
   interpretedHere,
   silenceKind,
@@ -18,6 +19,7 @@ import {
   silenceText,
   standalone,
 } from "src/electricSheep/copy"
+import { mentionParts, saidInline } from "src/electricSheep/mentions"
 import { ChatBox } from "src/electricSheep/components/ChatBox"
 import { leavesThisTab } from "src/electricSheep/components/leavesThisTab"
 import { SheepCaption, type SheepBubbleProps } from "src/electricSheep/components/SheepBubble"
@@ -78,12 +80,56 @@ function CardHint({ offer, onInterpret }: { offer: CardOffer; onInterpret: () =>
   )
 }
 
+// What the sheep answered, as text nodes (never HTML: an answer is the model's words). Where it
+// names a symbol of the user's (`mentions`: found by our code in the finished text, mentions.ts)
+// those words are a link to that symbol's card, an address of ours, with the symbol's own icon
+// after them, as in a tip: decoration, not read out. On the card it leads to the words are
+// plain again. Followed, it is the answer's own link: the answer goes along (`onFollow`).
+function Answer({
+  message,
+  onFollow,
+}: {
+  message: Extract<ChatMessage, { text: string; from: "sheep" }>
+  onFollow?: (message: ChatMessage, to: string) => void
+}) {
+  const router = useRouter()
+  return (
+    <>
+      {mentionParts(message.text, message.mentions).map((part, at) => {
+        if (typeof part === "string") return <Fragment key={at}>{part}</Fragment>
+        const href = Routes.SymbolsPage({ id: part.mention.symbol })
+        const icon = <span aria-hidden className={`lucidicon-${part.mention.icon} ml-1`} />
+        return leadsHere(href, router.pathname, router.query) ? (
+          <span key={at} data-mention="symbol">
+            {part.words}
+            {icon}
+          </span>
+        ) : (
+          <Link
+            key={at}
+            href={href}
+            data-mention="symbol"
+            onClick={(event) => {
+              if (leavesThisTab(event)) onFollow?.(message, href.pathname)
+            }}
+          >
+            {part.words}
+            {icon}
+          </Link>
+        )
+      })}
+    </>
+  )
+}
+
 // The conversation, oldest first: what you typed and what the sheep said, each as a plain text
-// node (never HTML: an answer is the model's words), a sheep's links under its answer (address
+// node (never HTML: an answer is the model's words; the symbols it names are linked by
+// `Answer`), a sheep's links under its answer (address
 // and words written by our code, links.ts), its note when something was cut, a shrug as its line,
 // and the page loader while an answer is on its way. A link that leads to where the reader
 // already is is left out (maintainer, 2026-12-11: the sheep went to that card by itself, and a
-// page that links to itself is weird); the same answer on another page shows it. A link that
+// page that links to itself is weird); the same answer on another page shows it. So is one to a
+// symbol the answer links inside its text already (`saidInline`). A link that
 // is followed to another page takes its answer along (`onFollow`: the `followed` event).
 // From md up it scrolls inside itself, in a box
 // no taller than half the window, so the chat box under it stays where it is. On a phone the
@@ -140,12 +186,17 @@ export function SheepThread({
               data-said
               className="pre-wrap [overflow-wrap:anywhere]"
             >
-              {"silence" in message ? shrug(conversation, index) : message.text}
+              {"silence" in message ? (
+                shrug(conversation, index)
+              ) : (
+                <Answer message={message} onFollow={onFollow} />
+              )}
             </Typography>
             {"links" in message &&
               message.links.map(
                 (link, at) =>
-                  !leadsHere(link.href, router.pathname, router.query) && (
+                  !leadsHere(link.href, router.pathname, router.query) &&
+                  !saidInline(link.href, message.mentions) && (
                     <Typography key={at} variant="body2" component="p" className="mt-2">
                       <Link
                         href={link.href}

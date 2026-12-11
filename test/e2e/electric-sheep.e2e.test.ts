@@ -307,7 +307,9 @@ describe("endpoints (placeholder mode)", () => {
       "[Placeholder interpretation"
     )
     expect(result.partial).toBeNull()
-    expect(Object.keys(result).sort()).toEqual(["ok", "partial", "text"])
+    // the symbols it names (none here), and nothing else
+    expect(result.mentions).toEqual([])
+    expect(Object.keys(result).sort()).toEqual(["mentions", "ok", "partial", "text"])
     const list = await rpc(zhuangzi, "getDreams", { where: { id: rich } })
     expect(list.result.dreams[0]).not.toHaveProperty("interpretation")
   })
@@ -416,7 +418,48 @@ describe("endpoints (placeholder mode)", () => {
           label: `Search: "${token}" · 2 dreams`,
         },
       ],
+      mentions: [],
     })
+  })
+
+  // An answer's words that name a symbol are linked by our code (mentions.ts): the caller's own
+  // and switched-on symbols only. A symbol of someone else's with that very name is no link, and
+  // its id goes nowhere.
+  it("an answer names the caller's own symbols by where they stand, and nobody else's", async () => {
+    expect(PLACEHOLDER_ANSWER).toContain(" journal ")
+    const made: [Page, number][] = []
+    try {
+      // dalecooper has a symbol named after a word of the placeholder's answer; zhuangzi has none
+      const theirs = await rpc(dalecooper!, "createSymbol", {
+        name: "journal",
+        code: `${run}-journal-theirs`,
+      })
+      expect(theirs.status).toBe(200)
+      made.push([dalecooper!, theirs.result.id])
+      const before = await rpc(zhuangzi, "sayToElectricSheep", said(`${token}?`))
+      expect(before.status).toBe(200)
+      expect(before.result.text).toContain(" journal ")
+      expect(before.result.mentions).toEqual([])
+      // dalecooper's own answer links it
+      const own = await rpc(dalecooper!, "sayToElectricSheep", said(`${token}?`))
+      const at = own.result.text.indexOf("journal")
+      expect(own.result.mentions).toEqual([
+        { start: at, end: at + "journal".length, symbol: theirs.result.id, icon: "tag" },
+      ])
+      // with one of the same name of their own, zhuangzi's answer links that one
+      const mineToo = await rpc(zhuangzi, "createSymbol", {
+        name: "Journal",
+        code: `${run}-journal-mine`,
+      })
+      expect(mineToo.status).toBe(200)
+      made.push([zhuangzi, mineToo.result.id])
+      const after = await rpc(zhuangzi, "sayToElectricSheep", said(`${token}?`))
+      expect(after.result.mentions.map((mention: { symbol: number }) => mention.symbol)).toEqual([
+        mineToo.result.id,
+      ])
+    } finally {
+      for (const [who, id] of made) await rpc(who, "deleteSymbol", { id })
+    }
   })
 
   it("the count is of the caller's own dreams: someone else finds none", async () => {

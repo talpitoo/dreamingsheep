@@ -994,9 +994,32 @@ function thread(page: Page): Promise<Said[]> {
       .map((message) => ({
         by: message.getAttribute("data-said-by"),
         text: message.querySelector("[data-said]")?.textContent ?? "",
-        links: [...message.querySelectorAll("a")].map((link) => link.textContent ?? ""),
+        // under it: a symbol linked inside the text is part of the text (`mentionsShown`)
+        links: [...message.querySelectorAll("a:not([data-mention])")].map(
+          (link) => link.textContent ?? ""
+        ),
       }))
   )
+}
+
+/** The symbols the thread's last answer names inside its text: words, address, icon, link or not. */
+function mentionsShown(
+  page: Page
+): Promise<{ words: string; href: string | null; icon: string | null }[]> {
+  return page.evaluate(() => {
+    const answers = [...document.querySelectorAll('[data-said-by="sheep"]')].filter(
+      (message) => message.getBoundingClientRect().width > 0
+    )
+    const last = answers[answers.length - 1]
+    return [...(last?.querySelectorAll("[data-said] [data-mention]") ?? [])].map((named) => ({
+      words: named.textContent ?? "",
+      href: named.getAttribute("href"),
+      icon:
+        [...(named.querySelector("span[aria-hidden]")?.classList ?? [])].find((name) =>
+          name.startsWith("lucidicon-")
+        ) ?? null,
+    }))
+  })
 }
 
 /**
@@ -2593,5 +2616,100 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     const stillThere = sent.bodies[0].view.dreams.length - 1
     expect(stillThere).toBeGreaterThan(0)
     expect(along).toMatch(new RegExp(`the Dreams page on \\S+ with ${stillThere} dreams?(;|\\.|$)`))
+  })
+
+  // maintainer, 2026-12-11: "if an existing symbol is mentioned, custom or built-in, include
+  // those as inline links in the middle of the sentence", with the symbol's icon. Our code finds
+  // the names in the finished answer; the text itself stays the text it was.
+  it("a symbol an answer names is a link inside the sentence, with its icon: typed or interpreted", async () => {
+    // two symbols named after a word of each placeholder: what the sheep says names them
+    expect(PLACEHOLDER_ANSWER).toContain(" journal ")
+    expect(PLACEHOLDER_READING).toContain(" door ")
+    const made: Record<string, number> = {}
+    try {
+      for (const name of ["journal", "door"]) {
+        const symbol = await rpc(page, "createSymbol", { name, code: `${run}-${name}` })
+        if (symbol.status !== 200) throw new Error(`createSymbol: ${symbol.status}`)
+        made[name] = symbol.result.id
+      }
+      const journal = `/symbols?id=${made.journal}`
+
+      // a typed message, on a page without cards
+      await open("/faq")
+      await say(page, `${token} which symbol?`)
+      await waitForAnswers(page, 1)
+      const [, answer] = await thread(page)
+      // the words are the answer's own, whole, and the link under it is still under it
+      expect(answer!.text).toContain(`${PLACEHOLDER_ANSWER} Sent along: `)
+      expect(answer!.links).toEqual([`Search: "${token}" · 2 dreams`])
+      expect(await mentionsShown(page)).toEqual([
+        { words: "journal", href: journal, icon: "lucidicon-tag" },
+      ])
+      // the tab keeps where the name stands, and a reload shows the link again
+      const stored = await page.evaluate(
+        (key) => JSON.parse(window.sessionStorage.getItem(key) ?? "null"),
+        `ds.chat.${me}`
+      )
+      const at = answer!.text.indexOf("journal")
+      expect(stored.messages[1].mentions).toEqual([
+        { start: at, end: at + "journal".length, symbol: made.journal, icon: "tag" },
+      ])
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(THREAD, { timeout: 30_000 })
+      await sleep(500)
+      expect(await mentionsShown(page)).toEqual([
+        { words: "journal", href: journal, icon: "lucidicon-tag" },
+      ])
+
+      // a link under the answer to a symbol that is linked inside it says nothing new, and is
+      // left out; any other link stays (the tab's stored chat, with two links of ours added)
+      await page.evaluate(
+        (key, id) => {
+          const chat = JSON.parse(window.sessionStorage.getItem(key)!)
+          chat.messages[1].links = [
+            { href: { pathname: "/symbols", query: { id } }, label: "Symbols: journal" },
+            { href: { pathname: "/faq", query: { id: "export" } }, label: "FAQ: export" },
+          ]
+          window.sessionStorage.setItem(key, JSON.stringify(chat))
+        },
+        `ds.chat.${me}`,
+        made.journal!
+      )
+      await page.reload({ waitUntil: "networkidle2" })
+      await page.waitForSelector(THREAD, { timeout: 30_000 })
+      await sleep(500)
+      expect((await thread(page))[1]!.links).toEqual(["FAQ: export"])
+      expect(await mentionsShown(page)).toHaveLength(1)
+
+      // followed, it is the answer's own link: on the symbol's card the answer is the chat's
+      // first line, and there the name is plain words again (it leads here), icon and all
+      await click(page, `${SHEEPS} [data-said] a[data-mention]`)
+      await page.waitForFunction(
+        (search) => window.location.pathname === "/symbols" && window.location.search === search,
+        { timeout: 30_000 },
+        `?id=${made.journal}`
+      )
+      await page.waitForSelector(THREAD, { timeout: 30_000 })
+      await sleep(800)
+      const [carried] = await thread(page)
+      expect(carried!.text).toBe(answer!.text)
+      expect(await mentionsShown(page)).toEqual([
+        { words: "journal", href: null, icon: "lucidicon-tag" },
+      ])
+      expect((await sheepSpot(page)).on).toContain("journal")
+      await click(page, FORGET)
+
+      // an interpretation names symbols too
+      await open(dayPath())
+      await interpret(page, ONE)
+      await waitForAnswers(page, 1)
+      expect((await thread(page))[0]!.text).toBe(PLACEHOLDER_READING)
+      expect(await mentionsShown(page)).toEqual([
+        { words: "door", href: `/symbols?id=${made.door}`, icon: "lucidicon-tag" },
+      ])
+      await click(page, FORGET)
+    } finally {
+      for (const id of Object.values(made)) await rpc(page, "deleteSymbol", { id })
+    }
   })
 })

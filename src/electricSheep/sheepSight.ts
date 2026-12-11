@@ -7,6 +7,7 @@ import {
 import type { SayInput } from "./chatPrompt"
 import type { ViewFilters } from "./conversation"
 import { sentAlong } from "./copy"
+import type { NamedSymbol } from "./mentions"
 import {
   MAX_JOURNAL_DREAMS,
   buildJournal,
@@ -17,6 +18,7 @@ import {
   type Tally,
 } from "./journal"
 import { buildDreamAbout, buildSymbolAbout } from "./prompts"
+import { NAMED_SYMBOL, ownAndSwitchedOn } from "./symbolMentions"
 import { buildView, viewFilterWords, type ViewInput } from "./view"
 
 // What the electric sheep sees when it answers a typed message (maintainer, 2026-12-10): the
@@ -52,9 +54,9 @@ export interface SheepSight {
   view: string | null // between <view> tags
   card: string | null
   came: string // what went along, in the placeholder's words (copy.ts)
-  // for the links under the answer: the caller's own and switched-on symbols, and which Stats
-  // page they have
-  symbols: { id: number; name: string }[]
+  // for the links under the answer and the symbols it names: the caller's own and switched-on
+  // symbols, and which Stats page they have
+  symbols: NamedSymbol[]
   advancedCharting: boolean
 }
 
@@ -232,8 +234,8 @@ export async function sheepSight(userId: number, said: SayInput): Promise<SheepS
     }),
     // the ones they made up and the built-in ones they switched on
     db.symbol.findMany({
-      where: { OR: [{ authorId: userId }, { relatedTo: { some: { id: userId } } }] },
-      select: { id: true, name: true, builtIn: true, description: true },
+      where: ownAndSwitchedOn(userId),
+      select: { ...NAMED_SYMBOL, description: true },
     }),
     db.user.findFirst({
       where: { id: userId },
@@ -273,7 +275,7 @@ export async function sheepSight(userId: number, said: SayInput): Promise<SheepS
       view: view.words,
       card: card.words,
     }),
-    symbols: symbols.map(({ id, name }) => ({ id, name })),
+    symbols: symbols.map(({ id, name, icon, builtIn }) => ({ id, name, icon, builtIn })),
     advancedCharting: !!settings?.advancedCharting,
   }
 }
