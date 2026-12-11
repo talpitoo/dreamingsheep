@@ -432,7 +432,7 @@ disagree, this section is what the code does.
   link to the card does, and sends nothing. Every dream and symbol card of someone who opted in
   has it, built-in symbols too.
 - **Asking is one more tap, in the bubble.** On a card the sheep was brought to, the bubble
-  says "i can interpret this dream for you: interpret this dream. or ask me anything about it in
+  says "I can interpret this dream for you: interpret this dream. Or ask me anything about it in
   the box below." The words "interpret this dream" / "interpret this symbol" are a link that
   asks for the careful interpretation (`interpretDream` / `interpretSymbol`, `{ id }`, its own
   budget of 20 a day, as before). A built-in symbol has no such link: there is nothing of the
@@ -473,3 +473,66 @@ disagree, this section is what the code does.
 **Not tested against the real model yet:** the prompt now says that the button only brings the
 sheep, where an interpretation is asked for, and that the conversation may be about another
 card than the one in front of it.
+
+## After the first hand test (2026-12-11)
+
+The maintainer tested the branch by hand and came back with nine points. Where this section and
+a part above disagree, this section is what the code does.
+
+**Decided** (the maintainer's)
+
+- **Everything in the bubble is ordinary English**: a capital at the start of a sentence, a
+  full stop at its end, "I" for the sheep. The hardcoded lines (tips, Settings' lines, the
+  welcome, the shrugs, the placeholder of the chat box) and the model's answers alike: the
+  prompt no longer asks for a lowercase "i". The rest of the site keeps its lowercase "i".
+- **Tips show icons the user already knows from the UI**, right after the words they belong to:
+  the tag of a custom symbol, the tags of a dream's symbols, the filled star of a favorite, the
+  faces, eyes, batteries and suns of a dream's footer, the device of the home screen, a few
+  built-in symbols (dracula, unicorn, the scream, …), and 🖼️ for a symbol's drawing. None of
+  them is something to click, so none is in the controls' red; the card button's icon in a line
+  that points at that button is in the colour of the words too.
+- **A link that leads to where its reader already is says nothing.** In a tip it shows as plain
+  words (a tip about the Stats page, on the Stats page). Under an answer it is left out: the
+  sheep jumped to that card by itself, or the link was just followed. The same answer on
+  another page shows it.
+- **What led to a page is what the sheep says there.** The tip whose own link was followed is
+  the first tip on the page it leads to, and the answer whose own link was followed is the
+  first line of the chat there. Settings is the exception: its sheep says what the card is for.
+- **The sheep brought to another dream or symbol starts the chat over** (by that card's speech
+  bubble button or its "… more"): an interpretation of one card left under another one is
+  confusing. This is the "manual new chat" exception to one chat per page.
+- **On Search a filter applies as it is clicked**, like on Stats, with the words that are in the
+  box. New words are searched for with the search button. The navbar's search is as it was.
+- **A link to Stats clicked on Stats applies its range** (a bug: the page read its address only
+  when it arrived).
+
+**My calls** (the maintainer can turn each)
+
+- A carried answer is a conversation of that one answer on the new page: it is stored in the
+  tab like any other (a reload keeps it), has the ✕ and the box, and goes out as "what was said
+  before" with what is typed there. The question it answered, and the rest of the chat, stay
+  behind. Back from that page finds no chat on either page.
+- The texts that say when a conversation is forgotten ("until you … go to another page") got a
+  clause for that answer. Nothing more is sent than "the conversation so far", so the consent
+  version was not raised.
+- A carried tip shows once, and after a spot's own line where the spot has one (the FAQ's, the
+  policy's, Stats' line about the charts).
+- A link "leads here" by the address: the page itself, the card the address names, or a search,
+  a range or a day whose every parameter the address already has. A post's card on the blog
+  index leads here on that post's own page.
+- The chat starts over only on the dreams and symbols lists. On the hand-written pages (FAQ,
+  policy, terms, Settings) "more…" on another card keeps it: there the chat is about the site,
+  and an answer often says which card to open.
+- It also starts over while an answer is on its way: that answer is dropped (the ask still
+  counted against the day's budget), and a typed chat is lost the same way when another card is
+  expanded to read it.
+- On Search a filter narrows the search in place (no step in the browser's history; the search
+  button is a step), nothing is searched while a from–to window has only one of its days, and
+  the symbols box counts as a filter. The form is not filled again from an address it asked
+  for itself: that took away what was typed in the meantime (the first letters of the next
+  symbol, right after one was picked).
+- The names of icon buttons ("bring the electric sheep here", "send your message", "forget this
+  chat") stay lowercase, like every other button name in the app.
+
+**Not tested against the real model yet:** the voice line without the lowercase "i", and the
+sentence about when the conversation starts over and what an answer without a question is.
