@@ -102,7 +102,7 @@ const SymbolCard = (props: SymbolCardProps) => {
   // note and its dreams until its own "less" folds them away again: the card stays wide and the
   // sheep stays where it is (useSheepCardFold).
   const link = useLinkedCard(symbol.id)
-  const fold = useSheepCardFold(link, sheepCard.hasSheep)
+  const fold = useSheepCardFold(link, sheepCard.hasSheep, sheepCard.copilot.forget)
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)
@@ -320,7 +320,7 @@ const SymbolCard = (props: SymbolCardProps) => {
           <InterpretationBubble
             gap={12}
             onSheepClick={sheepCard.onSheepClick}
-            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} />}
+            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} tour />}
             offer={
               sheepCard.called
                 ? { about: { kind: "symbol", id: symbol.id }, builtIn: symbol.builtIn }

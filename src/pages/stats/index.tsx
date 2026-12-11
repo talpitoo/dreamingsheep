@@ -8,6 +8,7 @@ import { useQuery } from "src/core/rpc-client"
 import { useRouter } from "next/router"
 import React, { Fragment, Suspense, useEffect, useMemo, useState } from "react"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
+import { useSamePageArrivals } from "src/core/hooks/useSamePageArrivals"
 import Layout from "src/core/layouts/Layout"
 import { Alert, Button, Collapse, Container, Grid, Card, Box } from "@mui/material"
 import { KeyboardArrowDown, Settings } from "@mui/icons-material"
@@ -104,6 +105,9 @@ export const Stats = () => {
   const [custom, setCustom] = useState<CustomRange | null>(null)
   // advanced filter panel, toggled like the search page's "Filters" button
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  // a link to this page followed on this page (one under an answer of the electric sheep): its
+  // range and filters are read like those of any other arrival
+  const arrivals = useSamePageArrivals()
 
   // restore the last selected range + custom window + panel state within this browser
   // session; arriving via the search page's "View stats" (filters and a range in the URL)
@@ -151,7 +155,7 @@ export const Stats = () => {
     }
     setAdvancedOpen(window.sessionStorage.getItem(ADVANCED_STATS_PANEL_STORAGE_KEY) === "true")
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router.isReady])
+  }, [router.isReady, arrivals])
 
   function changeRange(value: Range) {
     setRange(value)

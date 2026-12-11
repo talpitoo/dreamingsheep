@@ -5,6 +5,7 @@ import {
   MAX_HISTORY_TEXT_CHARS,
   MAX_MESSAGE_CHARS,
   NO_CONVERSATION,
+  STARTS_OVER_ON,
   cleanMessage,
   conversationOn,
   history,
@@ -208,6 +209,118 @@ describe("a conversation and its page", () => {
   it("a reload in the middle keeps the page", () => {
     const waiting = nextConversation(onDreams, { type: "said", page: "/dreams", text: "and?" })
     expect(nextConversation(waiting, { type: "abandoned" })).toEqual(onDreams)
+  })
+})
+
+// The answer whose link was followed goes along to the page it leads to (maintainer, 2026-12-11:
+// "for every page jump show the last tip which lead there"), and is all that does: the chat
+// starts again there, with that answer as its first line.
+describe("the answer that goes along with its own link", () => {
+  const faq: ChatMessage = {
+    from: "sheep",
+    text: "that is on the FAQ.",
+    links: [{ href: { pathname: "/faq", query: { id: "who" } }, label: "FAQ: Who?" }],
+    note: null,
+  }
+  const onDreams: Conversation = {
+    page: "/dreams",
+    messages: [you("who reads this?"), faq, you("and then?"), sheep("nothing.")],
+    pending: false,
+  }
+  const followed = nextConversation(onDreams, { type: "followed", to: "/faq", message: faq })
+
+  it("until the page is there, the conversation is still its own page's, whole", () => {
+    expect(conversationOn(followed, "/dreams").messages).toEqual(onDreams.messages)
+    expect(followed.page).toBe("/dreams")
+  })
+
+  it("on the page the link leads to it is that one answer, from the first render on", () => {
+    expect(conversationOn(followed, "/faq")).toEqual({
+      page: "/faq",
+      messages: [faq],
+      pending: false,
+    })
+    // and on any other page there is none, as ever
+    expect(conversationOn(followed, "/symbols")).toBe(NO_CONVERSATION)
+  })
+
+  it("arriving there keeps that answer and nothing else", () => {
+    expect(nextConversation(followed, { type: "arrived", page: "/faq" })).toEqual({
+      page: "/faq",
+      messages: [faq],
+      pending: false,
+    })
+  })
+
+  it("arriving anywhere else forgets the conversation, as a page left behind always did", () => {
+    expect(nextConversation(followed, { type: "arrived", page: "/symbols" })).toEqual(
+      NO_CONVERSATION
+    )
+    expect(nextConversation(onDreams, { type: "arrived", page: "/faq" })).toEqual(NO_CONVERSATION)
+  })
+
+  it("arriving on its own page changes nothing", () => {
+    expect(nextConversation(onDreams, { type: "arrived", page: "/dreams" })).toBe(onDreams)
+    expect(nextConversation(NO_CONVERSATION, { type: "arrived", page: "/dreams" })).toBe(
+      NO_CONVERSATION
+    )
+  })
+
+  it("an answer still on its way does not come along", () => {
+    const waiting: Conversation = { ...onDreams, messages: [faq, you("and?")], pending: true }
+    const left = nextConversation(waiting, { type: "followed", to: "/faq", message: faq })
+    expect(nextConversation(left, { type: "arrived", page: "/faq" })).toEqual({
+      page: "/faq",
+      messages: [faq],
+      pending: false,
+    })
+  })
+
+  it("only an answer of this conversation is followed: not a shrug, not what was typed", () => {
+    const shrug: ChatMessage = { from: "sheep", silence: "limit" }
+    const stranger = sheep("from another chat.")
+    for (const message of [shrug, you("who reads this?"), stranger]) {
+      const chat: Conversation = { ...onDreams, messages: [...onDreams.messages, shrug] }
+      const next = nextConversation(chat, { type: "followed", to: "/faq", message })
+      expect(nextConversation(next, { type: "arrived", page: "/faq" })).toEqual(NO_CONVERSATION)
+    }
+  })
+
+  it("a link to a place on the same page is no jump: the chat stays whole", () => {
+    const same = nextConversation(onDreams, { type: "followed", to: "/dreams", message: faq })
+    expect(conversationOn(same, "/dreams").messages).toEqual(onDreams.messages)
+    expect(nextConversation(same, { type: "arrived", page: "/dreams" }).messages).toEqual(
+      onDreams.messages
+    )
+  })
+
+  // Settings' sheep says what a card is for and nothing else (maintainer, 2026-12-10 and
+  // 2026-12-11: "except the settings page which has predefined help texts")
+  it("nothing goes along to Settings", () => {
+    const settings = nextConversation(onDreams, {
+      type: "followed",
+      to: STARTS_OVER_ON,
+      message: faq,
+    })
+    expect(STARTS_OVER_ON).toBe("/settings")
+    expect(conversationOn(settings, "/settings")).toBe(NO_CONVERSATION)
+    expect(nextConversation(settings, { type: "arrived", page: "/settings" })).toEqual(
+      NO_CONVERSATION
+    )
+  })
+
+  it("what is said next on its own page takes the link's promise back", () => {
+    const said = nextConversation(followed, { type: "said", page: "/dreams", text: "wait" })
+    expect(conversationOn(said, "/faq")).toBe(NO_CONVERSATION)
+    const asked = nextConversation(followed, { type: "asked", page: "/dreams" })
+    expect(conversationOn(asked, "/faq")).toBe(NO_CONVERSATION)
+  })
+
+  it("the answer that came along is history for what is typed next", () => {
+    const there = nextConversation(followed, { type: "arrived", page: "/faq" })
+    const next = nextConversation(there, { type: "said", page: "/faq", text: "and?" })
+    expect(next.messages).toEqual([faq, you("and?")])
+    expect(history(next.messages)).toEqual([{ from: "sheep", text: "that is on the FAQ." }])
   })
 })
 

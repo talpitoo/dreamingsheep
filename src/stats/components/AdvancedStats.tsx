@@ -8,6 +8,7 @@ import moment from "moment"
 import React, { Fragment, ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useDebounce } from "usehooks-ts"
 import Form from "src/core/components/Form"
+import { useSamePageArrivals } from "src/core/hooks/useSamePageArrivals"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import ToggleButtonField from "src/core/components/ToggleButtonField"
 import SymbolsAutocomplete from "src/dreams/components/SymbolsAutocomplete"
@@ -46,6 +47,9 @@ interface AdvancedStatsFormValues {
   type: DreamType[]
   symbols: Symbol[]
 }
+
+// the filters Search and Stats share in their addresses
+const FILTER_PARAMS = ["q", "favorite", "time", "mood", "recall", "type", "symbols"]
 
 const INITIAL_VALUES: AdvancedStatsFormValues = {
   q: "",
@@ -241,11 +245,18 @@ export const AdvancedStats = ({
   // one debounce for the whole form: keystrokes settle, toggles feel instant
   const debouncedValues = useDebounce(filterValues, 400)
 
+  // A link to this page followed on this page (one under an answer of the electric sheep): the
+  // filters it names are read like those of any other arrival, and the form starts from them.
+  // One that names none leaves the form as it is.
+  const arrivals = useSamePageArrivals()
+  useEffect(() => {
+    if (arrivals > 0 && FILTER_PARAMS.some((key) => router.query[key])) setInitialValues(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivals])
+
   useEffect(() => {
     if (!router.isReady || initialValues) return
-    const cameWithFilters = ["q", "favorite", "time", "mood", "recall", "type", "symbols"].some(
-      (key) => router.query[key]
-    )
+    const cameWithFilters = FILTER_PARAMS.some((key) => router.query[key])
     let values: AdvancedStatsFormValues
     if (cameWithFilters) {
       values = normalizeValues({

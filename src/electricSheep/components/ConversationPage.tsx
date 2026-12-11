@@ -4,8 +4,10 @@ import { dropAnswers, useConversation } from "src/electricSheep/conversationStor
 
 // A conversation with the electric sheep belongs to the page it was started on: arriving on any
 // other page forgets it (in the tab's storage too), by a link of the app, a full load or Back.
-// Mounted once for the whole app (_app), not with the sheep: a page without one (the 404, an
-// error page) is another page all the same, and Back from there must not find the chat again.
+// All of it but the answer whose own link led to this page: that one is this page's chat now
+// (the `arrived` event). Mounted once for the whole app (_app), not with the sheep: a page
+// without one (the 404, an error page) is another page all the same, and Back from there must
+// not find the chat again.
 export default function ConversationPage(): null {
   const { pathname } = useRouter()
   const [conversation, dispatch] = useConversation()
@@ -13,7 +15,7 @@ export default function ConversationPage(): null {
   useEffect(() => {
     if (!leftBehind) return
     dropAnswers() // its answer, if one is still on its way, is nobody's now
-    dispatch({ type: "forgotten" })
-  }, [leftBehind, dispatch])
+    dispatch({ type: "arrived", page: pathname })
+  }, [leftBehind, pathname, dispatch])
   return null
 }

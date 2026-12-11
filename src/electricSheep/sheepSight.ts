@@ -182,7 +182,7 @@ async function cardOf(
   const named = said.about ?? said.view?.card ?? null
   if (!named) return { text: null, words: null }
   const asked = said.about !== null
-  const how = asked ? "you brought me to" : "i stand on"
+  const how = asked ? "you brought me to" : "I stand on"
   const { numbers } = known
   if (named.kind === "dream") {
     const dream =

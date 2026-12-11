@@ -182,7 +182,7 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
               <Typography variant="body2">
                 {lastMonthDreamsCount < 1 && (
                   <>
-                    No dreams last month{" "}
+                    No dreams last month.{" "}
                     <span className="lucidicon lucidicon-smiley-neutral"></span>
                   </>
                 )}

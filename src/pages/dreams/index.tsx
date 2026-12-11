@@ -51,7 +51,8 @@ import classnames from "src/utils/classnames"
 import { isBrowserOnline, useOnlineStatus } from "src/core/offline/onlineStatus"
 import { enqueueDream, OutboxWriteError } from "src/dreams/offline/outbox"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
-import { WelcomeLine } from "src/electricSheep/components/WelcomeLine"
+import { TipLine } from "src/electricSheep/components/TipSheep"
+import { WELCOME_SHEEP } from "src/electricSheep/copy"
 import { usePageView } from "src/electricSheep/pageView"
 import { autocompleteSymbolsParams } from "src/dreams/components/SymbolsAutocomplete"
 import {
@@ -265,7 +266,7 @@ export const DreamsList = () => {
         // day of a journal with dreams gets the sheep with a tip, like every other page
         emptySheep={
           journalIsEmpty
-            ? { first: <WelcomeLine />, firstKey: "welcome" }
+            ? { first: <TipLine tip={WELCOME_SHEEP} />, firstKey: "welcome" }
             : maybeEmptyJournal
             ? null
             : { firstKey: "" }

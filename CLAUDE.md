@@ -23,7 +23,10 @@ Product philosophy (distilled from the blog under `src/pages/blog/`):
 - **Source-available, not open source**: see [LICENSE.txt](LICENSE.txt) — only
   dreamingsheep.net may be deployed publicly. Contributions come back via PR.
 - Tone of all user-facing copy: playful, literary, lowercase "i", footnotes,
-  pop-culture quotes, sign-offs like "Long time no sleep" / "Meh!".
+  pop-culture quotes, sign-offs like "Long time no sleep" / "Meh!". One exception
+  (maintainer, 2026-12-11): everything in the electric sheep's bubble is ordinary English,
+  with a capital at the start of a sentence, a full stop at its end and "I", the hardcoded
+  lines and the model's answers alike.
 
 ## ⚠️ Frozen dependencies policy (long-term goal — respect this)
 
@@ -127,7 +130,12 @@ the rules every change must keep:
 
 "The electric sheep, your dream copilot, not an oracle" ("copilot" lowercase). One sheep on every
 page for everyone logged in: its bubble is always open (it does not fold) and shows a hardcoded tip
-of a small product tour; a click on the sheep shows the next tip. Opted in (Settings; 18+ for this
+of a small product tour; a click on the sheep shows the next tip. A tip shows the journal's own
+icons right after the words they belong to (the tag of a custom symbol, the filled star of a
+favorite, a few built-in symbols: decoration in the colour of the words, never the controls' red),
+says a link to the page it stands on as plain words, and goes along with its own link: the tip
+whose link was followed is the first one on the page it leads to (maintainer, 2026-12-11).
+Opted in (Settings; 18+ for this
 feature only, the site stays 16+), the bubble has a chat box too, and every dream and symbol card
 gets a speech bubble button that brings the sheep to that card and sends nothing (maintainer,
 2026-12-11). There the bubble offers a link, "interpret this dream" or "interpret this symbol" (the
@@ -194,18 +202,28 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   typed message at `low` with a JSON schema for the answer (text + link targets).
 - **Nothing the sheep says is stored on the server**: no column, no table, no log. The
   conversation lives in the browser tab (`sessionStorage`, `ds.chat.<userId>`) and is forgotten by
-  its ✕, on any other page, by unticking
+  its ✕, by bringing the sheep to another dream or symbol, on any other page (but for the answer
+  whose own link was followed there), by unticking
   the opt-in, on logout and account deletion (`forgetDeviceData`), and when the tab closes; other
   users' are dropped at boot (`forgetOtherConversations`). Two tabs are two conversations.
 - **A conversation belongs to the page it was started on** (maintainer, 2026-12-10: "the chat
-  should restart"), and a page has one (maintainer, 2026-12-11): the sheep carries it from card
-  to card, an interpretation is one more answer in it, and only its ✕ starts over. A link to
-  another page, or any other way there, ends it: forgotten, not
-  hidden, so Back does not bring it back. A reload of its own page keeps it, and only a reload:
+  should restart"), and a page has one (maintainer, 2026-12-11): an interpretation is one more
+  answer in it, and the sheep carries it where it goes by itself, by a link under an answer or
+  with the list. It starts over by its ✕, and when a card's speech bubble button or its "… more"
+  brings the sheep to another dream or symbol (maintainer, 2026-12-11: an interpretation of one
+  card left under another is confusing; on the card the sheep already stands on they keep it).
+  Any way to another page ends it: forgotten, not hidden, so Back does not bring it back. **One
+  answer goes along** (maintainer, 2026-12-11): the one whose own link was followed is the first
+  line of the chat on the page it leads to (`followed` / `arrived` in `conversation.ts`), so the
+  page the sheep sent you to still says why. Never to Settings, whose sheep says what the cards
+  are for. A reload of its own page keeps a chat, and only a reload:
   back on the page by the browser's Back, from another site too, the chat starts over
-  (`takenUpAgain`), as the texts say ("until you go to another page"). One link does not
-  end it and needs no click: when an answer's only link names a card of the very page the sheep is
-  on (`?id=`), the sheep goes to that card by itself, in place (`jumpTarget`).
+  (`takenUpAgain`), as the texts say ("until you go to another page"). One link needs no click:
+  when an answer's only link names a card of the very page the sheep is
+  on (`?id=`), the sheep goes to that card by itself, in place (`jumpTarget`). **A link under an
+  answer that leads to where the reader already is is left out** (`leadsHere` in
+  `src/core/cardLink.ts`: this page, the card the address names, a search, a range or a day the
+  address already says): the same answer on another page shows it.
 - **Dream text, typed text, prompts and answers never reach a log or an error message**:
   `rpc-server` logs every thrown error, so the provider never throws and `InvalidMessageError`
   carries nothing of what was sent. The provider's one failure line carries only the status, error
@@ -259,7 +277,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_DAILY_MESSAGES`, `ELECTRIC_SHEEP_STUB`.
 - **User-facing descriptions to keep in sync** (all state that anything in the journal can be
   sent, to whom and when: by the "interpret" link or a typed message, never by the speech bubble
-  button itself; that nothing it says is stored; and 18+; the Settings label says "our AI provider" and links the
+  button itself; that nothing it says is stored, and when the tab forgets a conversation (an
+  answer whose link is followed comes along); and 18+; the Settings label says "our AI provider" and links the
   Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
   Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies),
   the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card), the blog

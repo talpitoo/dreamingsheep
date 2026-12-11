@@ -105,10 +105,13 @@ describe("the system prompt of a typed message", () => {
     expect(SYSTEM).toMatch(/built-in symbol has no such link/)
   })
 
-  // one chat per page: the sheep carries it from card to card
-  it("knows that the conversation goes with it from card to card", () => {
-    expect(SYSTEM).toMatch(/from card to card/)
-    expect(SYSTEM).toMatch(/may be about another card/)
+  // one chat per page. It starts over when the sheep is brought to another dream or symbol, and
+  // goes along where a link takes the sheep (maintainer, 2026-12-11); an answer whose link was
+  // followed from another page is the first line of the chat there
+  it("knows when the conversation starts over, and what an answer without a question is", () => {
+    expect(SYSTEM).not.toMatch(/from card to card/)
+    expect(SYSTEM).toMatch(/starts over when they bring you to another dream or symbol/)
+    expect(SYSTEM).toMatch(/whose link they followed to this page/)
   })
 
   // "less" folds a card's text under the sheep: the card it stands on is not always whole on
@@ -164,6 +167,17 @@ describe("the system prompt of a typed message", () => {
     for (const line of FIXED_LINES) {
       expect(SYSTEM).toContain(line)
       expect(SYSTEM_PROMPT).toContain(line)
+    }
+  })
+
+  // maintainer, 2026-12-11: everything in the bubble is proper English now, the hardcoded lines
+  // and what the model writes alike
+  it('asks for ordinary English sentences and "I", in both prompts', () => {
+    for (const prompt of [SYSTEM, SYSTEM_PROMPT]) {
+      expect(prompt).not.toMatch(/lowercase/i)
+      expect(prompt).not.toContain('"i"')
+      expect(prompt).toContain('"I" for yourself')
+      expect(prompt).toMatch(/capital letter/)
     }
   })
 
@@ -377,7 +391,7 @@ describe("placeholder mode", () => {
   it("answers with a fixed sentence and a search for the first word typed", () => {
     const answer = placeholderAnswer("  Flying, again? ")
     expect(answer.text).toBe(PLACEHOLDER_ANSWER)
-    expect(PLACEHOLDER_ANSWER).toMatch(/placeholder/)
+    expect(PLACEHOLDER_ANSWER).toMatch(/placeholder/i)
     expect(answer.links).toEqual([{ kind: "search", q: "Flying" }])
     expect(placeholderAnswer("?!").links).toEqual([])
   })
@@ -390,14 +404,14 @@ describe("placeholder mode", () => {
       total: 44,
       symbols: 66,
       view: "the Search page: 14 dreams found, 12 on screen",
-      card: "the dream i stand on",
+      card: "the dream I stand on",
     })
     expect(came).toBe(
-      "sent along: the 12 most recent of your 44 dreams; your 66 symbols; the Search page: 14 dreams found, 12 on screen; the dream i stand on."
+      "Sent along: the 12 most recent of your 44 dreams; your 66 symbols; the Search page: 14 dreams found, 12 on screen; the dream I stand on."
     )
     expect(placeholderAnswer("and then?", came).text).toBe(`${PLACEHOLDER_ANSWER} ${came}`)
     expect(sentAlong({ dreams: 0, total: 0, symbols: 0, view: null, card: null })).toBe(
-      "sent along: the 0 most recent of your 0 dreams; your 0 symbols."
+      "Sent along: the 0 most recent of your 0 dreams; your 0 symbols."
     )
   })
 })

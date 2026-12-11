@@ -131,7 +131,7 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
   // text until its own "less" folds it again: the text only, the card stays wide and the sheep
   // stays where it is (useSheepCardFold).
   const link = useLinkedCard(dream.id)
-  const fold = useSheepCardFold(link, sheepCard.hasSheep)
+  const fold = useSheepCardFold(link, sheepCard.hasSheep, sheepCard.copilot.forget)
   const { wide, shown: expanded } = fold
   const isDreamPage = Routes.DreamsPage().pathname === router.pathname
   const [formValues, setFormValues] = useState<any>(dream)
@@ -394,7 +394,7 @@ const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: Drea
           <InterpretationBubble
             gap={16}
             onSheepClick={sheepCard.onSheepClick}
-            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} />}
+            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} tour />}
             offer={sheepCard.called ? { about: { kind: "dream", id: dream.id } } : null}
             copilot={copilot}
           />

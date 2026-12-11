@@ -116,7 +116,8 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Nothing the sheep says is stored on our server: the conversation stays in your
-                  browser tab until you forget it, go to another page, close the tab or log out.
+                  browser tab until you forget it, go to another page (an answer whose link you
+                  follow comes along), close the tab or log out.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   You can switch it on in Settings if you are 18 or older, because its AI

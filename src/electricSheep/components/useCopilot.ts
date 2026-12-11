@@ -36,7 +36,9 @@ export interface Copilot {
   talking: boolean // there is a thread to show: something was said, or an answer is on its way
   interpret: (about: About) => void // the "interpret" link in the bubble: sends that card
   say: (text: string) => boolean // what was typed; false when nothing went out
-  forget: () => void // ✕
+  // a link under an answer is followed to another page: that answer goes along
+  follow: (message: ChatMessage, to: string) => void
+  forget: () => void // ✕, and the sheep brought to another dream or symbol: the chat starts over
 }
 
 // an interpretation, or its shrug, says which card it is of
@@ -67,14 +69,19 @@ function answered(result: SayResult): ChatMessage {
 // and go out on reconnect, behind the user's back. Offline, and without the opt-in, there is
 // nothing: `tour` is whoever is on the tour (TipSheep's `useTour`), null until they are known.
 //
-// One chat per page: the sheep carries it from card to card, an interpretation is one more answer
-// in it, and each typed message is about the card the sheep was brought to at that moment.
+// One chat per page: an interpretation is one more answer in it, and each typed message is about
+// the card the sheep was brought to at that moment. The sheep carries it along where it goes by
+// itself (`jumpTarget`), by a link under an answer or with the list (another page of it, another
+// day). Brought to another dream or symbol by that card's speech bubble button or its "… more",
+// it starts over (maintainer, 2026-12-11: an interpretation of one card under another one is
+// confusing): `forget`, called by `useSheepCardFold`.
 //
-// A conversation belongs to the page it was started on (maintainer, 2026-12-10): a link that
-// leads to another page, or any other way there, ends it, and the chat starts again
-// (`ConversationPage`: on every page, one without a sheep too). A reload of its own page keeps
-// it. The one link that does not end it is a card of the same page: the sheep goes there by
-// itself (`jumpTarget`).
+// A conversation belongs to the page it was started on (maintainer, 2026-12-10): any way to
+// another page ends it, and the chat starts again (`ConversationPage`: on every page, one
+// without a sheep too). A reload of its own page keeps it. One thing goes along to another page
+// (maintainer, 2026-12-11): the answer whose own link was followed there is the first line of
+// that page's chat (`follow`), so the page the sheep sent you to still says why. Settings is the
+// exception: its sheep says what the cards are for.
 export function useCopilot(tour: TipContext | null): Copilot {
   const { pathname } = useRouter()
   const [tabs, dispatch] = useConversation()
@@ -169,10 +176,17 @@ export function useCopilot(tour: TipContext | null): Copilot {
     [enabled, dispatch, wait, pathname]
   )
 
+  const follow = useCallback(
+    (message: ChatMessage, to: string) => {
+      dispatch({ type: "followed", to, message })
+    },
+    [dispatch]
+  )
+
   const forget = useCallback(() => {
     dropAnswers() // an answer still on its way is nobody's now
     dispatch({ type: "forgotten" })
   }, [dispatch])
 
-  return { conversation, enabled, talking, interpret, say, forget }
+  return { conversation, enabled, talking, interpret, say, follow, forget }
 }

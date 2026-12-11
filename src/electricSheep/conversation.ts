@@ -3,9 +3,10 @@ import type { SheepSilence } from "src/electricSheep/interpretation"
 
 // The conversation with the electric sheep, as a pure state machine (issue #49). It lives in the
 // browser tab only: nothing of it is stored on the server, and the tab forgets it on ✕, on
-// another page and on logout. One chat per page (maintainer, 2026-12-11): the sheep carries it
-// from card to card, and an interpretation is added to it. Shared by client and server: types,
-// limits and pure helpers.
+// another page and on logout. One chat per page: an interpretation is added to it, and bringing
+// the sheep to another card starts it over (maintainer, 2026-12-11; that part is the cards' own:
+// `useSheepCardFold`). Of a page that is left, one thing goes along: the answer whose link was
+// followed. Shared by client and server: types, limits and pure helpers.
 
 export const MAX_MESSAGE_CHARS = 1000 // of one typed message
 export const MAX_EXCHANGES = 10 // sent along with a message
@@ -57,16 +58,32 @@ export interface Conversation {
   page: string | null
   messages: ChatMessage[]
   pending: boolean // an answer is on its way: one thing is asked at a time
+  // A link under one of its answers was followed, to another page: that answer goes along
+  // (maintainer, 2026-12-11: "for every page jump show the last tip which lead there"). Until
+  // that page is there the conversation is still its own page's. Never stored.
+  following?: { to: string; message: ChatMessage }
 }
 export const NO_CONVERSATION: Conversation = {
   page: null,
   messages: [],
   pending: false,
 }
+// Settings' sheep says what a card is for and nothing else (maintainer, 2026-12-10; 2026-12-11:
+// "except the settings page which has predefined help texts"): no answer goes along to it
+export const STARTS_OVER_ON = "/settings"
+// What a conversation leaves on the page a followed link leads to: the answer the link stood
+// under, as the first line of a new chat; null when it leads nowhere with it
+function broughtAlong(conversation: Conversation, page: string): Conversation | null {
+  const { following } = conversation
+  if (!following || following.to !== page) return null
+  return { page, messages: [following.message], pending: false }
+}
 // The conversation as this page has it: its own, or none (one of another page is not shown here,
-// is not sent along, and holds nothing back)
+// is not sent along, and holds nothing back), but for the answer whose link led here. That one
+// is this page's from its first render, before `arrived` has settled it.
 export function conversationOn(conversation: Conversation, page: string): Conversation {
-  return conversation.page === page ? conversation : NO_CONVERSATION
+  if (conversation.page === page) return conversation
+  return broughtAlong(conversation, page) ?? NO_CONVERSATION
 }
 // What a typed message is answered with (sayToElectricSheep)
 export type SayResult =
@@ -105,7 +122,10 @@ export type ConversationEvent =
   | { type: "answered"; message: ChatMessage }
   | { type: "failed" } // the unavailable shrug
   | { type: "abandoned" } // the page goes away with an answer still on its way
-  | { type: "forgotten" } // ✕, logout
+  // a link under that answer was clicked: where it leads, the answer goes along
+  | { type: "followed"; to: string; message: ChatMessage }
+  | { type: "arrived"; page: string } // a page shows: a conversation of another page ends here
+  | { type: "forgotten" } // ✕, logout, the sheep brought to another card
 
 export function nextConversation(state: Conversation, event: ConversationEvent): Conversation {
   switch (event.type) {
@@ -146,6 +166,21 @@ export function nextConversation(state: Conversation, event: ConversationEvent):
       const messages = last?.from === "you" ? state.messages.slice(0, -1) : state.messages
       return messages.length === 0 ? NO_CONVERSATION : { ...state, messages, pending: false }
     }
+    // Only an answer of this very conversation, and only to another page: a link to a place on
+    // the same page is no jump, and the chat stays whole. What is asked or typed after the click
+    // takes it back (`asked` and `said` build the state anew).
+    case "followed": {
+      const { to, message } = event
+      const answer = message.from === "sheep" && !("silence" in message)
+      if (!answer || !state.messages.includes(message)) return state
+      if (to === state.page || to === STARTS_OVER_ON) return state
+      return { ...state, following: { to, message } }
+    }
+    // Another page than its own ends a conversation (maintainer, 2026-12-10), whatever led
+    // there; the answer whose link did is the new page's first line.
+    case "arrived":
+      if (state.page === null || state.page === event.page) return state
+      return broughtAlong(state, event.page) ?? NO_CONVERSATION
     case "forgotten":
       return NO_CONVERSATION
   }

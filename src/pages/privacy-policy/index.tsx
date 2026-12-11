@@ -156,10 +156,12 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       The electric sheep keeps nothing on our server: what you typed and what it
-                      answered live in your browser tab only, until you forget the chat (its ✕), go
-                      to another page, close the tab or log out. The interpretations its first
-                      version stored with dreams and symbols were deleted in December 2026 (backups
-                      made before that may hold them for up to 90 days, like any deleted data)
+                      answered live in your browser tab only, until you forget the chat (its ✕),
+                      bring the sheep to another dream or symbol, go to another page, close the tab
+                      or log out. One answer comes along to another page: the one whose own link you
+                      followed there. The interpretations its first version stored with dreams and
+                      symbols were deleted in December 2026 (backups made before that may hold them
+                      for up to 90 days, like any deleted data)
                     </li>
                     <li>Inactive accounts may be deleted after 2 years (with notice)</li>
                   </ul>
@@ -321,9 +323,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       sheep on, your conversation with it (what you typed and what it answered) is
                       kept in this browser tab only, so that it survives a reload of the page you
                       are on (essential, sessionStorage key <code>ds.chat.*</code>). It is removed
-                      when you forget the chat with its ✕, go to another page, untick the electric
-                      sheep, log out, delete your account or close the tab. It is stored nowhere
-                      else, and it is not shown while you are offline.
+                      when you forget the chat with its ✕, bring the sheep to another dream or
+                      symbol, go to another page (only an answer whose own link you followed there
+                      comes along), untick the electric sheep, log out, delete your account or close
+                      the tab. It is stored nowhere else, and it is not shown while you are offline.
                     </li>
                   </ul>
                 </Typography>
@@ -420,7 +423,8 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 <Typography variant="body1" className="mb-6">
                   It reads your journal only while you are talking to it: ask it to interpret a
                   dream or type to it, and it looks up from the grass. Otherwise it grazes. It keeps
-                  no diary of its own either: what it told you is gone when you leave the page.
+                  no diary of its own either: what it told you is gone when you leave the page, but
+                  for the answer whose link took you to the next one.
                 </Typography>
 
                 <Typography variant="h6" component="h3">

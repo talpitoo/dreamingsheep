@@ -1,19 +1,27 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { useRouter } from "next/router"
+import Router, { useRouter } from "next/router"
 import { Typography } from "@mui/material"
 import { useQuery } from "src/core/rpc-client"
 import { useSession } from "src/auth/client"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
-import { linkedCardId } from "src/core/cardLink"
+import { leadsHere, linkedCardId } from "src/core/cardLink"
 import { findCard, type CardPage } from "src/core/cards"
 import { getCurrentUser } from "src/users/client"
 import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { sheepTalk } from "src/electricSheep/components/SheepThread"
 import { SpeechBubbleIcon } from "src/electricSheep/components/SpeechBubbleIcon"
 import { useCopilot } from "src/electricSheep/components/useCopilot"
+import { leavesThisTab } from "src/electricSheep/components/leavesThisTab"
 import type { SheepGap } from "src/electricSheep/components/sheepLayout"
-import { nextTip, tipPool, type Tip, type TipContext } from "src/electricSheep/tips"
+import {
+  carriedTo,
+  nextTip,
+  tipPool,
+  type CarriedTip,
+  type Tip,
+  type TipContext,
+} from "src/electricSheep/tips"
 
 // Who gets the tour: someone logged in and online, once the page has mounted and their settings
 // are known. Never on the server and never on the first client render: the public pages are
@@ -51,28 +59,50 @@ export function useSheepMoved(isCard: (id: string) => boolean, enabled = true): 
   return tour && named ? id : null
 }
 
-// A tip, as its bubble's one paragraph: words, links, and the card button's icon where it is named
-export function TipLine({ tip }: { tip: Tip }) {
+// never the same tip twice in a row, from one page to the next either: the first tip of a page
+// is not the last one of the page before
+let lastTip: Tip | null = null
+// The tip whose own link was just followed: the sheep of the page it leads to says it first
+// (maintainer, 2026-12-11: "for every page jump show the last tip which lead there"). Hardcoded
+// words, nothing of anybody's: it only has to be dropped where it does not belong.
+let carried: CarriedTip | null = null
+
+// One line of the sheep's own, as its bubble's one paragraph (a tip, the welcome, what a card of
+// Settings is for): words, links, the card button's icon where it is named, and the journal's own
+// icons right after the words they belong to (decoration: the word is there to be read). A link
+// that leads to where the reader already is shows as plain words (maintainer, 2026-12-11: a tip
+// about the Stats page, on the Stats page). `tour`: a tip of the tour, which goes along with its
+// own link.
+export function TipLine({ tip, tour = false }: { tip: Tip; tour?: boolean }) {
+  const router = useRouter()
   return (
     <Typography variant="body2">
       {tip.map((part, index) =>
         typeof part === "string" ? (
           <Fragment key={index}>{part}</Fragment>
         ) : "link" in part ? (
-          <Link key={index} href={part.href}>
-            {part.link}
-          </Link>
-        ) : (
+          leadsHere(part.href, router.pathname, router.query) ? (
+            <Fragment key={index}>{part.link}</Fragment>
+          ) : (
+            <Link
+              key={index}
+              href={part.href}
+              onClick={(event) => {
+                if (tour && leavesThisTab(event)) carried = { tip, to: part.href.pathname }
+              }}
+            >
+              {part.link}
+            </Link>
+          )
+        ) : "icon" in part ? (
           <SpeechBubbleIcon key={index} />
+        ) : (
+          <span key={index} aria-hidden data-tip-glyph className={`lucidicon-${part.glyph} ml-1`} />
         )
       )}
     </Typography>
   )
 }
-
-// never the same tip twice in a row, from one page to the next either: the first tip of a page
-// is not the last one of the page before
-let lastTip: Tip | null = null
 
 // The tips of whoever is on the tour, one at a time: `tip` is null until one is asked for
 export function useTips(tour: TipContext | null): {
@@ -87,7 +117,10 @@ export function useTips(tour: TipContext | null): {
   const shown = useRef<Tip | null>(null)
   const next = useCallback(() => {
     if (pool.length === 0) return
-    lastTip = nextTip(pool, shown.current ?? lastTip, Math.random())
+    // the tip that led here, once; on any other page it is nobody's
+    const led = carriedTo(carried, Router.pathname)
+    carried = null
+    lastTip = led ?? nextTip(pool, shown.current ?? lastTip, Math.random())
     shown.current = lastTip
     setTip(lastTip)
   }, [pool])
@@ -144,7 +177,7 @@ export function TipSheep({ first, firstKey, fixed, gap = 16, shifted, className 
   }
   const own = hasFirst && (showFirst || !!fixed)
   if (!copilot.talking && !own && tip === null) return null // a tip is on its way
-  const talk = sheepTalk(copilot, own ? first : tip && <TipLine tip={tip} />, "says")
+  const talk = sheepTalk(copilot, own ? first : tip && <TipLine tip={tip} tour />, "says")
   return (
     <SheepSays
       tip

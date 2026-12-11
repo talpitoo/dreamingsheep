@@ -289,7 +289,7 @@ const FaqPage: BlitzPage = () => {
                   for anyone younger. What is sent, and to whom, is in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Nothing it says is
                   stored: the conversation lives in your browser tab and is forgotten when you go to
-                  another page or log out. More in{" "}
+                  another page (an answer whose link you follow comes along) or log out. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation
                   </Link>

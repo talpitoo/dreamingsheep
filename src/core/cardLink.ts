@@ -27,3 +27,21 @@ export function withCard(query: ParsedUrlQuery, id: string | number | null): Par
   const { [CARD_PARAM]: _dropped, ...rest } = query
   return id === null ? rest : { ...rest, [CARD_PARAM]: String(id) }
 }
+
+// A link that leads to where its reader already is: this page as a whole, the card the address
+// names already, a search, a range or a day the address already says all of, or (on a blog post)
+// that post's own card on the blog index. Such a link says nothing: the electric sheep's tips
+// show it as plain words, its answers leave it out.
+export function leadsHere(
+  href: { pathname: string; query?: Record<string, string | number | undefined> },
+  pathname: string,
+  query: ParsedUrlQuery
+): boolean {
+  const { [CARD_PARAM]: card, ...rest } = href.query ?? {}
+  const said = Object.entries(rest).filter(([, value]) => value !== undefined)
+  if (href.pathname !== pathname) {
+    return said.length === 0 && card !== undefined && pathname === `${href.pathname}/${card}`
+  }
+  if (!said.every(([key, value]) => query[key] === String(value))) return false
+  return card === undefined || isLinkedCard(query, card)
+}

@@ -1,10 +1,32 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { findCard } from "src/core/cards"
-import { nextTip, tipLinks, tipPool, tipText, type Tip } from "./tips"
+import {
+  FAVORITE_ICONS,
+  MOOD_ICONS,
+  RECALL_ICONS,
+  TIME_ICONS,
+  TYPE_ICONS,
+} from "src/core/helpers/icons"
+import {
+  BUILT_IN_GLYPHS,
+  TIP_GLYPHS,
+  carriedTo,
+  nextTip,
+  tipLinks,
+  tipPool,
+  tipText,
+  type Tip,
+  type TipPart,
+} from "./tips"
 
 const all = { optedIn: true, advancedCharting: true, trackSleepingTime: true }
 const none = { optedIn: false, advancedCharting: false, trackSleepingTime: false }
 const says = (pool: Tip[], words: string) => pool.filter((tip) => tipText(tip).includes(words))
+const isButton = (part: TipPart) => typeof part !== "string" && "icon" in part
+const glyphsOf = (tip: Tip) =>
+  tip.flatMap((part) => (typeof part !== "string" && "glyph" in part ? [part.glyph] : []))
+const everyTip = () => [...tipPool(all), ...tipPool(none)]
 
 describe("the tips pool", () => {
   it("every tip is a sentence of its own, and no two are the same", () => {
@@ -93,16 +115,12 @@ describe("the tips pool", () => {
       "/settings",
       "/privacy-policy",
     ])
-    expect(pool.some((tip) => tip.some((part) => typeof part !== "string" && "icon" in part))).toBe(
-      false
-    )
+    expect(pool.some((tip) => tip.some(isButton))).toBe(false)
   })
 
   it("opted in, it points at its button and does not invite", () => {
     const pool = tipPool(all)
-    const pointing = pool.filter((tip) =>
-      tip.some((part) => typeof part !== "string" && "icon" in part)
-    )
+    const pointing = pool.filter((tip) => tip.some(isButton))
     expect(pointing.length).toBeGreaterThan(0)
     // The button brings the sheep to a card and asks nothing (maintainer, 2026-12-11): a tip
     // that promises an interpretation names both taps, in their order: the button first, then
@@ -112,7 +130,7 @@ describe("the tips pool", () => {
       promising.map((tip) => tipText(tip).match(/interpret this (dream|symbol)/)?.[1])
     ).toEqual(["dream", "symbol"])
     for (const tip of promising) {
-      const button = tip.findIndex((part) => typeof part !== "string" && "icon" in part)
+      const button = tip.findIndex(isButton)
       const afterButton = tip
         .slice(button + 1)
         .filter((part): part is string => typeof part === "string")
@@ -139,6 +157,113 @@ describe("the tips pool", () => {
   })
 })
 
+// Whatever the sheep says is written as plain English (maintainer, 2026-12-11): a capital first
+// letter, "I", a full stop. The rest of the site keeps its lowercase "i".
+describe("the tips are plain English sentences", () => {
+  it("every tip starts with a capital letter, and so does every sentence in it", () => {
+    for (const tip of everyTip()) {
+      const text = tipText(tip)
+      expect(text, text).toMatch(/^[A-Z]/)
+      // after a full stop, a question mark or an exclamation mark: a capital, or a bracket
+      expect(text, text).not.toMatch(/[.?!] [a-z]/)
+    }
+  })
+
+  it("the sheep says I, never i", () => {
+    for (const tip of everyTip()) {
+      const text = tipText(tip)
+      expect(text, text).not.toMatch(/\bi\b/)
+      expect(text, text).not.toMatch(/\bi'(m|ll|ve|d)\b/)
+    }
+  })
+
+  it("a link's words read as part of the sentence they stand in, also as plain text", () => {
+    for (const tip of everyTip()) {
+      tip.forEach((part, index) => {
+        if (typeof part === "string" || !("link" in part)) return
+        const before = tip
+          .slice(0, index)
+          .filter((earlier): earlier is string => typeof earlier === "string")
+          .join("")
+        // the first words of a sentence start with a capital
+        if (/[.?!] $/.test(before)) expect(part.link, tipText(tip)).toMatch(/^[A-Z]/)
+      })
+    }
+  })
+})
+
+// The icons the journal already uses, next to the words they belong to (maintainer, 2026-12-11)
+describe("the icons in the tips", () => {
+  const font = readFileSync("src/styles/fonts.css", "utf8")
+
+  it("every glyph is one of the icon font's", () => {
+    for (const name of TIP_GLYPHS) expect(font, name).toContain(`.lucidicon-${name}:before`)
+    for (const tip of everyTip())
+      for (const name of glyphsOf(tip)) expect(TIP_GLYPHS, tipText(tip)).toContain(name)
+  })
+
+  it("a dream's facets are shown with icons of their own toggles, the favorite with its star", () => {
+    const of = (icons: { icon: string }[]) => icons.map(({ icon }) => icon)
+    const [filters] = says(tipPool(all), "search has filters")
+    const shown = glyphsOf(filters!).map((name) => `lucidicon-${name}`)
+    expect(shown).toHaveLength(5)
+    expect(of(MOOD_ICONS)).toContain(shown[0])
+    expect(of(TYPE_ICONS)).toContain(shown[1])
+    expect(of(RECALL_ICONS)).toContain(shown[2])
+    expect(of(TIME_ICONS)).toContain(shown[3])
+    expect(shown[4]).toBe("lucidicon-tags") // a dream's symbols, as in its footer
+    const [star] = says(tipPool(all), "you can star")
+    expect(glyphsOf(star!).map((name) => `lucidicon-${name}`)).toEqual([
+      FAVORITE_ICONS.find(({ value }) => value === "TRUE")!.icon,
+    ])
+  })
+
+  it("a glyph stands right after its word: the text reads the same without it", () => {
+    for (const tip of everyTip()) {
+      tip.forEach((part, index) => {
+        if (typeof part === "string" || !("glyph" in part)) return
+        // never first, and what comes before it does not end in a space
+        const before = tip[index - 1]
+        expect(before, tipText(tip)).toBeDefined()
+        if (typeof before === "string") expect(before, tipText(tip)).toMatch(/\S$/)
+      })
+      expect(tipText(tip)).not.toContain("  ")
+    }
+  })
+
+  it("every tip about the home screen shows the device", () => {
+    const home = says(tipPool(all), "home screen")
+    expect(home.length).toBeGreaterThanOrEqual(3)
+    for (const tip of home) expect(glyphsOf(tip), tipText(tip)).toEqual(["device"])
+  })
+
+  it("a symbol of one's own is shown with the tag, the built-in ones with a few of theirs", () => {
+    for (const words of ["symbols you made yourself", "make a symbol", "your own symbols"]) {
+      const [tip] = says(tipPool(all), words)
+      expect(tip, words).toBeDefined()
+      expect(glyphsOf(tip!), words).toContain("tag")
+    }
+    const [builtIn] = says(tipPool(all), "built-in symbols")
+    expect(glyphsOf(builtIn!).length).toBeGreaterThanOrEqual(3)
+    expect(glyphsOf(builtIn!)).toEqual(glyphsOf(BUILT_IN_GLYPHS))
+    for (const name of ["dracula", "unicorn", "scream"]) expect(glyphsOf(builtIn!)).toContain(name)
+    // the drawing's own mark, as on a symbol that has one
+    expect(says(tipPool(all), "your own drawing 🖼️")).toHaveLength(1)
+  })
+})
+
+// "for every page jump show the last tip which lead there" (maintainer, 2026-12-11)
+describe("the tip that goes along with its own link", () => {
+  const tip: Tip = ["Did you know? ", { link: "Stats page", href: { pathname: "/stats" } }, "."]
+  it("is the first one of the page it leads to", () => {
+    expect(carriedTo({ tip, to: "/stats" }, "/stats")).toBe(tip)
+  })
+  it("is nobody's on any other page, and there is none without a jump", () => {
+    expect(carriedTo({ tip, to: "/stats" }, "/dreams")).toBeNull()
+    expect(carriedTo(null, "/stats")).toBeNull()
+  })
+})
+
 describe("nextTip", () => {
   const pool = ["a", "b", "c"]
   it("picks by the random number", () => {
@@ -157,6 +282,9 @@ describe("nextTip", () => {
 describe("tipText", () => {
   it("reads a tip as its words, links and the icon's name included", () => {
     expect(tipText(["plain."])).toBe("plain.")
+    expect(tipText(["your home screen", { glyph: "device" }, " is enough."])).toBe(
+      "your home screen is enough."
+    )
     expect(tipText(["see ", { link: "Settings", href: { pathname: "/settings" } }, "."])).toBe(
       "see Settings."
     )

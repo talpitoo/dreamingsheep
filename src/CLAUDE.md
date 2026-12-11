@@ -70,7 +70,7 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   worker's 1×1 stand-in — a title that cannot draw itself writes itself.
 - Key pages: `dreams/` (journal + calendar), `search/` (advanced search),
   `stats/` (charts), `settings/`, `symbols/`, `blog/` + `faq/` (hardcoded TSX
-  content, playful lowercase-"i" copy).
+  content, playful lowercase-"i" copy; the electric sheep's bubble is the exception, see below).
 - **Card links**: `?id=<card>` on every page names one card (`src/core/cardLink.ts`): a row's
   id on the dreams, search and symbols pages, a slug on the hand-written ones (the registry
   `src/core/cards.ts`: every card of the FAQ, the Privacy Policy, the Terms of Service and
@@ -170,6 +170,12 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   again took away what was typed meanwhile, the first letters of the next symbol right
   after one was picked (`askedFor` / `arrivedAt`, same file; browser-tested). The navbar's
   search is as it was.
+- **A link to the page one is on** mounts nothing, so a page that reads its address on
+  arrival has to read it again: `useSamePageArrivals` (`src/core/hooks/`) counts such
+  arrivals (non-shallow route changes that end on the same pathname; the page's own
+  shallow rewrites are not arrivals). Stats depends on it for its range and, with advanced
+  charting, its filters: a "Stats: last week" link under an answer of the electric sheep,
+  clicked on Stats, did nothing before.
 
 ## Stats & charts (src/stats/, src/pages/stats/)
 
@@ -470,8 +476,14 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `asked` (the bubble's "interpret" link: nothing typed, an answer awaited, what was said stays),
   `said`, `answered`, `failed`
   (the `unavailable` shrug), `abandoned` and `forgotten`; `pending` guards one request at a time.
-  One chat per page (maintainer, 2026-12-11): the sheep carries it from card to card, and an
-  interpretation is one more answer in it, which says the card it is `of` (so does its shrug).
+  One chat per page (maintainer, 2026-12-11): an interpretation is one more answer in it, which
+  says the card it is `of` (so does its shrug), and the sheep carries it where it goes by itself
+  (`jumpTarget`), by a link under an answer or with the list (another page of it, another day).
+  Brought to another dream or symbol by that card's speech bubble button or its "… more", it
+  starts over (maintainer, 2026-12-11: an interpretation of one card under another is
+  confusing): `useSheepCardFold` calls the copilot's `forget` when its card is not the one the
+  sheep stands on. The hand-written pages' cards do not: there the chat is about the site, and
+  an answer often says which card to open.
   `conversationStore.ts` keeps the tab's one conversation in memory and mirrors it into
   `sessionStorage` under `ds.chat.<userId>` (the newest `MAX_STORED_MESSAGES` 100; whatever lost
   its shape reads as no conversation; never throws; the stored shape is `v: 3`, and an older one
@@ -485,8 +497,15 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `useSession()`: a component that hydrates later than another renders once with nobody, and
   taking that for a logout wiped the stored conversation. It carries the `page`
   it was started on (the router's pathname) and belongs to that page: `conversationOn` is what
-  any other page has of it (nothing), `asked` and `said` name their page, and what is typed on
-  another page starts a new conversation whatever was pending on the one before. A
+  any other page has of it (nothing, with one exception), `asked` and `said` name their page,
+  and what is typed on another page starts a new conversation whatever was pending on the one
+  before. The exception (maintainer, 2026-12-11: "for every page jump show the last tip which
+  lead there"): the answer whose own link is followed to another page goes along. `followed`
+  remembers that answer and the pathname its link leads to (`following`, in memory only, and
+  never for `STARTS_OVER_ON`, Settings: its sheep says what the cards are for); `arrived` on
+  that page makes a conversation of that one answer (`broughtAlong`), which is stored like any
+  other, has the caption, the ✕ and the box, and goes out as history with what is typed there.
+  `arrived` on any other page forgets everything, as before. A
   conversation in which nothing was said yet is never stored, and a page going away with an
   answer on its way takes the question back (`pagehide` → `abandoned`): the browser reports the
   dying request as a failure, which would otherwise be stored as a shrug. A shrug is not sent
@@ -506,29 +525,55 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   the click (`currentConversation`): a double press is one request. An answer that comes back
   after ✕, after a newer question or on another page is dropped (a ticket for the whole tab:
   `newQuestion`, `stillWanted`, `dropAnswers` in `conversationStore.ts`).
+  `follow` is the third thing the hook does, and sends nothing: a plain click (`leavesThisTab`)
+  on a link under an answer dispatches `followed`.
   Opting out in Settings forgets the tab's conversation, and so does arriving on any other page
-  than its own (by a link of the app, by a full load, by Back): that is `ConversationPage`,
+  than its own (by a link of the app, by a full load, by Back; the `arrived` event, which keeps
+  only a followed answer): that is `ConversationPage`,
   mounted once in `_app` and not with the sheep, so a page without one (the 404) counts too. After an answer
   whose one link names a card of this page (`jumpTarget`: same pathname, an `id`), the hook moves
   the address there itself (`Router.replace`, shallow, no scroll, no step in the history, like a
   card's own "more…"): the linked card expands, the sheep stands under it and the conversation
-  is still in its bubble. Any other link waits for a click, and that click ends the conversation.
+  is still in its bubble. Any other link waits for a click; one to another page ends the
+  conversation but for its own answer. **A link that leads to where the reader already is is
+  left out** under an answer (`leadsHere` in `src/core/cardLink.ts`: this page as a whole, the
+  card the address names, a search, a range or a day the address already says all of): the
+  sheep went there by itself, or the link was just followed.
 - **The tour** (`tips.ts`, `components/TipSheep.tsx`): `useTour()` is who gets it: logged in,
   online, after mount, settings known (never on the server or on the first client render: public
   pages are server-rendered without a user, and the offline snapshot can restore one before
   hydration). `tipPool` picks the tips that apply (an invitation to switch something on only
   while it is off, a tip about a control only while it is there), `nextTip` never repeats the one
   shown just before, across pages too; a list that lost its cards (a search that finds nothing)
-  starts anew when they are back (`clear`), after whatever the empty page's sheep said last. A tip is text, links (to a page or a card, `?id=`) and the
-  card button's icon. Hardcoded: nothing is sent anywhere for a tip.
+  starts anew when they are back (`clear`), after whatever the empty page's sheep said last. A
+  tip is a line in parts (`Tip`, rendered by `TipLine`): text, links (to a page or a card,
+  `?id=`), the card button's icon, and **glyphs**: the journal's own lucidicons right after the
+  words they belong to (the tag of a custom symbol, the tags of a dream's symbols, the filled
+  star, a face, an eye, a battery, a sun, the device of the home screen, a few built-in symbols:
+  `TIP_GLYPHS`; maintainer, 2026-12-11: icons the user already knows from the UI). A glyph is
+  decoration: `aria-hidden`, in the colour of the words, and `tipText` reads it as nothing. So
+  is the card button's icon inline (`SpeechBubbleIcon`): not the controls' red, it is not
+  something to click. A link that leads to where the tip is said shows as plain words
+  (`leadsHere`: a tip about the Stats page, on the Stats page). **The tip whose own link was
+  followed is the first tip on the page it leads to** (`carried` in `TipSheep.tsx`, `carriedTo`):
+  once, after that spot's own line where it has one, and never on Settings. The welcome of an
+  empty journal (`WELCOME_SHEEP`) and Settings' lines (`SETTINGS_HELP`) are lines in parts too,
+  rendered by the same `TipLine`. Hardcoded: nothing is sent anywhere for a tip.
+  **Everything in the bubble is ordinary English** (maintainer, 2026-12-11): a capital at the
+  start of a sentence, a full stop at its end, "I" for the sheep, in the hardcoded lines
+  (`copy.test.ts` and `tips.test.ts` check every one) and in what the model writes
+  (`SHEEP_VOICE` in `prompts.ts`). The rest of the site keeps its lowercase "i", and so do the
+  names of icon buttons (`BUTTON_LABELS`, the chat box's send and ✕), like every other one in
+  the app.
 - **Where the sheep is.** In a list of cards (the dreams page's day, Search results, the symbols
   page; `useSheepPlacement`, shared by `DreamList` and `SymbolsList`) there is one sheep:
   on the card the address names (`?id=`: a link, the card's own "… more", or its speech bubble
   button, `SpeechBubbleButton`, on every dream and symbol card of someone who opted in, built-in
   symbols too), else at rest on the second-to-last
   card (`sheepCard` in `sheepPlacement.ts`; `namedCard` reads the address the way a card
-  reads its own link, so `0x3` or `3.0` names no card). Nothing else moves it: not the conversation, which
-  goes with it, and not "less". Its card is the wide one, linked or not
+  reads its own link, so `0x3` or `3.0` names no card). Nothing else moves it, and not
+  "less". Where the card's own button or its "… more" brought it from another card, the page's
+  chat starts over (above); where it went by itself or by a link, the chat goes with it. Its card is the wide one, linked or not
   (maintainer, 2026-12-10: "the sheep is always attached to the expanded card"), and the sheep
   and its bubble stay while that card is edited or folded. The button names its card without
   the jump to the card's top (`expandInPlace` in `useLinkedCard`) and brings the sheep into view
@@ -537,7 +582,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   again `CARD_SETTLED_MS` later: the card the sheep left and the one it came to wrap their text
   anew as they change width, so the page is still moving at the click. An empty
   list has it on the card that says so
-  (`TipSheep`; on the dreams page of an empty journal it starts with the welcome, `WelcomeLine`).
+  (`TipSheep`; on the dreams page of an empty journal it starts with the welcome,
+  `WELCOME_SHEEP` through `TipLine`).
   Outside lists it is a `TipSheep`: on the FAQ, the Privacy Policy and the Terms of Service
   (`PageSheep`), the blog index (under the Patreon post's card) and under a blog post, Stats
   (`StatsSheep`) and Settings (under the electric sheep card). Such a spot can have a line of its

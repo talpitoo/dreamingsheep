@@ -115,7 +115,15 @@ export interface SheepCardFold {
 // "less" folds that away again: the content only, the card stays wide and the sheep stays on it
 // (maintainer, 2026-12-11), both brought into view where the fold left them above the window.
 // Without a sheep (offline) "less" takes the card's name out of the address, as it always did.
-export function useSheepCardFold(link: LinkedCard, hasSheep: boolean): SheepCardFold {
+//
+// `startOver`: the page's chat is forgotten when "… more" or the speech bubble button brings the
+// sheep here from another card (maintainer, 2026-12-11): what was said under that card, an
+// interpretation of it above all, is not about this one. Not on the card it already stands on.
+export function useSheepCardFold(
+  link: LinkedCard,
+  hasSheep: boolean,
+  startOver: () => void
+): SheepCardFold {
   const wide = link.linked || hasSheep
   const [folded, setFolded] = useState(false)
   // The speech bubble button was pressed for the sheep: once it stands here, the sheep's bubble
@@ -155,10 +163,12 @@ export function useSheepCardFold(link: LinkedCard, hasSheep: boolean): SheepCard
     shown: wide && !folded,
     more: () => {
       setFolded(false)
+      if (!hasSheep) startOver()
       if (!link.linked) link.expand()
     },
     call: () => {
       setFolded(false)
+      if (!hasSheep) startOver()
       if (!link.linked) link.expandInPlace()
       setShowing(true)
     },

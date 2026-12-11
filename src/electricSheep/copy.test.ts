@@ -5,18 +5,40 @@ import {
   BUBBLE_CAPTION,
   BUTTON_LABELS,
   CARD_HINT,
+  CHAT_LABELS,
   FAQ_SHEEP,
   LANDING_SHEEP_SIGNATURE,
+  PARTIAL_COPY,
+  PLACEHOLDER_ANSWER,
+  PLACEHOLDER_READING,
   PRIVACY_SHEEP,
   SETTINGS_HELP,
   SETTINGS_LABEL,
   SETTINGS_SHEEP,
   SILENCE_COPY,
   SILENCE_COPY_SYMBOL_THIN,
+  STATS_COPY,
   TERMS_SHEEP,
   aroundIconText,
+  sentAlong,
   silenceText,
+  standalone,
+  welcomeText,
 } from "./copy"
+import { TIP_GLYPHS, tipText, type Tip } from "./tips"
+
+// Whatever the sheep says is plain English (maintainer, 2026-12-11): a capital first letter, "I",
+// a full stop at the end, and a capital after every full stop
+function expectSentences(line: string) {
+  expect(line, line).toMatch(/^[\[A-Z]/)
+  expect(line, line).toMatch(/[.?!)]$/)
+  expect(line, line).not.toMatch(/[.?!] [a-z]/)
+  expect(line, line).not.toMatch(/\bi\b/)
+  expect(line, line).not.toMatch(/\bi'(m|ll|ve|d)\b/)
+  expect(line, line).not.toContain("  ")
+}
+const glyphsOf = (line: Tip) =>
+  line.flatMap((part) => (typeof part !== "string" && "glyph" in part ? [part.glyph] : []))
 
 describe("the sheep's shrugs", () => {
   it("a dream's and a symbol's differ only where one is too thin to read", () => {
@@ -38,10 +60,39 @@ describe("the sheep's shrugs", () => {
     expect(silenceText("typed", "unavailable")).toBe(SILENCE_COPY.unavailable)
   })
 
-  it("every line is the sheep's own voice: a lowercase i, never a capital one", () => {
+  it("every line is a sentence of plain English: a capital first letter and I, never i", () => {
     for (const kind of ["dream", "symbol", "typed"] as const)
       for (const reason of ["thin", "limit", "declined", "unavailable"] as const)
-        expect(silenceText(kind, reason), `${kind} ${reason}`).not.toMatch(/\bI\b/)
+        expectSentences(silenceText(kind, reason))
+  })
+})
+
+describe("every hardcoded line of the sheep's is plain English", () => {
+  it("the lines of the public pages, the notes under an answer, the Stats lines, the placeholders", () => {
+    for (const line of [
+      LANDING_SHEEP_SIGNATURE,
+      aroundIconText(FAQ_SHEEP),
+      aroundIconText(SETTINGS_SHEEP.on),
+      aroundIconText(SETTINGS_SHEEP.off),
+      BLOG_PATREON_SHEEP,
+      PRIVACY_SHEEP,
+      TERMS_SHEEP,
+      BUBBLE_CAPTION,
+      PARTIAL_COPY.dreamCut,
+      PARTIAL_COPY.symbolCut,
+      PARTIAL_COPY.symbolSkipped(1),
+      PARTIAL_COPY.symbolBoth(2),
+      PLACEHOLDER_READING,
+      PLACEHOLDER_ANSWER,
+      sentAlong({ dreams: 2, total: 5, symbols: 3, view: null, card: null }),
+      welcomeText(),
+      ...Object.values(STATS_COPY),
+    ])
+      expectSentences(line)
+  })
+
+  it("the chat box invites with a capital letter", () => {
+    expect(CHAT_LABELS.placeholder).toMatch(/^Ask me/)
   })
 })
 
@@ -121,20 +172,21 @@ describe("the card the sheep was brought to", () => {
       expect(hint.link).toBe(`interpret this ${kind}`)
       const line = hint.before + hint.link + hint.after
       expect(line).toContain("ask me")
-      expect(line).not.toContain("  ")
-      expect(line).not.toMatch(/\bI\b/)
+      expectSentences(line)
       expect(line).not.toMatch(/\bAI\b/)
+      // where the link stands alone (under a conversation) it is a line of its own
+      expect(standalone(hint.link)).toBe(`Interpret this ${kind}`)
     }
     // a built-in symbol has no interpretation of its own: the chat only
     expect(CARD_HINT.builtIn).not.toContain("interpret")
     expect(CARD_HINT.builtIn).toContain("ask me")
-    expect(CARD_HINT.builtIn).not.toMatch(/\bI\b/)
+    expectSentences(CARD_HINT.builtIn)
   })
 
   it("the lines that show the card's button say that it brings the sheep over", () => {
     for (const copy of [FAQ_SHEEP, SETTINGS_SHEEP.on, SETTINGS_SHEEP.off]) {
       const line = aroundIconText(copy)
-      expect(line, line).toMatch(/i come over|brings me over/)
+      expect(line, line).toMatch(/I come over|brings me over/)
       expect(line, line).not.toContain("  ")
     }
   })
@@ -153,15 +205,32 @@ describe("the Settings page's sheep", () => {
   })
 
   it("every line is a sentence in the sheep's voice, and none is a tip", () => {
-    const lines = Object.values(SETTINGS_HELP)
+    const lines = Object.values(SETTINGS_HELP).map(tipText)
     expect(new Set(lines).size).toBe(lines.length)
     for (const line of lines) {
       expect(line.trim()).toBe(line)
       expect(line).toMatch(/\.$/)
-      expect(line).not.toContain("  ")
-      expect(line).not.toMatch(/\bI\b/)
-      expect(line).not.toMatch(/^(did you know|psst)/)
+      expectSentences(line)
+      expect(line).not.toMatch(/^(did you know|psst)/i)
       expect(line).not.toMatch(/\bAI\b/)
     }
+  })
+
+  // the icons the page itself uses (maintainer, 2026-12-11): the pencil that opens a card, a few
+  // built-in symbols, the tag of one's own, the facets' own
+  it("a line shows the page's own icons next to the words they belong to", () => {
+    for (const line of Object.values(SETTINGS_HELP))
+      for (const name of glyphsOf(line)) expect(TIP_GLYPHS).toContain(name)
+    expect(glyphsOf(SETTINGS_HELP.symbols)).toEqual(
+      expect.arrayContaining(["dracula", "unicorn", "pencil", "tag"])
+    )
+    expect(glyphsOf(SETTINGS_HELP["change-password"])).toEqual(["pencil"])
+    expect(glyphsOf(SETTINGS_HELP["advanced-charting"])).toEqual([
+      "smiley-smiley",
+      "eye",
+      "batteryfull",
+      "sun",
+      "tags",
+    ])
   })
 })

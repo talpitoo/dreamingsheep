@@ -1,15 +1,25 @@
 import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
+import { useRouter } from "next/router"
 import { Alert, Typography } from "@mui/material"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
+import { leadsHere } from "src/core/cardLink"
 import {
   interpretedHere,
   silenceKind,
   type About,
+  type ChatMessage,
   type Conversation,
 } from "src/electricSheep/conversation"
-import { BUBBLE_CAPTION, BUTTON_LABELS, CARD_HINT, silenceText } from "src/electricSheep/copy"
+import {
+  BUBBLE_CAPTION,
+  BUTTON_LABELS,
+  CARD_HINT,
+  silenceText,
+  standalone,
+} from "src/electricSheep/copy"
 import { ChatBox } from "src/electricSheep/components/ChatBox"
+import { leavesThisTab } from "src/electricSheep/components/leavesThisTab"
 import { SheepCaption, type SheepBubbleProps } from "src/electricSheep/components/SheepBubble"
 import type { Copilot } from "src/electricSheep/components/useCopilot"
 
@@ -30,8 +40,18 @@ export interface CardOffer {
 
 // "interpret this dream" / "interpret this symbol": the one control that asks for the careful
 // interpretation of a card (interpretDream / interpretSymbol, counted on their own). It reads as
-// a link of the line it stands in, and is a button: it leads nowhere, it asks.
-function InterpretLink({ about, onInterpret }: { about: About; onInterpret: () => void }) {
+// a link of the line it stands in, and is a button: it leads nowhere, it asks. `alone`: on a
+// line of its own under a conversation, which starts with a capital like any other.
+function InterpretLink({
+  about,
+  onInterpret,
+  alone = false,
+}: {
+  about: About
+  onInterpret: () => void
+  alone?: boolean
+}) {
+  const { link } = CARD_HINT[about.kind]
   return (
     <button
       type="button"
@@ -39,7 +59,7 @@ function InterpretLink({ about, onInterpret }: { about: About; onInterpret: () =
       onClick={onInterpret}
       className="m-0 p-0 border-0 bg-transparent cursor-pointer text-mui-primary [font:inherit] hover:underline"
     >
-      {CARD_HINT[about.kind].link}
+      {alone ? standalone(link) : link}
     </button>
   )
 }
@@ -61,12 +81,23 @@ function CardHint({ offer, onInterpret }: { offer: CardOffer; onInterpret: () =>
 // The conversation, oldest first: what you typed and what the sheep said, each as a plain text
 // node (never HTML: an answer is the model's words), a sheep's links under its answer (address
 // and words written by our code, links.ts), its note when something was cut, a shrug as its line,
-// and the page loader while an answer is on its way. From md up it scrolls inside itself, in a box
+// and the page loader while an answer is on its way. A link that leads to where the reader
+// already is is left out (maintainer, 2026-12-11: the sheep went to that card by itself, and a
+// page that links to itself is weird); the same answer on another page shows it. A link that
+// is followed to another page takes its answer along (`onFollow`: the `followed` event).
+// From md up it scrolls inside itself, in a box
 // no taller than half the window, so the chat box under it stays where it is. On a phone the
 // whole conversation shows and the bubble grows with it (maintainer, 2026-12-10): a box that
 // scrolls inside a page that scrolls is two scrollbars under one thumb.
-export function SheepThread({ conversation }: { conversation: Conversation }) {
+export function SheepThread({
+  conversation,
+  onFollow,
+}: {
+  conversation: Conversation
+  onFollow?: (message: ChatMessage, to: string) => void
+}) {
   const { messages, pending } = conversation
+  const router = useRouter()
   const box = useRef<HTMLDivElement | null>(null)
   // to the newest message's first line: a long answer is read from its top, a short one shows
   // whole (the browser stops at the end). The box only: the page is never scrolled (on a phone,
@@ -90,7 +121,7 @@ export function SheepThread({ conversation }: { conversation: Conversation }) {
             data-said-by="you"
             className="self-end min-w-0 max-w-[85%] bg-white rounded-lg px-3 py-2"
           >
-            <span className="sr-only">you: </span>
+            <span className="sr-only">You: </span>
             <Typography
               variant="body2"
               component="p"
@@ -102,7 +133,7 @@ export function SheepThread({ conversation }: { conversation: Conversation }) {
           </div>
         ) : (
           <div key={index} data-said-by="sheep" className="min-w-0">
-            <span className="sr-only">the electric sheep: </span>
+            <span className="sr-only">The electric sheep: </span>
             <Typography
               variant="body2"
               component="p"
@@ -112,11 +143,21 @@ export function SheepThread({ conversation }: { conversation: Conversation }) {
               {"silence" in message ? shrug(conversation, index) : message.text}
             </Typography>
             {"links" in message &&
-              message.links.map((link, at) => (
-                <Typography key={at} variant="body2" component="p" className="mt-2">
-                  <Link href={link.href}>{link.label}</Link>
-                </Typography>
-              ))}
+              message.links.map(
+                (link, at) =>
+                  !leadsHere(link.href, router.pathname, router.query) && (
+                    <Typography key={at} variant="body2" component="p" className="mt-2">
+                      <Link
+                        href={link.href}
+                        onClick={(event) => {
+                          if (leavesThisTab(event)) onFollow?.(message, link.href.pathname)
+                        }}
+                      >
+                        {link.label}
+                      </Link>
+                    </Typography>
+                  )
+              )}
             {"note" in message && message.note && (
               <Alert severity="info" className="mt-4">
                 {message.note}
@@ -158,10 +199,10 @@ export function sheepTalk(
     kind: talking ? (conversation.pending ? "waiting" : "thread") : offered ? "hint" : quietKind,
     children: talking ? (
       <>
-        <SheepThread conversation={conversation} />
+        <SheepThread conversation={conversation} onFollow={copilot.follow} />
         {again && interpret && (
           <Typography variant="body2" className="mt-3">
-            <InterpretLink about={offered.about} onInterpret={interpret} />
+            <InterpretLink about={offered.about} onInterpret={interpret} alone />
           </Typography>
         )}
       </>

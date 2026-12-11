@@ -10,12 +10,44 @@ import { Routes, type RouteUrlObject } from "src/routes"
 //   the app stores. Each says one true thing. The claim is "no app store, nothing installed, no
 //   permissions", never "nothing is collected" or "no tracking": the Privacy Policy says what is;
 // - an invitation to switch something on shows only while it is off, and a tip about a control
-//   only while that control is there.
+//   only while that control is there;
+// - whatever the sheep says is written as plain English sentences: a capital first letter, "I",
+//   a full stop (maintainer, 2026-12-11; the rest of the site keeps its lowercase "i");
+// - a thing the journal has an icon for is shown with that icon, the very one the page uses
+//   (maintainer, 2026-12-11): the tag of a symbol of one's own, a few of the built-in ones, the
+//   favorite's star, the faces, batteries and suns of a dream's footer, the home screen's device.
 
+// A glyph of the site's icon font (`lucidicon-<name>`, src/styles/fonts.css): decoration, right
+// after the word it belongs to, and not read out (the word is there)
+export const TIP_GLYPHS = [
+  "device", // the home screen
+  "tag", // a symbol of one's own
+  "tags", // a dream's symbols
+  "star-full", // a favorite
+  "smiley-smiley", // mood
+  "eye", // type
+  "batteryfull", // recall
+  "sun", // time of day
+  "starry-night", // bedtime
+  "pencil", // a card's edit button
+  "trash", // a delete button
+  // built-in symbols
+  "dracula",
+  "unicorn",
+  "scream", // nightmare
+  "alien",
+  "zombie",
+  "c-3po", // replicants/AI
+  "superhero", // flying
+] as const
+export type TipGlyph = typeof TIP_GLYPHS[number]
+
+// One line of the sheep's own, in parts: a tip, the welcome, what a card of Settings is for
 export type TipPart =
   | string
   | { link: string; href: RouteUrlObject } // a link inside the sentence
-  | { icon: "speech bubble" } // the card button's own icon, shown inline
+  | { icon: "speech bubble" } // the card button's own icon, in place of its name
+  | { glyph: TipGlyph }
 export type Tip = readonly TipPart[]
 
 export interface TipContext {
@@ -24,6 +56,7 @@ export interface TipContext {
   trackSleepingTime: boolean
 }
 
+export const glyph = (name: TipGlyph): TipPart => ({ glyph: name })
 const settings = (card: string, link = "Settings"): TipPart => ({
   link,
   href: Routes.SettingsPage({ id: card }),
@@ -34,92 +67,132 @@ const post = (slug: string, link: string): TipPart => ({
 })
 const HOME_SCREEN_POST = "use-case-two-add-to-home-screen"
 const OFFLINE_POST = "use-case-four-dreaming-offline"
+const BUBBLE: TipPart = { icon: "speech bubble" }
+// a few of the built-in symbols, the ones that make people smile
+export const BUILT_IN_GLYPHS: TipPart[] = [
+  glyph("dracula"),
+  glyph("unicorn"),
+  glyph("scream"),
+  glyph("alien"),
+  glyph("zombie"),
+  glyph("c-3po"),
+]
 
 const ALWAYS: Tip[] = [
   [
-    "did you know the symbols chart has a custom only checkbox? tick it and only the symbols you made yourself are left to bubble.",
+    "Did you know the symbols chart has a custom only checkbox? Tick it and only the symbols you made yourself",
+    glyph("tag"),
+    " are left to bubble.",
   ],
   [
-    "did you know you can chart any stretch of nights? pick from–to among the range buttons, then the first and the last day.",
+    "Did you know you can chart any stretch of nights? Pick from–to among the range buttons, then the first and the last day.",
   ],
-  ["did you know you can star a dream? search can then find your favorites in one go."],
   [
-    "did you know ",
+    "Did you know you can star",
+    glyph("star-full"),
+    " a dream? Search can then find your favorites in one go.",
+  ],
+  [
+    "Did you know ",
     settings("your-data"),
     " can turn your dreams, symbols and charts into a PDF, ready to print?",
   ],
   [
-    "did you know the dreams calendar has a tab on each side? they jump to the previous or the next day with a dream.",
+    "Did you know the dreams calendar has a tab on each side? They jump to the previous or the next day with a dream.",
   ],
-  ["did you know the dreams calendar tints the days that have a dream?"],
+  ["Did you know the dreams calendar tints the days that have a dream?"],
   [
-    "did you know a symbol can carry your own drawing? make one on the symbols page and attach the picture.",
-  ],
-  [
-    "did you know you can make a symbol while writing a dream? type a new name into the symbols box.",
+    "Did you know a symbol can carry your own drawing 🖼️? Make one on the symbols page and attach the picture.",
   ],
   [
-    "did you know the built-in symbols can be switched off one by one? ",
+    "Did you know you can make a symbol",
+    glyph("tag"),
+    " while writing a dream? Type a new name into the symbols box.",
+  ],
+  [
+    "Did you know the built-in symbols",
+    ...BUILT_IN_GLYPHS,
+    " can be switched off one by one? ",
     settings("symbols"),
     " has the whole list.",
   ],
   [
-    "did you know search has filters? mood, type, recall, time of day, a range of days and your symbols, in any mix.",
+    "Did you know search has filters? Mood",
+    glyph("smiley-smiley"),
+    ", type",
+    glyph("eye"),
+    ", recall",
+    glyph("batteryfull"),
+    ", time of day",
+    glyph("sun"),
+    ", a range of days and your symbols",
+    glyph("tags"),
+    ", in any mix.",
   ],
   // two cards of Settings (Your data, Account): a link to the page, not to one of them. On
   // Settings the sheep says what the linked card is for, so a link names a card only where the
   // tip is about that one card
   [
-    "did you know you can take everything with you, or delete it all? both are in ",
+    "Did you know you can take everything with you, or delete it all? Both are in ",
     { link: "Settings", href: Routes.SettingsPage() },
     ".",
   ],
   // the home screen, four ways
   [
-    "did you know you can add dreamingsheep to your home screen and log a dream even without a connection? ",
-    post(OFFLINE_POST, "read more on the blog"),
+    "Did you know you can add dreamingsheep to your home screen",
+    glyph("device"),
+    " and log a dream even without a connection? ",
+    post(OFFLINE_POST, "Read more on the blog"),
     ".",
   ],
   [
-    "did you know dreamingsheep can sit on your home screen like an app? no app store, nothing to install, no permissions to grant. ",
-    post(HOME_SCREEN_POST, "here is how"),
+    "Did you know dreamingsheep can sit on your home screen",
+    glyph("device"),
+    " like an app? No app store, nothing to install, no permissions to grant. ",
+    post(HOME_SCREEN_POST, "Here is how"),
     ".",
   ],
   [
-    "did you know that on your home screen i still work without a connection? a dream written offline is sent when you are back. ",
-    post(OFFLINE_POST, "more on the blog"),
+    "Did you know that on your home screen",
+    glyph("device"),
+    " I still work without a connection? A dream written offline is sent when you are back. ",
+    post(OFFLINE_POST, "More on the blog"),
     ".",
   ],
   [
-    "did you know an app wants your contacts, your location and your photos, and a home screen shortcut wants none of them? ",
-    post(HOME_SCREEN_POST, "add me to yours"),
+    "Did you know an app wants your contacts, your location and your photos, and a home screen",
+    glyph("device"),
+    " shortcut wants none of them? ",
+    post(HOME_SCREEN_POST, "Add me to yours"),
     ".",
   ],
 ]
 
 const ADVANCED_CHARTING_ON: Tip[] = [
   [
-    "did you know View as list, on the ",
+    "Did you know View as list, on the ",
     { link: "Stats page", href: Routes.StatsPage() },
     ", shows the very dreams behind the charts?",
   ],
-  ["did you know a search can become charts? View stats, on the search page, keeps your filters."],
+  ["Did you know a search can become charts? View stats, on the search page, keeps your filters."],
 ]
 const ADVANCED_CHARTING_OFF: Tip[] = [
   [
-    "psst: switch on advanced charting in ",
+    "Psst: switch on advanced charting in ",
     settings("advanced-charting"),
     " to filter the charts and look for specific patterns.",
   ],
 ]
 const SLEEP_TRACKING_ON: Tip[] = [
   [
-    "did you know the sleep chart has a smooth checkbox? tick it and your nights become one flowing line.",
+    "Did you know the sleep chart has a smooth checkbox? Tick it and your nights become one flowing line.",
   ],
 ]
 const SLEEP_TRACKING_OFF: Tip[] = [
   [
-    "psst: switch on bedtime tracking in ",
+    "Psst: switch on bedtime",
+    glyph("starry-night"),
+    " tracking in ",
     settings("bedtime"),
     " and a sleep chart (bedtime/wake-up time) joins your stats.",
   ],
@@ -128,28 +201,34 @@ const SLEEP_TRACKING_OFF: Tip[] = [
 // card; the interpretation is the link in the bubble then, and the tips name both
 const OPTED_IN: Tip[] = [
   [
-    "psst: did you know that i can interpret your dreams? click the ",
-    { icon: "speech bubble" },
-    " on a dream to bring me over, then interpret this dream in my bubble, and i will tell you the future.",
+    "Psst: did you know that I can interpret your dreams? Click the ",
+    BUBBLE,
+    " on a dream to bring me over, then interpret this dream in my bubble, and I will tell you the future.",
   ],
   [
-    "psst: i interpret your own symbols too. click the ",
-    { icon: "speech bubble" },
-    " on one of them, then interpret this symbol, and i will read the dreams that carry it and tell you your fortune.",
+    "Psst: I interpret your own symbols",
+    glyph("tag"),
+    " too. Click the ",
+    BUBBLE,
+    " on one of them, then interpret this symbol, and I will read the dreams that carry it and tell you your fortune.",
   ],
   [
-    "psst: click the ",
-    { icon: "speech bubble" },
-    " on a dream or a symbol and i come over to it: whatever you type to me then is about that card.",
+    "Psst: click the ",
+    BUBBLE,
+    " on a dream or a symbol and I come over to it: whatever you type to me then is about that card.",
   ],
   [
-    "psst: you can type to me in the box below. ask where something is in your journal, or for your flying dreams of last month, and i will answer with links that take you there.",
+    "Psst: you can type to me in the box below. Ask where something is in your journal, or for your flying",
+    glyph("superhero"),
+    " dreams of last month, and I will answer with links that take you there.",
   ],
 ]
 // not opted in: one invitation among the other tips, never a line that is always there
 const NOT_OPTED_IN: Tip[] = [
   [
-    "psst: i am the electric sheep, your dream copilot: an AI that interprets a dream or one of your symbols and answers what you type to it. i am asleep for now: wake me up in ",
+    "Psst: I am the electric sheep, your dream copilot: an AI that interprets a dream or one of your symbols",
+    glyph("tag"),
+    " and answers what you type to it. I am asleep for now: wake me up in ",
     settings("electric-sheep"),
     " (opt-in, 18+, see the ",
     { link: "Privacy Policy", href: Routes.PrivacyPolicyPage() },
@@ -173,14 +252,28 @@ export function nextTip<T>(pool: readonly T[], previous: T | null, random: numbe
   return others[Math.min(Math.floor(random * others.length), others.length - 1)]!
 }
 
-// What a tip reads as: its links by their words, the icon by its name
+// What a line reads as: its links by their words, the card button's icon by its name. A glyph is
+// not read: it stands right after the word it belongs to.
 export function tipText(tip: Tip): string {
   return tip
-    .map((part) => (typeof part === "string" ? part : "link" in part ? part.link : part.icon))
+    .map((part) =>
+      typeof part === "string" ? part : "link" in part ? part.link : "icon" in part ? part.icon : ""
+    )
     .join("")
 }
 
 // Where a tip's links lead, in order
 export function tipLinks(tip: Tip): RouteUrlObject[] {
   return tip.flatMap((part) => (typeof part !== "string" && "link" in part ? [part.href] : []))
+}
+
+// The tip that goes along to the page its own link leads to (maintainer, 2026-12-11: "for every
+// page jump show the last tip which lead there"): the sheep of that page says it first, where it
+// would have picked a new one. It is that page's only: on any other it is nobody's.
+export interface CarriedTip {
+  tip: Tip
+  to: string // the pathname its link leads to
+}
+export function carriedTo(carried: CarriedTip | null, pathname: string): Tip | null {
+  return carried && carried.to === pathname ? carried.tip : null
 }

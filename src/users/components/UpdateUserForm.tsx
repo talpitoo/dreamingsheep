@@ -35,7 +35,7 @@ import {
   type SettingsHelpCard,
 } from "src/electricSheep/copy"
 import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
-import { TipSheep, useSheepMoved } from "src/electricSheep/components/TipSheep"
+import { TipLine, TipSheep, useSheepMoved } from "src/electricSheep/components/TipSheep"
 import { findCard } from "src/core/cards"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
@@ -135,7 +135,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         shifted
         className="mb-3"
         fixed
-        first={<Typography variant="body2">{SETTINGS_HELP[card]}</Typography>}
+        first={<TipLine tip={SETTINGS_HELP[card]} />}
       />
     )
   useEffect(() => {
@@ -655,7 +655,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         sheep={{
           gap: 12,
           className: "mt-3",
-          says: <Typography variant="body2">{SETTINGS_HELP["your-data"]}</Typography>,
+          says: <TipLine tip={SETTINGS_HELP["your-data"]} />,
         }}
       >
         <CardHeader title="Your data" className="pb-0" component="h2" />
