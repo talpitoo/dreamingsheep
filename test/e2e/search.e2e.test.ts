@@ -219,6 +219,121 @@ describe("the range on Search", () => {
     expect(page.url()).toContain("q=" + TITLE)
   })
 
+  // maintainer, 2026-12-11: a filter applies as it is clicked, like on Stats, with the words that
+  // are in the box; new words wait for the search button
+  it("a filter clicked in the panel searches at once, with the words in the box, in place", async () => {
+    await results("")
+    const click = (selector: string) =>
+      page.$eval(selector, (element) => (element as HTMLElement).click())
+    const param = (name: string) => new URL(page.url()).searchParams.get(name)
+    const count = async (wanted: number) => {
+      await page.waitForFunction(
+        (wanted) => new RegExp(`(^|\\D)${wanted} results`).test(document.body.innerText),
+        { timeout: 30_000 },
+        wanted
+      )
+    }
+    const FIELD = '#search-dream input[name="q"]'
+    const steps = await page.evaluate(() => window.history.length)
+    // words typed, and not searched for yet
+    await page.type(FIELD, TITLE)
+    await sleep(800)
+    expect(param("q")).toBeNull()
+    await click('button[aria-label="filters"]')
+    await sleep(600)
+    // the range, and no search button: the address has it, with the words that were in the box
+    await click(`${RANGE} button[value="day"]`)
+    await page.waitForFunction(() => window.location.search.includes("range=day"), {
+      timeout: 30_000,
+    })
+    expect(param("q")).toBe(TITLE)
+    await count(1)
+    // a toggle: the one dream is no favorite
+    await click('#search-dream button[value="TRUE"]')
+    await page.waitForFunction(() => window.location.search.includes("favorite=TRUE"), {
+      timeout: 30_000,
+    })
+    await count(0)
+    expect(param("range")).toBe("day")
+    await click('#search-dream button[value="TRUE"]')
+    await page.waitForFunction(() => !window.location.search.includes("favorite="), {
+      timeout: 30_000,
+    })
+    await count(1)
+    // in place: three filters are not three steps back
+    expect(await page.evaluate(() => window.history.length)).toBe(steps)
+    // the form kept what was clicked and typed, and the panel never closed over it
+    expect(await pressed()).toEqual(["day"])
+    expect(
+      await page.$eval(`${RANGE} button[value="day"]`, (b) => b.getBoundingClientRect().height)
+    ).toBeGreaterThan(0)
+    expect(await page.$eval(FIELD, (field) => (field as HTMLInputElement).value)).toBe(TITLE)
+    // a from–to window is no range until both of its days are picked: nothing is searched yet
+    await click(`${RANGE} button[value="custom"]`)
+    await sleep(1500)
+    expect(await pressed()).toEqual(["custom"])
+    expect(param("range")).toBe("day")
+    // back to everything: the range leaves the address
+    await click(`${RANGE} button[value="all"]`)
+    await page.waitForFunction(() => !window.location.search.includes("range="), {
+      timeout: 30_000,
+    })
+    expect(param("q")).toBe(TITLE)
+    await count(1)
+    expect(await pressed()).toEqual(["all"])
+    // new words wait for the search button, which is a step in the history
+    await page.type(FIELD, " again")
+    await sleep(1000)
+    expect(param("q")).toBe(TITLE)
+    await click('button[type="submit"][form="search-dream"]')
+    await page.waitForFunction(() => window.location.search.includes("again"), { timeout: 30_000 })
+    expect(await page.evaluate(() => window.history.length)).toBe(steps + 1)
+  })
+
+  // The address a filter asks for is the form's own: the form is not filled from it again, so
+  // what is typed right after the click stays (it used to lose the next symbol's first letter)
+  it("a symbol picked searches at once, and what is typed right after it stays in its box", async () => {
+    await results("")
+    const SYMBOLS = "input#tags-filled"
+    await page.$eval('button[aria-label="filters"]', (button) => (button as HTMLElement).click())
+    await sleep(800)
+    await page.waitForSelector(SYMBOLS, { timeout: 30_000 })
+    await page.focus(SYMBOLS)
+    // any symbol the demo account has: the first one the picker offers for a letter
+    await page.keyboard.type("a", { delay: 40 })
+    await page.waitForSelector(".MuiAutocomplete-option", { timeout: 30_000 })
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("Enter")
+    // the next one's letters, at the pace of a quick hand, across the search this starts
+    const next = "zebras"
+    for (const letter of next) {
+      await page.keyboard.type(letter)
+      await sleep(90)
+    }
+    await page.waitForFunction(() => window.location.search.includes("symbols="), {
+      timeout: 30_000,
+    })
+    await sleep(1500)
+    expect(await page.$eval(SYMBOLS, (field) => (field as HTMLInputElement).value)).toBe(next)
+    expect(await page.$$eval(".MuiAutocomplete-tag", (chips) => chips.length)).toBe(1)
+    // and the words box: typed while a toggle's search is on its way
+    const FIELD = '#search-dream input[name="q"]'
+    await page.$eval(SYMBOLS, (field) => (field as HTMLInputElement).blur())
+    await page.$eval('#search-dream button[value="TRUE"]', (b) => (b as HTMLElement).click())
+    await page.type(FIELD, "meadow")
+    await page.waitForFunction(() => window.location.search.includes("favorite=TRUE"), {
+      timeout: 30_000,
+    })
+    await sleep(1500)
+    expect(await page.$eval(FIELD, (field) => (field as HTMLInputElement).value)).toBe("meadow")
+    // typed, not searched for: the address has the filters only
+    expect(new URL(page.url()).searchParams.get("q")).toBeNull()
+    // Back from another search still fills the form from the address it returns to
+    await page.goto(`${BASE}/search?q=${TITLE}`, { waitUntil: "networkidle2" })
+    await sleep(1500)
+    expect(await page.$eval(FIELD, (field) => (field as HTMLInputElement).value)).toBe(TITLE)
+  })
+
   it("View stats carries the range, and Stats counts the same dreams", async () => {
     await results("?range=day")
     await clickButton("view stats")

@@ -26,6 +26,7 @@ import {
 import { Controller, useFormContext, UseFormProps } from "react-hook-form"
 import { RangeButtons, RangeWindow } from "src/stats/components/RangeToggle"
 import type { Range } from "src/stats/helpers/range"
+import { searchesAtOnce } from "src/dreams/utils/searchAtOnce"
 
 interface SearchKeywordFieldProps extends PropsWithoutRef<Omit<InputBaseProps, "variant">> {
   /** Field name. */
@@ -81,14 +82,31 @@ function RangeField() {
   )
 }
 
+// A filter applies as it is clicked, like on Stats (maintainer, 2026-12-11): the range, a toggle,
+// a symbol picked or taken out, each with the words that are in the box at that moment. The
+// words themselves wait for the search button (`searchesAtOnce`).
+function SearchAtOnce({ onFilterChange }: { onFilterChange: (values: any) => void }) {
+  const { watch } = useFormContext()
+  useEffect(() => {
+    const subscription = watch((values, { name }) => {
+      if (searchesAtOnce(name, values)) onFilterChange(values)
+    })
+    return () => subscription.unsubscribe()
+  }, [watch, onFilterChange])
+  return null
+}
+
 const isExpanded = (openState: "expanded" | "condensed") => openState === "expanded"
 
 export interface DreamSearchFormProps<S extends z.ZodType<any, any>> extends Partial<FormProps<S>> {
   initialValues: UseFormProps<z.infer<S>>["defaultValues"]
+  /** a filter was changed (not the words): the values to search with, right away */
+  onFilterChange?: (values: z.infer<S>) => void
 }
 
 export function DreamSearchForm<S extends z.ZodType<any, any>>({
   initialValues,
+  onFilterChange,
   ...props
 }: DreamSearchFormProps<S>) {
   const [openState, setState] = useState<"expanded" | "condensed">("condensed")
@@ -106,6 +124,7 @@ export function DreamSearchForm<S extends z.ZodType<any, any>>({
   return (
     <Fragment>
       <Form<S> {...props} id="search-dream" initialValues={initialValues}>
+        {onFilterChange && <SearchAtOnce onFilterChange={onFilterChange} />}
         <Paper className="mb-4 pl-[14px] flex items-center">
           {/* the 14px comes from the Paper, so no ml here — mr still spaces the buttons off */}
           <SearchKeywordField className="mr-2 flex-1" name="q" placeholder="Search..." />

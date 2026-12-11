@@ -10,7 +10,7 @@ import Layout from "src/core/layouts/Layout"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { getDreams } from "src/dreams/client"
-import React, { Fragment, Suspense, useMemo, useRef } from "react"
+import React, { Fragment, Suspense, useCallback, useMemo, useRef } from "react"
 import titleSearch from "public/assets/title-search.png"
 import sheepSearch from "public/assets/sheep-search.png"
 import { Alert, Button, Container, Grid, Typography, Box } from "@mui/material"
@@ -27,6 +27,7 @@ import {
   safeDecodeURI,
 } from "src/dreams/utils/buildDreamSearchWhere"
 import { rangeFromQuery, rangeToQuery } from "src/stats/helpers/range"
+import { addressKey, arrivedAt, askedFor, type OwnSearch } from "src/dreams/utils/searchAtOnce"
 import { filtersInView, usePageView } from "src/electricSheep/pageView"
 
 export const SearchList = () => {
@@ -84,8 +85,12 @@ const SearchPage: BlitzPage = () => {
   // (enabled: false), so `symbolsResult` stays undefined without suspending — read
   // it via optional chaining below rather than destructuring, so the page can't
   // crash on it
-  const [symbolsResult, { isLoading }] = useQuery(getSymbols, symbolsParams, {
+  // keepPreviousData: a filter applies as it is clicked, so the symbols of the address change
+  // under an open form, and a query that waited for them would take the form (and its open
+  // filter panel) away meanwhile
+  const [symbolsResult, { isLoading, isPreviousData }] = useQuery(getSymbols, symbolsParams, {
     enabled: online || hasCachedSymbols,
+    keepPreviousData: true,
   })
   const symbols = symbolsResult?.symbols
   // the sheep leads back to the first page of THESE results: every filter kept, `page` dropped.
@@ -95,7 +100,7 @@ const SearchPage: BlitzPage = () => {
     return Number(page) > 1 ? { pathname: Routes.SearchPage().pathname, query: firstPage } : null
   }, [router.query])
 
-  const initialValues = useMemo(() => {
+  const addressValues = useMemo(() => {
     const values = parseDreamSearchQuery(router.query)
     return {
       c: router.query.c ? safeDecodeURI(router.query.c as string) : "",
@@ -111,6 +116,18 @@ const SearchPage: BlitzPage = () => {
       to: values.custom?.to ?? "",
     }
   }, [router.query, symbols])
+  // The form is filled from an address that is somebody else's: Back, a link, the navbar's
+  // search. One it asked for itself (`search`, below) tells it nothing new, and filling it again
+  // would take away what is typed meanwhile, the first letters of the next symbol above all.
+  const here = addressKey(router.query)
+  const own = useRef<OwnSearch | null>(null)
+  const arrival = arrivedAt(own.current, here)
+  own.current = arrival.own
+  // while the symbols a new address names are on their way, the form keeps what it has (the
+  // ones of the address before would take a symbol out of it for a moment)
+  const settledValues = useRef(addressValues)
+  if (arrival.fill && !isPreviousData) settledValues.current = addressValues
+  const initialValues = settledValues.current
 
   // the current search filters, in the shared URL param format, for the "View stats" deep link.
   // The range is always said, "all" too: without one Stats would use the range it remembers
@@ -125,23 +142,32 @@ const SearchPage: BlitzPage = () => {
     }
   }, [router.query])
 
-  function search(data) {
-    router.push(
-      Routes.SearchPage({
-        ...(data.q && { q: encodeURI(data.q as string) }),
-        ...(data.favorite && { favorite: encodeURI(data.favorite as string) }),
-        ...(data.time.length > 0 && { time: encodeURI(data.time.join(",") as string) }),
-        ...(data.mood.length > 0 && { mood: encodeURI(data.mood.join(",") as string) }),
-        ...(data.recall.length > 0 && { recall: encodeURI(data.recall.join(",") as string) }),
-        ...(data.type.length > 0 && { type: encodeURI(data.type.join(",") as string) }),
-        ...(data.symbols.length > 0 && {
-          symbols: encodeURI(data.symbols.map((val) => val.id).join(",") as string),
-        }),
-        // "all" is the absence of a range here
-        ...rangeToQuery(data.range || "all", { from: data.from, to: data.to }, false),
-      })
-    )
+  // The search button (and Enter) is a new search: a step in the browser's history. A filter
+  // clicked in the panel narrows the one on screen, in place: five toggles are not five steps
+  // back.
+  function search(data, how: "push" | "replace" = "push") {
+    const to = Routes.SearchPage({
+      ...(data.q && { q: encodeURI(data.q as string) }),
+      ...(data.favorite && { favorite: encodeURI(data.favorite as string) }),
+      ...(data.time.length > 0 && { time: encodeURI(data.time.join(",") as string) }),
+      ...(data.mood.length > 0 && { mood: encodeURI(data.mood.join(",") as string) }),
+      ...(data.recall.length > 0 && { recall: encodeURI(data.recall.join(",") as string) }),
+      ...(data.type.length > 0 && { type: encodeURI(data.type.join(",") as string) }),
+      ...(data.symbols.length > 0 && {
+        symbols: encodeURI(data.symbols.map((val) => val.id).join(",") as string),
+      }),
+      // "all" is the absence of a range here
+      ...rangeToQuery(data.range || "all", { from: data.from, to: data.to }, false),
+    })
+    // the address this leads to is the form's own: it is not filled from it again
+    own.current = askedFor(own.current, here, addressKey(to.query ?? {}))
+    void router[how](to)
   }
+
+  // the latest `search`, for the form's subscription: it is set up once
+  const latestSearch = useRef(search)
+  latestSearch.current = search
+  const narrow = useCallback((values) => latestSearch.current(values, "replace"), [])
 
   return (
     <Fragment>
@@ -182,6 +208,7 @@ const SearchPage: BlitzPage = () => {
                   <DreamSearchForm
                     initialValues={initialValues}
                     onSubmit={async (values) => search(values)}
+                    onFilterChange={narrow}
                     resetOnInitialValuesChange
                   />
                 )}

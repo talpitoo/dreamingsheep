@@ -157,7 +157,19 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   (`rangeFromQuery` / `rangeToQuery` in `src/stats/helpers/range.ts`): "all" is the
   absence of a range on Search, and is always said in the "View stats" link (without
   one Stats would use the range it remembers). So a Search link and a Stats link
-  with the same filters count the same dreams.
+  with the same filters count the same dreams. **A filter applies as it is clicked**
+  (maintainer, 2026-12-11, like on Stats): the range, a toggle, a symbol, each with the
+  words that are in the box, in place (`router.replace`: five toggles are not five steps
+  back). The words themselves wait for the search button or Enter (`router.push`), and
+  nothing is searched while a from–to window has one of its two days
+  (`searchesAtOnce` in `src/dreams/utils/searchAtOnce.ts`, called from the form's
+  `SearchAtOnce`). The page's own symbols query keeps its previous data meanwhile, so the
+  form (and its open panel) stays mounted across the round trip through the address. And
+  the form is filled from the address only when the address is somebody else's (Back, a
+  link, the navbar's search): one it asked for itself tells it nothing new, and filling it
+  again took away what was typed meanwhile, the first letters of the next symbol right
+  after one was picked (`askedFor` / `arrivedAt`, same file; browser-tested). The navbar's
+  search is as it was.
 
 ## Stats & charts (src/stats/, src/pages/stats/)
 
