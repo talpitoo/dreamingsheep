@@ -1,85 +1,111 @@
 import { describe, expect, it } from "vitest"
-import {
-  onLoad,
-  restingCardId,
-  sheepStandsAt,
-  sheepSymbols,
-  teaserOn,
-  toggledTeaser,
-} from "./sheepPlacement"
+import { cardSheep, namedCard, restingCardId, sheepCard } from "./sheepPlacement"
 
 describe("sheepPlacement", () => {
   it("rests on the second-to-last card, or the only one", () => {
+    expect(restingCardId([1, 2, 3, 4])).toBe(3)
+    expect(restingCardId([1, 2])).toBe(1)
+    expect(restingCardId([7])).toBe(7)
     expect(restingCardId([])).toBeNull()
-    expect(restingCardId([5])).toBe(5)
-    expect(restingCardId([5, 6])).toBe(5)
-    expect(restingCardId([5, 6, 7])).toBe(6)
-  })
-  it("goes where it was called, and back to rest when that card is gone", () => {
-    expect(sheepStandsAt([5, 6, 7], 7)).toBe(7)
-    expect(sheepStandsAt([5, 6, 7], 99)).toBe(6)
-    expect(sheepStandsAt([5, 6, 7], null)).toBe(6)
-    expect(sheepStandsAt([], 7)).toBeNull()
   })
 
-  it("the sheep's card always has the teaser, folded until asked for; no other card has it", () => {
-    // nothing opened on its own (search results, a forgotten interpretation): folded, a click away
-    expect(teaserOn(6, 6, null)).toBe(false)
-    expect(teaserOn(5, 6, null)).toBeNull()
-    // the teaser a fresh load opened, or the sheep's click
-    expect(teaserOn(6, 6, { at: 6, shown: true })).toBe(true)
-    expect(teaserOn(6, 6, { at: 6, shown: false })).toBe(false)
-    // a teaser left on a card the sheep walked away from is not the sheep's card's teaser
-    expect(teaserOn(7, 7, { at: 6, shown: true })).toBe(false)
-    // no sheep (someone not opted in, without a teaser): no teaser anywhere
-    expect(teaserOn(6, null, null)).toBeNull()
-  })
-  it("the sheep's click folds its card's teaser out and back", () => {
-    expect(toggledTeaser(6, null)).toEqual({ at: 6, shown: true })
-    expect(toggledTeaser(6, { at: 6, shown: true })).toEqual({ at: 6, shown: false })
-    expect(toggledTeaser(6, { at: 6, shown: false })).toEqual({ at: 6, shown: true })
-    // one that was left on another card starts over here
-    expect(toggledTeaser(7, { at: 6, shown: true })).toEqual({ at: 7, shown: true })
+  // the card the address names: its speech bubble button, its "… more" or a link brought the sheep
+  it("stands on the card it was brought to, else at rest", () => {
+    expect(sheepCard([1, 2, 3], null)).toBe(2)
+    expect(sheepCard([1, 2, 3], 3)).toBe(3)
+    expect(sheepCard([1, 2, 3], 1)).toBe(1)
   })
 
-  it("on load: nothing without cards", () => {
-    expect(onLoad([], true)).toBeNull()
-  })
-  it("on load: the bottom-most card with an interpretation opens it", () => {
-    const cards = [
-      { id: 1, hasReading: true },
-      { id: 2, hasReading: false },
-      { id: 3, hasReading: true },
-      { id: 4, hasReading: false },
-    ]
-    expect(onLoad(cards, true)).toEqual({ sheepAt: 3, open: "reading" })
-  })
-  it("on load: no interpretation anywhere, the teaser on the resting card", () => {
-    const none = [5, 6, 7].map((id) => ({ id, hasReading: false }))
-    expect(onLoad(none, true)).toEqual({ sheepAt: 6, open: "teaser" })
-    expect(onLoad([{ id: 5, hasReading: false }], true)).toEqual({ sheepAt: 5, open: "teaser" })
-  })
-  it("on load, not opted in: the teaser on the resting card, saved interpretations or not", () => {
-    const cards = [5, 6, 7].map((id) => ({ id, hasReading: true }))
-    expect(onLoad(cards, false)).toEqual({ sheepAt: 6, open: "teaser" })
+  it("a card that is not on the page is no place to stand", () => {
+    // a link to a card that is not here (another page, a deleted dream, a slug): rest
+    expect(sheepCard([1, 2, 3], 9)).toBe(2)
+    expect(sheepCard([1, 2, 3], NaN)).toBe(2)
   })
 
-  describe("sheepSymbols", () => {
-    const page = [
-      { id: 1, builtIn: true },
-      { id: 2, builtIn: false },
-      { id: 3, builtIn: true },
-    ]
-    it("stands among the user's own symbols", () => {
-      expect(sheepSymbols(page, 4)).toEqual([{ id: 2, builtIn: false }])
+  // The address names a card by the very text a card link is made of (cardLink.ts): what
+  // expands a card and what brings the sheep have to be the same card, or none
+  it("the card the address names is the one whose id is written exactly so", () => {
+    expect(namedCard([1, 2, 3], "3")).toBe(3)
+    expect(namedCard([1, 2, 3], null)).toBeNull()
+    // not on this page of the list, or no card's name at all (a slug)
+    expect(namedCard([1, 2, 3], "9")).toBeNull()
+    expect(namedCard([1, 2, 3], "about")).toBeNull()
+    // a number to Number(), and nobody's link: no card expands for it, so the sheep rests
+    for (const other of ["0x3", "3.0", "03", "3e0", "+3"])
+      expect(namedCard([1, 2, 3], other), other).toBeNull()
+  })
+
+  it("no cards, no sheep", () => {
+    expect(sheepCard([], null)).toBeNull()
+    expect(sheepCard([], 2)).toBeNull()
+  })
+})
+
+// A hand-written page (the FAQ, the Privacy Policy, the Terms of Service, the blog index), seen
+// from one of its cards: a card with a sheep under it is the wide one, as in a list (maintainer,
+// 2026-12-11)
+describe("cardSheep", () => {
+  const card = { linked: false, elsewhere: false, spot: false, tour: false, line: false }
+
+  it("a card that is neither linked nor the sheep's spot has no sheep and is not wide", () => {
+    for (const tour of [false, true])
+      expect(cardSheep({ ...card, tour, elsewhere: tour })).toEqual({
+        brought: false,
+        rests: false,
+        wide: false,
+      })
+  })
+
+  it("the sheep's usual spot is wide for as long as a sheep stands there", () => {
+    // the tour's sheep, with or without a line written for the spot
+    expect(cardSheep({ ...card, spot: true, tour: true })).toEqual({
+      brought: false,
+      rests: true,
+      wide: true,
     })
-    it("with not a single symbol of the user's own, any card of the page will do", () => {
-      const builtIns = page.filter((symbol) => symbol.builtIn)
-      expect(sheepSymbols(builtIns, 0)).toEqual(builtIns)
+    // a logged-out visitor (and anyone offline) sees the spot's own line
+    expect(cardSheep({ ...card, spot: true, line: true }).wide).toBe(true)
+    // no line, no tour: no sheep is drawn there (a page of the blog index without the Patreon
+    // post), so the card is like any other
+    expect(cardSheep({ ...card, spot: true })).toEqual({ brought: false, rests: true, wide: false })
+  })
+
+  it("a link takes the tour's sheep to the card it names, and the spot it left is not wide", () => {
+    expect(cardSheep({ ...card, linked: true, tour: true })).toEqual({
+      brought: true,
+      rests: false,
+      wide: true,
     })
-    it("does not guess when the count is unknown (an older offline copy)", () => {
-      expect(sheepSymbols(page, undefined)).toEqual([{ id: 2, builtIn: false }])
-      expect(sheepSymbols([{ id: 1, builtIn: true }], undefined)).toEqual([])
+    expect(cardSheep({ ...card, spot: true, line: true, tour: true, elsewhere: true })).toEqual({
+      brought: false,
+      rests: false,
+      wide: false,
+    })
+  })
+
+  it("a link to the spot's own card: one sheep, the one the link brought", () => {
+    expect(cardSheep({ ...card, linked: true, spot: true, line: true, tour: true })).toEqual({
+      brought: true,
+      rests: false,
+      wide: true,
+    })
+  })
+
+  it("a logged-out visitor's sheep never moves: a linked card is wide, and so is the spot", () => {
+    expect(cardSheep({ ...card, linked: true })).toEqual({
+      brought: false,
+      rests: false,
+      wide: true,
+    })
+    expect(cardSheep({ ...card, spot: true, line: true, elsewhere: true })).toEqual({
+      brought: false,
+      rests: true,
+      wide: true,
+    })
+    expect(cardSheep({ ...card, linked: true, spot: true, line: true })).toEqual({
+      brought: false,
+      rests: true,
+      wide: true,
     })
   })
 })

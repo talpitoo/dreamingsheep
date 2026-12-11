@@ -7,7 +7,6 @@ import type createSymbolResolver from "src/symbols/mutations/createSymbol"
 import type updateSymbolResolver from "src/symbols/mutations/updateSymbol"
 import type deleteSymbolResolver from "src/symbols/mutations/deleteSymbol"
 import type interpretSymbolResolver from "src/symbols/mutations/interpretSymbol"
-import type forgetSymbolInterpretationResolver from "src/symbols/mutations/forgetSymbolInterpretation"
 import { rpcMutation, rpcQuery } from "src/core/rpc-client"
 
 export const getSymbol = rpcQuery<typeof getSymbolResolver>("getSymbol")
@@ -22,6 +21,3 @@ export const createSymbol = rpcMutation<typeof createSymbolResolver>("createSymb
 export const updateSymbol = rpcMutation<typeof updateSymbolResolver>("updateSymbol")
 export const deleteSymbol = rpcMutation<typeof deleteSymbolResolver>("deleteSymbol")
 export const interpretSymbol = rpcMutation<typeof interpretSymbolResolver>("interpretSymbol")
-export const forgetSymbolInterpretation = rpcMutation<typeof forgetSymbolInterpretationResolver>(
-  "forgetSymbolInterpretation"
-)

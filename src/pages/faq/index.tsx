@@ -5,22 +5,14 @@ import { AppPage as BlitzPage } from "src/core/types"
 import { Routes } from "src/routes"
 import { Fragment, Suspense } from "react"
 import Layout from "src/core/layouts/Layout"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  Container,
-  Grid,
-  Typography,
-  Button,
-  Box,
-} from "@mui/material"
+import { CardContent, CardHeader, Container, Grid, Typography, Button, Box } from "@mui/material"
+import { isCardOf } from "src/core/cards"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
-import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { FAQ_SHEEP } from "src/electricSheep/copy"
 import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 
@@ -61,7 +53,7 @@ const FaqPage: BlitzPage = () => {
           <Grid item md={8}>
             <PageTitle image={titleFaq} text="FAQ" width={68} height={55} />
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="who" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Who?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -74,9 +66,9 @@ const FaqPage: BlitzPage = () => {
                   <span className="lucidicon-mushroom"></span>.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="what" className="bg-mui-secondary-light mb-4">
               <CardHeader title="What?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -89,25 +81,25 @@ const FaqPage: BlitzPage = () => {
                   <span className="lucidicon-unicorn"></span> and others.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="where" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Where?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">In your web browser on any of your devices.</Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="when" className="bg-mui-secondary-light mb-4">
               <CardHeader title="When?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
                   Right after you awaken while your memories are fresh.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="why" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Why?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -115,9 +107,9 @@ const FaqPage: BlitzPage = () => {
                   <span className="lucidicon-superhero"></span> flying.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="how" className="bg-mui-secondary-light mb-4">
               <CardHeader title="How?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -125,9 +117,9 @@ const FaqPage: BlitzPage = () => {
                   dreams! <span className="lucidicon-zzz"></span>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="who-can-read-my-dreams" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Who can read my dreams?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -138,11 +130,14 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
-                  the dream or symbol you ask it to read is sent to Claude, Anthropic&apos;s AI, to
-                  be read (for a symbol, together with the most recent dreams tagged with it), plus
-                  a few numbers from your journal: how many dreams it holds and how many of them
-                  carry each symbol. Never your email or username, and never without your click. The
-                  full list is in the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  you agree that anything in your dream journal can be sent to Claude,
+                  Anthropic&apos;s AI, to be read. Click &quot;interpret this dream&quot; or
+                  &quot;interpret this symbol&quot; in the sheep&apos;s bubble, and that one is sent
+                  (a symbol together with the most recent dreams tagged with it). Type to the sheep,
+                  and what you type is sent with the conversation so far, the page in front of you,
+                  your symbols, your journal&apos;s numbers and your most recent dreams. Never your
+                  email or username, and never without your click or your message. The full list is
+                  in the <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Box className="ratio ratio-16x9">
                   <iframe
@@ -165,9 +160,9 @@ const FaqPage: BlitzPage = () => {
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="who-can-see-my-symbols" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="Can someone see the symbols I created?"
                 className="pb-0"
@@ -176,9 +171,9 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">No one.</Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="public-stats" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="What about the stats about unicorns on the landing page. Aren't those public?"
                 className="pb-0"
@@ -191,9 +186,9 @@ const FaqPage: BlitzPage = () => {
                   you). Your personal creations remain private.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="use-cases" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="Where can i learn more about various use cases?"
                 className="pb-0"
@@ -208,9 +203,9 @@ const FaqPage: BlitzPage = () => {
                   .
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="images" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i attach images to dreams?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -222,9 +217,9 @@ const FaqPage: BlitzPage = () => {
                   .
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="missing-symbol-or-type" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="What if a symbol or dream type is missing?"
                 className="pb-0"
@@ -238,9 +233,9 @@ const FaqPage: BlitzPage = () => {
                   experiences with a custom symbol and filter by them in Search and Stats.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="phone" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="How can i use dreamingsheep on my phone?"
                 className="pb-0"
@@ -259,9 +254,9 @@ const FaqPage: BlitzPage = () => {
                   .
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="patterns" className="bg-mui-secondary-light mb-4">
               <CardHeader
                 title="How do i analyze my dream patterns?"
                 className="pb-0"
@@ -278,33 +273,51 @@ const FaqPage: BlitzPage = () => {
                   . What it all means is left to your intuition.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            {/* the sheep's usual spot is under this card. A public page: text and the button's
+                own icon, nothing about the visitor, no link. Logged in it gives the tour from
+                here (a click: the next tip), unless a link has moved it to another card */}
+            <LinkedCard
+              id="electric-sheep"
+              className="bg-mui-secondary-light mb-4"
+              rests={{
+                isCard: isCardOf("faq"),
+                className: "mb-4",
+                first: (
+                  <Typography variant="body2">
+                    <AroundSpeechBubble copy={FAQ_SHEEP} />
+                  </Typography>
+                ),
+              }}
+            >
               <CardHeader title="What is the electric sheep?" className="pb-0" component="h2" />
               <CardContent>
-                <Typography variant="body1">
-                  A dream oracle: an AI that interprets a dream or one of your own symbols, but only
-                  when you ask it to. It is off until you opt in on the Settings page, and it is for
-                  dreamers aged 18 or older: its AI provider&apos;s terms ask for extra safeguards
-                  for anyone younger. What is sent, and to whom, is in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Its interpretations
-                  are saved next to the dream or symbol, and you can ask it to forget them. More in{" "}
+                <Typography variant="body1" className="mb-4">
+                  Your dream copilot, not an oracle: an AI that interprets a dream or one of your
+                  own symbols when you ask it to, and answers your questions, with links into your
+                  own journal. To answer, it gets your journal along with your message: the page in
+                  front of you, your symbols, the journal&apos;s numbers and your most recent
+                  dreams. It is off until you opt in on the Settings page, and it is for dreamers
+                  aged 18 or older: its AI provider&apos;s terms ask for extra safeguards for anyone
+                  younger. What is sent, and to whom, is in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Nothing it says is
+                  stored: the conversation lives in your browser tab and is forgotten when you go to
+                  another page (an answer whose link you follow comes along) or log out. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation
                   </Link>
                   .
                 </Typography>
+                <Typography variant="body1">
+                  Switched off, it is still around: once you are logged in, a sheep on every page
+                  hands out tips about the journal. Those are written by hand, and nothing is sent
+                  anywhere for them.
+                </Typography>
               </CardContent>
-            </Card>
-            {/* a public page: text and the button's own icon, nothing about the visitor, no link */}
-            <SheepSays className="mb-4">
-              <Typography variant="body2">
-                <AroundSpeechBubble copy={FAQ_SHEEP} />
-              </Typography>
-            </SheepSays>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="export" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -312,7 +325,7 @@ const FaqPage: BlitzPage = () => {
                   dreams, symbols and stats as a PDF, ready to print.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
             <p className="mt-4 text-right">
               <Link href="mailto:meh@dreamingsheep.net" passHref={true}>

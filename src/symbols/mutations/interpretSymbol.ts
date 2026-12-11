@@ -5,17 +5,14 @@ import db from "db"
 import { z } from "zod"
 import { assertElectricSheepOn } from "src/electricSheep/consent"
 import { consult } from "src/electricSheep/consult"
-import {
-  newInterpretation,
-  parseInterpretation,
-  type InterpretResult,
-} from "src/electricSheep/interpretation"
+import type { InterpretResult } from "src/electricSheep/interpretation"
 import {
   buildSymbolPrompt,
   MAX_SYMBOL_DREAMS,
   MIN_SYMBOL_DREAMS,
   SYSTEM_PROMPT,
 } from "src/electricSheep/prompts"
+import { mentionsIn } from "src/electricSheep/symbolMentions"
 
 const InterpretSymbol = z.object({
   id: z.number(),
@@ -32,10 +29,6 @@ export default resolver.pipe(
     // only the user's own creations: a built-in or another user's symbol is a 404
     const symbol = await db.symbol.findFirst({ where: { id, authorId: userId, builtIn: false } })
     if (!symbol) throw new NotFoundError()
-
-    // a symbol is read once: asking again returns the saved reading, nothing is sent
-    const saved = parseInterpretation(symbol.interpretation)
-    if (saved) return { ok: true, interpretation: saved }
 
     // only this user's own dreams are counted and read
     const tagged = { userId, symbols: { some: { id } } }
@@ -62,11 +55,12 @@ export default resolver.pipe(
     )
     if (!answer.ok) return answer
 
-    const interpretation = newInterpretation(answer.text, answer.model, built.partial)
-    await db.symbol.updateMany({
-      where: { id, authorId: userId, builtIn: false },
-      data: { interpretation },
-    })
-    return { ok: true, interpretation }
+    // nothing is saved: the answer goes to the tab that asked, and every ask is a new one
+    return {
+      ok: true,
+      text: answer.text,
+      partial: built.partial,
+      mentions: await mentionsIn(userId, answer.text),
+    }
   }
 )

@@ -17,12 +17,14 @@ import {
   Typography,
 } from "@mui/material"
 import classnames from "src/utils/classnames"
+import { EXPANDED } from "src/core/cardLink"
+import { useLinkedCard } from "src/core/hooks/useLinkedCard"
+import { MoreLess } from "src/core/components/MoreLess"
 import { Dream, DreamTime, DreamType, RecallTime, Symbol } from "db"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { DreamForm, FORM_ERROR } from "./DreamForm"
 import { updateDream } from "src/dreams/client"
 import { deleteDream } from "src/dreams/client"
-import { forgetDreamInterpretation, interpretDream } from "src/dreams/client"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import {
@@ -34,15 +36,13 @@ import {
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { DateTime } from "luxon"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
-import { useCurrentUser } from "src/core/hooks/useCurrentUser"
-import { interpretationText } from "src/electricSheep/interpretation"
 import {
+  useSheepCardFold,
   useSheepPlacement,
   type SheepCardProps,
 } from "src/electricSheep/components/useSheepPlacement"
-import { Teaser } from "src/electricSheep/components/Teaser"
-import { useInterpretation } from "src/electricSheep/components/useInterpretation"
-import { InterpretButton } from "src/electricSheep/components/InterpretButton"
+import { TipLine, TipSheep } from "src/electricSheep/components/TipSheep"
+import { SpeechBubbleButton } from "src/electricSheep/components/SpeechBubbleButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
 
@@ -98,20 +98,41 @@ interface DreamItemProps {
   onAfterUpdate: () => void
   edit?: boolean
   onChangeEdit?: (dreamId: number | null) => void
-  sheepOn: boolean // the user's electric sheep flag
-  sheepCard: SheepCardProps // where the list's one sheep stands, and what opened on load
+  sheepCard: SheepCardProps // where the list's one sheep stands, and its conversation
 }
 
-const DreamItem = ({
-  dream,
-  onAfterUpdate,
-  edit,
-  onChangeEdit,
-  sheepOn,
-  sheepCard,
-}: DreamItemProps) => {
+// what "… more" needs after a last word before it has been measured: about its own width
+const MORE_ROOM = 56
+
+// Where a cut text's last line that shows ends, from the text's left edge: the right end of the
+// last word on it, or 0 when that line is an empty one (a blank line in the dream: the cut's
+// ellipsis stands at its start). null when nothing can be measured. The lines the cut hides are
+// still laid out, below the box: they are not counted.
+function lastLineEnd(text: HTMLElement): number | null {
+  const box = text.getBoundingClientRect()
+  const lineHeight = parseFloat(getComputedStyle(text).lineHeight)
+  if (!(lineHeight > 0)) return null
+  const range = document.createRange()
+  range.selectNodeContents(text)
+  let right: number | null = null
+  for (const line of Array.from(range.getClientRects())) {
+    // only what is drawn on the last line that shows
+    if (line.width === 0 || line.bottom > box.bottom + 1) continue
+    if (line.bottom <= box.bottom - lineHeight / 2) continue
+    if (line.right > (right ?? -Infinity)) right = line.right
+  }
+  return right === null ? 0 : Math.max(0, right - box.left)
+}
+
+const DreamItem = ({ dream, onAfterUpdate, edit, onChangeEdit, sheepCard }: DreamItemProps) => {
   const router = useRouter()
-  const dreamRef = useRef<null | HTMLDivElement>(null)
+  // A link to this card (`?id=`), its own "… more" or its speech bubble button: shown wide, never
+  // opened for editing. So is the card the list's sheep stands on. A wide card shows its whole
+  // text until its own "less" folds it again: the text only, the card stays wide and the sheep
+  // stays where it is (useSheepCardFold).
+  const link = useLinkedCard(dream.id)
+  const fold = useSheepCardFold(link, sheepCard.hasSheep, sheepCard.copilot.forget)
+  const { wide, shown: expanded } = fold
   const isDreamPage = Routes.DreamsPage().pathname === router.pathname
   const [formValues, setFormValues] = useState<any>(dream)
   const online = useOnlineStatus()
@@ -119,28 +140,9 @@ const DreamItem = ({
   const [updateDreamMutation, { isLoading: isUpdateDreamLoading }] = useMutation(updateDream)
   const [deleteDreamMutation] = useMutation(deleteDream)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
-  // offline the electric sheep is not there at all, saved readings included
-  const sheep = useInterpretation({
-    id: dream.id,
-    stored: dream.interpretation,
-    enabled: sheepOn && online && !isEdit,
-    interpret: interpretDream,
-    forget: forgetDreamInterpretation,
-    onChanged: onAfterUpdate,
-    onCalled: sheepCard.onCalled,
-    lastOpened: sheepCard.lastOpened,
-    openOnLoad: sheepCard.openOnLoad,
-  })
-  // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
-  // card's own, it folds the teaser out and back. Never a way to ask
-  const onSheepClick =
-    sheep.mode === "asking"
-      ? undefined // it thinks: nothing to show or hide yet, and the ask cannot be taken back
-      : sheep.mode === "toggle" || sheep.open
-      ? sheep.onSheepClick
-      : sheepCard.teaser !== null
-      ? sheepCard.onToggleTeaser
-      : undefined
+  // the speech bubble button, for those who opted in (offline the electric sheep is not there
+  // at all): it brings the sheep to this dream and sends nothing
+  const { copilot } = sheepCard
 
   function changeEdit(e: boolean) {
     setFormValues(dream)
@@ -148,14 +150,41 @@ const DreamItem = ({
     setEdit(e)
   }
 
+  // Off the dreams page a description is cut to three lines: "more" only where it really is,
+  // and where the text ends. A third line that stops midway (a line break in the dream) has
+  // "… more" right after its last word; only a full one has it at the right edge. `moreAt` is
+  // that last word's end, from the text's left edge; null for the right edge. Measured again
+  // when the card's width changes: the lines break elsewhere.
+  const descriptionRef = useRef<HTMLElement | null>(null)
+  const moreRef = useRef<HTMLButtonElement | null>(null)
+  const [isCut, setCut] = useState(false)
+  // the whole text is more than the three lines a folded card shows: there is something to fold
+  const [isLong, setLong] = useState(false)
+  const [moreAt, setMoreAt] = useState<number | null>(null)
   useEffect(() => {
-    const id = Number(router.query.id) || undefined
-    if (id && id === dream.id) {
-      changeEdit(true)
-      dreamRef?.current?.scrollIntoView({ behavior: "smooth" })
+    const text = descriptionRef.current
+    if (!text) return
+    const measure = () => {
+      const cut = text.scrollHeight > text.clientHeight + 1
+      setCut(cut)
+      const lineHeight = parseFloat(getComputedStyle(text).lineHeight)
+      setLong(lineHeight > 0 && text.scrollHeight > 3 * lineHeight + 1)
+      const end = cut ? lastLineEnd(text) : null
+      // Room for "… more" itself after the word: without it, the right edge as before. Its
+      // words only: at the right edge it carries a padding to fade in over, which it would not
+      // have after the word (counted in, a card that grew wider would keep it at the edge).
+      const more = moreRef.current
+      const room = more
+        ? more.offsetWidth - (parseFloat(getComputedStyle(more).paddingLeft) || 0)
+        : MORE_ROOM
+      setMoreAt(end !== null && end + room <= text.clientWidth ? end : null)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dream.id, router.query.id])
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(text)
+    return () => observer.disconnect()
+  }, [dream.description, expanded, isEdit])
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -165,16 +194,21 @@ const DreamItem = ({
 
   return (
     <Fragment key={dream.id}>
-      <Grid item ref={dreamRef} xs={12}>
+      <Grid item ref={link.ref} xs={12}>
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
-        <div className="relative">
-          {sheepCard.hasSheep && !isEdit && (
-            <ElectricSheep className="w-1/4" onClick={onSheepClick} />
+        <div className="relative" data-card-expanded={expanded && !isEdit ? "" : undefined}>
+          {sheepCard.hasSheep && (
+            // its card is expanded, or being edited: either reaches 16px into the margin the
+            // sheep stands in. It stays through an edit: the card does not move, nor does it
+            <ElectricSheep className="w-1/4 md:mr-4" onClick={sheepCard.onSheepClick} />
           )}
           <Card
-            className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
-              !isEdit ? "bg-mui-secondary-light" : "-mx-4"
-            }`}
+            // expanded it is as wide as in edit mode and stays grey: white is edit mode's
+            className={classnames(
+              "transition-margin translate-x-0 translate-y-0 transform-gpu",
+              !isEdit && "bg-mui-secondary-light",
+              (isEdit || wide) && EXPANDED
+            )}
           >
             {!isEdit && true && (
               <>
@@ -212,13 +246,45 @@ const DreamItem = ({
             )}
             {!isEdit && false && <CardHeader title={dream.title} className="pb-0" component="h2" />}
             {!isEdit && (
-              <CardContent>
+              <CardContent className="relative">
                 <Typography
+                  ref={descriptionRef}
                   variant="body1"
-                  className={isDreamPage ? "pre-wrap" : "pre-wrap line-clamp"}
+                  className={classnames("pre-wrap", !isDreamPage && !expanded && "line-clamp")}
                 >
                   {dream.description}
+                  {/* "less" ends the text it folds, on its last line. Under the sheep only where
+                      there is text to fold (the card stays wide there); without a sheep it
+                      takes the card's name out of the address, as before */}
+                  {!isDreamPage && expanded && (sheepCard.hasSheep ? isLong : link.linked) && (
+                    <>
+                      {" "}
+                      <MoreLess expanded onMore={fold.more} onLess={fold.less} />
+                    </>
+                  )}
                 </Typography>
+                {/* "… more" takes the place of the cut's own ellipsis, at the end of the third
+                    line: laid over it, fading in from the card's grey */}
+                {!isDreamPage && !expanded && isCut && (
+                  <MoreLess
+                    ref={moreRef}
+                    expanded={false}
+                    onMore={fold.more}
+                    onLess={fold.less}
+                    // after the last word it covers the cut's ellipsis with its own; at the
+                    // right edge it fades in over the end of a full line. Both as a background
+                    // image: the button's own transparent background colour would win over
+                    // another colour utility
+                    className={classnames(
+                      "absolute bottom-4 leading-6",
+                      moreAt === null
+                        ? "right-4 pl-8 [background-image:linear-gradient(to_right,transparent,var(--color-mui-secondary-light)_1.5rem)]"
+                        : "[background-image:linear-gradient(var(--color-mui-secondary-light),var(--color-mui-secondary-light))]"
+                    )}
+                    // the text starts at the card's own 16px padding
+                    style={moreAt === null ? undefined : { left: moreAt + 16 }}
+                  />
+                )}
               </CardContent>
             )}
             {isEdit && (
@@ -305,19 +371,18 @@ const DreamItem = ({
                       </Button>
                     </Fragment>
                   )}
-                  {!isEdit && (
-                    <InterpretButton
-                      className="ml-4"
-                      mode={sheep.mode}
-                      open={sheep.open}
-                      onClick={sheep.onButtonClick}
-                    />
+                  {!isEdit && copilot.enabled && (
+                    <SpeechBubbleButton className="ml-4" onClick={fold.call} />
                   )}
                   {!isEdit && (
                     <LabeledIconButton
                       color="primary"
                       label="edit dream"
-                      onClick={() => changeEdit(true)}
+                      // the sheep comes over to the card that is opened (useSheepCardFold)
+                      onClick={() => {
+                        fold.edit()
+                        changeEdit(true)
+                      }}
                       className="ml-4"
                     >
                       <span className="lucidicon-pencil"></span>
@@ -329,18 +394,15 @@ const DreamItem = ({
           </Card>
         </div>
         {/* under the card: from md up under the standing sheep, below md with it hanging over */}
-        <InterpretationBubble
-          kind="dream"
-          gap={16}
-          onSheepClick={onSheepClick}
-          teaser={sheepCard.teaser && !isEdit ? <Teaser kind="dream" optedIn={sheepOn} /> : null}
-          open={sheep.open}
-          waiting={sheep.waiting}
-          reading={sheep.reading}
-          partial={sheep.partial}
-          silence={sheep.silence}
-          onForget={sheep.onForget}
-        />
+        {sheepCard.hasSheep && (
+          <InterpretationBubble
+            gap={16}
+            onSheepClick={sheepCard.onSheepClick}
+            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} tour />}
+            offer={sheepCard.called ? { about: { kind: "dream", id: dream.id } } : null}
+            copilot={copilot}
+          />
+        )}
       </Grid>
       <DeletionConfirmationDialog
         open={deleteDialogVisibility}
@@ -372,9 +434,10 @@ export interface DreamListProps {
   itemPerPage?: number
   onPageChange?: (_, page: number) => void
   noDreamMessage: string
-  // the day (and query) of the dreams page while the rows are its own: what opens on load is
-  // decided once per key. Search passes none: nothing opens, the sheep rests
-  loadKey?: string
+  // The sheep of an empty list stands on the "no dreams" card, with a tip. A line of its own
+  // shows first (the dreams page's welcome on an empty journal); `firstKey` names it, so it shows
+  // again when it changes. null: no sheep yet (the dreams page, while a welcome may still come)
+  emptySheep?: { first?: ReactNode; firstKey?: string } | null
 }
 
 export const DreamList = ({
@@ -386,22 +449,11 @@ export const DreamList = ({
   itemPerPage,
   onPageChange,
   noDreamMessage,
-  loadKey,
+  emptySheep,
 }: DreamListProps) => {
   const [editDreamId, setEditDreamId] = useState<number | null>(null)
-  const user = useCurrentUser()
-  const online = useOnlineStatus()
-  const sheepOn = !!user?.electricSheep
-  // one sheep per list, offline none at all
-  const sheepCardProps = useSheepPlacement({
-    cards: dreams.map((d) => ({
-      id: d.id,
-      hasReading: interpretationText(d.interpretation) !== null,
-    })),
-    optedIn: sheepOn,
-    online,
-    loadKey: isLoading ? undefined : loadKey,
-  })
+  // one sheep per list, with a tip or the conversation; offline none at all
+  const sheepCardProps = useSheepPlacement({ cards: dreams.map((d) => d.id), kind: "dream" })
   return (
     <Fragment>
       {isLoading && (
@@ -418,6 +470,10 @@ export const DreamList = ({
               </Typography>
             </Box>
           </Paper>
+          {/* an empty page has its sheep too, on the card that says so (16px under it) */}
+          {emptySheep !== null && (
+            <TipSheep className="mt-4" first={emptySheep?.first} firstKey={emptySheep?.firstKey} />
+          )}
         </Fragment>
       )}
       {count > 0 && !isLoading && (
@@ -433,7 +489,6 @@ export const DreamList = ({
                 onAfterUpdate={refetchList}
                 edit={editDreamId === dream.id}
                 onChangeEdit={(dreamId) => setEditDreamId(dreamId)}
-                sheepOn={sheepOn}
                 sheepCard={sheepCardProps(dream.id)}
               />
             ))}

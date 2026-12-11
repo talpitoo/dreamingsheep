@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, Page } from "puppeteer"
 import { BASE, bodyText, launchBrowser, login, newPage, setCheckboxSetting, sleep } from "./helpers"
+import { SETTINGS_LABEL } from "src/electricSheep/copy"
 
 // cross-page: flipping a Settings switch changes what the Stats page renders.
 // Whatever state the local DB is in, the original values are restored afterwards.
@@ -80,6 +81,26 @@ describe("settings drive the stats page", () => {
       )
     )
     expect(titles).not.toContain("sleep")
+  })
+
+  it("the electric sheep card's label is the consent text: typed messages, and nothing stored", async () => {
+    await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("#electric-sheep label", { timeout: 30_000 })
+    const label = await page.$eval("#electric-sheep label", (label) => ({
+      text: label.textContent ?? "",
+      bold: label.querySelector("strong")?.textContent ?? "",
+      links: [...label.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+    }))
+    expect(label.text).toBe(
+      `${SETTINGS_LABEL.before}${SETTINGS_LABEL.never}${SETTINGS_LABEL.after} More in the Privacy Policy.`
+    )
+    expect(label.text).toContain("your dream copilot")
+    expect(label.text).toContain("answers your questions")
+    expect(label.text).toContain("18 or older (our AI provider's terms ask for extra safeguards")
+    expect(label.text).not.toContain("speech bubble")
+    expect(label.text).not.toContain("saved next to")
+    expect(label.bold).toBe("Your email and username are never sent.")
+    expect(label.links).toEqual(["/privacy-policy"])
   })
 
   it("the Predefined symbols card says what they are for, and where your own are made", async () => {

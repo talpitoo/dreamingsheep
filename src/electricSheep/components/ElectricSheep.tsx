@@ -36,8 +36,8 @@ export interface ElectricSheepProps {
 // The sheep. On a card, standing, it is rendered as the card's sibling (MUI's Card clips its
 // overflow), inside the card's wrapper; hanging, the card's bubble renders it over itself. Both
 // poses can be in the page, CSS shows one (`data-electric-sheep` says which). On a card, clicking it
-// shows or hides what the card has to say (its interpretation, a shrug, the teaser): it never asks,
-// sending a dream stays a click on the card's labeled button. That button stays the control for
+// hides what the card has open (an answer, a shrug) or, with nothing open, shows the next tip: it
+// never asks, sending a dream stays a click on the card's labeled button. That button stays the control for
 // keyboards and screen readers: the sheep is aria-hidden and out of the tab order, a mouse
 // shortcut and not a second button.
 export function ElectricSheep({ pose = "standing", onClick, className }: ElectricSheepProps) {

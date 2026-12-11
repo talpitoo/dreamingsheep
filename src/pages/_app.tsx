@@ -27,6 +27,7 @@ import CustomErrorContainer from "src/core/components/CustomErrorContainer"
 import { AuthenticationError, AuthorizationError } from "src/core/errors"
 import { getQueryClient } from "src/core/rpc-client"
 import OfflineSupport from "src/core/offline/OfflineSupport"
+import ConversationPage from "src/electricSheep/components/ConversationPage"
 import { isBrowserOnline } from "src/core/offline/onlineStatus"
 import { readPublicDataFromCookie, useSession } from "src/auth/client"
 import { ErrorStatus } from "src/core/components/ErrorStatus"
@@ -92,6 +93,9 @@ export default function App({
                         so its query-cache hydration is done before a private page body first
                         renders; outside getLayout, so it is identical on every page */}
                     <OfflineSupport />
+                    {/* the chat with the electric sheep ends on any other page than its own, one
+                        without a sheep too: so here, once, and not with the sheep */}
+                    <ConversationPage />
                     {getLayout(
                       <AuthGuard Component={Component}>
                         <Component {...pageProps} />

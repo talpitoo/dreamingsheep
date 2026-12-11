@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DreamTime, DreamType, RecallTime } from "db"
 import { buildDreamSearchWhere, parseDreamSearchQuery } from "./buildDreamSearchWhere"
+import { resolveRangeBounds } from "src/stats/helpers/range"
 
 describe("buildDreamSearchWhere", () => {
   it("builds only the keyword clause for empty values (no phantom filters)", () => {
@@ -93,5 +94,50 @@ describe("parseDreamSearchQuery", () => {
     const values = parseDreamSearchQuery({ mood: "abc", symbols: "1,oops" })
     expect(values.mood).toEqual([NaN])
     expect(values.symbolIds).toEqual([1, NaN])
+  })
+})
+
+describe("the range of a search", () => {
+  const NOW = new Date("2026-12-10T10:00:00.000Z")
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("no range searches everything", () => {
+    expect(JSON.stringify(buildDreamSearchWhere({}))).not.toContain("dreamAt")
+    expect(JSON.stringify(buildDreamSearchWhere({ range: "all" }))).not.toContain("dreamAt")
+    expect(JSON.stringify(buildDreamSearchWhere(parseDreamSearchQuery({ q: "x" })))).not.toContain(
+      "dreamAt"
+    )
+  })
+
+  it("a range bounds dreamAt exactly as Stats does", () => {
+    const where = buildDreamSearchWhere({ range: "week" }) as any
+    expect(where.AND).toContainEqual({ dreamAt: resolveRangeBounds("week") })
+    const custom = { from: "2026-11-01", to: "2026-11-30" }
+    expect((buildDreamSearchWhere({ range: "custom", custom }) as any).AND).toContainEqual({
+      dreamAt: resolveRangeBounds("custom", custom),
+    })
+  })
+
+  it("reads the range from the address, beside the other filters", () => {
+    expect(parseDreamSearchQuery({ q: "x", range: "month" })).toMatchObject({
+      q: "x",
+      range: "month",
+    })
+    expect(
+      parseDreamSearchQuery({ range: "custom", from: "2026-11-01", to: "2026-11-30" })
+    ).toMatchObject({ range: "custom", custom: { from: "2026-11-01", to: "2026-11-30" } })
+  })
+
+  it("a range it cannot use is left out, not guessed", () => {
+    const values = parseDreamSearchQuery({ range: "fortnight", from: "x" })
+    expect(values.range).toBeUndefined()
+    expect(values.custom).toBeUndefined()
+    expect(JSON.stringify(buildDreamSearchWhere(values))).not.toContain("dreamAt")
   })
 })

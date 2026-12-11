@@ -1,13 +1,15 @@
 import SymbolName from "src/symbols/components/SymbolName"
 import Link from "next/link"
 import Image from "next/image"
-import { useRouter } from "next/router"
 import { useMutation } from "src/core/rpc-client"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { Routes } from "src/routes"
 import type { SymbolWithUsage } from "src/symbols/queries/getSymbolsWithUsage"
 import classnames from "src/utils/classnames"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { EXPANDED } from "src/core/cardLink"
+import { useLinkedCard } from "src/core/hooks/useLinkedCard"
+import { MoreLess } from "src/core/components/MoreLess"
+import { Fragment, ReactNode, useEffect, useState } from "react"
 import {
   Box,
   Button,
@@ -31,81 +33,99 @@ import { loader } from "src/utils/loader"
 import { deleteFile, uploadFile } from "src/core/components/FileUpload/hooks"
 import { Config } from "src/config"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
-import { forgetSymbolInterpretation, interpretSymbol } from "src/symbols/client"
-import { useInterpretation } from "src/electricSheep/components/useInterpretation"
-import { InterpretButton } from "src/electricSheep/components/InterpretButton"
+import { SpeechBubbleButton } from "src/electricSheep/components/SpeechBubbleButton"
 import { InterpretationBubble } from "src/electricSheep/components/InterpretationBubble"
 import { ElectricSheep } from "src/electricSheep/components/ElectricSheep"
-import { Teaser } from "src/electricSheep/components/Teaser"
-import type { SheepCardProps } from "src/electricSheep/components/useSheepPlacement"
+import { TipLine } from "src/electricSheep/components/TipSheep"
+import {
+  useSheepCardFold,
+  type SheepCardProps,
+} from "src/electricSheep/components/useSheepPlacement"
 
 interface SymbolCardProps {
   symbol: SymbolWithUsage
   onAfterUpdate: () => void
   edit?: boolean
   onChangeEdit?: (symbolId: number | null) => void
-  sheepOn: boolean // the user's electric sheep flag
-  sheepCard: SheepCardProps // where the list's one sheep stands, and what opened on load
+  sheepCard: SheepCardProps // where the list's one sheep stands, and its conversation
+}
+
+// How often the symbol was dreamt, and on which dreams: under its form in edit mode, and on the
+// expanded card, where it can be read without opening the form. `end` is what closes the list on
+// the line of its last dream: the "less" of a symbol without a note
+function SymbolDreams({
+  symbol,
+  className,
+  end,
+}: {
+  symbol: SymbolWithUsage
+  className?: string
+  end?: ReactNode
+}) {
+  return (
+    <Fragment>
+      <Typography variant="body1" className={className}>
+        {Number(symbol.occurrences)} {symbol.occurrences === 1 ? "occurrence" : "occurrences"}
+      </Typography>
+      <List>
+        {symbol.dreams
+          .map((dream) => (
+            <ListItem key={dream.id} className="p-0 inline">
+              <Link
+                href={Routes.DreamsPage({
+                  date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
+                  id: dream.id,
+                })}
+              >
+                {dream.title}
+              </Link>
+            </ListItem>
+          ))
+          .reduce((arr, el, index, collection) => {
+            return [...arr, el, ...(index < collection.length - 1 ? [", "] : [])]
+          }, [])}
+        {end && (
+          <>
+            {" "}
+            <ListItem className="p-0 inline">{end}</ListItem>
+          </>
+        )}
+      </List>
+    </Fragment>
+  )
 }
 
 const SymbolCard = (props: SymbolCardProps) => {
-  const router = useRouter()
-  const symbolRef = useRef<null | HTMLDivElement>(null)
-  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepOn, sheepCard } = props
+  const { symbol, onAfterUpdate, edit, onChangeEdit, sheepCard } = props
+  // A link to this card (`?id=`), its own "… more" or its speech bubble button: shown wide, never
+  // opened for editing. So is the card the list's sheep stands on. A wide card shows its whole
+  // note and its dreams until its own "less" folds them away again: the card stays wide and the
+  // sheep stays where it is (useSheepCardFold).
+  const link = useLinkedCard(symbol.id)
+  const fold = useSheepCardFold(link, sheepCard.hasSheep, sheepCard.copilot.forget)
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)
   const [deleteSymbolMutation] = useMutation(deleteSymbol)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [pictureFile, setPictureFile] = useState<File | null | undefined>(null)
-  // set while ?id= is what opened this card, so that clearing ?id= can close it again — and only
-  // it, never a card the user opened by hand
-  const openedByDeepLink = useRef(false)
-  // only the user's own symbols are read; offline the electric sheep is not there at all, saved
-  // readings included
-  const sheep = useInterpretation({
-    id: symbol.id,
-    stored: symbol.interpretation,
-    enabled: sheepOn && online && !symbol.builtIn && !isEdit,
-    interpret: interpretSymbol,
-    forget: forgetSymbolInterpretation,
-    onChanged: onAfterUpdate,
-    onCalled: sheepCard.onCalled,
-    lastOpened: sheepCard.lastOpened,
-    openOnLoad: sheepCard.openOnLoad,
-  })
-  // the sheep shows or hides what its card has (an interpretation, a shrug); with nothing of the
-  // card's own, it folds the teaser out and back. Never a way to ask
-  const onSheepClick =
-    sheep.mode === "asking"
-      ? undefined // it thinks: nothing to show or hide yet, and the ask cannot be taken back
-      : sheep.mode === "toggle" || sheep.open
-      ? sheep.onSheepClick
-      : sheepCard.teaser !== null
-      ? sheepCard.onToggleTeaser
-      : undefined
+  // the speech bubble button, for those who opted in (offline the electric sheep is not there
+  // at all): it brings the sheep to this symbol and sends nothing. A built-in symbol has it too:
+  // the sheep can talk about it, only the interpretation is for the user's own symbols
+  const { copilot } = sheepCard
 
   function changeEdit(e: boolean) {
     onChangeEdit?.(e ? symbol.id : null)
     setEdit(e)
   }
 
-  useEffect(() => {
-    const id = Number(router.query.id) || undefined
-    if (id && id === symbol.id) {
-      openedByDeepLink.current = true
-      changeEdit(true)
-      symbolRef?.current?.scrollIntoView({ behavior: "smooth" })
-    } else if (openedByDeepLink.current) {
-      // the deep link is gone (the sheep, or the "custom only" filter, reset the section). On any
-      // other page the card would unmount and take its state with it, but a symbol that sits on
-      // page 1 stays mounted — and this effect only ever opened a card, so it stayed open with
-      // nothing left in the URL to explain why
-      openedByDeepLink.current = false
-      changeEdit(false)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol.id, router.query.id])
+  // what a resting card cuts or leaves out, and an expanded one shows: the note beyond its one
+  // line, and the dreams the symbol is on
+  const hasMore = !!symbol.description || Number(symbol.occurrences) > 0
+  const { wide } = fold
+  const expanded = fold.shown && !isEdit
+  // "less" where there is something to fold
+  const less = expanded && hasMore
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -116,17 +136,21 @@ const SymbolCard = (props: SymbolCardProps) => {
   return (
     <Fragment>
       {/* the gap below the card is the wrapper's, so the reading sits between the card and it */}
-      <div className="mb-3">
+      <div className="mb-3" ref={link.ref}>
         {/* the sheep is the card's sibling, not its child: MUI's Card clips its overflow */}
-        <div className="relative">
-          {sheepCard.hasSheep && !isEdit && (
-            <ElectricSheep className="w-1/4" onClick={onSheepClick} />
+        <div className="relative" data-card-expanded={expanded ? "" : undefined}>
+          {sheepCard.hasSheep && (
+            // its card is expanded, or being edited: either reaches 16px into the margin the
+            // sheep stands in. It stays through an edit: the card does not move, nor does it
+            <ElectricSheep className="w-1/4 md:mr-4" onClick={sheepCard.onSheepClick} />
           )}
           <Card
-            ref={symbolRef}
-            className={`transition-margin translate-x-0 translate-y-0 transform-gpu ${
-              !isEdit ? "bg-mui-secondary-light" : "-mx-4"
-            }`}
+            // expanded it is as wide as in edit mode and stays grey: white is edit mode's
+            className={classnames(
+              "transition-margin translate-x-0 translate-y-0 transform-gpu",
+              !isEdit && "bg-mui-secondary-light",
+              (isEdit || wide) && EXPANDED
+            )}
           >
             <CardHeader
               disableTypography={true}
@@ -171,36 +195,49 @@ const SymbolCard = (props: SymbolCardProps) => {
                     onAfterUpdate={onAfterUpdate}
                   />
 
-                  <Typography variant="body1" className="mt-4">
-                    {Number(symbol.occurrences)}{" "}
-                    {symbol.occurrences === 1 ? "occurrence" : "occurrences"}
-                  </Typography>
-                  <List>
-                    {symbol.dreams
-                      .map((dream) => (
-                        <ListItem key={dream.id} className="p-0 inline">
-                          <Link
-                            href={Routes.DreamsPage({
-                              date: DateTime.fromJSDate(dream.dreamAt).toFormat("yyyy-MM-dd"),
-                              id: dream.id,
-                            })}
-                          >
-                            {dream.title}
-                          </Link>
-                        </ListItem>
-                      ))
-                      .reduce((arr, el, index, collection) => {
-                        return [...arr, el, ...(index < collection.length - 1 ? [", "] : [])]
-                      }, [])}
-                  </List>
+                  <SymbolDreams symbol={symbol} className="mt-4" />
                 </Box>
+              </CardContent>
+            )}
+            {/* expanded, not edited: the whole note and the symbol's dreams, to read. "less" ends
+                the text "… more" brought, never the row of the buttons (maintainer, 2026-12-10):
+                after the note's last word, in the note's grey; without a note, after the last of
+                the dreams, in the grey its "… more" had */}
+            {expanded && (
+              <CardContent>
+                {symbol.description && (
+                  <Typography variant="body1" className="pre-wrap text-gray-400">
+                    {symbol.description}
+                    {less && (
+                      <>
+                        {" "}
+                        <MoreLess expanded onMore={fold.more} onLess={fold.less} />
+                      </>
+                    )}
+                  </Typography>
+                )}
+                <SymbolDreams
+                  symbol={symbol}
+                  className={symbol.description ? "mt-4" : undefined}
+                  end={
+                    less &&
+                    !symbol.description && (
+                      <MoreLess expanded onMore={fold.more} onLess={fold.less} muted />
+                    )
+                  }
+                />
               </CardContent>
             )}
             <CardActions
               className={classnames("p-4 flex-column", isEdit ? "pt-0 block sm:flex" : "flex")}
             >
+              {/* The note on one line, and "… more" as its end: in its grey, right after it (after
+                  nothing, when there is no note: the symbol's dreams are the more). The note is
+                  cut without an ellipsis of its own: "… more" brings one. The empty box after
+                  them takes the rest of the row, so the buttons stay right. Expanded, this side
+                  of the row is empty: the whole note is above, and "less" is its end there. */}
               <Box
-                className={`flex-row flex-wrap grow text-gray-400 overflow-hidden truncate ${
+                className={`min-w-0 text-gray-400 overflow-hidden whitespace-nowrap ${
                   isEdit ? "opacity-0" : ""
                 }`}
               >
@@ -208,8 +245,19 @@ const SymbolCard = (props: SymbolCardProps) => {
                 <IconWithUsage type="mood" countInfo={symbol.moodInfo} />
                 <IconWithUsage type="recall" countInfo={symbol.recallInfo} />
                 <IconWithUsage type="type" countInfo={symbol.typeInfo} /> */}
-                {symbol.description}
+                {/* expanded, the note is shown whole above */}
+                {!expanded && symbol.description}
               </Box>
+              {!isEdit && hasMore && !expanded && (
+                <MoreLess
+                  expanded={false}
+                  onMore={fold.more}
+                  onLess={fold.less}
+                  muted
+                  className="shrink-0 ml-0"
+                />
+              )}
+              <Box className="grow ml-0" />
               {/* offline, symbols are read-only — no edit/delete controls. An edit already open
                   stays, so a connection drop never discards what was typed: Cancel and a disabled
                   Update until reconnect */}
@@ -225,19 +273,18 @@ const SymbolCard = (props: SymbolCardProps) => {
                       <span className="lucidicon-trash"></span>
                     </LabeledIconButton>
                   )}
-                  {!isEdit && (
-                    <InterpretButton
-                      className="ml-4"
-                      mode={sheep.mode}
-                      open={sheep.open}
-                      onClick={sheep.onButtonClick}
-                    />
+                  {!isEdit && copilot.enabled && (
+                    <SpeechBubbleButton className="ml-4" onClick={fold.call} />
                   )}
                   {!isEdit && (
                     <LabeledIconButton
                       color="primary"
                       label="edit symbol"
-                      onClick={() => changeEdit(true)}
+                      // the sheep comes over to the card that is opened (useSheepCardFold)
+                      onClick={() => {
+                        fold.edit()
+                        changeEdit(true)
+                      }}
                       className="ml-4"
                     >
                       <span className="lucidicon-pencil"></span>
@@ -273,23 +320,19 @@ const SymbolCard = (props: SymbolCardProps) => {
           </Card>
         </div>
         {/* under the card: from md up under the standing sheep, below md with it hanging over */}
-        <InterpretationBubble
-          kind="symbol"
-          gap={12}
-          onSheepClick={onSheepClick}
-          teaser={
-            sheepCard.teaser && !isEdit ? (
-              // a built-in carries the teaser only on the pages of someone with no symbol of their own
-              <Teaser kind={symbol.builtIn ? "builtInSymbol" : "symbol"} optedIn={sheepOn} />
-            ) : null
-          }
-          open={sheep.open}
-          waiting={sheep.waiting}
-          reading={sheep.reading}
-          partial={sheep.partial}
-          silence={sheep.silence}
-          onForget={sheep.onForget}
-        />
+        {sheepCard.hasSheep && (
+          <InterpretationBubble
+            gap={12}
+            onSheepClick={sheepCard.onSheepClick}
+            tip={sheepCard.tip && <TipLine tip={sheepCard.tip} tour />}
+            offer={
+              sheepCard.called
+                ? { about: { kind: "symbol", id: symbol.id }, builtIn: symbol.builtIn }
+                : null
+            }
+            copilot={copilot}
+          />
+        )}
       </div>
       <DeletionConfirmationDialog
         open={deleteDialogVisibility}

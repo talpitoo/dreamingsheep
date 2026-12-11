@@ -47,6 +47,164 @@ describe("public pages", () => {
     }
   })
 
+  // The electric sheep, your dream copilot (issue #49): every text that describes it says that
+  // anything in the journal can be sent (the consent is all or nothing), when it is (the
+  // "interpret" link in the sheep's bubble, and what is typed: the two things that send, and
+  // nothing else is listed; maintainer, 2026-12-11: a button that sends nothing only confused
+  // there), that nothing it says is stored, and why it is for 18 or older.
+  const WHY_18 =
+    /18 or older[,(: ]+(because )?(its|our|the) AI provider's terms ask for extra safeguards for anyone younger/
+  const ALL_OR_NOTHING = "anything in your dream journal can be sent"
+  const LAST_UPDATED = "11 December 2026"
+
+  it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
+    await page.goto(`${BASE}/privacy-policy`, { waitUntil: "networkidle2" })
+    const text = await bodyText(page)
+    expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
+    expect(text).toContain("your dream copilot")
+    expect(text).toContain("Anthropic (Claude)")
+    // when something is sent: the bubble's "interpret" link, and typing; nothing else is listed
+    expect(text).toContain("it is sent only when you do one of two things. Clicking")
+    expect(text).not.toContain("sends nothing")
+    expect(text).toContain('Clicking "interpret this dream" or "interpret this symbol"')
+    // 18 with its reason, both times it is said
+    expect(text.match(new RegExp(WHY_18, "g"))).toHaveLength(2)
+    expect(text).not.toContain("Clicking the speech bubble button")
+    expect(text).not.toContain("whose button started the conversation")
+    expect(text).not.toContain("start a new one with a speech bubble")
+    expect(text).toContain("what you typed")
+    expect(text).toContain("the conversation so far")
+    // the consent is all or nothing, and what goes with a message is listed with its budgets
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toContain("all or nothing")
+    expect(text).toContain("as many as fit into 60,000 characters (200 dreams at most)")
+    expect(text).toContain("What the page shows")
+    expect(text).toContain("The card the sheep stands on")
+    expect(text).not.toContain("never sent by typing alone")
+    expect(text).toContain(
+      "Never sent: your email, username, password or any account identifier, your bedtimes and wake-up times, and your pictures"
+    )
+    // where the conversation lives, and that the server keeps none of it
+    expect(text).toMatch(/not stored on our server/)
+    expect(text).toContain("ds.chat.")
+    // the stored interpretations of v6.1 are gone, and so are their sentences
+    expect(text).not.toContain("saved next to")
+    expect(text).not.toContain("trash can")
+    expect(text).not.toContain("interpretation saved on them")
+  })
+
+  it("the terms of service cover typed messages too, with a new date", async () => {
+    await page.goto(`${BASE}/terms-of-service`, { waitUntil: "networkidle2" })
+    const text = await bodyText(page)
+    expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
+    expect(text).toContain("your dream copilot")
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toContain(
+      'It is sent only when you click "interpret this dream" or "interpret this symbol" in the electric sheep\'s bubble'
+    )
+    expect(text).not.toContain("speech bubble button")
+    expect(text).toMatch(/or type to it \(what you type, the conversation so far/)
+    expect(text).toMatch(/interpretations and answers are written by an AI/)
+    expect(text).toMatch(/typed messages per day/)
+    expect(text).toMatch(WHY_18)
+    expect(text).toContain("and answers your questions)")
+    expect(text).not.toContain("answers what you type to it")
+  })
+
+  it("the FAQ says what the electric sheep is now: a copilot that stores nothing", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    const card = await page.$eval('[data-card-id="electric-sheep"]', (card) => ({
+      text: card.textContent ?? "",
+      links: [...card.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+    }))
+    expect(card.text).toContain("Your dream copilot, not an oracle")
+    expect(card.text).toMatch(/\bAI\b/)
+    expect(card.text).toContain("and answers your questions, with links into")
+    expect(card.text).toMatch(WHY_18)
+    expect(card.text).toMatch(/[Nn]othing it says is stored/)
+    expect(card.text).not.toContain("saved next to")
+    // a public page names Settings in plain text
+    expect(card.links).toEqual(["/privacy-policy", "/blog/use-case-five-dream-interpretation"])
+    // and the card on who can read your dreams names typing as well
+    const text = await bodyText(page)
+    expect(text).not.toContain("answers what you type to it")
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toContain("Type to the sheep, and what you type is sent with the conversation so")
+    // what sends: the link in the sheep's bubble, and a message; the card's button is not
+    // brought into it
+    expect(text).toContain(
+      'Click "interpret this dream" or "interpret this symbol" in the sheep\'s bubble'
+    )
+    expect(text).not.toContain("only brings the sheep over")
+    expect(card.text).not.toContain("when you click its speech bubble button")
+  })
+
+  // "Open source" is that post's title, a buzzword that stays; what it says below the title is
+  // what is true: the code is public, under a source-available license (maintainer, 2026-12-11)
+  it("the open source post keeps its title, and its text says the code is public, source available", async () => {
+    await page.goto(`${BASE}/blog/dreamingsheep-is-now-open-source`, { waitUntil: "networkidle2" })
+    expect(await page.title()).toContain("dreamingsheep is now open source")
+    const text = await bodyText(page)
+    expect(text).toContain("made its source code public")
+    expect(text).toContain("source available")
+    expect(text).not.toMatch(/(gone|went) open source/)
+    const description = await page.$eval('meta[name="description"]', (meta) =>
+      meta.getAttribute("content")
+    )
+    expect(description).toContain("made its source code public")
+    expect(description).not.toContain("open source")
+    // its card on the blog index: the title, and the same words
+    await page.goto(`${BASE}/blog?id=dreamingsheep-is-now-open-source`, {
+      waitUntil: "networkidle2",
+    })
+    const card = await page.$eval(
+      '[data-card-id="dreamingsheep-is-now-open-source"]',
+      (card) => card.textContent ?? ""
+    )
+    expect(card).toContain("dreamingsheep is now open source")
+    expect(card).toContain("made its source code public")
+    expect(card).not.toMatch(/(gone|went) open source/)
+  })
+
+  // The blog says it in short (maintainer, 2026-12-11): the consent is all or nothing, so which
+  // click sends what is for the Settings label and the Privacy Policy, not for a blog post
+  it("the blog post on the electric sheep says it in short: all or nothing, and what never is sent", async () => {
+    await page.goto(`${BASE}/blog/use-case-five-dream-interpretation`, {
+      waitUntil: "networkidle2",
+    })
+    const text = await bodyText(page)
+    expect(text).toContain("your dream copilot")
+    expect(text).toContain("answers your questions, and it sleeps until you wake it up")
+    expect(text).toContain("all or nothing")
+    expect(text).toContain(ALL_OR_NOTHING)
+    expect(text).toContain("when you ask the sheep something")
+    expect(text).toMatch(/Your email, your username .* are never sent/)
+    expect(text).toMatch(/[Nn]othing the sheep says is stored/)
+    expect(text).toMatch(WHY_18)
+    expect(text).toContain("Fri Dec 11 2026")
+    expect(text).toContain("a box to type in appears. Ask it")
+    expect(text).toContain("It only points the way: it cannot change or delete anything")
+    // none of the detail it had
+    expect(text).not.toContain("answers what you type to it")
+    expect(text).not.toContain("interpret this dream")
+    expect(text).not.toContain("sends nothing")
+    expect(text).not.toContain("The tips are written by hand")
+    expect(text).not.toContain("links that take you there")
+    expect(text).not.toContain("unticked for everyone")
+    // it does not call itself an oracle any more
+    expect(text).not.toContain("call itself a dream oracle")
+    // the provider is named in the Privacy Policy, not here
+    expect(text).not.toContain("Anthropic")
+  })
+
+  it("the home page's sheep signs as a dream copilot, and the page never says AI", async () => {
+    await page.goto(BASE, { waitUntil: "networkidle2" })
+    const text = await bodyText(page)
+    expect(text).toContain("your dream copilot, not an oracle")
+    expect(text).not.toContain("a dream oracle")
+    expect(text).not.toMatch(/\bAI\b/)
+  })
+
   it("a page title writes itself as text when its image cannot load (issue #44)", async () => {
     // the handwritten FAQ title is a static import: block it, and the words must take its place
     await page.setRequestInterception(true)

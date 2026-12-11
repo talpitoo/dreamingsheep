@@ -51,6 +51,15 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   else is a 400 (`ClientFilterError`). The column list comes from the Prisma schema, so a new
   relation is closed until it gets a rule there; a new endpoint that takes a `where` uses these
   helpers. `getUsers` (ADMIN-only) is the one exception.
+- `handleRpc` (`src/core/rpc-server.ts`) checks what a request carries before any endpoint runs.
+  A number past `Number.MAX_SAFE_INTEGER` (or an infinite one), wherever it is in the request, is
+  a 400 (`NumberOutOfRangeError`): an id, a `skip`, a page taken from an address (Search's
+  `?page=`) or a number inside a client filter never reaches Prisma that large. A request that
+  holds more than `MAX_VALUES` (100,000) values, each counted as often as it is reached (superjson
+  can put one object in several places of a request, even inside itself), is a 413
+  (`RequestTooLargeError`). No id, count, page or mood of this app comes near the first, and its
+  largest request (the Settings row with its symbols) holds a few thousand values; an endpoint's
+  own schema still checks the rest (a whole number, its range).
 - Zod schemas for form/mutation payloads live in `src/<entity>/validations.ts`.
 
 ## Pages (src/pages/)
@@ -70,7 +79,47 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   worker's 1×1 stand-in — a title that cannot draw itself writes itself.
 - Key pages: `dreams/` (journal + calendar), `search/` (advanced search),
   `stats/` (charts), `settings/`, `symbols/`, `blog/` + `faq/` (hardcoded TSX
-  content, playful lowercase-"i" copy).
+  content, playful lowercase-"i" copy; the electric sheep's bubble is the exception, see below).
+- **Card links**: `?id=<card>` on every page names one card (`src/core/cardLink.ts`): a row's
+  id on the dreams, search and symbols pages, a slug on the hand-written ones (the registry
+  `src/core/cards.ts`: every card of the FAQ, the Privacy Policy, the Terms of Service and
+  Settings, with the one sentence the electric sheep knows about it; `cards.test.ts` fails when a
+  page and the registry name different cards), a post's slug on the blog index. The named card
+  scrolls into view (in a tab that is not looked at, a link opened in a new tab, once it is:
+  `whenVisible`, since a hidden tab does not scroll smoothly when asked) and takes the
+  **expanded state**: as wide as a card in edit mode (`EXPANDED`),
+  still grey, never opened for editing (white is for edit mode and the new dream / new symbol
+  forms only: maintainer, 2026-12-11). `useLinkedCard` is one card's side of it, `LinkedCard`
+  the card of a hand-written page (`data-card-id`, `data-card-expanded`). The card the electric
+  sheep stands on is in that state too, on every page: in a list `useSheepCardFold`'s `wide`, on
+  a hand-written page the `LinkedCard` with `rests` (the sheep's usual spot: that card renders
+  the resting sheep itself, `cardSheep` in `sheepPlacement.ts` says which card has the sheep and
+  is wide), on Settings `cardLook` in `UpdateUserForm`. A lone card stays as it is (the card
+  that says a list is empty, a blog post), and so do Stats and the home page. A card's own "… more" /
+  "less" (`MoreLess`) names it in the address too, in place: no step in the browser's history, no
+  jump to the top of the page. A card that its "… more" names comes into view from its own top,
+  like a linked one (`useLinkedCard` scrolls to whatever becomes the named card; the speech
+  bubble button is the one that does not, below). It reads as the end of the text it belongs to, not as a button (maintainer, 2026-12-10):
+  that text's colour, a little smaller, no caret; on a dream in place of the cut's ellipsis,
+  right after the last word of a third line that ends midway and laid over the end of a full one
+  (`lastLineEnd` in `DreamList` measures where the text ends, again when the card's width
+  changes; the room "… more" needs there is its words' own, without the padding it carries at
+  the right edge), on a symbol right after its one-line note (alone when there is
+  no note: its dreams are the more), and "less" after the last word of the whole text: of a
+  symbol's note too, or after the last of its dreams when it has no note, never down in the row
+  of a card's buttons ("concatenated just like the more link, so not in the footer"). Only one
+  card can be named, so only one is expanded. In a list that is the electric sheep's card (below):
+  for everyone on the tour one card of a list is expanded without a link, the one the sheep rests
+  on. There "less" folds the card's text and nothing else (`useSheepCardFold` in
+  `useSheepPlacement.ts`; maintainer, 2026-12-11: "the sheep + bubble would stay attached to the
+  card regardless if it is folded or not"): the card keeps its width, the sheep, its bubble and
+  its name in the address, and its "… more" unfolds it again; so does a link that comes to name
+  it. What "less" folds is above the click, so the folded card and the sheep's bubble are
+  brought into view (`showSheep`), or on a long dream they would be left above the window. On a dream it is offered where the
+  text is longer than the three lines a resting card shows, on a symbol where there is a note or
+  dreams to fold. Without a sheep (offline) "less" takes the card's name out of the address, as
+  it always did. A slug is an address:
+  once released it does not change. E2E: `test/e2e/card-links.e2e.test.ts`.
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
   two white tabs glued outside its white box (square on that side, tucked 3px over its edge),
@@ -113,14 +162,42 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
 
 - **Settings page pattern**: `src/users/components/UpdateUserForm.tsx` is a stack
   of `<Form id=…>` cards sharing one `editForm: FormType` state — a pencil
-  IconButton switches a card into edit mode, Cancel `reset()`s it. To add a
+  IconButton switches a card into edit mode (and names it in the address, in place, so the
+  electric sheep comes under it: `onClickEdit`; the effect that opens a _linked_ card leaves a
+  card its own pencil opened alone, or a box ticked right after the click would not count),
+  Cancel `reset()`s it. To add a
   setting: extend the `FormType` union, clone a card (the "bedtime" card is the
   simplest checkbox example), add the field to `UpdateUser` zod schema +
   `updateUser` mutation + `getCurrentUser` select if needed page-side.
 - **Search pattern**: `src/pages/search/index.tsx` keeps all filters in URL query
   params (comma-joined, `encodeURI`d); `SearchList` translates them into a Prisma
   `where` with `AND`/`OR`/`in` clauses; `DreamSearchForm` is the collapsible
-  advanced form.
+  advanced form. The time range is one of the filters, with Stats' own buttons and
+  date pickers (`RangeButtons`, `RangeWindow`) and Stats' own address format
+  (`rangeFromQuery` / `rangeToQuery` in `src/stats/helpers/range.ts`): "all" is the
+  absence of a range on Search, and is always said in the "View stats" link (without
+  one Stats would use the range it remembers). So a Search link and a Stats link
+  with the same filters count the same dreams. **A filter applies as it is clicked**
+  (maintainer, 2026-12-11, like on Stats): the range, a toggle, a symbol, each with the
+  words that are in the box, in place (`router.replace`: five toggles are not five steps
+  back). The words themselves wait for the search button or Enter (`router.push`), and
+  nothing is searched while a from–to window has one of its two days
+  (`searchesAtOnce` in `src/dreams/utils/searchAtOnce.ts`, called from the form's
+  `SearchAtOnce`). Such a window is no range, in an address as on the search button: that
+  search finds everything, and the form is filled with what was searched, so it says "all".
+  The page's own symbols query keeps its previous data meanwhile, so the form (and its open
+  panel) stays mounted across the round trip through the address. And
+  the form is filled from the address only when the address is somebody else's (Back, a
+  link, the navbar's search): one it asked for itself tells it nothing new, and filling it
+  again took away what was typed meanwhile, the first letters of the next symbol right
+  after one was picked (`askedFor` / `arrivedAt`, same file; browser-tested). The navbar's
+  search is as it was.
+- **A link to the page one is on** mounts nothing, so a page that reads its address on
+  arrival has to read it again: `useSamePageArrivals` (`src/core/hooks/`) counts such
+  arrivals (non-shallow route changes that end on the same pathname; the page's own
+  shallow rewrites are not arrivals). Stats depends on it for its range and, with advanced
+  charting, its filters: a "Stats: last week" link under an answer of the electric sheep,
+  clicked on Stats, did nothing before.
 
 ## Stats & charts (src/stats/, src/pages/stats/)
 
@@ -222,12 +299,15 @@ this is how it is built.
   box/filter/new; the dreams calendar hides its day jumps (they ask the server); stats, settings
   and search render sheep + title + notice only.
 - **Forgetting**: `forgetDeviceData(userId)` (`deviceData.ts`) clears the QueryClient, both
-  localStorage keys and tells the worker (`postMessage("ds-logout")`); used by `Header` logout
+  localStorage keys, the tab's conversation with the electric sheep (`forgetConversation`: in
+  memory and `ds.chat.<userId>` in sessionStorage) and tells the worker
+  (`postMessage("ds-logout")`); used by `Header` logout
   (after a best-effort `syncNow`; refused offline, and refused with a notice while any dream is
   still unsynced — the dream's day offers retry/discard) and by account deletion in
   `UpdateUserForm` (only once the server confirmed). At boot,
   `forgetOtherUsersSnapshots` drops `ds.queries.*` of every other user (a session that ended
-  without its logout purge) — outboxes stay, they are dreams waiting for that user's next login.
+  without its logout purge) and `forgetOtherConversations` their `ds.chat.*` — outboxes stay,
+  they are dreams waiting for that user's next login.
 - **Service worker** (`public/sw.js`, registered by `swRegistration.ts` in production only):
   `ds-precache-v2` (`/dreams`, `/faq`, `/blog`, every post and cover name from
   `public/sw-precache.json` — written by `scripts/generate-sw-precache.mjs` at build time,
@@ -259,142 +339,387 @@ this is how it is built.
 
 ## Electric sheep (src/electricSheep/)
 
-Rules in the root [CLAUDE.md](../CLAUDE.md#electric-sheep-ai-dream-interpretations-opt-in--added-2026-12).
-Wording: everything a user reads calls the sheep's answer an **interpretation** (maintainer,
-2026-12-05). In code names and comments `reading` still means the text of one
-(`PLACEHOLDER_READING`, `readingForAuthorOnly`, the `reading` prop), and the system prompt in
+Rules in the root [CLAUDE.md](../CLAUDE.md#electric-sheep-the-dream-copilot-ai-opt-in--added-2026-12);
+design in
+[docs/superpowers/specs/2026-12-10-dream-copilot-design.md](../docs/superpowers/specs/2026-12-10-dream-copilot-design.md)
+(issue #49). Wording: everything a user reads calls the answer to a card's button an
+**interpretation** (maintainer, 2026-12-05) and the sheep "your dream copilot, not an oracle". In
+code names and comments `reading` still means an interpretation (the `"reading"` budget,
+`ATTEMPTS_PER_READING`, `ReadingPartial`, `PLACEHOLDER_READING`), and the system prompt in
 `prompts.ts` still says "reading" to the model. How it is built:
 
-- **Endpoints** (four, registry count is 36): `interpretDream` and `forgetDreamInterpretation`
-  (`src/dreams/mutations/`), `interpretSymbol` and `forgetSymbolInterpretation`
-  (`src/symbols/mutations/`). Each is `{ id }` in and scoped to `ctx.session.userId`. The two
-  interpret endpoints check the opt-in flag first (`consent.ts`); the two forget endpoints
-  deliberately do not: forgetting is always allowed.
-- **Server side** (`src/electricSheep/`): `interpretation.ts` the stored document
-  `{ v, model, messages, partial? }`; `prompts.ts` builds the dream and symbol prompts from the
+- **Endpoints** (three, registry count is 35): `interpretDream` (`src/dreams/mutations/`) and
+  `interpretSymbol` (`src/symbols/mutations/`), `{ id }` in and an `InterpretResult` out
+  (`interpretation.ts`: the text, what was cut and the symbols it names, or a `SheepSilence`:
+  `thin`, `limit`, `declined`, `unavailable`); `sayToElectricSheep`
+  (`src/electricSheep/mutations/`), a typed message in and a `SayResult` out (a text with up to
+  three links and the symbols it names, or a silence). All three check
+  the opt-in first (`consent.ts`), are scoped to `ctx.session.userId` and write nothing, and
+  nothing of what was sent reaches a log: a failure is one line without a word of it (the
+  provider's, below; for a typed message also a failed read of the page or the card,
+  `[electric-sheep] sight failure`). The opt-in itself is `updateUser`'s: a tick is stored only
+  when the request names
+  the label's current wording (`electricSheepConsent: CONSENT_VERSION`, sent by the Settings
+  card; `optInToStore` in `src/users/validations.ts`), unticking always. There is nothing to forget on the server, so the two forget endpoints of v6.1 are gone,
+  and with them the `interpretation` columns (the `dream_copilot` migration, see `db/CLAUDE.md`).
+- **A card's button, server side**: `prompts.ts` builds the dream and symbol prompts from the
   caller's rows and holds the thresholds and the caps on every user-written field
   (`MIN_DREAM_DESCRIPTION_CHARS` 40, `MIN_SYMBOL_DREAMS` 3, `MAX_DREAM_CHARS` 8,000,
   `MAX_TITLE_CHARS` 300, `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
   `MAX_SYMBOL_NOTE_CHARS` 2,000); every cut drops a split surrogate (half an emoji would make the
-  request invalid) and reports itself in `partial`; the interpret mutations apply the thin checks.
-  A symbol is read with its most recent dreams, whole (each cut at `MAX_DREAM_CHARS`, like a dream
-  of its own), as many as fit into `SYMBOL_DREAMS_BUDGET_CHARS` (120,000 characters for all of
-  them, their date/title/mood/tags lines included; at most `MAX_SYMBOL_DREAMS` 200, which is also
-  what the mutation asks the database for): a budget in characters, not a number of dreams, so a
-  journal of short entries is read far back. The dream the budget ends in is cut there, or left
-  out when less than `MIN_SYMBOL_DREAM_PIECE_CHARS` (500) of it would fit. Both prompts end with
-  `ANSWER_IN_ENGLISH`, an instruction of ours after the dreamer's text (a dream in another
-  language pulls the answer into that language).
-  Symbols travel into the builders as `{ id, name }`: names are not unique (a built-in and an own
-  symbol can share one), so counts are looked up and the symbol itself is excluded by id, and an id
-  is never printed. `interpretDream` counts only the first `MAX_DREAM_SYMBOLS` symbols.
-  `limiter.ts` the per-day interpretation counter plus the attempt budget (`ATTEMPTS_PER_READING` 3 × the
-  limit, never refunded); `provider.ts` the one Anthropic call (never throws; a failure logs one
+  request invalid) and reports itself in `partial`, which travels with the answer and is said
+  under it (`partialNote` in `copy.ts`). A symbol is read with its most recent dreams, whole (each
+  cut at `MAX_DREAM_CHARS`, like a dream of its own), as many as fit into
+  `SYMBOL_DREAMS_BUDGET_CHARS` (120,000 characters for all of them, their date/title/mood/tags
+  lines included; at most `MAX_SYMBOL_DREAMS` 200, which is also what the mutation asks the
+  database for): a budget in characters, not a number of dreams, so a journal of short entries is
+  read far back. The dream the budget ends in is cut there, or left out when less than
+  `MIN_SYMBOL_DREAM_PIECE_CHARS` (500) of it would fit. Both prompts end with `ANSWER_IN_ENGLISH`,
+  an instruction of ours after the dreamer's text (a dream in another language pulls the answer
+  into that language). Symbols travel into the builders as `{ id, name }`: names are not unique (a
+  built-in and an own symbol can share one), so counts are looked up and the symbol itself is
+  excluded by id, and an id is never printed. `journalNumbers.ts` counts what a dream is sent
+  with, for the first `MAX_DREAM_SYMBOLS` symbols only.
+- **A typed message, server side** (`chatPrompt.ts`, pure): `parseSayInput` checks what the
+  browser sent: the text (1 to `MAX_MESSAGE_CHARS` 1,000 after trimming; longer is refused, the
+  browser cuts), at most `MAX_EXCHANGES` (10) exchanges of texts up to `MAX_HISTORY_TEXT_CHARS`
+  (4,000; all of them together cut to the most recent `MAX_HISTORY_CHARS` 24,000, counted as
+  they go out: escaped), a page of `LINK_PAGES` or none, a card as `{ kind, id }` or none (`Id`:
+  a positive whole number an INT4 column holds), and the browser's day (believed only within a
+  day of the server's). Anything else is an `InvalidMessageError`, which carries nothing
+  of what was sent. Two things are never a reason to refuse: the page in view (`parseView`: each
+  part checked on its own, one that makes no sense is dropped: an id that is no `Id`, a moment
+  that is no real one between 1900 and 2200, a range other than "all" without its `bounds`, as
+  the server never cuts a range itself) and the time zone (`parseZone`: a
+  name of 64 characters at most, else none). The system prompt (`chatSystemPrompt`) is the same
+  for everyone: what each page is for and what its controls are called (`PAGE_NOTES`, written by
+  hand; it changes in the same commit as a page's controls), every card of the registry with its
+  `about`, the blog's posts, the rules, and the voice it shares with `prompts.ts` (`SHEEP_VOICE`,
+  `FIXED_LINES`). The rules say what the three blocks hold (`<journal>`, `<view>`, `<card>`),
+  that all of it is a dream journal and none of it happened, that a number comes from the site
+  or not at all (it never counts dreams itself, and says how far back it looked), how to answer
+  "which symbols is this dream missing" (the dream's text against their list of symbols; it
+  cannot tag anything), that a card it only stands on is not a request to interpret it, that a
+  link is for somewhere else than what is already on screen, and what it is not sent (the sleep
+  chart, bedtimes, the email, the username): that it explains how to find, step by step, by the
+  controls' labels. The user prompt (`buildChatPrompt`) puts what two messages share first: the
+  journal, then the day and the page, the view, the card, the conversation so far and what was
+  typed, each between tags; what the dreamer wrote, typed or said before cannot close a tag or
+  open one (`material`, in `prompts.ts`). The answer is asked for as JSON (`ANSWER_JSON_SCHEMA`:
+  a text and link targets); `parseAnswer` never throws, and an answer that is not that JSON is
+  shown as the text it is, without links.
+- **The brain** (maintainer, 2026-12-10: the sheep should know the journal and "what you see and
+  its properties"). `sheepSight.ts` reads it for every typed message, from the caller's own rows,
+  and keeps none of it: four queries at once (the 200 most recent dreams, the facets of every
+  dream, the user's own and switched-on symbols, two Settings switches), then the page in view
+  and the card, each read `quietly`: a read that fails is one log line
+  (`[electric-sheep] sight failure part=<view|card> error=<class name>`) and the message is
+  answered without that part (a database error prints the filter it was given, and `rpc-server`
+  logs every throw). All of it
+  is read inside `consult`, after the day's reservation (below). `journal.ts` (pure) builds the
+  `<journal>` block: `tally` counts every dream (by type, mood, recall, time of dreaming,
+  favorites, month, symbol; never a word of a dream),
+  `symbolLines` lists the symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,000, a note
+  of their own cut at `MAX_LISTED_NOTE_CHARS` 300; what does not fit is counted, not listed; a
+  symbol on no dream yet is a name in one closing line, unless it has a note of their own:
+  then it is listed with it),
+  `dreamBlocks` prints the most recent dreams whole, newest first, until
+  `JOURNAL_DREAMS_BUDGET_CHARS` (60,000) fills, `MAX_JOURNAL_DREAMS` (200) at most: the budget
+  algorithm of a symbol's prompt (each dream cut at `MAX_DREAM_CHARS`, the last one cut where the
+  budget ends, or left out under `MIN_SYMBOL_DREAM_PIECE_CHARS`), and the block says how far back
+  it reaches. The budgets count characters, not tokens: a script that takes more tokens for a
+  character makes a dearer message. `view.ts` (pure) builds the `<view>` block: the Dreams
+  page's day with its dreams (a list found by words, `?q=`, has no day),
+  Search's filters in the page's own words (`viewFilterWords`, over `filterWords` in `links.ts`:
+  one line each, and a symbol id that is not on their list is said as such, so the words and
+  the count agree), how many dreams they find and the ones on screen
+  (`VIEW_DREAMS_BUDGET_CHARS` 20,000; a dream that is in the journal block already is a line
+  and a pointer to it), the names of the symbol cards on screen, and on
+  Stats the range and filters, the numbers the charts draw (by day too, up to 62 days) and the
+  symbols chart's symbols (`MAX_VIEW_SYMBOLS` 80, built-in or custom, and whether "custom only"
+  is on); the sleep chart is not sent, and the block says so. The card is `buildDreamAbout` /
+  `buildSymbolAbout` (`prompts.ts`): the one the user brought the sheep to (`about`: the card the
+  address names at the moment of sending, by its speech bubble button, its "… more" or a link),
+  else the one the sheep rests on (`view.card`; `asked: false` says nobody asked
+  about it); a built-in symbol too, with the site's own text; never a symbol's dreams. The thin
+  rules are the buttons' own: as a card in front of the user a short dream or a rarely used
+  symbol goes along. Every id the browser names is read again under `userId` (a symbol: the
+  caller's own, or a built-in one), so what is not there or not theirs is no card and no dream
+  on screen; Search's count and Stats' rows are asked with the page's own filter
+  (`buildDreamSearchWhere` through `dreamWhere`, the range as the browser cut it at its own
+  midnight, `bounds`), always `AND { userId }`. **A dream's day is the dreamer's**: a dream
+  written for another day is stored at local midnight, which east of UTC is still the day before
+  in UTC (west of it, some hours into the same day), so `dayIn(zone)`
+  formats every day in the browser's time zone (absent or unknown: UTC); the zone never goes
+  into a prompt. The buttons' own prompts still print the UTC day.
+- **The page in view, browser side** (`pageView.ts`): what is on screen is registered by the
+  components that show it, in memory only, and read at the moment of sending
+  (`currentPageView()`). `usePageView(key, part)` is one component's word and takes it back on
+  unmount: the lists (`useSheepPlacement`: the card the sheep stands on and the ids of the cards
+  on screen, `MAX_VIEW_CARDS` 50), the dreams page (its day, unless its list is one found by
+  words), Search (`filtersInView` of its address: only the filters that are set, the favorite
+  filter as the page reads it (anything but `TRUE` finds the ones that are not), the range's
+  bounds cut by `resolveRangeBounds`;
+  null, and nothing sent, when they cannot be sent whole: search words or a list longer than the
+  server takes, an id no symbol can have, a mood that is none: filters cut short would be another
+  search than the page shows; both keep the day, or the filters, of the results still on screen
+  while the next ones are on their way, `isPreviousData`, as `AdvancedStats` does), Stats (`StatsSheep`'s `filters`, from the static grid and from `AdvancedStats`)
+  and the symbols
+  chart (`customOnly`). Names only: ids, a day, filters. No text of a dream is ever in it.
+- **Links** (`links.ts`): the model picks targets, it never writes an address, and of a link's
+  words only what a search looks for (`q`: one line, `MAX_Q_CHARS` 100, quoted in the label).
+  `LinkTarget` is the fixed list (a card of a hand-written page or a post's card on the blog
+  index; a page; a search or Stats with the Search page's filters and a range; one of the user's
+  symbols by name; a day of the journal). `resolveLinks` keeps what parses and exists (the card
+  registry, the blog's posts read from disk, the user's own and switched-on symbols), builds
+  address and label, and returns `MAX_LINKS` (3) at most. For a Search or Stats link the mutation
+  then counts the caller's own dreams behind it and ends the label with that count (`dreamCount`);
+  a count that fails is left out. Its range is cut at the dreamer's own midnight (`linkBounds`,
+  the twin of `resolveRangeBounds` in the browser's time zone: the page the link leads to cuts
+  it there, and the server's clock is not theirs; a range with no time zone to cut it in, or
+  one that does not exist, gets no count). So a "lookup" is a number next to a link: no dream text reaches
+  the model that way. A Stats target with filters becomes a Search link for someone without
+  advanced charting (`LinkWorld.advancedCharting`): the static charts follow the range only.
+- **Symbols named inside an answer** (`mentions.ts`, pure; maintainer, 2026-12-11: "if an
+  existing symbol is mentioned, custom or built-in, include those as inline links in the
+  middle of the sentence"). The model marks nothing: once an answer is there, `findMentions`
+  looks for the names of the caller's own and switched-on symbols in its text (the list
+  `resolveLinks` checks against: `ownAndSwitchedOn` in `symbolMentions.ts`, read by
+  `sheepSight` for a typed message and by `mentionsIn` for an interpretation, where a read that
+  fails costs the links only) and returns where each one stands: `{ start, end, symbol, icon }`,
+  counted as a string counts. A name is a whole (never inside a longer word), whatever its
+  capitals, a blank in it any run of blanks; each symbol once, where it is named first; of two
+  names in one place the longer; of a built-in and an own symbol with one name the own one; no
+  name under `MIN_MENTION_NAME_CHARS` (3); `MAX_MENTIONS` (12) at most. Names go into a
+  pattern escaped (under the `u` flag only the signs a pattern reads as its own may be: a
+  hyphen must not), and a name that makes no valid pattern is skipped. `icon` is the name of the
+  row's lucidicon (`iconName`: nothing but a lucidicon's name ever, the tag where there is
+  none). The browser cuts the text at those places (`mentionParts`, which leaves out whatever
+  does not fit the text) and puts a link of ours around the words (`Answer` in
+  `SheepThread.tsx`: `Routes.SymbolsPage({ id })`, the icon after the words, `aria-hidden`);
+  where that link `leadsHere` the words are a plain span. A click on it is the answer's own
+  link (`onFollow`). A link under the answer to a symbol linked inside it is left out
+  (`saidInline`); `jumpTarget` still reads the links as the server sent them. A common word
+  that is a symbol's name ("love", "fire") is linked wherever the answer uses it: the price of
+  finding instead of asking the model, which would need a prompt and a schema change.
+- **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned
+  answer for demo accounts, the day's budget and the provider, with no await before the
+  reservation (parallel asks cannot slip past a limit). The prompt may be a function, called
+  only once the reservation is made: a typed message reads the journal there, so at the limit,
+  and for a canned answer, nothing is read. Two budgets, `"reading"` and `"message"`,
+  each with its attempt budget (`ATTEMPTS_PER_READING` 3 × the limit, never refunded).
+  `provider.ts` is the one Anthropic call (plain `fetch`, never throws): `output_config.effort`
+  `medium` unless told `low`, and a JSON schema when given one; a failure logs one
   `[electric-sheep] provider failure` line with status, error type, stop reason and request id,
-  never text; a missing key in production logs `error=no_api_key`); `consult.ts` ties the canned answer for demo accounts, the limiter and the provider
-  together. The note shown when something was cut: `prompts.ts` reports it, `interpretation.ts`
-  keeps it in the document, its words are `partialNote` in `copy.ts`. `copy.ts` holds every UI
-  string as a plain string (no JSX entities).
-- **A symbol's interpretation goes to its author only**: `getSymbolsWithUsage` and `getSymbol` pass every
-  symbol through `readingForAuthorOnly` (`interpretation.ts`), so a symbol someone else can see
-  (a built-in, an old relation row) never carries the author's digest of their dreams.
-- **The stored document stays `v: 1`** for additive changes; a reader that meets an unknown `v`
-  treats the interpretation as absent (`parseInterpretation`). An interpretation is one `sheep`
-  message: the chat planned in #49 belongs to the sheep and keeps no history, so it adds nothing
-  to this document.
-- **Client side**: `bubbleState.ts` is the pure state machine of one card's button and bubble
-  (unit-tested); `sheepPlacement.ts` decides which card the sheep stands on (the one last opened)
-  and what a fresh load opens (`onLoad`), and that card's bubble is the only one open in its list:
-  the list passes `lastOpened` down and every other card folds (`openedElsewhere`). **The bubble
-  opens with the click that asks**, the page loader (`LoadingSpiral`) turning in it until the
-  answer or the shrug takes its place, and the button is an hourglass meanwhile (`ASKING` is
-  `open: true`: an answer takes 4 to 9 seconds since the model thinks first, effort `medium`). So
-  the sheep walks over and the other bubbles fold at the click, not at the answer; a waiting
-  bubble folded by another card's goes on asking, and its answer opens it again.
-  `components/useSheepPlacement.ts` is the list's side (shared by
-  `DreamList` and `SymbolsList`): **once per load key**, online only (every width), it opens the
-  bottom-most saved interpretation (`openOnLoad` → the `show` event) or puts the hardcoded teaser
-  (`Teaser.tsx`) on the resting card (second-to-last; for a user who has not opted in, an
-  invitation to Settings with a link to the Privacy Policy, the only time their list shows a
-  sheep). The sheep stands among the
-  user's own symbols only, except for someone without a single one (`customCount`, counted on
-  the server by `getSymbolsWithUsage`; `sheepSymbols` in `sheepPlacement.ts`): then every card
-  qualifies and the teaser explains the built-in symbols, with the Settings link, opted in or not
-  (`TEASER_COPY.builtIn`, about the symbols, not the AI). The dreams page keys by day
-  (+ query), the symbols list by page (+ custom-only); the key is withheld while the rows are not
-  the load's own fresh ones (`isPreviousData`, `isFetching`: a reload first renders the device's
-  offline snapshot, which may be stale), so a refetch never re-decides and a teaser that went
-  away stays away. Search passes no key: nothing opens there, the sheep rests. Any bubble opening
-  removes the teaser, and so does going offline (for good: the connection coming back is not a
-  fresh load). `components/` also has `useInterpretation` (the mutations and the
-  offline/online guard), `InterpretButton`, `InterpretationBubble` (the interpretation, the shrug or
-  the teaser as a speech bubble under the card, on every width; no dialog) and `ElectricSheep`,
-  which has two poses: **standing** from `md` up, in the card's left margin, turned a quarter
-  (`DRAWING_TURN`, position knob `DRAWING_OFFSET`), always on the card opened last; **hanging**
-  below `md`, turned upside down (`HANGING_TURN`) under the card's bottom edge, inside a frame as
-  tall as the drawing (`HANGING_OFFSET`, `HANGING_FRAME`), and only while the card's bubble shows
-  something (`InterpretationBubble` renders it over the bubble). Both poses are in the page and CSS
-  picks one (the FAQ and the home page are server-rendered); `data-electric-sheep` says which. The
-  drawing file is upright; its transparent margins (172/187/192/215 px of 1300,
-  left/top/right/bottom) are what every offset and clip is computed from.
-  `sheepLayout.ts` holds the shared layout classes: `STANDS_ON` / `HANGS_FROM` (lift the sheep onto,
-  or pull it up to, what is above, by the gap), `GAP_ABOVE` (a card's bubble opens its own gap) and
-  `BUBBLE_UNDER_SHEEP`.
-  **Clicking the sheep only shows or hides** what its card has (an interpretation, a shrug) and
-  **never asks**: sending a dream stays a click on the labeled button (the sheep is `aria-hidden`).
-  With nothing of the card's own to show, its click folds the teaser out and back (`teaserOn` /
-  `toggledTeaser` in `sheepPlacement.ts`), so a sheep is never dead: on search results (where
-  nothing opens on its own, on any page of them), after an interpretation was forgotten or a shrug
-  put away. While it thinks it is not clickable at all (nothing to show or hide yet, and an ask
-  on its way cannot be taken back: the `sheepClick` event is a no-op then). `DRAWING_HIT_AREA` clips its
-  click area to the drawing, follow the file's transparent margins if the drawing changes.
-  `SheepBubble.tsx` is the look: the navbar's grey `bg-mui-secondary`, a caret of the same colour
-  (16px in from the top-left corner from `md` up, under the hanging drawing's middle below `md`),
-  an 8px radius, 14px text on every width, and `SheepCaption`, the one darker grey
-  (`text-gray-600`) for a footer's line. One sheep size everywhere: `w-1/4` of the column (the
-  `md={8}` one from `md` up); the bubble is shifted left by half of that from `md` up and 16px in
-  on both sides below it (`BUBBLE_UNDER_SHEEP`).
-- **The sheep says (hardcoded, `SheepSays.tsx`)**: a non-clickable sheep standing on whatever is
-  right above (from `md` up) or hanging from it (below), one gap up (`gap` = the px the caller's
-  layout leaves), with a `says` bubble and an optional `footer`; the layout switches in CSS (the
-  FAQ and the home page are server-rendered). On the home page (logged out) under the "Join us"
-  card: the site's numbers from `getServerSideProps` (last month's dreams, lucid ones, the top 3
+  never text; a missing key in production logs `error=no_api_key`. Placeholder mode
+  (`ELECTRIC_SHEEP_STUB=1`, no key outside production, a DEMO account in production) asks no AI:
+  `PLACEHOLDER_READING` for a button, `placeholderAnswer` for a typed message (a fixed sentence
+  and a search for the first word typed, so a link, its label and its count can be tested; the
+  sentence ends with what went along, `sentAlong` in `copy.ts`: how many dreams of how many, how
+  many symbols, the page in view, the card, which is how the endpoint tests see that nothing of
+  another user's ever does; a DEMO account's canned answer in production has no such ending:
+  nothing was read for it).
+- **The conversation** lives in the tab and nowhere else. `conversation.ts` is its pure state
+  machine, shared by client and server (types, limits, `history`, `cleanMessage`): events
+  `asked` (the bubble's "interpret" link: nothing typed, an answer awaited, what was said stays),
+  `said`, `answered`, `failed`
+  (the `unavailable` shrug), `abandoned` and `forgotten`; `pending` guards one request at a time.
+  One chat per page (maintainer, 2026-12-11): an interpretation is one more answer in it, which
+  says the card it is `of` (so does its shrug), and the sheep carries it where it goes by itself
+  (`jumpTarget`), by a link under an answer or with the list (another page of it, another day).
+  Brought to another dream or symbol by that card's speech bubble button or its "… more", it
+  starts over (maintainer, 2026-12-11: an interpretation of one card under another is
+  confusing): `useSheepCardFold` calls the copilot's `forget` when its card is not the one the
+  sheep stands on. The hand-written pages' cards do not: there the chat is about the site, and
+  an answer often says which card to open.
+  `conversationStore.ts` keeps the tab's one conversation in memory and mirrors it into
+  `sessionStorage` under `ds.chat.<userId>` (the newest `MAX_STORED_MESSAGES` 100; whatever lost
+  its shape reads as no conversation; never throws; the stored shape is `v: 3`, and an older one
+  reads as no conversation; an answer's `mentions` are optional in it, and each one has to fit
+  its text; a question at its end is left out: nobody will answer it), so a
+  reload keeps it. A reload only (`takenUpAgain`, by the navigation's `type`; `arrivedBy` asks a
+  browser that lists no navigation entry the older way, `performance.navigation`, and one that
+  says neither starts over: a chat lost on a reload is the smaller mistake): a document the
+  browser came back to, from another site too, does not take the stored conversation up again,
+  and a page it restores whole from its back/forward cache forgets the one in memory
+  (`pageshow`). The effect that reads the storage asks the cookie who is logged in, not
+  `useSession()`: a component that hydrates later than another renders once with nobody, and
+  taking that for a logout wiped the stored conversation. It carries the `page`
+  it was started on (the router's pathname) and belongs to that page: `conversationOn` is what
+  any other page has of it (nothing, with one exception), `asked` and `said` name their page,
+  and what is typed on another page starts a new conversation whatever was pending on the one
+  before. The exception (maintainer, 2026-12-11: "for every page jump show the last tip which
+  lead there"): the answer whose own link is followed to another page goes along. `followed`
+  remembers that answer and the pathname its link leads to (`following`, in memory only, and
+  never for `STARTS_OVER_ON`, Settings: its sheep says what the cards are for); `arrived` on
+  that page makes a conversation of that one answer (`broughtAlong`), which is stored like any
+  other, has the caption, the ✕ and the box, and goes out as history with what is typed there.
+  `arrived` on any other page forgets everything, as before. A
+  conversation in which nothing was said yet is never stored, and a page going away with an
+  answer on its way takes the question back (`pagehide` → `abandoned`): the browser reports the
+  dying request as a failure, which would otherwise be stored as a shrug. A shrug is not sent
+  along as history, nor is the question it answered. `silenceKind` says whether a shrug answered
+  a typed message or an interpretation (by its `of`): the two have lines of their own in `copy.ts`
+  (`silenceText`). `interpretedHere` says whether the chat holds an interpretation of a card
+  already (a shrug is none).
+- **`useCopilot(tour)`** (`components/useCopilot.ts`) is the conversation plus the two ways to
+  move it on: `interpret` (the "interpret" link in the bubble: sends `{ id }`, nothing typed) and
+  `say` (the chat
+  box: the text, `history`, the page, the browser's day, the card the sheep was brought to, the
+  page in view and the browser's time zone). That card is read at the moment of sending: the one
+  the address names when the sheep stands on it, so after ✕ and after a reload a message is still
+  about it, and at rest it is about none. A card's speech bubble button is neither of the two: it
+  sends nothing. Both are a
+  plain `rpcFetch` behind `enabled` (opted in), `isBrowserOnline()` and `pending`, read live at
+  the click (`currentConversation`): a double press is one request. An answer that comes back
+  after ✕, after a newer question or on another page is dropped (a ticket for the whole tab:
+  `newQuestion`, `stillWanted`, `dropAnswers` in `conversationStore.ts`).
+  `follow` is the third thing the hook does, and sends nothing: a plain click (`leavesThisTab`)
+  on a link under an answer dispatches `followed`.
+  Opting out in Settings forgets the tab's conversation, and so does arriving on any other page
+  than its own (by a link of the app, by a full load, by Back; the `arrived` event, which keeps
+  only a followed answer): that is `ConversationPage`,
+  mounted once in `_app` and not with the sheep, so a page without one (the 404) counts too. After an answer
+  whose one link names a card of this page (`jumpTarget`: same pathname, an `id`), the hook moves
+  the address there itself (`Router.replace`, shallow, no scroll, no step in the history, like a
+  card's own "more…"): the linked card expands, the sheep stands under it and the conversation
+  is still in its bubble. Any other link waits for a click; one to another page ends the
+  conversation but for its own answer. **A link that leads to where the reader already is is
+  left out** under an answer (`leadsHere` in `src/core/cardLink.ts`: this page as a whole, the
+  card the address names, a search, a range or a day the address already says all of): the
+  sheep went there by itself, or the link was just followed.
+- **The tour** (`tips.ts`, `components/TipSheep.tsx`): `useTour()` is who gets it: logged in,
+  online, after mount, settings known (never on the server or on the first client render: public
+  pages are server-rendered without a user, and the offline snapshot can restore one before
+  hydration). `tipPool` picks the tips that apply (an invitation to switch something on only
+  while it is off, a tip about a control only while it is there), `nextTip` never repeats the one
+  shown just before, across pages too; a list that lost its cards (a search that finds nothing)
+  starts anew when they are back (`clear`), after whatever the empty page's sheep said last. A
+  tip is a line in parts (`Tip`, rendered by `TipLine`): text, links (to a page or a card,
+  `?id=`), the card button's icon, and **glyphs**: the journal's own lucidicons right after the
+  words they belong to (the tag of a custom symbol, the tags of a dream's symbols, the filled
+  star, a face, an eye, a battery, a sun, the device of the home screen, a few built-in symbols:
+  `TIP_GLYPHS`; maintainer, 2026-12-11: icons the user already knows from the UI). A glyph is
+  decoration: `aria-hidden`, in the colour of the words, and `tipText` reads it as nothing. So
+  is the card button's icon inline (`SpeechBubbleIcon`): not the controls' red, it is not
+  something to click. A link that leads to where the tip is said shows as plain words
+  (`leadsHere`: a tip about the Stats page, on the Stats page). **The tip whose own link was
+  followed is the first tip on the page it leads to** (`carried` in `TipSheep.tsx`, `carriedTo`):
+  once, after that spot's own line where it has one, and never on Settings. The welcome of an
+  empty journal (`WELCOME_SHEEP`) and Settings' lines (`SETTINGS_HELP`) are lines in parts too,
+  rendered by the same `TipLine`. Hardcoded: nothing is sent anywhere for a tip.
+  **Everything in the bubble is ordinary English** (maintainer, 2026-12-11): a capital at the
+  start of a sentence, a full stop at its end, "I" for the sheep, in the hardcoded lines
+  (`copy.test.ts` and `tips.test.ts` check every one) and in what the model writes
+  (`SHEEP_VOICE` in `prompts.ts`). The rest of the site keeps its lowercase "i", and so do the
+  names of icon buttons (`BUTTON_LABELS`, the chat box's send and ✕), like every other one in
+  the app.
+- **Where the sheep is.** In a list of cards (the dreams page's day, Search results, the symbols
+  page; `useSheepPlacement`, shared by `DreamList` and `SymbolsList`) there is one sheep:
+  on the card the address names (`?id=`: a link, the card's own "… more", its pencil
+  (`useSheepCardFold`'s `edit`: maintainer, 2026-12-11), or its speech bubble
+  button, `SpeechBubbleButton`, on every dream and symbol card of someone who opted in, built-in
+  symbols too), else at rest on the second-to-last
+  card (`sheepCard` in `sheepPlacement.ts`; `namedCard` reads the address the way a card
+  reads its own link, so `0x3` or `3.0` names no card). Nothing else moves it, and not
+  "less". Where the card's own button, its "… more" or its pencil brought it from another card,
+  the page's chat starts over (above); where it went by itself or by a link, the chat goes with it. Its card is the wide one, linked or not
+  (maintainer, 2026-12-10: "the sheep is always attached to the expanded card"), and the sheep
+  and its bubble stay while that card is edited or folded. The button names its card without
+  the jump to the card's top (`expandInPlace` in `useLinkedCard`) and brings the sheep into view
+  instead (`showSheep`): the card with the bubble under it when both fit into the window, else
+  the bubble alone (on a dream taller than the window it would be off screen). At once, and
+  again `CARD_SETTLED_MS` later: the card the sheep left and the one it came to wrap their text
+  anew as they change width, so the page is still moving at the click. An empty
+  list has it on the card that says so
+  (`TipSheep`; on the dreams page of an empty journal it starts with the welcome,
+  `WELCOME_SHEEP` through `TipLine`).
+  Outside lists it is a `TipSheep`: on the FAQ, the Privacy Policy, the Terms of Service and
+  the blog index (under the Patreon post's card) it is rendered by the card it rests under
+  (`LinkedCard`'s `rests`, which is the wide card for as long); under a blog post, on Stats
+  (`StatsSheep`) and on Settings (under the electric sheep card) by the page. Such a spot can have a line of its
+  own (`first`: the FAQ's, Stats' line about the charts in view, Settings' line about the box),
+  shown first and all a logged-out visitor sees; without one the sheep starts with a tip and a
+  logged-out visitor sees no sheep there. On a page whose cards can be linked the sheep moves
+  under the linked card (`LinkedCard`, Settings' `movedTo`); a logged-out visitor's sheep never
+  moves (their page stays as the server renders it, so a linked card and the sheep's are both
+  wide). **Settings has no
+  tips** (maintainer, 2026-12-10; `TipSheep`'s `fixed`): under its own card the sheep says what
+  the box switches on (`SETTINGS_SHEEP`), under any other card a link or that card's pencil
+  moved it to what that card is for (`SETTINGS_HELP` in `copy.ts`, one line per card of the registry), and a click on it
+  does nothing. So a tip links to a card of Settings only when it is about that one card. The home page's
+  sheep is logged-out only (`SheepSays`).
+- **What the bubble holds** (`sheepTalk` in `components/SheepThread.tsx`): the quiet line (a tip,
+  or the spot's own line) while nothing is said; on a card the sheep was brought to, for those
+  who opted in, the offer instead (`CardHint`, `CARD_HINT` in `copy.ts`: a line with the
+  "interpret this dream" / "interpret this symbol" link in it, a plain line without one on a
+  built-in symbol), during which a click on the sheep does nothing; the conversation otherwise,
+  with that link alone under it until this chat holds an interpretation of the card
+  (`interpretedHere`; again after a shrug) (`SheepThread`:
+  every message plain text nodes, the symbols an answer names linked inside it, the links under
+  an answer, the note when something was cut, a
+  shrug as its line, the page loader while an answer is on its way; from `md` up it scrolls
+  inside itself, no taller than half the window, and on a phone the whole conversation shows and
+  the bubble grows: no box scrolling inside the page). For those who opted in the footer has `BUBBLE_CAPTION` (once the
+  sheep has said something) and the `ChatBox`: a form of its own, never inside another form, a
+  16px field (anything smaller makes a phone zoom in), send, and ✕ while there is a conversation.
+  While an answer is on its way every asking control is disabled and the "interpret" link is
+  gone. The bubble never folds. In a list the bubble is
+  `InterpretationBubble`, under the sheep's card on every width.
+- **The drawing** (`components/ElectricSheep.tsx`) has two poses: **standing** from `md` up, in
+  the card's left margin, turned a quarter (`DRAWING_TURN`, position knob `DRAWING_OFFSET`);
+  **hanging** below `md`, turned upside down (`HANGING_TURN`) under the card's bottom edge, inside
+  a frame as tall as the drawing (`HANGING_OFFSET`, `HANGING_FRAME`), over the bubble. Both poses
+  are in the page and CSS picks one (the FAQ and the home page are server-rendered);
+  `data-electric-sheep` says which. The drawing file is upright; its transparent margins
+  (172/187/192/215 px of 1300, left/top/right/bottom) are what every offset and clip is computed
+  from, and `DRAWING_HIT_AREA` clips the click area to the drawing. **A click on the sheep shows
+  the next tip** while a tip shows, and does nothing while it talks: it never asks (the sheep is
+  `aria-hidden`; asking is a labeled button). `sheepLayout.ts` holds the shared layout classes:
+  `STANDS_ON` / `HANGS_FROM` (lift the sheep onto, or pull it up to, what is above, by the gap),
+  `GAP_ABOVE` and `BUBBLE_UNDER_SHEEP`. `SheepBubble.tsx` is the look: the navbar's grey
+  `bg-mui-secondary`, a caret of the same colour (16px in from the top-left corner from `md` up,
+  under the hanging drawing's middle below `md`), an 8px radius, 14px text on every width, and
+  `SheepCaption`, the one darker grey (`text-gray-600`) for a footer's line. One sheep size
+  everywhere: `w-1/4` of the column (the `md={8}` one from `md` up); the bubble is shifted left by
+  half of that from `md` up and 16px in on both sides below it.
+- **The hardcoded lines** (`copy.ts`, every UI string as a plain string, no JSX entities;
+  `SheepSays.tsx` the sheep that says one): on the home page (logged out) under the "Join us"
+  card, the site's numbers from `getServerSideProps` (last month's dreams, lucid ones, the top 3
   built-in symbols, unicorns so far; "No dreams last month" without any) and
-  `LANDING_SHEEP_SIGNATURE` in the footer, no link, and no word about AI (see the root rules). The
-  other public pages' sheep are the same kind (plain text, no link, nothing about the visitor;
-  shown offline too, they are page content): on the FAQ under "What is the electric sheep?" (the
+  `LANDING_SHEEP_SIGNATURE` in the footer; on the FAQ under "What is the electric sheep?" (the
   card says AI, the bubble does not; its line shows the card button's icon inline,
-  `AroundSpeechBubble`, as the teasers and the Settings preview do wherever a line points at that
-  button), on the blog index under the "Support us on Patreon" post's card, on
-  whichever page of the index it lands (`BLOG_PATREON_SHEEP`: the post's dream of a site that
-  turns lucid and pays for its own hosting), on the privacy policy between "Contact" and "The Fun
-  Stuff" (the policy ends there, the rest is its playful version) and on the terms of service
-  under the last card. On Stats (`StatsSheep.tsx`, the last row of both chart grids, under the
-  symbols/recall row: a line from `statsSheepLines` in `statsLines.ts`, from the dream count, the
-  range and the filters of the charts in view (the advanced view keeps the last ones while
-  `isPreviousData`, and the line stays theirs; with 20 or more dreams in view, or 5 to 19 in a
-  narrower range or behind a filter, a did-you-know tip from `plentyLines` (the home screen one,
-  `OFFLINE_TIP`, links its blog post), picked at random by `PlentyLine` when that begins, kept
-  while it lasts and never the one shown just before; "patterns are starting to show" is said of
-  the whole journal only, the "all" range without filters), plus a Settings tip while advanced
-  charting, then bedtime tracking, is off; below `sm` it hangs from the recall chart), on Settings
-  under the electric sheep card (hidden while that card is edited), and on the dreams page for an
-  empty journal (`WelcomeSheep.tsx`, on the "No dreams on this day yet." card: a welcome with
-  links to the symbols page, Settings, the FAQ and the blog; "empty" is an empty day with no
-  dream on any other day, by the day jumps' own two lookups, and none waiting to sync; online
-  only. Only the day's settled answers have a say, and the day keeps their last word while they
-  are asked again, `emptyJournalDay` in `src/dreams/utils/emptyJournal.ts`: a lookup kept from an
-  earlier visit of the day may be older than the journal's first dream (an online create
-  invalidates `getDreams`, not the lookups' own key), and every return to the tab refetches all
-  three, which must not make the welcome blink). Nothing there is sent anywhere.
-- A dream's interpretation lives on the dream row and is printed in the PDF export after the description.
-- **E2E**: `test/e2e/electric-sheep.e2e.test.ts` needs the dev server started with BOTH
-  `ELECTRIC_SHEEP_STUB=1` and `ELECTRIC_SHEEP_DAILY_LIMIT=1000` (placeholder interpretations still count
-  against the daily limiter). Its dreams-page fixtures get a day of their own (`emptyDay`), opened
-  with `?date=`; the `[data-sheep-bubble]` attribute tells interpretation, teaser, `says` and
-  `waiting` bubbles apart (the placeholder answers at once: a test that wants to see the waiting
-  bubble holds the interpret request back, `holdAsks`), `[data-sheep-says]` marks a hardcoded sheep, `[data-electric-sheep="standing"]` /
-  `"hanging"` the two poses (count only the visible ones: the other pose is in the page too). Unit tests sit next to the code.
+  `AroundSpeechBubble`); on the blog index under the "Support us on Patreon" post's card, on
+  whichever page of the index it lands (`BLOG_PATREON_SHEEP`); on the privacy policy between
+  "Contact" and "The Fun Stuff"; on the terms of service under the last card. Plain text, no
+  link, nothing about the visitor, no word about AI (see the root rules); shown offline too, they
+  are page content. On Stats the line is about the charts in view (`statsSheepLines` in
+  `statsLines.ts`, from the dream count, the range and the filters; the advanced view keeps the
+  last ones while `isPreviousData`); with plenty of dreams in view (20 or more, or 5 to 19 in a
+  narrower range or behind a filter) it has none and the sheep starts with a tip. On the dreams
+  page an empty journal gets the welcome ("empty" is an empty day with no dream on any other day,
+  by the day jumps' own two lookups, and none waiting to sync; only the day's settled answers
+  have a say, and the day keeps their last word while they are asked again, `emptyJournalDay` in
+  `src/dreams/utils/emptyJournal.ts`).
+- **E2E**: `test/e2e/dream-copilot.e2e.test.ts` (the tour, the conversation, links, limits,
+  offline, reloads), `test/e2e/electric-sheep.e2e.test.ts` (the buttons, the sheep's place, the
+  hardcoded sheep) and `test/e2e/card-links.e2e.test.ts` need the dev server started with
+  `ELECTRIC_SHEEP_STUB=1`, `ELECTRIC_SHEEP_DAILY_LIMIT=1000` and
+  `ELECTRIC_SHEEP_DAILY_MESSAGES=1000` (placeholder answers still count against the limits). The
+  DOM's side of the contract: `[data-sheep-bubble]` is `"tip"` (a tip under a card), `"hint"`
+  (the offer on a card the sheep was brought to), `"says"` (a
+  hardcoded line, or a tip outside a list), `"thread"` or `"waiting"`; `[data-interpret]` the
+  "interpret" link (`"dream"` / `"symbol"`); `button[aria-label="bring the electric sheep here"]`
+  a card's speech bubble button; `[data-sheep-thread]` with
+  `[data-said-by="you"|"sheep"]` and `[data-said]` (inside it `[data-mention="symbol"]`: a
+  symbol the answer names, an `a` or, on that symbol's own card, a `span`); `[data-chat-box]` (the form: its `input`,
+  `button[aria-label="send your message"]`, `button[aria-label="forget this chat"]`);
+  `[data-sheep-says]` a sheep outside lists, with `[data-sheep-tip]` while it is on the tour;
+  `[data-card-id]` a card that can be linked; `[data-electric-sheep="standing"]` / `"hanging"`
+  the two poses (count only the visible ones: the other pose is in the page too). The placeholder
+  answers at once: a test that wants to see the waiting bubble holds the request back. A test
+  must not import a module that imports `db` (`chatPrompt.ts`, `links.ts`); `copy.ts`,
+  `conversation.ts`, `sheepPlacement.ts` and `tips.ts` are safe. Unit tests sit next to the code.
 
 ## Testing
 
@@ -410,7 +735,7 @@ Wording: everything a user reads calls the sheep's answer an **interpretation** 
   flows restore toggled settings and delete what they create. User-created
   symbols land on the LAST pagination page — use `gotoLastPaginationPage`.
 - **Visual** (`npm run test:visual`, Playwright, config
-  `test/visual/playwright.config.ts`): full-page `toHaveScreenshot` of 29 page states at every
+  `test/visual/playwright.config.ts`): full-page `toHaveScreenshot` of 30 page states at every
   breakpoint edge (320/321, 375, 599/600, 899/900, 1199/1200) plus computed-style contracts for
   what pixels miss. Baselines are local and gitignored; needs a running **production** build
   (`yarn build && yarn start`) and a seeded DB. Run it before and after any styling change —

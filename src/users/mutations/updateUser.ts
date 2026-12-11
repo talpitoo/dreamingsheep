@@ -1,14 +1,14 @@
 import { resolver } from "src/core/resolver"
 import { Ctx } from "src/core/types"
 import db from "db"
-import { UpdateUser } from "src/users/validations"
+import { UpdateUser, optInToStore } from "src/users/validations"
 import { Role } from "src/core/types"
 
 export default resolver.pipe(
   resolver.zod(UpdateUser),
   resolver.authorize(),
   async ({ id: _clientSuppliedId, ...data }, ctx: Ctx) => {
-    const { email, username, trackSleepingTime, advancedCharting, electricSheep } = data
+    const { email, username, trackSleepingTime, advancedCharting } = data
     const userId = ctx.session.userId!
     // "related" symbols are the built-in ones a user keeps switched on; a foreign or missing id
     // is dropped silently, so another user's private symbol can never be related
@@ -30,8 +30,9 @@ export default resolver.pipe(
         trackSleepingTime,
         advancedCharting,
         // undefined when the request did not carry it: Prisma then leaves the stored opt-in alone.
-        // Only the Electric sheep card in Settings sends it, so no other save can change consent.
-        electricSheep,
+        // Only the Electric sheep card in Settings sends it, so no other save can change consent;
+        // and a tick counts only with the label's current wording (optInToStore).
+        electricSheep: optInToStore(data),
         relatedSymbols: {
           set: allowed,
         },

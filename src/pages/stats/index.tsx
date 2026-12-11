@@ -8,20 +8,10 @@ import { useQuery } from "src/core/rpc-client"
 import { useRouter } from "next/router"
 import React, { Fragment, Suspense, useEffect, useMemo, useState } from "react"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
+import { useSamePageArrivals } from "src/core/hooks/useSamePageArrivals"
 import Layout from "src/core/layouts/Layout"
-import {
-  Alert,
-  Button,
-  Collapse,
-  Container,
-  Grid,
-  Card,
-  ToggleButtonGroup,
-  ToggleButton,
-  Box,
-} from "@mui/material"
+import { Alert, Button, Collapse, Container, Grid, Card, Box } from "@mui/material"
 import { KeyboardArrowDown, Settings } from "@mui/icons-material"
-import { DateTime } from "luxon"
 import titleStats from "public/assets/title-stats.png"
 import sheepStats from "public/assets/sheep-stats.png"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
@@ -31,14 +21,15 @@ import { StatSymbolChart } from "src/stats/components/StatSymbolChart"
 import { AdvancedStats } from "src/stats/components/AdvancedStats"
 import { SleepChart } from "src/stats/components/SleepChart"
 import { StatsSheep } from "src/electricSheep/components/StatsSheep"
-import { DreamDatePicker } from "src/dreams/components/DreamDatePicker"
+import { filtersInView } from "src/electricSheep/pageView"
+import { RangeButtons, RangeWindow } from "src/stats/components/RangeToggle"
 import { setChartsData } from "src/stats/helpers/chartsData"
 import {
   CustomRange,
   DEFAULT_RANGE,
   Range,
   RANGE_TO_DAYS,
-  RANGE_BUTTONS,
+  rangeFromQuery,
   resolveRangeBounds,
   isCompleteCustomRange,
   STATS_RANGE_STORAGE_KEY,
@@ -92,7 +83,12 @@ const StaticStatsCharts = ({ range, custom }: { range: Range; custom: CustomRang
         <StatGoogleChart data={chartsData.recall} type="recall" />
       </Grid>
 
-      <StatsSheep count={dreams.length} range={range} filtersActive={false} />
+      <StatsSheep
+        count={dreams.length}
+        range={range}
+        filtersActive={false}
+        filters={filtersInView({ range, custom: custom ?? undefined })}
+      />
     </Grid>
   )
 }
@@ -109,11 +105,14 @@ export const Stats = () => {
   const [custom, setCustom] = useState<CustomRange | null>(null)
   // advanced filter panel, toggled like the search page's "Filters" button
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  // a link to this page followed on this page (one under an answer of the electric sheep): its
+  // range and filters are read like those of any other arrival
+  const arrivals = useSamePageArrivals()
 
   // restore the last selected range + custom window + panel state within this browser
-  // session; arriving via the search page's "View stats" (filters in the URL) overrides
-  // both: search has no day/week/month/… filter, so the range defaults to "all" and the
-  // panel opens once so the carried-over filters are visible
+  // session; arriving via the search page's "View stats" (filters and a range in the URL)
+  // overrides both: the range is the one Search showed, and the panel opens once so the
+  // carried-over filters are visible
   useEffect(() => {
     if (!router.isReady) return
     let savedCustom: CustomRange | null = null
@@ -126,15 +125,27 @@ export const Stats = () => {
     }
     if (isCompleteCustomRange(savedCustom)) setCustom(savedCustom)
 
+    // a range in the address (Search's "View stats", a link) is used over the remembered one,
+    // and remembered in its place
+    const linked = rangeFromQuery(router.query)
+    if (linked) {
+      if (linked.custom) changeCustom(linked.custom)
+      changeRange(linked.range)
+    }
     const cameWithFilters =
       user?.advancedCharting &&
       ["q", "favorite", "time", "mood", "recall", "type", "symbols"].some(
         (key) => router.query[key]
       )
     if (cameWithFilters) {
-      changeRange("all")
+      // filters without a range mean a search of everything
+      if (!linked) changeRange("all")
       setAdvancedOpen(true)
       window.sessionStorage.setItem(ADVANCED_STATS_PANEL_STORAGE_KEY, "true")
+      return
+    }
+    if (linked) {
+      setAdvancedOpen(window.sessionStorage.getItem(ADVANCED_STATS_PANEL_STORAGE_KEY) === "true")
       return
     }
     const saved = window.sessionStorage.getItem(STATS_RANGE_STORAGE_KEY)
@@ -144,7 +155,7 @@ export const Stats = () => {
     }
     setAdvancedOpen(window.sessionStorage.getItem(ADVANCED_STATS_PANEL_STORAGE_KEY) === "true")
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router.isReady])
+  }, [router.isReady, arrivals])
 
   function changeRange(value: Range) {
     setRange(value)
@@ -156,18 +167,6 @@ export const Stats = () => {
     setCustom(merged)
     window.sessionStorage.setItem(STATS_CUSTOM_RANGE_STORAGE_KEY, JSON.stringify(merged))
   }
-
-  // the custom toggle's label is the chosen span once both ends are set, else a prompt
-  const customLabel = isCompleteCustomRange(custom)
-    ? `${DateTime.fromISO(custom.from).toFormat("d MMM")} – ${DateTime.fromISO(custom.to).toFormat(
-        "d MMM"
-      )}`
-    : "from–to"
-  const customShortLabel = isCompleteCustomRange(custom)
-    ? `${DateTime.fromISO(custom.from).toFormat("d/M")}–${DateTime.fromISO(custom.to).toFormat(
-        "d/M"
-      )}`
-    : "↔"
 
   function toggleAdvanced() {
     setAdvancedOpen((prev) => {
@@ -213,47 +212,7 @@ export const Stats = () => {
             {online && (
               <Box className="flex justify-between items-start flex-wrap gap-4">
                 <Card className="bg-white inline-block">
-                  <ToggleButtonGroup
-                    value={range}
-                    // NOTE: wrapping via a class instead of orientation={breakpointSm ? "vertical" : "horizontal"}
-                    color="primary"
-                    exclusive
-                    className="flex-wrap"
-                    onChange={(_, value) => {
-                      if (value !== null) {
-                        changeRange(value)
-                      }
-                    }}
-                  >
-                    {/* day/week/month — [from–to] — all: the custom toggle is a direct child
-                      of the group (Fragments would break MUI's child cloning) so it stays
-                      between month and all; its label becomes the chosen span once set */}
-                    {[
-                      ...RANGE_BUTTONS.filter((button) => button.value !== "all"),
-                      {
-                        value: "custom" as Range,
-                        label: customLabel,
-                        shortLabel: customShortLabel,
-                      },
-                      ...RANGE_BUTTONS.filter((button) => button.value === "all"),
-                    ].map(({ value, label, shortLabel }) => (
-                      <ToggleButton
-                        key={value}
-                        value={value}
-                        // the xs value is !important, so it outranks the sm media rule at EVERY
-                        // width and these buttons stay 48px wide even on desktop. Pre-existing and
-                        // preserved: min-w-[48px]! reproduces it exactly (the contracts pin it)
-                        className="min-w-[48px]! sm:min-w-[86px] px-[7px] sm:px-[11px]"
-                      >
-                        <Box component="span" className="hidden sm:inline">
-                          {label}
-                        </Box>
-                        <Box component="span" className="inline sm:hidden">
-                          {shortLabel}
-                        </Box>
-                      </ToggleButton>
-                    ))}
-                  </ToggleButtonGroup>
+                  <RangeButtons range={range} custom={custom} onRange={changeRange} />
                 </Card>
                 {/* range buttons left — gap — Filters toggle (search-page pattern);
                   the filter panel expands above all charts */}
@@ -292,36 +251,7 @@ export const Stats = () => {
                 (the Collapse above keeps it mounted whatever `range` is), so it only
                 renders online — offline it would query a month that was never cached and
                 index into `undefined` for the day tint */}
-            {online && (
-              <Collapse in={range === "custom"}>
-                <Card className="bg-white mt-4 p-4">
-                  <Grid container spacing={2}>
-                    <Grid item xs={12} sm={6}>
-                      <DreamDatePicker
-                        label="from"
-                        value={custom?.from ? DateTime.fromISO(custom.from) : null}
-                        onChange={(value) =>
-                          value?.isValid && changeCustom({ from: value.toISODate()! })
-                        }
-                        disableFuture
-                        maxDate={custom?.to ? DateTime.fromISO(custom.to) : undefined}
-                      />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                      <DreamDatePicker
-                        label="to"
-                        value={custom?.to ? DateTime.fromISO(custom.to) : null}
-                        onChange={(value) =>
-                          value?.isValid && changeCustom({ to: value.toISODate()! })
-                        }
-                        disableFuture
-                        minDate={custom?.from ? DateTime.fromISO(custom.from) : undefined}
-                      />
-                    </Grid>
-                  </Grid>
-                </Card>
-              </Collapse>
-            )}
+            {online && <RangeWindow range={range} custom={custom} onCustom={changeCustom} />}
           </Grid>
         </Grid>
 

@@ -8,6 +8,7 @@ import moment from "moment"
 import React, { Fragment, ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useDebounce } from "usehooks-ts"
 import Form from "src/core/components/Form"
+import { useSamePageArrivals } from "src/core/hooks/useSamePageArrivals"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import ToggleButtonField from "src/core/components/ToggleButtonField"
 import SymbolsAutocomplete from "src/dreams/components/SymbolsAutocomplete"
@@ -30,10 +31,12 @@ import {
   ADVANCED_STATS_FILTERS_STORAGE_KEY,
   CustomRange,
   Range,
+  rangeToQuery,
   resolveRangeBounds,
 } from "src/stats/helpers/range"
 import { getSymbols } from "src/symbols/client"
 import { StatsSheep } from "src/electricSheep/components/StatsSheep"
+import { filtersInView } from "src/electricSheep/pageView"
 
 interface AdvancedStatsFormValues {
   q: string
@@ -44,6 +47,9 @@ interface AdvancedStatsFormValues {
   type: DreamType[]
   symbols: Symbol[]
 }
+
+// the filters Search and Stats share in their addresses
+const FILTER_PARAMS = ["q", "favorite", "time", "mood", "recall", "type", "symbols"]
 
 const INITIAL_VALUES: AdvancedStatsFormValues = {
   q: "",
@@ -101,8 +107,25 @@ const AdvancedStatsQueryAndCharts = ({
   // keepPreviousData keeps the last answer's charts in view while the next one loads: until it is
   // in, the sheep talks about those charts (the range and filters they were drawn for), not about
   // the new selection ("no dreams yet" under charts that are only waiting would be a lie)
-  const inView = useRef({ count: dreams.length, range, filtersActive })
-  if (!isPreviousData) inView.current = { count: dreams.length, range, filtersActive }
+  const drawn = {
+    count: dreams.length,
+    range,
+    filtersActive,
+    // the same for a message typed to the sheep: the range and filters these charts are drawn for
+    filters: filtersInView({
+      q: values.q,
+      favorite: values.favorite,
+      time: values.time,
+      mood: values.mood,
+      recall: values.recall,
+      type: values.type,
+      symbolIds: (values.symbols ?? []).map((symbol) => symbol.id),
+      range,
+      custom: custom ?? undefined,
+    }),
+  }
+  const inView = useRef(drawn)
+  if (!isPreviousData) inView.current = drawn
 
   // facet breakdowns of the filtered subset: "for these dreams, how do the
   // other dimensions distribute?" (e.g. symbol 'dao' -> mostly night? mostly lucid?)
@@ -164,6 +187,8 @@ const AdvancedStatsQueryAndCharts = ({
             ...(values.symbols.length > 0 && {
               symbols: encodeURI(values.symbols.map((symbol) => symbol.id).join(",")),
             }),
+            // the range these charts show, "all" included: the list then shows the same dreams
+            ...rangeToQuery(range, custom, true),
           })}
           passHref={true}
         >
@@ -220,11 +245,18 @@ export const AdvancedStats = ({
   // one debounce for the whole form: keystrokes settle, toggles feel instant
   const debouncedValues = useDebounce(filterValues, 400)
 
+  // A link to this page followed on this page (one under an answer of the electric sheep): the
+  // filters it names are read like those of any other arrival, and the form starts from them.
+  // One that names none leaves the form as it is.
+  const arrivals = useSamePageArrivals()
+  useEffect(() => {
+    if (arrivals > 0 && FILTER_PARAMS.some((key) => router.query[key])) setInitialValues(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivals])
+
   useEffect(() => {
     if (!router.isReady || initialValues) return
-    const cameWithFilters = ["q", "favorite", "time", "mood", "recall", "type", "symbols"].some(
-      (key) => router.query[key]
-    )
+    const cameWithFilters = FILTER_PARAMS.some((key) => router.query[key])
     let values: AdvancedStatsFormValues
     if (cameWithFilters) {
       values = normalizeValues({

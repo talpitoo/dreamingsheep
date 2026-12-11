@@ -60,7 +60,7 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                 className="pb-0"
                 component="h1"
               />
-              <CardHeader subheader="Tue Dec 8 2026" className="py-0" />
+              <CardHeader subheader="Fri Dec 11 2026" className="py-0" />
               <CardContent>
                 <Image
                   src={blogElectric}
@@ -70,8 +70,8 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                   className="w-full h-auto"
                 />
                 <Typography variant="body1" className="mb-4">
-                  Meet the electric sheep, the newest sheep in the journal: it interprets your
-                  dreams and your symbols, and it sleeps until you wake it up.
+                  Meet the electric sheep, your dream copilot: it interprets your dreams and your
+                  symbols, answers your questions, and it sleeps until you wake it up.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   An AI, not an oracle
@@ -81,22 +81,35 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> 
                   <Link href={Routes.ArticlePageTheBrainstorming()}>The brainstorming</Link>? Less{" "}
                   <em>“fallen out tooth mean X, black crow means Y”</em>&#32;and more statistical
                   analysis. The electric sheep sticks to that: it owns no dream dictionary, it looks
-                  at what is odd and what repeats, and asks you a question back. It does call itself
-                  a dream oracle and offer to tell your future, but that is sheep humour: it
-                  predicts nothing. It is an AI, so it can be wrong, and nothing it says is advice.
-                  Take what resonates, leave the rest in the meadow.
+                  at what is odd and what repeats, and asks you a question back. It predicts
+                  nothing. It is an AI, so it can be wrong, and nothing it says is advice. Take what
+                  resonates, leave the rest in the meadow.
+                </Typography>
+                <Typography variant="h6" component="h2">
+                  A sheep on every page
+                </Typography>
+                <Typography variant="body1" className="mb-4">
+                  Once you are logged in, the sheep stands on every page with a tip about the
+                  journal; click it for the next one. Switch the sheep on, and a box to type in
+                  appears. Ask it where something is in your journal, how many flying dreams you had
+                  last month, or which symbols a dream is missing. It only points the way: it cannot
+                  change or delete anything.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   What is sent to the AI provider
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  Click the speech bubble button on a dream, and that dream is sent to the AI
-                  provider; click it on one of your own symbols, and that symbol is sent along with
-                  the dreams it is on. Nothing is sent before that click. Your email, your username
-                  and anything else that links a dream to your account are never sent (a name you
-                  wrote into a dream does go with it). The AI provider may not use any of it to
-                  train its models; the details are in the{" "}
+                  Switching the sheep on is all or nothing: you agree that anything in your dream
+                  journal can be sent to the AI provider when you ask the sheep something. Your
+                  email, your username and anything else that links a dream to your account are
+                  never sent (a name you wrote into a dream does go with it). The AI provider may
+                  not use any of it to train its models; the details are in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                </Typography>
+                <Typography variant="body1" className="mb-4">
+                  Nothing the sheep says is stored on our server: the conversation stays in your
+                  browser tab until you forget it, go to another page (an answer whose link you
+                  follow comes along), close the tab or log out.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   You can switch it on in Settings if you are 18 or older, because its AI
@@ -129,7 +142,7 @@ ArticlePageUseCaseFiveDreamInterpretation.authenticate = false
 ArticlePageUseCaseFiveDreamInterpretation.getLayout = (page) => (
   <Layout
     title="Use case five: Dream interpretation"
-    description="Meet the electric sheep: an opt-in AI (18+) that interprets a dream or one of your symbols only when you ask. It owns no dream dictionary and predicts nothing."
+    description="Meet the electric sheep, your dream copilot: an opt-in AI (18+) that interprets a dream or one of your symbols when you ask and answers your questions. It owns no dream dictionary and predicts nothing."
     ogCoverImage={blogElectric.src}
     ogCoverImageSecondary={ogCoverImageBlog.src}
   >

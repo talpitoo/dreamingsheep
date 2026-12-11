@@ -92,6 +92,36 @@ it("sends exactly the request the constraints describe", async () => {
     output_config: { effort: "medium" },
   })
 })
+it("an effort and a schema of the caller's go into output_config, and nothing else changes", async () => {
+  const fetch = fakeFetch(200, {
+    stop_reason: "end_turn",
+    content: [{ type: "text", text: '{"text":"baa","links":[]}' }],
+  })
+  const schema = {
+    type: "object",
+    properties: { text: { type: "string" } },
+    required: ["text"],
+    additionalProperties: false,
+  }
+  const answer = await askElectricSheep(PROMPT, { fetch, env: KEY }, { effort: "low", schema })
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+    model: "claude-haiku-5-5",
+    max_tokens: 4000,
+    system: "SECRET-SYSTEM-TEXT",
+    messages: [{ role: "user", content: "SECRET-DREAM-TEXT" }],
+    output_config: { effort: "low", format: { type: "json_schema", schema } },
+  })
+  // the structured answer comes back as the text it is: the caller parses it
+  expect(answer).toEqual({ ok: true, text: '{"text":"baa","links":[]}', model: "claude-haiku-5-5" })
+})
+it("an effort alone changes the effort alone", async () => {
+  const fetch = fakeFetch(200, {
+    stop_reason: "end_turn",
+    content: [{ type: "text", text: "baa" }],
+  })
+  await askElectricSheep(PROMPT, { fetch, env: KEY }, { effort: "low" })
+  expect(JSON.parse(fetch.mock.calls[0][1].body).output_config).toEqual({ effort: "low" })
+})
 it("ELECTRIC_SHEEP_MODEL replaces the model and is what gets recorded", async () => {
   const fetch = fakeFetch(200, {
     stop_reason: "end_turn",

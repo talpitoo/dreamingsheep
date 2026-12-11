@@ -13,6 +13,10 @@ export const TIMEOUT_MS = 30_000
 export const PLACEHOLDER_MODEL = "placeholder"
 
 export type SheepPrompt = { system: string; user: string }
+// What a caller may ask for beyond the prompt. `effort`: "medium" unless said otherwise.
+// `schema`: a JSON schema the answer has to follow (structured outputs); the answer still comes
+// back as text, the JSON as it was written, for the caller to parse and check.
+export type AskOptions = { effort?: "low" | "medium"; schema?: object }
 export type ProviderAnswer =
   | { ok: true; text: string; model: string }
   | { ok: false; reason: "declined" | "unavailable" }
@@ -56,7 +60,8 @@ function logFailure(failure: Failure): void {
  */
 export async function askElectricSheep(
   prompt: SheepPrompt,
-  deps: { fetch?: typeof fetch; env?: Env } = {}
+  deps: { fetch?: typeof fetch; env?: Env } = {},
+  options: AskOptions = {}
 ): Promise<ProviderAnswer> {
   const env = deps.env ?? process.env
   if (env.ELECTRIC_SHEEP_STUB === "1") return cannedAnswer()
@@ -81,10 +86,14 @@ export async function askElectricSheep(
         max_tokens: MAX_TOKENS,
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
-        // the model's own default, said out loud: at "low" it rarely thinks before answering and
-        // the answers retold more (compared 2026-12-09, numbers in the design spec). It about
-        // doubles the wait (4 to 6 s) and thinking counts against max_tokens
-        output_config: { effort: "medium" },
+        // "medium" is the model's own default, said out loud: at "low" it rarely thinks before
+        // answering and a reading retold more (compared 2026-12-09, numbers in the design spec).
+        // It about doubles the wait (4 to 6 s) and thinking counts against max_tokens. A typed
+        // message is asked at "low": a short answer and a link, wanted quickly
+        output_config: {
+          effort: options.effort ?? "medium",
+          ...(options.schema && { format: { type: "json_schema", schema: options.schema } }),
+        },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })

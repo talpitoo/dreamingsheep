@@ -18,7 +18,7 @@ import { useSession } from "src/auth/client"
 import { getDreams } from "src/dreams/client"
 import { CreateDream } from "src/dreams/validations"
 import { createDream } from "src/dreams/client"
-import React, { Fragment, Suspense, useEffect, useMemo, useState } from "react"
+import React, { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { DateTime } from "luxon"
 import titleDreams from "public/assets/title-dreams.png"
 import sheepDreams from "public/assets/sheep-dreamingsheep.png"
@@ -51,7 +51,9 @@ import classnames from "src/utils/classnames"
 import { isBrowserOnline, useOnlineStatus } from "src/core/offline/onlineStatus"
 import { enqueueDream, OutboxWriteError } from "src/dreams/offline/outbox"
 import { usePendingDreams } from "src/dreams/offline/usePendingDreams"
-import { WelcomeSheep } from "src/electricSheep/components/WelcomeSheep"
+import { TipLine } from "src/electricSheep/components/TipSheep"
+import { WELCOME_SHEEP } from "src/electricSheep/copy"
+import { usePageView } from "src/electricSheep/pageView"
 import { autocompleteSymbolsParams } from "src/dreams/components/SymbolsAutocomplete"
 import {
   AUTOCOMPLETE_SYMBOLS_QUERY_KEY,
@@ -224,7 +226,20 @@ export const DreamsList = () => {
     waiting: pending.length,
   })
   useEffect(() => setLastEmptyOn(emptyOn), [emptyOn])
+  // The day shown, for a message typed to the electric sheep (pageView.ts). A list found by
+  // words (?q=) is not a day's. keepPreviousData keeps the last day's dreams on screen while the
+  // next day's are on their way: until they are in, the day that goes along is the one whose
+  // dreams still show (its cards are what the list names), not the one the calendar moved to.
+  const day = dateIso && !query ? dateIso : null
+  const dayInView = useRef(day)
+  if (!isPreviousData) dayInView.current = day
+  usePageView("day", dayInView.current ? { day: dayInView.current } : null)
   const journalIsEmpty = online && !query && emptyOn === dateIso
+  // What the answers so far do not rule out (a lookup still on its way names no day either): the
+  // empty day's sheep waits for them, or a fresh sign-up would see a tip that the welcome
+  // replaces a moment later
+  const maybeEmptyJournal =
+    online && !query && data?.count === 0 && !before.day && !after.day && pending.length === 0
 
   // offline, a day never fetched on this device has no data: `undefined` (no suspense), or — after
   // navigating from another day — that day's dreams, which keepPreviousData passes off as this one's
@@ -247,11 +262,16 @@ export const DreamsList = () => {
         count={data.count}
         refetchList={refetch}
         noDreamMessage={query ? "No dreams matching your query." : "No dreams on this day yet."}
-        // decided on the day's own rows, fresh from the server: a day switch first shows the
-        // previous day's (keepPreviousData), a reload first shows the device's offline snapshot
-        loadKey={isPreviousData || isFetching ? undefined : `${dateIso}|${query ?? ""}`}
+        // an empty journal is welcomed: the welcome is the first thing its sheep says; an empty
+        // day of a journal with dreams gets the sheep with a tip, like every other page
+        emptySheep={
+          journalIsEmpty
+            ? { first: <TipLine tip={WELCOME_SHEEP} />, firstKey: "welcome" }
+            : maybeEmptyJournal
+            ? null
+            : { firstKey: "" }
+        }
       />
-      {journalIsEmpty && <WelcomeSheep />}
     </>
   )
 }
@@ -320,8 +340,10 @@ const DreamsPage: BlitzPage = () => {
     // an EMPTY router.query and this effect used to fire before the URL's own ?date= hydrated —
     // pushing today over it. Any link to a past day (the sheep's, a bookmark, a shared URL)
     // bounced straight back to today.
+    // In place (replace): a step in the history would send the browser's Back to the dateless
+    // address again, which pushed today once more: no way back out of the page.
     if (router.isReady && !router.query.date) {
-      router.push(
+      router.replace(
         Routes.DreamsPage({
           date: DateTime.now()
             .set({ hour: 0, minute: 0, second: 0, millisecond: 0 })

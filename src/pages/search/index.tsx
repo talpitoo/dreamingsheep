@@ -10,7 +10,7 @@ import Layout from "src/core/layouts/Layout"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
 import { getDreams } from "src/dreams/client"
-import React, { Fragment, Suspense, useMemo } from "react"
+import React, { Fragment, Suspense, useCallback, useMemo, useRef } from "react"
 import titleSearch from "public/assets/title-search.png"
 import sheepSearch from "public/assets/sheep-search.png"
 import { Alert, Button, Container, Grid, Typography, Box } from "@mui/material"
@@ -26,16 +26,27 @@ import {
   parseDreamSearchQuery,
   safeDecodeURI,
 } from "src/dreams/utils/buildDreamSearchWhere"
+import { isCompleteCustomRange, rangeFromQuery, rangeToQuery } from "src/stats/helpers/range"
+import { addressKey, arrivedAt, askedFor, type OwnSearch } from "src/dreams/utils/searchAtOnce"
+import { filtersInView, usePageView } from "src/electricSheep/pageView"
 
 export const SearchList = () => {
   const router = useRouter()
   const page = Number(router.query.page) || 1
-  const [{ dreams, count }, { isLoading, refetch }] = usePaginatedQuery(getDreams, {
+  const [{ dreams, count }, { isLoading, isPreviousData, refetch }] = usePaginatedQuery(getDreams, {
     orderBy: { id: "desc" },
     skip: ITEMS_PER_PAGE * (page - 1),
     take: ITEMS_PER_PAGE,
     where: buildDreamSearchWhere(parseDreamSearchQuery(router.query)),
   })
+  // The filters in use, for a message typed to the electric sheep (pageView.ts).
+  // keepPreviousData keeps the last results on screen while the next ones are on their way:
+  // until they are in, the filters that go along are the ones those results were found with,
+  // not the ones of the address (as AdvancedStats does for its charts).
+  const filters = filtersInView(parseDreamSearchQuery(router.query))
+  const inView = useRef(filters)
+  if (!isPreviousData) inView.current = filters
+  usePageView("search", inView.current && { search: inView.current })
   function onPageChange(_, page: number) {
     router.push({ query: { ...router.query, page: page } })
   }
@@ -74,8 +85,12 @@ const SearchPage: BlitzPage = () => {
   // (enabled: false), so `symbolsResult` stays undefined without suspending — read
   // it via optional chaining below rather than destructuring, so the page can't
   // crash on it
-  const [symbolsResult, { isLoading }] = useQuery(getSymbols, symbolsParams, {
+  // keepPreviousData: a filter applies as it is clicked, so the symbols of the address change
+  // under an open form, and a query that waited for them would take the form (and its open
+  // filter panel) away meanwhile
+  const [symbolsResult, { isLoading, isPreviousData }] = useQuery(getSymbols, symbolsParams, {
     enabled: online || hasCachedSymbols,
+    keepPreviousData: true,
   })
   const symbols = symbolsResult?.symbols
   // the sheep leads back to the first page of THESE results: every filter kept, `page` dropped.
@@ -85,7 +100,7 @@ const SearchPage: BlitzPage = () => {
     return Number(page) > 1 ? { pathname: Routes.SearchPage().pathname, query: firstPage } : null
   }, [router.query])
 
-  const initialValues = useMemo(() => {
+  const addressValues = useMemo(() => {
     const values = parseDreamSearchQuery(router.query)
     return {
       c: router.query.c ? safeDecodeURI(router.query.c as string) : "",
@@ -96,32 +111,70 @@ const SearchPage: BlitzPage = () => {
       recall: values.recall as RecallTime[],
       type: values.type as DreamType[],
       symbols: (symbols ?? []) as Symbol[],
+      range: values.range ?? "all",
+      from: values.custom?.from ?? "",
+      to: values.custom?.to ?? "",
     }
   }, [router.query, symbols])
+  // The form is filled from an address that is somebody else's: Back, a link, the navbar's
+  // search. One it asked for itself (`search`, below) tells it nothing new, and filling it again
+  // would take away what is typed meanwhile, the first letters of the next symbol above all.
+  const here = addressKey(router.query)
+  const own = useRef<OwnSearch | null>(null)
+  const arrival = arrivedAt(own.current, here)
+  own.current = arrival.own
+  // while the symbols a new address names are on their way, the form keeps what it has (the
+  // ones of the address before would take a symbol out of it for a moment)
+  const settledValues = useRef(addressValues)
+  if (arrival.fill && !isPreviousData) settledValues.current = addressValues
+  const initialValues = settledValues.current
 
-  // the current search filters, in the shared URL param format, for the "View stats" deep link
+  // the current search filters, in the shared URL param format, for the "View stats" deep link.
+  // The range is always said, "all" too: without one Stats would use the range it remembers
   const statsQuery = useMemo(() => {
     const keys = ["q", "favorite", "time", "mood", "recall", "type", "symbols"]
-    return Object.fromEntries(
-      keys.filter((key) => router.query[key]).map((key) => [key, router.query[key] as string])
-    )
+    const range = rangeFromQuery(router.query)
+    return {
+      ...Object.fromEntries(
+        keys.filter((key) => router.query[key]).map((key) => [key, router.query[key] as string])
+      ),
+      ...rangeToQuery(range?.range ?? "all", range?.custom, true),
+    }
   }, [router.query])
 
-  function search(data) {
-    router.push(
-      Routes.SearchPage({
-        ...(data.q && { q: encodeURI(data.q as string) }),
-        ...(data.favorite && { favorite: encodeURI(data.favorite as string) }),
-        ...(data.time.length > 0 && { time: encodeURI(data.time.join(",") as string) }),
-        ...(data.mood.length > 0 && { mood: encodeURI(data.mood.join(",") as string) }),
-        ...(data.recall.length > 0 && { recall: encodeURI(data.recall.join(",") as string) }),
-        ...(data.type.length > 0 && { type: encodeURI(data.type.join(",") as string) }),
-        ...(data.symbols.length > 0 && {
-          symbols: encodeURI(data.symbols.map((val) => val.id).join(",") as string),
-        }),
-      })
-    )
+  // The search button (and Enter) is a new search: a step in the browser's history. A filter
+  // clicked in the panel narrows the one on screen, in place: five toggles are not five steps
+  // back.
+  function search(data, how: "push" | "replace" = "push") {
+    // A from–to window without both of its days is no range, here as in an address: the search
+    // finds everything, and the form is filled with what was searched, so it says "all" (from
+    // here: the address may be the one on screen already, which fills nothing)
+    if (data.range === "custom" && !isCompleteCustomRange({ from: data.from, to: data.to })) {
+      data = { ...data, range: "all", from: "", to: "" }
+      settledValues.current = data
+    }
+    const to = Routes.SearchPage({
+      ...(data.q && { q: encodeURI(data.q as string) }),
+      ...(data.favorite && { favorite: encodeURI(data.favorite as string) }),
+      ...(data.time.length > 0 && { time: encodeURI(data.time.join(",") as string) }),
+      ...(data.mood.length > 0 && { mood: encodeURI(data.mood.join(",") as string) }),
+      ...(data.recall.length > 0 && { recall: encodeURI(data.recall.join(",") as string) }),
+      ...(data.type.length > 0 && { type: encodeURI(data.type.join(",") as string) }),
+      ...(data.symbols.length > 0 && {
+        symbols: encodeURI(data.symbols.map((val) => val.id).join(",") as string),
+      }),
+      // "all" is the absence of a range here
+      ...rangeToQuery(data.range || "all", { from: data.from, to: data.to }, false),
+    })
+    // the address this leads to is the form's own: it is not filled from it again
+    own.current = askedFor(own.current, here, addressKey(to.query ?? {}))
+    void router[how](to)
   }
+
+  // the latest `search`, for the form's subscription: it is set up once
+  const latestSearch = useRef(search)
+  latestSearch.current = search
+  const narrow = useCallback((values) => latestSearch.current(values, "replace"), [])
 
   return (
     <Fragment>
@@ -162,6 +215,7 @@ const SearchPage: BlitzPage = () => {
                   <DreamSearchForm
                     initialValues={initialValues}
                     onSubmit={async (values) => search(values)}
+                    onFilterChange={narrow}
                     resetOnInitialValuesChange
                   />
                 )}

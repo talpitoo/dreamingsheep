@@ -1,14 +1,16 @@
 import { Fragment } from "react"
 import TextsmsOutlinedIcon from "@mui/icons-material/TextsmsOutlined"
-import { TEASER_COPY } from "src/electricSheep/copy"
+import { SPEECH_BUBBLE_NAME } from "src/electricSheep/copy"
 
-// The card button's own outlined speech bubble, inline in a line that points at that button
+// The card button's own outlined speech bubble, inline in a line that points at that button. In
+// the colour of the words around it: it is a picture of the button, not a button, and the
+// controls' red would say "click me" (maintainer, 2026-12-11)
 export function SpeechBubbleIcon() {
   return (
     <TextsmsOutlinedIcon
-      color="primary"
+      color="inherit"
       fontSize="inherit"
-      titleAccess={TEASER_COPY.iconName}
+      titleAccess={SPEECH_BUBBLE_NAME}
       className="text-lg align-text-bottom"
     />
   )

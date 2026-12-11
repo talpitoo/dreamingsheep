@@ -1,5 +1,12 @@
 import { beforeEach, expect, it } from "vitest"
-import { ATTEMPTS_PER_READING, dailyLimit, refund, reserve, resetLimiter } from "./limiter"
+import {
+  ATTEMPTS_PER_READING,
+  DEFAULT_DAILY_MESSAGES,
+  dailyLimit,
+  refund,
+  reserve,
+  resetLimiter,
+} from "./limiter"
 
 beforeEach(resetLimiter)
 
@@ -79,4 +86,47 @@ it("resetLimiter clears both budgets", () => {
   expect(reserve(1, NOON, env)).toBe(false)
   resetLimiter()
   expect(reserve(1, NOON, env)).toBe(true)
+})
+
+// typed messages (issue #49): a budget of their own, counted apart from the readings
+it("50 typed messages go through and the 51st does not, while a reading still does", () => {
+  expect(DEFAULT_DAILY_MESSAGES).toBe(50)
+  for (let i = 0; i < 50; i++) expect(reserve(1, NOON, {}, "message")).toBe(true)
+  expect(reserve(1, NOON, {}, "message")).toBe(false)
+  expect(reserve(1, NOON, {})).toBe(true)
+  expect(reserve(2, NOON, {}, "message")).toBe(true)
+})
+it("20 readings used up leave the typed messages alone", () => {
+  for (let i = 0; i < 20; i++) expect(reserve(1, NOON, {}, "reading")).toBe(true)
+  expect(reserve(1, NOON, {}, "reading")).toBe(false)
+  expect(reserve(1, NOON, {}, "message")).toBe(true)
+})
+it.each([
+  [undefined, 50],
+  ["", 50],
+  ["abc", 50],
+  ["-3", 50],
+  ["7", 7],
+  ["0", 0],
+])("dailyLimit for messages with ELECTRIC_SHEEP_DAILY_MESSAGES=%j is %i", (raw, expected) => {
+  const env = { ELECTRIC_SHEEP_DAILY_MESSAGES: raw as any, ELECTRIC_SHEEP_DAILY_LIMIT: "3" }
+  expect(dailyLimit(env, "message")).toBe(expected)
+  expect(dailyLimit(env)).toBe(3) // the readings' own number, whatever the messages' is
+})
+it("a refund goes back to the budget it was taken from", () => {
+  const env = { ELECTRIC_SHEEP_DAILY_LIMIT: "1", ELECTRIC_SHEEP_DAILY_MESSAGES: "1" }
+  expect(reserve(1, NOON, env, "message")).toBe(true)
+  expect(reserve(1, NOON, env, "reading")).toBe(true)
+  refund(1, NOON, "message")
+  expect(reserve(1, NOON, env, "reading")).toBe(false)
+  expect(reserve(1, NOON, env, "message")).toBe(true)
+  expect(reserve(1, NOON, env, "message")).toBe(false)
+})
+it("typed messages have attempts of their own: 150 refunded ones go through, the 151st does not", () => {
+  for (let i = 0; i < 150; i++) {
+    expect(reserve(1, NOON, {}, "message")).toBe(true)
+    refund(1, NOON, "message")
+  }
+  expect(reserve(1, NOON, {}, "message")).toBe(false)
+  expect(reserve(1, NOON, {}, "reading")).toBe(true) // the readings' attempts are untouched
 })

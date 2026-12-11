@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { UpdateUser } from "./validations"
+import { CONSENT_VERSION } from "src/electricSheep/copy"
+import { UpdateUser, optInToStore } from "./validations"
 
 const VALID = {
   id: 2,
@@ -21,6 +22,25 @@ describe("UpdateUser", () => {
     expect(UpdateUser.parse({ ...VALID, electricSheep: true }).electricSheep).toBe(true)
     expect(UpdateUser.parse({ ...VALID, electricSheep: false }).electricSheep).toBe(false)
     expect(UpdateUser.safeParse({ ...VALID, electricSheep: null }).success).toBe(false)
+  })
+
+  // The label says what ticking the box agrees to, and it changes with a release. A tab left
+  // open through that release still shows the old one: its tick is not consent to the new one
+  it("a tick counts only with the wording it was given under; unticking always counts", () => {
+    const ticked = { ...VALID, electricSheep: true, electricSheepConsent: CONSENT_VERSION }
+    expect(UpdateUser.parse(ticked).electricSheepConsent).toBe(CONSENT_VERSION)
+    expect(UpdateUser.safeParse({ ...ticked, electricSheepConsent: "2" }).success).toBe(false)
+    expect(optInToStore({ electricSheep: true, electricSheepConsent: CONSENT_VERSION })).toBe(true)
+    // no wording named, or an older one: the tick is left out, and what is stored stays
+    expect(optInToStore({ electricSheep: true })).toBeUndefined()
+    expect(
+      optInToStore({ electricSheep: true, electricSheepConsent: CONSENT_VERSION - 1 })
+    ).toBeUndefined()
+    // switching off is never held back
+    expect(optInToStore({ electricSheep: false })).toBe(false)
+    expect(optInToStore({ electricSheep: false, electricSheepConsent: 1 })).toBe(false)
+    // another card's save says nothing about it
+    expect(optInToStore({})).toBeUndefined()
   })
 
   it("rejects an empty username and malformed email", () => {

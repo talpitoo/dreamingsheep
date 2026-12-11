@@ -8,7 +8,6 @@ import { useRouter } from "next/router"
 import { AppPage as BlitzPage } from "src/core/types"
 import Layout from "src/core/layouts/Layout"
 import {
-  Card,
   CardContent,
   CardHeader,
   Container,
@@ -21,11 +20,12 @@ import sheepRecall from "public/assets/sheep-recall.png"
 import titleBlog from "public/assets/title-blog.png"
 import ogCoverImageBlog from "public/assets/cover1200x630-blog.jpg"
 import { getBlogs } from "src/pages/api/blog/get-blogs"
-import { Fragment, Suspense } from "react"
+import { Fragment, Suspense, useEffect } from "react"
+import { linkedCardId } from "src/core/cardLink"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
-import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { BLOG_PATREON_SHEEP } from "src/electricSheep/copy"
 
 const PATREON_POST = "support-us-on-patreon"
@@ -37,6 +37,27 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
   function onPageChange(_, page: number) {
     router.push({ query: { page: page } })
   }
+
+  // a link to a post's card (`/blog?id=<slug>`) names no page: show the one that card is on, as
+  // the symbols page does for a symbol
+  const linked = linkedCardId(router.query)
+  const hasPage = !!router.query.page
+  // where the sheep rests on this page of the index
+  const shown = blogs.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
+  const sheepOn = shown.some((blog) => blog.href === PATREON_POST)
+    ? PATREON_POST
+    : shown[Math.max(shown.length - 2, 0)]?.href
+  useEffect(() => {
+    if (!router.isReady || hasPage || !linked) return
+    const index = blogs.findIndex((blog) => blog.href === linked)
+    const itsPage = Math.floor(index / ITEMS_PER_PAGE) + 1
+    if (index < 0 || itsPage === 1) return
+    void router.replace({ query: { ...router.query, page: itsPage } }, undefined, {
+      shallow: true,
+      scroll: false,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, hasPage, linked])
 
   return (
     <Fragment>
@@ -73,9 +94,30 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
           <Grid item md={8}>
             <PageTitle image={titleBlog} text="Blog" width={63} height={55} />
 
-            {blogs.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE).map((blog, index) => (
-              <Fragment key={index}>
-                <Card className="bg-mui-secondary-light mb-4">
+            {/* keyed by the post: a card is a post, not a place in the list (it scrolls into
+                view when it becomes the linked one, and another post in its place is not that) */}
+            {shown.map((blog) => (
+              <Fragment key={blog.href}>
+                <LinkedCard
+                  id={blog.href}
+                  className="bg-mui-secondary-light mb-4"
+                  // The blog's one sheep stands under the Patreon post, on whichever page it
+                  // lands (a public page: plain text, no link, the card above has it). Logged
+                  // in, the other pages of the index have it too, under their last-but-one card
+                  // with a tip; a link moves it to the linked card
+                  rests={
+                    blog.href === sheepOn
+                      ? {
+                          isCard: (id) => shown.some((post) => post.href === id),
+                          className: "mb-4",
+                          first:
+                            blog.href === PATREON_POST ? (
+                              <Typography variant="body2">{BLOG_PATREON_SHEEP}</Typography>
+                            ) : undefined,
+                        }
+                      : undefined
+                  }
+                >
                   <CardHeader
                     title={<Link href={`blog/${blog.href}`}>{blog.title}</Link>}
                     className="pb-0"
@@ -119,14 +161,7 @@ const BlogPage: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>
                       </Grid>
                     </Grid>
                   </CardContent>
-                </Card>
-                {/* the blog's one sheep, under the Patreon post on whichever page it lands (a public
-                  page: plain text, no link, the card above has it) */}
-                {blog.href === PATREON_POST && (
-                  <SheepSays className="mb-4">
-                    <Typography variant="body2">{BLOG_PATREON_SHEEP}</Typography>
-                  </SheepSays>
-                )}
+                </LinkedCard>
               </Fragment>
             ))}
 

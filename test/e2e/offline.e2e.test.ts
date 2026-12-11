@@ -332,6 +332,17 @@ describe("offline dreams: the outbox round trip", () => {
       "the offline banner and ribbon"
     )
     expect(cues.banner).toMatch(/^you're offline/)
+    // and nothing of the electric sheep: no sheep on the day, no bubble, no chat box
+    const sheep = await until(
+      () =>
+        page.$$eval(
+          "[data-electric-sheep], [data-sheep-bubble], [data-chat-box]",
+          (list) => list.length
+        ),
+      (count) => count === 0,
+      "the electric sheep to leave with the connection"
+    )
+    expect(sheep).toBe(0)
   })
 
   it("offline, a new dream is saved on the device, pending on its day", async () => {

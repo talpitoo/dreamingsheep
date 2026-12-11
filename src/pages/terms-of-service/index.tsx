@@ -6,12 +6,13 @@ import { AppPage as BlitzPage } from "src/core/types"
 import { Routes } from "src/routes"
 import { Fragment, Suspense } from "react"
 import Layout from "src/core/layouts/Layout"
-import { Card, CardContent, CardHeader, Container, Grid, Typography, Alert } from "@mui/material"
+import { CardContent, CardHeader, Container, Grid, Typography, Alert } from "@mui/material"
+import { isCardOf } from "src/core/cards"
+import { LinkedCard } from "src/core/components/LinkedCard"
 import titleTermsOfService from "public/assets/title-terms-of-service.png"
 import sheepSignup from "public/assets/sheep-signup.png"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
-import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { TERMS_SHEEP } from "src/electricSheep/copy"
 
 const TermsOfServicePage: BlitzPage = () => {
@@ -59,10 +60,10 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 9 December 2026
+              <strong>Last updated:</strong> 11 December 2026
             </Alert>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="what-is-dreamingsheep" className="bg-mui-secondary-light mb-4">
               <CardHeader title="1. What is dreamingsheep?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -75,9 +76,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   non-commercial use.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="acceptance" className="bg-mui-secondary-light mb-4">
               <CardHeader title="2. Acceptance of Terms" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -87,9 +88,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   agree, please do not use the service.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="user-accounts" className="bg-mui-secondary-light mb-4">
               <CardHeader title="3. User Accounts" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -99,14 +100,17 @@ const TermsOfServicePage: BlitzPage = () => {
                     <li>You must be at least 16 years old to use this service</li>
                     <li>One person, one account (no shared or automated accounts)</li>
                     <li>
-                      The electric sheep (optional AI interpretations) is for users aged 18 or older
+                      The electric sheep, your dream copilot (an optional AI that interprets dreams
+                      and symbols and answers your questions), is for users aged 18 or older,
+                      because its AI provider&apos;s terms ask for extra safeguards for anyone
+                      younger
                     </li>
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="your-content" className="bg-mui-secondary-light mb-4">
               <CardHeader title="4. Your Content" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -117,19 +121,23 @@ const TermsOfServicePage: BlitzPage = () => {
                   By using <em>dreamingsheep</em>, you grant us a limited license to store and
                   display your content back to you. We do not claim ownership of your content, and
                   we do not sell, share, or analyze your dreams. There is one exception, and only
-                  you can trigger it: if you switch on the electric sheep in Settings and click its
-                  button on a dream or a symbol, that entry (for a symbol, with the most recent
-                  dreams tagged with it), together with a few counts from your journal, is sent to
-                  an AI provider, Anthropic (Claude), to write the interpretation. See the{" "}
+                  you can trigger it: if you switch on the electric sheep in Settings, you agree
+                  that anything in your dream journal can be sent to an AI provider, Anthropic
+                  (Claude), to write its interpretations and answers. It is sent only when you click
+                  &quot;interpret this dream&quot; or &quot;interpret this symbol&quot; in the
+                  electric sheep&apos;s bubble (that entry; for a symbol, with the most recent
+                  dreams tagged with it) or type to it (what you type, the conversation so far, the
+                  page in front of you, your symbols, your journal&apos;s numbers and your most
+                  recent dreams). Nothing it answers is stored on our server. See the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
                 </Typography>
                 <Typography variant="body1">
                   You can export or delete your data at any time from the Settings page.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="acceptable-use" className="bg-mui-secondary-light mb-4">
               <CardHeader title="5. Acceptable Use" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -143,9 +151,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="service-availability" className="bg-mui-secondary-light mb-4">
               <CardHeader title="6. Service Availability" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -157,8 +165,8 @@ const TermsOfServicePage: BlitzPage = () => {
                     <li>The service may be unavailable for maintenance or updates</li>
                     <li>Features may change or be removed</li>
                     <li>
-                      The electric sheep may be limited to a number of interpretations per day, be
-                      unavailable, or be switched off at any time
+                      The electric sheep may be limited to a number of interpretations and of typed
+                      messages per day, be unavailable, or be switched off at any time
                     </li>
                     <li>We cannot guarantee 24/7 uptime or immediate bug fixes</li>
                     <li>Backups are performed regularly, but data loss is possible</li>
@@ -173,9 +181,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   <strong>Recommendation:</strong> Regularly export your dreams as a backup.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="limitation-of-liability" className="bg-mui-secondary-light mb-4">
               <CardHeader title="7. Limitation of Liability" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" className="mb-4">
@@ -193,16 +201,16 @@ const TermsOfServicePage: BlitzPage = () => {
                     </li>
                     <li>This service is not a substitute for professional mental health support</li>
                     <li>
-                      The electric sheep&apos;s interpretations are written by an AI. They can be
-                      wrong, they are not advice of any kind, and nothing they state as fact should
-                      be relied on without checking it yourself
+                      The electric sheep&apos;s interpretations and answers are written by an AI.
+                      They can be wrong, they are not advice of any kind, and nothing they state as
+                      fact should be relied on without checking it yourself
                     </li>
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="account-termination" className="bg-mui-secondary-light mb-4">
               <CardHeader title="8. Account Termination" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1" component="div">
@@ -215,9 +223,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   </ul>
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            <LinkedCard id="changes" className="bg-mui-secondary-light mb-4">
               <CardHeader title="9. Changes to Terms" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -225,9 +233,19 @@ const TermsOfServicePage: BlitzPage = () => {
                   the blog or via email. Continued use after changes constitutes acceptance.
                 </Typography>
               </CardContent>
-            </Card>
+            </LinkedCard>
 
-            <Card className="bg-mui-secondary-light mb-4">
+            {/* the end of the terms: the sheep stands under this card (a public page: plain
+                text, no link). Logged in it gives the tour from here, unless a link has moved it
+                to another card */}
+            <LinkedCard
+              id="contact"
+              className="bg-mui-secondary-light mb-4"
+              rests={{
+                isCard: isCardOf("terms-of-service"),
+                first: <Typography variant="body2">{TERMS_SHEEP}</Typography>,
+              }}
+            >
               <CardHeader title="10. Contact" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
@@ -235,12 +253,7 @@ const TermsOfServicePage: BlitzPage = () => {
                   <Link href="mailto:meh@dreamingsheep.net">meh@dreamingsheep.net</Link>
                 </Typography>
               </CardContent>
-            </Card>
-
-            {/* the end of the terms (a public page: plain text, no link) */}
-            <SheepSays>
-              <Typography variant="body2">{TERMS_SHEEP}</Typography>
-            </SheepSays>
+            </LinkedCard>
           </Grid>
         </Grid>
 
