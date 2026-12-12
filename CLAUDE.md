@@ -165,31 +165,31 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   `dream_copilot` migration unticked it for everyone once, because what the consent covers
   changed (typed text is sent, and the journal with it): whenever what is sent grows beyond the
   journal, that question is reopened.
-- **What is sent is built on the server from the caller's own rows; the browser only names
-  things.** `interpretDream` and `interpretSymbol` take only `{ id }`. A typed message
-  (`sayToElectricSheep`) sends what was typed (up to 1,000 characters), the last ten exchanges
-  (twenty texts at most, an interpretation given in that chat among them; each text cut at
-  4,000, 24,000 in all), the name of the page and the user's day, and with
-  every message, on every page, the sheep's "brain" (maintainer, 2026-12-10; `sheepSight.ts`):
-  the **journal** (its exact numbers, the two Settings switches, the user's symbols with their
-  notes, and the most recent dreams whole (one longer than 8,000 characters is cut there, and so
-  is the one the budget ends in), read back from today until a budget of 60,000
-  characters fills, 200 at most: a budget, not a number of dreams or of days, so a quiet journal
-  is read further back than a busy one),
-  the **page in view** (the Dreams page's day with its dreams; Search's filters, how many dreams
-  they find and the ones on screen; the names of the symbol cards on screen; on Stats the range,
-  the filters, the numbers the charts draw and the symbols chart's symbols) and the **card the
-  sheep stands on**, said as the one the user brought it to (the card's button, its "… more", its
-  pencil or a link) or as one it only rests on (a built-in symbol too,
-  with the site's own text). The browser names all of that by ids, a day, the filters of its
-  address and its time zone; every id is read again under `userId`, and what is not there, or
-  not the caller's, names nothing: the message is answered without it, never refused. Never
-  sent: the email, the username, any account identifier, bedtimes and the sleep chart, pictures.
-  The time zone is used on our server (which day a dream falls on, and where the range of a link
-  under an answer begins and ends: `linkBounds`) and never goes into a prompt.
-  The count next to a Search or Stats link under an answer is counted on our server after the
-  answer. The model is told that all of it is a dream journal, not waking life (the refusal
-  risk), and that a number comes from the site or not at all.
+- **What is sent is built on the server from the caller's own rows; the browser only names things.**
+  `interpretDream` and `interpretSymbol` take only `{ id }`. A typed message (`sayToElectricSheep`)
+  sends what was typed (up to 1,000 characters), the last ten exchanges (twenty texts at most, an
+  interpretation given in that chat among them, an answer with the labels of the links under it;
+  each text cut at 4,000, 24,000 in all), the name of the page and the user's day, and with every
+  message, on every page, the sheep's "brain" (maintainer, 2026-12-10; `sheepSight.ts`): the
+  **journal** (its exact numbers, the two Settings switches, the user's symbols with their notes,
+  and the most recent dreams whole (one longer than 8,000 characters is cut there, and so is the one
+  the budget ends in), read back from today until a budget of 60,000 characters fills, 200 at most:
+  a budget, not a number of dreams or of days, so a quiet journal is read further back than a busy
+  one), the **page in view** (the Dreams page's day with its dreams; Search's filters, how many
+  dreams they find and the ones on screen; the names of the symbol cards on screen; on Stats the
+  range, the filters, the numbers the charts draw and the symbols chart's symbols; on the FAQ, the
+  Privacy Policy, the Terms, Settings and the blog the slug of the card or post the sheep stands on,
+  the site's own text) and the **card the sheep stands on**, said as the one the user brought it to
+  (the card's button, its "… more", its pencil or a link) or as one it only rests on (a built-in
+  symbol too, with the site's own text). The browser names all of that by ids, a day, the filters of
+  its address and its time zone; every id is read again under `userId`, and what is not there, or
+  not the caller's, names nothing: the message is answered without it, never refused. Never sent:
+  the email, the username, any account identifier, bedtimes and the sleep chart, pictures. The time
+  zone is used on our server (which day a dream falls on, and where the range of a link under an
+  answer begins and ends: `linkBounds`) and never goes into a prompt. The count next to a Search or
+  Stats link under an answer is counted on our server after the answer. The model is told that all
+  of it is a dream journal, not waking life (the refusal risk), and that a number comes from the
+  site or not at all.
 - **No address comes from the model, and no link label but for a search's own words.** It picks
   targets from a fixed list (`links.ts`: a card of the registry, a page, a search, Stats, one of
   the user's symbols, a day); our code checks each one against what exists and builds the address
@@ -206,7 +206,10 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 - **Read rights only.** The copilot points the way; none of its endpoints writes a row.
 - **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 4000: a
   backstop, the thinking before an answer counts against it). A button asks at effort `medium`, a
-  typed message at `low` with a JSON schema for the answer (text + link targets).
+  typed message at `low` with a JSON schema for the answer (text + link targets); a typed message
+  about patterns (`lookCloser`: "blind spots", "what did I miss", "in common", …) at `medium`, with
+  a closer look asked for (maintainer, 2026-12-12: "allow more token spending to get a more
+  investigative answer").
 - **Nothing the sheep says is stored on the server**: no column, no table, no log. The
   conversation lives in the browser tab (`sessionStorage`, `ds.chat.<userId>`) and is forgotten by
   its ✕, by bringing the sheep to another dream or symbol, on any other page (but for the answer
@@ -259,41 +262,45 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   says a list is empty (a day without dreams, a search without results, no symbols), Stats (its
   5/7 columns) and the logged-out home page.
 - **Tips and the other hardcoded lines send nothing anywhere**, and are for everyone logged in,
-  opted in or not (one tip invites to Settings while the sheep is off). Logged-out visitors keep
-  the hardcoded sheep of the public pages (home page, blog, FAQ, privacy policy, terms of service):
-  plain text (the FAQ's with the button's icon) with no link and nothing about the visitor; the
-  home page's says the site's aggregate numbers (already public there), and none of them says AI,
-  on purpose (maintainer: the AI is described where it is switched on, and in the FAQ card above
-  the FAQ's sheep and the legal pages' own text).
+  opted in or not (a few tips invite to Settings while the sheep is off, four ways, so it comes up
+  about one tap in five). Logged-out visitors keep the hardcoded sheep of the public pages (home
+  page, blog, FAQ, privacy policy, terms of service): plain text (the FAQ's with the button's icon)
+  with no link and nothing about the visitor; the home page's says the site's aggregate numbers
+  (already public there), and none of them says AI, on purpose (maintainer: the AI is described
+  where it is switched on, and in the FAQ card above the FAQ's sheep and the legal pages' own text).
 - **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production
   answers "not available"** (development and `ELECTRIC_SHEEP_STUB=1` answer with a placeholder).
 - **Limits**: two budgets per user per UTC day, counted apart and kept in memory per process
-  (`limiter.ts`): 20 interpretations (`ELECTRIC_SHEEP_DAILY_LIMIT`, dreams and symbols together)
-  and 50 typed messages (`ELECTRIC_SHEEP_DAILY_MESSAGES`). A failed ask is not counted, but every
-  ask takes one of 3 × its limit attempts a day, never given back. The hard money limit is the
-  Claude Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3
-  dreams are not interpreted: their "interpret" link is answered by a line that says so (as the
-  card the sheep stands on they go along with a typed
-  message all the same: that card is what is in front of the user); the dream text, title,
-  symbol names and the symbol's note are capped, and a symbol is read with its most recent dreams,
-  as many as fit into a budget of 120,000 characters, 200 at most (`prompts.ts`). Those numbers,
-  the 1,000 / ten / 4,000 / 24,000 of a typed message and the brain's budgets (`journal.ts`,
-  `view.ts`: 60,000 characters of recent dreams, 200 at most; 12,000 of symbols, a note cut at
-  300; 20,000 of dreams on screen) are in the Privacy Policy's wording; the Settings label has
-  the two that bound what is sent (the 200, the last ten exchanges) and links the policy for the
-  rest: change them together. A typed message is a prompt of about 100,000 characters now; its
-  order (the system prompt, the journal, the day and page, the view, the card, the conversation,
-  the message) puts what two messages share first, for the provider's prompt caching, which is
-  not switched on.
+  (`limiter.ts`): 20 interpretations (`ELECTRIC_SHEEP_DAILY_LIMIT`, dreams and symbols together) and
+  50 typed messages (`ELECTRIC_SHEEP_DAILY_MESSAGES`). A failed ask is not counted, but every ask
+  takes one of 3 × its limit attempts a day, never given back. The hard money limit is the Claude
+  Console workspace spend limit. A dream under 40 characters and a symbol on fewer than 3 dreams are
+  not interpreted: their "interpret" link is answered by a line that says so (as the card the sheep
+  stands on they go along with a typed message all the same: that card is what is in front of the
+  user); the dream text, title, symbol names and the symbol's note are capped, and a symbol is read
+  with its most recent dreams, as many as fit into a budget of 120,000 characters, 200 at most
+  (`prompts.ts`). Those numbers, the 1,000 / ten / 4,000 / 24,000 of a typed message and the brain's
+  budgets (`journal.ts`, `view.ts`: 60,000 characters of recent dreams, 200 at most; 12,000 of
+  symbols, a note cut at 300; 20,000 of dreams on screen) are in the Privacy Policy's wording; the
+  Settings label has the two that bound what is sent (the 200, the last ten exchanges) and links the
+  policy for the rest: change them together. A typed message is a prompt of up to about 190,000
+  characters now (66,000 of them the system prompt, the same for everyone), under 50,000 tokens in a
+  Latin script; its order (the system prompt, the journal, the day and page, the view, the card, the
+  conversation, the message) puts what two messages share first, for the provider's prompt caching,
+  which is not switched on.
 - **Offline the copilot is hidden completely** (tips, chat box, the conversation, the buttons; the
   conversation is back with the connection). A hand-written page keeps the line written for its
   spot: that is page content. Every ask is a plain `rpcFetch` behind an `isBrowserOnline()` check,
   never a react-query mutation (one started offline pauses and fires on reconnect). Nothing was
   added to `PERSISTED_QUERY_KEYS`.
 - **A card link is `?id=`** on every page (`src/core/cardLink.ts`); the cards of the hand-written
-  pages are listed in `src/core/cards.ts`. A slug is an address: once released it never changes.
-  A card's `about` is all the model knows about it, and changes in the same commit as the card's
-  text.
+  pages are listed in `src/core/cards.ts`. A slug is an address: once released it never changes. A
+  card's `about` is its one line for the model, and changes in the same commit as the card's text.
+  The system prompt also has the whole text of every card of the FAQ, the Privacy Policy and the
+  Terms of Service and of every blog post (maintainer, 2026-12-12: "keep all the faq cards, privacy,
+  terms, blog always in memory"), read from the pages' own source by `siteText.ts`: a page and what
+  the sheep knows of it never part. Settings' cards are their `about`, the sheep's own line under
+  each and, under its own card, the consent label.
 - **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
   `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_DAILY_MESSAGES`, `ELECTRIC_SHEEP_STUB`.
 - **User-facing descriptions to keep in sync** (all state that anything in the journal can be

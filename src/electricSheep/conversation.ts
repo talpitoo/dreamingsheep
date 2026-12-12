@@ -12,6 +12,14 @@ import type { Mention } from "src/electricSheep/mentions"
 export const MAX_MESSAGE_CHARS = 1000 // of one typed message
 export const MAX_EXCHANGES = 10 // sent along with a message
 export const MAX_HISTORY_TEXT_CHARS = 4000 // of one earlier message, when sent along
+// the labels of the links under an earlier answer, when sent along: as many as an answer has
+export const MAX_HISTORY_LINKS = 3
+export const MAX_LINK_LABEL_CHARS = 300
+// One earlier message, as it is sent along. An answer of the sheep's comes with the labels of
+// the links the site put under it, and `moved` when its one link took them to a card of its own
+// page by itself (`jumpTarget`): so the sheep knows why they are where they are (round 1 of the
+// persona run, 2026-12-12: "I didn't bring you here", right after it had).
+export type Said = { from: "you" | "sheep"; text: string; links?: string[]; moved?: boolean }
 
 // A card of a list, by name: the dream or symbol the sheep was brought to (what a typed message
 // is about), and the one an interpretation is of.
@@ -42,6 +50,12 @@ export interface PageView {
   search?: ViewFilters // Search: the filters in use
   stats?: ViewFilters // Stats: what the charts are drawn from
   customOnly?: boolean // Stats: the bubble chart's box
+  // The card of a hand-written page the sheep stands under (the FAQ, the Privacy Policy, the
+  // Terms of Service, Settings; a post's card on the blog index), by its slug: `linked` when the
+  // address names it, else it is the sheep's usual spot there. The site's own text, the same for
+  // everyone: nothing of the journal.
+  site?: { id: string; linked: boolean } | null
+  post?: string // a post of the blog, the one on screen, by its slug
 }
 // A link under an answer. Address and label are built by our code (links.ts), never by the
 // model: all a label can carry of the model's are the words a search looks for, in quotes
@@ -240,13 +254,15 @@ export function cleanMessage(text: string): string | null {
   return clean === "" ? null : clean
 }
 
-// What goes along with a new message: the last MAX_EXCHANGES exchanges, who said what and nothing
-// else (no links, no notes), each text cut. A shrug is no answer, so it is left out together with
-// the question it was the answer to; the question still waiting for its answer is the message
-// being sent, not history. An interpretation has no question before it and is kept while it
-// fits.
-export function history(messages: ChatMessage[]): { from: "you" | "sheep"; text: string }[] {
-  const said: { from: "you" | "sheep"; text: string }[] = []
+// What goes along with a new message: the last MAX_EXCHANGES exchanges, who said what, each text
+// cut, and of an answer the labels of its links (never a note): `moved` when its one link took
+// them to a card of `page` by itself (jumpTarget), the page the conversation is on, right after
+// their question. A shrug is no
+// answer, so it is left out together with the question it was the answer to; the question still
+// waiting for its answer is the message being sent, not history. An interpretation has no
+// question before it and is kept while it fits.
+export function history(messages: ChatMessage[], page: string | null = null): Said[] {
+  const said: Said[] = []
   const dropQuestion = () => {
     if (said[said.length - 1]?.from === "you") said.pop()
   }
@@ -257,7 +273,19 @@ export function history(messages: ChatMessage[]): { from: "you" | "sheep"; text:
     } else if ("silence" in message) {
       dropQuestion()
     } else {
-      said.push({ from: "sheep", text: cut(message.text, MAX_HISTORY_TEXT_CHARS) })
+      const links = message.links
+        .slice(0, MAX_HISTORY_LINKS)
+        .map((link) => cut(link.label, MAX_LINK_LABEL_CHARS))
+      said.push({
+        from: "sheep",
+        text: cut(message.text, MAX_HISTORY_TEXT_CHARS),
+        ...(links.length > 0 && { links }),
+        // an answer to a question asked here: one that came along from another page (no
+        // question before it) was followed by a click, and the conversation says so already
+        ...(page !== null &&
+          said[said.length - 1]?.from === "you" &&
+          jumpTarget(message, page) !== null && { moved: true }),
+      })
     }
   }
   dropQuestion()

@@ -380,78 +380,87 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   built-in and an own symbol can share one), so counts are looked up and the symbol itself is
   excluded by id, and an id is never printed. `journalNumbers.ts` counts what a dream is sent
   with, for the first `MAX_DREAM_SYMBOLS` symbols only.
-- **A typed message, server side** (`chatPrompt.ts`, pure): `parseSayInput` checks what the
-  browser sent: the text (1 to `MAX_MESSAGE_CHARS` 1,000 after trimming; longer is refused, the
-  browser cuts), at most `MAX_EXCHANGES` (10) exchanges of texts up to `MAX_HISTORY_TEXT_CHARS`
-  (4,000; all of them together cut to the most recent `MAX_HISTORY_CHARS` 24,000, counted as
-  they go out: escaped), a page of `LINK_PAGES` or none, a card as `{ kind, id }` or none (`Id`:
-  a positive whole number an INT4 column holds), and the browser's day (believed only within a
-  day of the server's). Anything else is an `InvalidMessageError`, which carries nothing
-  of what was sent. Two things are never a reason to refuse: the page in view (`parseView`: each
-  part checked on its own, one that makes no sense is dropped: an id that is no `Id`, a moment
-  that is no real one between 1900 and 2200, a range other than "all" without its `bounds`, as
-  the server never cuts a range itself) and the time zone (`parseZone`: a
-  name of 64 characters at most, else none). The system prompt (`chatSystemPrompt`) is the same
-  for everyone: what each page is for and what its controls are called (`PAGE_NOTES`, written by
-  hand; it changes in the same commit as a page's controls), every card of the registry with its
-  `about`, the blog's posts, the rules, and the voice it shares with `prompts.ts` (`SHEEP_VOICE`,
-  `FIXED_LINES`). The rules say what the three blocks hold (`<journal>`, `<view>`, `<card>`),
-  that all of it is a dream journal and none of it happened, that a number comes from the site
-  or not at all (it never counts dreams itself, and says how far back it looked), how to answer
-  "which symbols is this dream missing" (the dream's text against their list of symbols; it
-  cannot tag anything), that a card it only stands on is not a request to interpret it, that a
-  link is for somewhere else than what is already on screen, and what it is not sent (the sleep
-  chart, bedtimes, the email, the username): that it explains how to find, step by step, by the
-  controls' labels. The user prompt (`buildChatPrompt`) puts what two messages share first: the
-  journal, then the day and the page, the view, the card, the conversation so far and what was
-  typed, each between tags; what the dreamer wrote, typed or said before cannot close a tag or
-  open one (`material`, in `prompts.ts`). The answer is asked for as JSON (`ANSWER_JSON_SCHEMA`:
-  a text and link targets); `parseAnswer` never throws, and an answer that is not that JSON is
-  shown as the text it is, without links.
-- **The brain** (maintainer, 2026-12-10: the sheep should know the journal and "what you see and
-  its properties"). `sheepSight.ts` reads it for every typed message, from the caller's own rows,
-  and keeps none of it: four queries at once (the 200 most recent dreams, the facets of every
-  dream, the user's own and switched-on symbols, two Settings switches), then the page in view
-  and the card, each read `quietly`: a read that fails is one log line
+- **A typed message, server side** (`chatPrompt.ts`, pure): `parseSayInput` checks what the browser
+  sent: the text (1 to `MAX_MESSAGE_CHARS` 1,000 after trimming; longer is refused, the browser
+  cuts), at most `MAX_EXCHANGES` (10) exchanges of texts up to `MAX_HISTORY_TEXT_CHARS` (4,000; all
+  of them together cut to the most recent `MAX_HISTORY_CHARS` 24,000, counted as they go out:
+  escaped), an answer among them with the labels of its links (`MAX_HISTORY_LINKS` 3 of
+  `MAX_LINK_LABEL_CHARS` 300) and `moved` when its one link took them to a card of its own page by
+  itself (`history(messages, page)`: so the sheep knows why they are where they are), a page of
+  `LINK_PAGES` or none, a card as `{ kind, id }` or none (`Id`: a positive whole number an INT4
+  column holds), and the browser's day (believed only within a day of the server's). Anything else
+  is an `InvalidMessageError`, which carries nothing of what was sent. Two things are never a reason
+  to refuse: the page in view (`parseView`: each part checked on its own, one that makes no sense is
+  dropped: an id that is no `Id`, a moment that is no real one between 1900 and 2200, a range other
+  than "all" without its `bounds`, as the server never cuts a range itself; `site`, the card of a
+  hand-written page the sheep stands under, and `post`, the post on screen, are slugs, said by
+  `whereLine` only when they name a card of that page or a post of the blog) and the time zone
+  (`parseZone`: a name of 64 characters at most, else none). The system prompt (`chatSystemPrompt`)
+  is the same for everyone: what each page is for and what its controls are called (`PAGE_NOTES`,
+  written by hand; it changes in the same commit as a page's controls), every card of the registry
+  with its `about` and, of the FAQ, the Privacy Policy and the Terms, its whole text, Settings'
+  cards with the sheep's own line under each (its own card with the consent label), every post of
+  the blog whole with its date (`SiteWords`: `siteText.ts` reads the pages' own source, the endpoint
+  once per process in production; a card that cannot be read is its line only), the rules, and the
+  voice it shares with `prompts.ts` (`SHEEP_VOICE`, `FIXED_LINES`). The rules say what the three
+  blocks hold (`<journal>`, `<view>`, `<card>`), that all of it is a dream journal and none of it
+  happened, that a number comes from the site or not at all (it never counts dreams itself, and says
+  how far back it looked), how to answer "which symbols is this dream missing" (the dream's text
+  against their list of symbols; it cannot tag anything), that a card it only stands on is not a
+  request to interpret it, that a link is for somewhere else than what is already on screen, and
+  what it is not sent (the sleep chart, bedtimes, the email, the username): that it explains how to
+  find, step by step, by the controls' labels. Since round 1 of the persona run (2026-12-12,
+  `db/demo/`) they also say what is sent with every message whatever the page, that a single link to
+  a card of the page takes them there at once, to look past the tagged symbols for what recurs, and
+  a few lines of voice (no dictionary "often tied to", "I" never "the sheep", dates as people say
+  them). The user prompt (`buildChatPrompt`) puts what two messages share first: the journal, then
+  the day and the page (with `whereLine`'s line, the site's own words), the view, the card, the
+  conversation so far (each answer's `<links>` after it) and what was typed, each between tags, and
+  a closer look asked for when `lookCloser` says the message is about patterns; what the dreamer
+  wrote, typed or said before cannot close a tag or open one (`material`, in `prompts.ts`). The
+  answer is asked for as JSON (`ANSWER_JSON_SCHEMA`: a text and link targets); `parseAnswer` never
+  throws, and an answer that is not that JSON is shown as the text it is, without links.
+- **The brain** (maintainer, 2026-12-10: the sheep should know the journal and "what you see and its
+  properties"). `sheepSight.ts` reads it for every typed message, from the caller's own rows, and
+  keeps none of it: four queries at once (the 200 most recent dreams, the facets of every dream, the
+  user's own and switched-on symbols, two Settings switches), then the page in view and the card,
+  each read `quietly`: a read that fails is one log line
   (`[electric-sheep] sight failure part=<view|card> error=<class name>`) and the message is
   answered without that part (a database error prints the filter it was given, and `rpc-server`
-  logs every throw). All of it
-  is read inside `consult`, after the day's reservation (below). `journal.ts` (pure) builds the
-  `<journal>` block: `tally` counts every dream (by type, mood, recall, time of dreaming,
-  favorites, month, symbol; never a word of a dream),
-  `symbolLines` lists the symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,000, a note
-  of their own cut at `MAX_LISTED_NOTE_CHARS` 300; what does not fit is counted, not listed; a
-  symbol on no dream yet is a name in one closing line, unless it has a note of their own:
-  then it is listed with it),
+  logs every throw). All of it is read inside
+  `consult`, after the day's reservation (below). `journal.ts` (pure) builds the `<journal>` block:
+  `tally` counts every dream (by type, mood, recall, time of dreaming, favorites, month, symbol, and
+  by weekday with the moods and types of each; never a word of a dream), `symbolLines` lists the
+  symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,000, a note of their own cut at
+  `MAX_LISTED_NOTE_CHARS` 300; what does not fit is counted, not listed; a symbol on no dream yet is
+  a name in one closing line, unless it has a note of their own: then it is listed with it),
   `dreamBlocks` prints the most recent dreams whole, newest first, until
   `JOURNAL_DREAMS_BUDGET_CHARS` (60,000) fills, `MAX_JOURNAL_DREAMS` (200) at most: the budget
   algorithm of a symbol's prompt (each dream cut at `MAX_DREAM_CHARS`, the last one cut where the
-  budget ends, or left out under `MIN_SYMBOL_DREAM_PIECE_CHARS`), and the block says how far back
-  it reaches. The budgets count characters, not tokens: a script that takes more tokens for a
-  character makes a dearer message. `view.ts` (pure) builds the `<view>` block: the Dreams
-  page's day with its dreams (a list found by words, `?q=`, has no day),
-  Search's filters in the page's own words (`viewFilterWords`, over `filterWords` in `links.ts`:
-  one line each, and a symbol id that is not on their list is said as such, so the words and
-  the count agree), how many dreams they find and the ones on screen
-  (`VIEW_DREAMS_BUDGET_CHARS` 20,000; a dream that is in the journal block already is a line
-  and a pointer to it), the names of the symbol cards on screen, and on
-  Stats the range and filters, the numbers the charts draw (by day too, up to 62 days) and the
-  symbols chart's symbols (`MAX_VIEW_SYMBOLS` 80, built-in or custom, and whether "custom only"
-  is on); the sleep chart is not sent, and the block says so. The card is `buildDreamAbout` /
-  `buildSymbolAbout` (`prompts.ts`): the one the user brought the sheep to (`about`: the card the
-  address names at the moment of sending, by its speech bubble button, its "… more" or a link),
-  else the one the sheep rests on (`view.card`; `asked: false` says nobody asked
-  about it); a built-in symbol too, with the site's own text; never a symbol's dreams. The thin
-  rules are the buttons' own: as a card in front of the user a short dream or a rarely used
-  symbol goes along. Every id the browser names is read again under `userId` (a symbol: the
-  caller's own, or a built-in one), so what is not there or not theirs is no card and no dream
-  on screen; Search's count and Stats' rows are asked with the page's own filter
-  (`buildDreamSearchWhere` through `dreamWhere`, the range as the browser cut it at its own
-  midnight, `bounds`), always `AND { userId }`. **A dream's day is the dreamer's**: a dream
-  written for another day is stored at local midnight, which east of UTC is still the day before
-  in UTC (west of it, some hours into the same day), so `dayIn(zone)`
-  formats every day in the browser's time zone (absent or unknown: UTC); the zone never goes
-  into a prompt. The buttons' own prompts still print the UTC day.
+  budget ends, or left out under `MIN_SYMBOL_DREAM_PIECE_CHARS`), and the block says how far back it
+  reaches. The budgets count characters, not tokens: a script that takes more tokens for a character
+  makes a dearer message. `view.ts` (pure) builds the `<view>` block: the Dreams page's day with its
+  dreams (a list found by words, `?q=`, has no day), Search's filters in the page's own words
+  (`viewFilterWords`, over `filterWords` in `links.ts`: one line each, and a symbol id that is not
+  on their list is said as such, so the words and the count agree), how many dreams they find and
+  the ones on screen (`VIEW_DREAMS_BUDGET_CHARS` 20,000; a dream that is in the journal block
+  already is a line and a pointer to it), the names of the symbol cards on screen, and on Stats the
+  range and filters, the numbers the charts draw (by day too, up to 62 days) and the symbols chart's
+  symbols (`MAX_VIEW_SYMBOLS` 80, built-in or custom, and whether "custom only" is on); the sleep
+  chart is not sent, and the block says so. The card is `buildDreamAbout` / `buildSymbolAbout`
+  (`prompts.ts`): the one the user brought the sheep to (`about`: the card the address names at the
+  moment of sending, by its speech bubble button, its "… more" or a link), else the one the sheep
+  rests on (`view.card`; `asked: false` says nobody asked about it); a built-in symbol too, with the
+  site's own text; never a symbol's dreams. The thin rules are the buttons' own: as a card in front
+  of the user a short dream or a rarely used symbol goes along. Every id the browser names is read
+  again under `userId` (a symbol: the caller's own, or a built-in one), so what is not there or not
+  theirs is no card and no dream on screen; Search's count and Stats' rows are asked with the page's
+  own filter (`buildDreamSearchWhere` through `dreamWhere`, the range as the browser cut it at its
+  own midnight, `bounds`), always `AND { userId }`. **A dream's day is the dreamer's**: a dream
+  written for another day is stored at local midnight, which east of UTC is still the day before in
+  UTC (west of it, some hours into the same day), so `dayIn(zone)` formats every day in the
+  browser's time zone (absent or unknown: UTC); the zone never goes into a prompt. The buttons' own
+  prompts still print the UTC day.
 - **The page in view, browser side** (`pageView.ts`): what is on screen is registered by the
   components that show it, in memory only, and read at the moment of sending
   (`currentPageView()`). `usePageView(key, part)` is one component's word and takes it back on
@@ -502,23 +511,23 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   (`saidInline`); `jumpTarget` still reads the links as the server sent them. A common word
   that is a symbol's name ("love", "fire") is linked wherever the answer uses it: the price of
   finding instead of asking the model, which would need a prompt and a schema change.
-- **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned
-  answer for demo accounts, the day's budget and the provider, with no await before the
-  reservation (parallel asks cannot slip past a limit). The prompt may be a function, called
-  only once the reservation is made: a typed message reads the journal there, so at the limit,
-  and for a canned answer, nothing is read. Two budgets, `"reading"` and `"message"`,
-  each with its attempt budget (`ATTEMPTS_PER_READING` 3 × the limit, never refunded).
-  `provider.ts` is the one Anthropic call (plain `fetch`, never throws): `output_config.effort`
-  `medium` unless told `low`, and a JSON schema when given one; a failure logs one
-  `[electric-sheep] provider failure` line with status, error type, stop reason and request id,
-  never text; a missing key in production logs `error=no_api_key`. Placeholder mode
-  (`ELECTRIC_SHEEP_STUB=1`, no key outside production, a DEMO account in production) asks no AI:
-  `PLACEHOLDER_READING` for a button, `placeholderAnswer` for a typed message (a fixed sentence
-  and a search for the first word typed, so a link, its label and its count can be tested; the
-  sentence ends with what went along, `sentAlong` in `copy.ts`: how many dreams of how many, how
-  many symbols, the page in view, the card, which is how the endpoint tests see that nothing of
-  another user's ever does; a DEMO account's canned answer in production has no such ending:
-  nothing was read for it).
+- **Asking** (`consult.ts`, `limiter.ts`, `provider.ts`): `consult` ties together the canned answer
+  for demo accounts, the day's budget and the provider, with no await before the reservation
+  (parallel asks cannot slip past a limit). The prompt may be a function, called only once the
+  reservation is made: a typed message reads the journal there, so at the limit, and for a canned
+  answer, nothing is read. Two budgets, `"reading"` and `"message"`, each with its attempt budget
+  (`ATTEMPTS_PER_READING` 3 × the limit, never refunded). `provider.ts` is the one Anthropic call
+  (plain `fetch`, never throws): `output_config.effort` `medium` unless told `low` (a typed message
+  is `low`, one that `lookCloser` takes for a question about patterns `medium`), and a JSON schema
+  when given one; a failure logs one `[electric-sheep] provider failure` line with status, error
+  type, stop reason and request id, never text; a missing key in production logs `error=no_api_key`.
+  Placeholder mode (`ELECTRIC_SHEEP_STUB=1`, no key outside production, a DEMO account in
+  production) asks no AI: `PLACEHOLDER_READING` for a button, `placeholderAnswer` for a typed
+  message (a fixed sentence and a search for the first word typed, so a link, its label and its
+  count can be tested; the sentence ends with what went along, `sentAlong` in `copy.ts`: how many
+  dreams of how many, how many symbols, the page in view, the card, which is how the endpoint tests
+  see that nothing of another user's ever does; a DEMO account's canned answer in production has no
+  such ending: nothing was read for it).
 - **The conversation** lives in the tab and nowhere else. `conversation.ts` is its pure state
   machine, shared by client and server (types, limits, `history`, `cleanMessage`): events
   `asked` (the bubble's "interpret" link: nothing typed, an answer awaited, what was said stays),
@@ -591,29 +600,28 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 - **The tour** (`tips.ts`, `components/TipSheep.tsx`): `useTour()` is who gets it: logged in,
   online, after mount, settings known (never on the server or on the first client render: public
   pages are server-rendered without a user, and the offline snapshot can restore one before
-  hydration). `tipPool` picks the tips that apply (an invitation to switch something on only
-  while it is off, a tip about a control only while it is there), `nextTip` never repeats the one
-  shown just before, across pages too; a list that lost its cards (a search that finds nothing)
-  starts anew when they are back (`clear`), after whatever the empty page's sheep said last. A
-  tip is a line in parts (`Tip`, rendered by `TipLine`): text, links (to a page or a card,
-  `?id=`), the card button's icon, and **glyphs**: the journal's own lucidicons right after the
-  words they belong to (the tag of a custom symbol, the tags of a dream's symbols, the filled
-  star, a face, an eye, a battery, a sun, the device of the home screen, a few built-in symbols:
-  `TIP_GLYPHS`; maintainer, 2026-12-11: icons the user already knows from the UI). A glyph is
-  decoration: `aria-hidden`, in the colour of the words, and `tipText` reads it as nothing. So
-  is the card button's icon inline (`SpeechBubbleIcon`): not the controls' red, it is not
-  something to click. A link that leads to where the tip is said shows as plain words
-  (`leadsHere`: a tip about the Stats page, on the Stats page). **The tip whose own link was
-  followed is the first tip on the page it leads to** (`carried` in `TipSheep.tsx`, `carriedTo`):
-  once, after that spot's own line where it has one, and never on Settings. The welcome of an
-  empty journal (`WELCOME_SHEEP`) and Settings' lines (`SETTINGS_HELP`) are lines in parts too,
-  rendered by the same `TipLine`. Hardcoded: nothing is sent anywhere for a tip.
-  **Everything in the bubble is ordinary English** (maintainer, 2026-12-11): a capital at the
-  start of a sentence, a full stop at its end, "I" for the sheep, in the hardcoded lines
-  (`copy.test.ts` and `tips.test.ts` check every one) and in what the model writes
-  (`SHEEP_VOICE` in `prompts.ts`). The rest of the site keeps its lowercase "i", and so do the
-  names of icon buttons (`BUTTON_LABELS`, the chat box's send and ✕), like every other one in
-  the app.
+  hydration). `tipPool` picks the tips that apply (an invitation to switch something on only while
+  it is off, the electric sheep's four ways so it comes up about one tap in five, a tip about a
+  control only while it is there), `nextTip` never repeats the one shown just before, across pages
+  too; a list that lost its cards (a search that finds nothing) starts anew when they are back
+  (`clear`), after whatever the empty page's sheep said last. A tip is a line in parts (`Tip`,
+  rendered by `TipLine`): text, links (to a page or a card, `?id=`), the card button's icon, and
+  **glyphs**: the journal's own lucidicons right after the words they belong to (the tag of a custom
+  symbol, the tags of a dream's symbols, the filled star, a face, an eye, a battery, a sun, the
+  device of the home screen, a few built-in symbols: `TIP_GLYPHS`; maintainer, 2026-12-11: icons the
+  user already knows from the UI). A glyph is decoration: `aria-hidden`, in the colour of the words,
+  and `tipText` reads it as nothing. So is the card button's icon inline (`SpeechBubbleIcon`): not
+  the controls' red, it is not something to click. A link that leads to where the tip is said shows
+  as plain words (`leadsHere`: a tip about the Stats page, on the Stats page). **The tip whose own
+  link was followed is the first tip on the page it leads to** (`carried` in `TipSheep.tsx`,
+  `carriedTo`): once, after that spot's own line where it has one, and never on Settings. The
+  welcome of an empty journal (`WELCOME_SHEEP`) and Settings' lines (`SETTINGS_HELP`) are lines in
+  parts too, rendered by the same `TipLine`. Hardcoded: nothing is sent anywhere for a tip.
+  **Everything in the bubble is ordinary English** (maintainer, 2026-12-11): a capital at the start
+  of a sentence, a full stop at its end, "I" for the sheep, in the hardcoded lines (`copy.test.ts`
+  and `tips.test.ts` check every one) and in what the model writes (`SHEEP_VOICE` in `prompts.ts`).
+  The rest of the site keeps its lowercase "i", and so do the names of icon buttons
+  (`BUTTON_LABELS`, the chat box's send and ✕), like every other one in the app.
 - **Where the sheep is.** In a list of cards (the dreams page's day, Search results, the symbols
   page; `useSheepPlacement`, shared by `DreamList` and `SymbolsList`) there is one sheep:
   on the card the address names (`?id=`: a link, the card's own "… more", its pencil

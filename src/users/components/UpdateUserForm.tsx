@@ -37,6 +37,7 @@ import {
 } from "src/electricSheep/copy"
 import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
 import { TipLine, TipSheep, useSheepMoved } from "src/electricSheep/components/TipSheep"
+import { usePageView } from "src/electricSheep/pageView"
 import { findCard } from "src/core/cards"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
@@ -143,6 +144,8 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   // wide as a card in edit mode, as on every page (maintainer, 2026-12-11). White is for edit
   // mode only: the sheep's card stays grey until its pencil is clicked.
   const sheepAt = movedTo ?? "electric-sheep"
+  // what a typed message says of where the sheep stands (pageView.ts): this card, by its slug
+  usePageView("settingsCard", { site: { id: sheepAt, linked: movedTo !== null } })
   const cardLook = (form: FormType) =>
     classnames(
       editForm !== form && "bg-mui-secondary-light",

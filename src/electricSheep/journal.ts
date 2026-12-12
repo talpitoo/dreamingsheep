@@ -111,7 +111,19 @@ export interface Tally {
   bySymbol: Map<number, number> // by id: names are not unique
   byMonth: [string, number][] // "2026-12", newest first
   byDay: [string, number][] // days with a dream, newest first
+  // by the weekday of the day a dream is on ("Monday"), with the moods and the types of each:
+  // what goes together with a weekday is a pattern the model cannot count by itself
+  byWeekday: Record<string, Weekday>
 }
+export interface Weekday {
+  dreams: number
+  byMood: Record<number, number>
+  byType: Record<string, number>
+}
+
+// the weekday of a yyyy-MM-dd (a day as `DayOf` gives it)
+const weekdayOf = (day: string) =>
+  WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()] ?? "an unknown day"
 
 const bump = <K extends string | number>(counts: Record<K, number>, key: K) => {
   counts[key] = (counts[key] ?? 0) + 1
@@ -131,6 +143,7 @@ export function tally(dreams: DreamFacets[], dayOf: DayOf): Tally {
     bySymbol: new Map(),
     byMonth: [],
     byDay: [],
+    byWeekday: {},
   }
   const days: Record<string, number> = {}
   for (const dream of dreams) {
@@ -143,7 +156,12 @@ export function tally(dreams: DreamFacets[], dayOf: DayOf): Tally {
     for (const id of new Set(dream.symbols.map((symbol) => symbol.id))) {
       numbers.bySymbol.set(id, (numbers.bySymbol.get(id) ?? 0) + 1)
     }
-    bump(days, dayOf(dream.dreamAt))
+    const day = dayOf(dream.dreamAt)
+    bump(days, day)
+    const weekday = (numbers.byWeekday[weekdayOf(day)] ??= { dreams: 0, byMood: {}, byType: {} })
+    weekday.dreams++
+    bump(weekday.byMood, dream.mood)
+    bump(weekday.byType, dream.type)
   }
   numbers.byDay = Object.entries(days).sort(([a], [b]) => (a < b ? 1 : -1))
   const months: Record<string, number> = {}
@@ -170,6 +188,7 @@ const TYPES = [
 const RECALLS = ["CLEAR", "BLURRY", "N_A"]
 const TIMES = ["NIGHT", "MORNING", "AFTERNOON", "EVENING"]
 const MOODS = [1, 2, 3, 4, 5]
+const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]!]
 
 function counted<K extends string | number>(
   counts: Record<K, number>,
@@ -196,6 +215,18 @@ export function tallyLines(numbers: Tally): string[] {
     `- by recall: ${counted(numbers.byRecall, RECALLS, word)}`,
     `- by time of dreaming: ${counted(numbers.byTime, TIMES, word)}`,
     `- favorites: ${numbers.favorites}`,
+    "- by weekday, Monday first:",
+    ...MONDAY_FIRST.flatMap((name) => {
+      const weekday = numbers.byWeekday[name]
+      if (!weekday) return []
+      return [
+        `  - ${name}: ${weekday.dreams} dream${weekday.dreams === 1 ? "" : "s"}; mood ${counted(
+          weekday.byMood,
+          MOODS,
+          moodWord
+        )}; type ${counted(weekday.byType, TYPES, word)}`,
+      ]
+    }),
     `- by month, newest first${
       months.length < numbers.byMonth.length ? ` (the last ${MAX_MONTHS} with a dream)` : ""
     }: ${months.map(([month, count]) => `${month}: ${count}`).join(", ")}`,

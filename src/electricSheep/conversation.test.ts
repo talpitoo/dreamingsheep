@@ -3,6 +3,7 @@ import {
   LINK_PAGES,
   MAX_EXCHANGES,
   MAX_HISTORY_TEXT_CHARS,
+  MAX_LINK_LABEL_CHARS,
   MAX_MESSAGE_CHARS,
   NO_CONVERSATION,
   STARTS_OVER_ON,
@@ -320,7 +321,10 @@ describe("the answer that goes along with its own link", () => {
     const there = nextConversation(followed, { type: "arrived", page: "/faq" })
     const next = nextConversation(there, { type: "said", page: "/faq", text: "and?" })
     expect(next.messages).toEqual([faq, you("and?")])
-    expect(history(next.messages)).toEqual([{ from: "sheep", text: "that is on the FAQ." }])
+    // with its link's label, and not as a link that moved them: they clicked it
+    expect(history(next.messages, "/faq")).toEqual([
+      { from: "sheep", text: "that is on the FAQ.", links: ["FAQ: Who?"] },
+    ])
   })
 })
 
@@ -452,7 +456,51 @@ describe("history", () => {
       },
     ])
     expect(mine).toEqual({ from: "you", text: "q".repeat(MAX_HISTORY_TEXT_CHARS - 1) })
-    expect(its).toEqual({ from: "sheep", text: "a".repeat(MAX_HISTORY_TEXT_CHARS) })
+    // the links go along by their labels (round 1 of the persona run, 2026-12-12), never a note
+    expect(its).toEqual({
+      from: "sheep",
+      text: "a".repeat(MAX_HISTORY_TEXT_CHARS),
+      links: ["Stats"],
+    })
+  })
+
+  // round 1 (Z8.3): asked "why did you bring me here?" right after its one link had, it said it
+  // had not
+  it("an answer whose one link took them to a card of its own page says so", () => {
+    const answer: ChatMessage = {
+      from: "sheep",
+      text: "Only you.",
+      links: [
+        {
+          href: { pathname: "/faq", query: { id: "who-can-read-my-dreams" } },
+          label: "Who can read my dreams?",
+        },
+      ],
+      note: null,
+    }
+    expect(history([you("who reads them?"), answer], "/faq")).toEqual([
+      { from: "you", text: "who reads them?" },
+      { from: "sheep", text: "Only you.", links: ["Who can read my dreams?"], moved: true },
+    ])
+    // from another page it was a link to click, and went nowhere by itself
+    expect(history([you("who reads them?"), answer], "/dreams")[1]).toEqual({
+      from: "sheep",
+      text: "Only you.",
+      links: ["Who can read my dreams?"],
+    })
+  })
+
+  it("an answer's labels are cut, and an answer without links has none", () => {
+    const [its] = history([
+      {
+        from: "sheep",
+        text: "Look.",
+        links: [{ href: { pathname: "/search" }, label: "s".repeat(MAX_LINK_LABEL_CHARS + 5) }],
+        note: null,
+      },
+    ])
+    expect(its).toEqual({ from: "sheep", text: "Look.", links: ["s".repeat(MAX_LINK_LABEL_CHARS)] })
+    expect(history([sheep("No links.")])).toEqual([{ from: "sheep", text: "No links." }])
   })
 })
 

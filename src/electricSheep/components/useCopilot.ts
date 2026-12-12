@@ -169,14 +169,18 @@ export function useCopilot(tour: TipContext | null): Copilot {
       // only rests on goes along in the view, and nobody asked about it.
       const card = view.card ?? null
       const about = card !== null && linkedCardId(Router.query) === String(card.id) ? card : null
+      // a post of the blog, the one on screen, by its slug ("/blog/<post>")
+      const post = linkPageOf(pathname) === "blog" ? pathname.split("/")[2] : undefined
       wait(
         rpcFetch(sayToElectricSheep.key, {
           text,
-          history: history(next.messages), // what was said before; the new message is `text`
+          // what was said before, with the labels of the links under each answer; the new
+          // message is `text`
+          history: history(next.messages, pathname),
           page: linkPageOf(pathname),
           about,
           today: localDay(new Date()),
-          view,
+          view: post ? { ...view, post } : view,
           // for the day a dream is on: one written down for another day is stored at this
           // zone's midnight. It never reaches the model.
           zone: Intl.DateTimeFormat().resolvedOptions().timeZone,

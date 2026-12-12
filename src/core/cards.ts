@@ -4,9 +4,10 @@
 // page and this list name different cards.
 //
 // A slug is an address: once released it does not change, whatever happens to the card's title.
-// `about` is one sentence on what the card answers. It is all the electric sheep knows about the
-// card when it points someone at it, so it says what is there and no more; it changes in the same
-// commit as the card's text.
+// `about` is one sentence on what the card answers: the electric sheep's index of the cards, so it
+// says what is there and no more; it changes in the same commit as the card's text. Of the FAQ,
+// the Privacy Policy and the Terms of Service the sheep has the whole text too, read from the
+// page itself (src/electricSheep/siteText.ts); of Settings, the line it says under each card.
 //
 // Blog posts are not listed: their cards on the blog index are linked by the post's own slug.
 

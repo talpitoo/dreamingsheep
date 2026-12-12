@@ -5,6 +5,7 @@ import {
   buildJournal,
   dayIn,
   tally,
+  tallyLines,
   type DreamFacets,
   type JournalDream,
   type JournalSymbol,
@@ -117,6 +118,31 @@ describe("tally: the journal in numbers, counted here and never by the model", (
 
   it("an empty journal is zero dreams and no day", () => {
     expect(tally([], utc)).toMatchObject({ dreams: 0, first: null, last: null, favorites: 0 })
+  })
+
+  // round 1 of the persona run (2026-12-12): 8 of the 9 scared dreams were on a Monday, and the
+  // sheep, which does not count, could not say so
+  it("counts by weekday, with the moods and the types of each, on the dreamer's own day", () => {
+    const week = [
+      dream({ dreamAt: new Date("2026-12-07T05:00:00Z"), mood: 1 }), // a Monday
+      dream({ dreamAt: new Date("2026-12-07T06:00:00Z"), mood: 1 }),
+      dream({ dreamAt: new Date("2026-12-12T08:00:00Z"), mood: 4, type: "LUCID" }), // a Saturday
+      // stored at local midnight: Sunday 13 December in Budapest, still Saturday in UTC
+      dream({ dreamAt: new Date("2026-12-12T23:00:00Z"), mood: 3 }),
+    ]
+    expect(tally(facetsOf(week), dayIn("Europe/Budapest")).byWeekday).toEqual({
+      Monday: { dreams: 2, byMood: { 1: 2 }, byType: { REGULAR: 2 } },
+      Saturday: { dreams: 1, byMood: { 4: 1 }, byType: { LUCID: 1 } },
+      Sunday: { dreams: 1, byMood: { 3: 1 }, byType: { REGULAR: 1 } },
+    })
+    expect(tallyLines(tally(facetsOf(week), dayIn("Europe/Budapest")))).toEqual(
+      expect.arrayContaining([
+        "- by weekday, Monday first:",
+        "  - Monday: 2 dreams; mood scared 2; type regular 2",
+        "  - Saturday: 1 dream; mood happy 1; type lucid 1",
+        "  - Sunday: 1 dream; mood neutral 1; type regular 1",
+      ])
+    )
   })
 })
 

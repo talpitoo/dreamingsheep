@@ -1369,7 +1369,15 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       await waitForAnswers(page, 2)
       expect(sent.bodies).toHaveLength(1)
       expect(sent.bodies[0].page).toBe("search")
-      expect(sent.bodies[0].history).toEqual([{ from: "sheep", text: answer!.text }])
+      // with the label of the link it came by (round 2 of the persona run, 2026-12-12), which
+      // was a click, not a move of its own: no `moved`
+      expect(sent.bodies[0].history).toEqual([
+        {
+          from: "sheep",
+          text: answer!.text,
+          links: [`Search: "${token}" · 2 dreams`],
+        },
+      ])
       // Back is another way to another page: the chat it left there is gone, and so is this one
       await page.goBack()
       await page.waitForFunction(() => window.location.pathname === "/faq", { timeout: 30_000 })
