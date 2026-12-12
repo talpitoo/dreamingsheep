@@ -59,7 +59,8 @@ function decode(text: string): string {
   })
 }
 
-// Where something opened at `start` ends: the index of its own closing sign, past strings and
+// Where something opened at `start` ends: the index of its own closing sign, past strings,
+// comments ({/* the sheep's spot */}: a quote or a brace in one is no quote and no brace) and
 // whatever is nested in braces. -1: it does not end.
 function endOf(source: string, start: number, close: ">" | "}"): number {
   let depth = 0
@@ -69,6 +70,12 @@ function endOf(source: string, start: number, close: ">" | "}"): number {
     if (quote !== null) {
       if (c === "\\") i++
       else if (c === quote) quote = null
+      continue
+    }
+    if (c === "/" && source[i + 1] === "*") {
+      const comment = source.indexOf("*/", i + 2)
+      if (comment === -1) return -1
+      i = comment + 1
       continue
     }
     if (c === '"' || c === "'" || c === "`") quote = c

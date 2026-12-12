@@ -47,6 +47,14 @@ describe("jsxText", () => {
     )
   })
 
+  it("is not fooled by a quote or a brace inside a comment (CodeRabbit, PR #52)", () => {
+    expect(
+      jsxText(`<Typography>Before the comment.</Typography>
+      {/* the sheep's usual spot, "under this card } */}
+      <Typography>After the comment.</Typography>`)
+    ).toBe("Before the comment.\nAfter the comment.")
+  })
+
   it("is not fooled by a > inside an attribute's expression", () => {
     expect(jsxText(`<Button onClick={() => a > b}>Click</Button> here`)).toBe("Click here")
   })

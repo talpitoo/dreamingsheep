@@ -405,10 +405,12 @@ export function whereLine(
 // is answered at a higher effort, with a closer look asked for (maintainer, 2026-12-12: "when
 // such a question is asked, then we would allow more token spending"), and so is one about the
 // dreams that have something in them and not its tag (round 2: a wrong "the others all carry the
-// tag" at the usual effort). English words: the site
-// is English, and a message in another language is still answered, at the usual effort.
+// tag" at the usual effort). A question about when, in other words than "when do I", counts
+// with a dream in it ("when am I most likely to have lucid dreams?", not "when am I logged out?").
+// English words: the site is English, and a message in another language is still answered, at the
+// usual effort.
 const PATTERN_WORDS =
-  /\b(patterns?|blind ?spots?|miss(ed|ing)?|overlook\w*|notic\w*|recurr\w*|repeat\w*|again and again|keeps? (coming|showing|appearing|happening|dreaming)|keep dreaming|themes?|trends?|in common|common thread|often|usually|lately|recently|compare|comparison|connect\w*|correlat\w*|relationship|link between|analy[sz]\w*|insights?|overview|summar\w*|what do i (usually )?dream|why do i keep|when (do|should) i|untagged|not tagged|(without|but not|(do|does)(n[’']?t| not) have) (the |a )?tag)\b/i
+  /\b(patterns?|blind ?spots?|miss(ed|ing)?|overlook\w*|notic\w*|recurr\w*|repeat\w*|again and again|keeps? (coming|showing|appearing|happening|dreaming)|keep dreaming|themes?|trends?|in common|common thread|often|usually|lately|recently|compare|comparison|connect\w*|correlat\w*|relationship|link between|analy[sz]\w*|insights?|overview|summar\w*|what do i (usually )?dream|why do i keep|when (do|should) i|(when (am|are|was|were) i|(most|least) likely|which (week)?days?|what (week)?days?|what time of (the )?night)\b[^.?!]{0,40}\b(dream\w*|nightmares?|lucid\w*)|untagged|not tagged|(without|but not|(do|does)(n[’']?t| not) have) (the |a )?tag)\b/i
 export function lookCloser(text: string): boolean {
   return PATTERN_WORDS.test(text)
 }
@@ -420,7 +422,9 @@ const CLOSER_LOOK =
 // for whoever steps on that ground, in any words; a question in these words gets a line of ours
 // too, which keeps the tree in the forest to every other answer ("just mention the tree falling in
 // the forest ... in every other response"). Narrow on purpose: "do you think I should tag this?",
-// "who am I in this dream?" and a lucid dream's "I was conscious" are not such questions.
+// "who am I in this dream?" and a lucid dream's "I was conscious" are not such questions. Words
+// cannot tell play from pain ("My mother died yesterday. Is any of this real?"), so the line ends
+// on the system prompt's own exception: distress or grief gets a plain, kind answer.
 const ZEN_WORDS = new RegExp(
   [
     String.raw`\b(are|r)\s+(you|u)\s+(really\s+|even\s+|truly\s+)?((self[- ]?)?(conscious|aware(?!\s+of)|sentient)|alive|real|awake|human|a (real )?(person|human)|dreaming(?!\s+(about|of)\s+(my|this|the|a)\b))\b`,
@@ -454,7 +458,7 @@ function zenLine(history: SaidBefore[]): string {
     last && TREE.test(last.text)
       ? "Your last answer had the tree in the forest: leave it out this time."
       : "This answer has the tree that falls in the forest, with nobody there to hear it."
-  }`
+  } If it sounds like distress or grief in waking life and not like play, none of this: answer plainly and kindly.`
 }
 
 // Said once more right before our ask (round 3 of the persona run, R5): with the rule in the

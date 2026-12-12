@@ -892,6 +892,10 @@ describe("lookCloser: a question about patterns gets a closer look", () => {
     "Which of these mention a reality check but don't have the tag?",
     "any untagged dreams about water?",
     "which dreams are not tagged flying?",
+    // a question about when, in other words than "when do I" (CodeRabbit, PR #52)
+    "When am I most likely to have lucid dreams?",
+    "Which weekday do I have the most nightmares?",
+    "what time of night do I dream the most?",
   ])("%s", (text) => {
     expect(lookCloser(text)).toBe(true)
   })
@@ -901,6 +905,9 @@ describe("lookCloser: a question about patterns gets a closer look", () => {
     "what's the mood of this dream?",
     "who can read my dreams?",
     "how do i add a symbol",
+    // when, about the site: no dream in it
+    "when am I logged out?",
+    "what day is it?",
   ])("not: %s", (text) => {
     expect(lookCloser(text)).toBe(false)
   })
@@ -1003,6 +1010,19 @@ describe("buildChatPrompt: the zen master's line", () => {
     const zen = buildChatPrompt({ ...base, zen: true })
     expect(zen).toMatch(/what you are or what is real[^.]*: the zen master answers/)
     expect(zen.trimEnd().endsWith(ANSWER_IN_ENGLISH)).toBe(true)
+  })
+
+  it("keeps the system prompt's exception: grief gets a plain, kind answer (CodeRabbit, PR #52)", () => {
+    // "My mother died yesterday. Is any of this real?" is a zen question by its words
+    const zen = buildChatPrompt({
+      ...base,
+      text: "My mother died yesterday. Is any of this real?",
+      zen: true,
+    })
+    const grief = zen.search(/distress or grief in waking life[^.]*: answer plainly and kindly/)
+    expect(grief).toBeGreaterThan(-1)
+    // said after the zen master and the tree, so it is what holds
+    expect(grief).toBeGreaterThan(zen.search(/the tree that falls in the forest/))
   })
 
   it("has the tree in the forest every other time, by the sheep's last answer", () => {
