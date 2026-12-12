@@ -417,8 +417,15 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   the day and the page (with `whereLine`'s line, the site's own words), the view, the card, the
   conversation so far (each answer's `<links>` after it) and what was typed, each between tags, and
   a closer look asked for when `lookCloser` says the message is about patterns or about dreams
-  without a tag (dream by dream, titles included; the forms of one thing as one; the weekday
-  numbers first for a question about when); what the dreamer
+  without a tag (dream by dream, titles included, a few words a dream; the forms of one thing as
+  one; the weekday numbers first for a question about when), and a line of ours when `zenQuestion`
+  says it asks what the sheep is or what is real (the zen master answers, the system prompt says
+  how; the line keeps the tree in the forest to every other answer, by the sheep's last one). The
+  system prompt's zen master answers such a question in any words, without the line; the regular
+  expression is narrow on purpose ("do you think I should tag this?" is not one). A card the sheep
+  only rests on gets one line more right before our ask (`CARD_RESTS`): it stays out of an answer
+  that is not about it (round 3: said only in the system prompt and next to the card, small talk
+  still ended on "your dream is on the card in front of you"). What the dreamer
   wrote, typed or said before cannot close a tag or open one (`material`, in `prompts.ts`). The
   answer is asked for as JSON (`ANSWER_JSON_SCHEMA`: a text and link targets); `parseAnswer` never
   throws, and an answer that is not that JSON is shown as the text it is, without links.
@@ -520,10 +527,11 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   answer, nothing is read. Two budgets, `"reading"` and `"message"`, each with its attempt budget
   (`ATTEMPTS_PER_READING` 3 × the limit, never refunded). `provider.ts` is the one Anthropic call
   (plain `fetch`, never throws): `output_config.effort` `medium` unless told `low` (a typed message
-  is `low`, one that `lookCloser` takes for a question about patterns or untagged dreams `medium`),
-  and a JSON schema
-  when given one; a failure logs one `[electric-sheep] provider failure` line with status, error
-  type, stop reason and request id, never text; a missing key in production logs `error=no_api_key`.
+  is `low`, one that `lookCloser` takes for a question about patterns or untagged dreams `medium`
+  and `long`: `LONG_MAX_TOKENS` 8000 and `LONG_TIMEOUT_MS` 45 s instead of 4000 and 30 s), and a
+  JSON schema when given one; a failure logs one `[electric-sheep] provider failure` line with
+  status, error type, stop reason and request id, never text; a missing key in production logs
+  `error=no_api_key`.
   Placeholder mode (`ELECTRIC_SHEEP_STUB=1`, no key outside production, a DEMO account in
   production) asks no AI: `PLACEHOLDER_READING` for a button, `placeholderAnswer` for a typed
   message (a fixed sentence and a search for the first word typed, so a link, its label and its

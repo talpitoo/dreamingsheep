@@ -515,6 +515,9 @@ it("a dream's card the sheep only rests on says that nobody asked about it", () 
   const standing = buildDreamAbout(DREAM, JOURNAL, { asked: false })
   expect(standing).toMatch(/card you rest on/)
   expect(standing).toMatch(/Nobody asked you about it/)
+  // round 3 of the persona run (R5): "your subway dream is still on the card in front of you" at
+  // the end of a joke, the weather, a typo; the rule in the system prompt alone did not hold
+  expect(standing).toMatch(/leave it out of your answer, and never end one by pointing back at it/)
   expect(standing).not.toContain("they brought you to")
   expect(standing).toContain("owl (in 7 of 143 dreams)")
   // brought there (the card's speech bubble button, its "… more" or a link): what is typed is

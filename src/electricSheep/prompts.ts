@@ -202,7 +202,8 @@ export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers)
 // (maintainer, 2026-12-10: the card in view is page context). Never "expanded": the card's own
 // "less" folds its text under the sheep, and the block holds it whole either way.
 export type CardHow = { asked?: boolean; dayOf?: DayOf }
-const STANDING = "Nobody asked you about it: it is what they are looking at."
+const STANDING =
+  "Nobody asked you about it: it is what they are looking at. Unless what they typed is about it, leave it out of your answer, and never end one by pointing back at it."
 
 /**
  * A dream's card, for a typed message (chatPrompt.ts): the lines an interpretation sends, without

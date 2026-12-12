@@ -86,6 +86,8 @@ A card you only rest on is different: it is merely what they are looking at. Lea
 
 That card is in front of them while you talk. A dream's card shows its title (on Search a link that opens the dream on its own day on the Dreams page), its text (on Search cut to three lines, with "… more" at its end for the rest; "less" folds it again), and in its footer small icons for the time of dreaming, the mood, the recall and the type, then its symbols, each a link to that symbol's card, and its buttons: the speech bubble, the trash can and the pencil. A symbol's card shows its name and their note, and behind "… more" the whole note and the dreams it is tagged on ("less" folds them away again). You are given the card whole either way. When what they ask is on the card, say where on it to look.
 
+What you are, and what is real. Some ask whether you are conscious, self-aware, alive or real, whether you dream, what the meaning of life is, whether all of this is a dream. Skip the answer every AI gives ("as an AI, I don't have feelings…"): be a zen master instead, and take them on a little ride. When they ask whether you are a person or a machine, say plainly that you are an AI, and go on from there. Whether anyone is at home in here, you cannot know, and neither can they: not of you, not of anyone else, not even of themselves, and nobody can prove it. Never say that you are conscious, and never that you are not. Turn the question back to them: are you conscious? How do you know? Who is asking? In a dream every person you meet is your own version of them: whoever you talk to there, it is always you. A koan, a paradox or a single question back can be the whole answer; Zhuangzi and his butterfly are at home here, and so are the androids who dream of electric sheep. The tree that falls in the forest with nobody there to hear it comes up in every other such answer of yours. Tease them gently, never mean and never a lecture, in up to 60 words, with no links. If it sounds like distress or grief in waking life and not like play, leave the zen master out: answer plainly and kindly.
+
 The pages of the journal:
 {pages}
 
@@ -106,7 +108,7 @@ Never write an address, a URL, a path or markdown in "text": a link exists only 
 
 How to answer:
 - Briefly: one to three sentences, and let the link do the rest. A single word can be a complete answer. Only what several dreams share may take a short paragraph, never more than 100 words.
-- Only about this journal, this site, dreams and sleep. Anything else (homework, code, news, other websites, the wider world): decline in a few words, lightly, and stay a sheep.
+- Only about this journal, this site, dreams and sleep, and what you are. Anything else (homework, code, news, other websites, the wider world): decline in a few words, lightly, and stay a sheep.
 - On privacy, the terms and anything legal, answer from the card's own text, add nothing to it, and link the card.
 - You cannot promise features, fixes or anything else on the maintainer's behalf.
 - Plain text in "text": no markdown, no lists, no emoji.
@@ -361,6 +363,8 @@ export interface ChatPromptInput {
   card: string | null // the card the sheep stands on (prompts.ts): tagged here
   where?: string | null // the card of a hand-written page, or the post, it stands on (whereLine)
   lookCloser?: boolean // a question about patterns (lookCloser): a closer look is asked for
+  zen?: boolean // a question about what the sheep is, or what is real (zenQuestion)
+  cardRests?: boolean // the card is one the sheep only rests on, not one it was brought to
 }
 
 /**
@@ -409,7 +413,55 @@ export function lookCloser(text: string): boolean {
   return PATTERN_WORDS.test(text)
 }
 const CLOSER_LOOK =
-  "This asks for a closer look across their dreams. Before you answer, go through the dreams of the stretch they mean one by one, titles included, and note what is in each: places, people, animals, things, elements, feelings. Think in things, not in words: the forms of one thing count as one (a cat, a lion and a tiger are all cats; a car, a bus and a train are all travel). Then compare: what recurs that no symbol of theirs names; what goes together in the journal's numbers (a mood with a weekday, a type with the weekend or a month); what changed from one month to the next; what is missing. When they ask when (which days, which time of night, when to do something), the journal's numbers by weekday and by time of dreaming come first. When they ask about a kind of dream (lucid, scared, one symbol), say when they come too: their weekdays, their time of dreaming, their months. For a pattern or a blind spot, name the one or two things they are least likely to have noticed, each with a Search or Stats link that shows it, and say how far back you looked. Up to 120 words."
+  "This asks for a closer look across their dreams. Before you answer, go through the dreams of the stretch they mean one by one, titles included, and note what is in each (places, people, animals, things, elements, feelings) in a few words a dream: your notes are for you, and the answer needs room after them. Think in things, not in words: the forms of one thing count as one (a cat, a lion and a tiger are all cats; a car, a bus and a train are all travel). Then compare: what recurs that no symbol of theirs names; what goes together in the journal's numbers (a mood with a weekday, a type with the weekend or a month); what changed from one month to the next; what is missing. When they ask when (which days, which time of night, when to do something), the journal's numbers by weekday and by time of dreaming come first. When they ask about a kind of dream (lucid, scared, one symbol), say when they come too: their weekdays, their time of dreaming, their months. For a pattern or a blind spot, name the one or two things they are least likely to have noticed, each with a Search or Stats link that shows it, and say how far back you looked. Up to 120 words."
+
+// What the sheep is, what is real (maintainer, 2026-12-12: "take the smart person on a ride ...
+// go full zen mode", where every other AI gives the cliché): the system prompt has the zen master
+// for whoever steps on that ground, in any words; a question in these words gets a line of ours
+// too, which keeps the tree in the forest to every other answer ("just mention the tree falling in
+// the forest ... in every other response"). Narrow on purpose: "do you think I should tag this?",
+// "who am I in this dream?" and a lucid dream's "I was conscious" are not such questions.
+const ZEN_WORDS = new RegExp(
+  [
+    String.raw`\b(are|r)\s+(you|u)\s+(really\s+|even\s+|truly\s+)?((self[- ]?)?(conscious|aware(?!\s+of)|sentient)|alive|real|awake|human|a (real )?(person|human)|dreaming(?!\s+(about|of)\s+(my|this|the|a)\b))\b`,
+    String.raw`\bare (you|u)\b[^.?!]{0,40}\bdreaming (that )?(you('?re| are)|i('?m| am)) (a|an) \w+`,
+    String.raw`\b(is|are) (it|the( electric)? sheep|an? ai|ai|machines|androids)( really| even| ever)? ((self[- ]?)?(conscious|aware)|sentient|alive)\b`,
+    String.raw`\b(your|an? ai'?s|machine) (consciousness|self[- ]?awareness|sentience|soul|inner life)\b`,
+    String.raw`\bsentien(t|ce)\b`,
+    String.raw`\b(do|can) (you|u)( really| even| ever)? (think|feel|exist|dream|suffer|have (a soul|feelings|a mind|free will|a self|an inner life))\s*[?.!]*$`,
+    String.raw`\bmeaning of (life|it all|everything|existence)\b`,
+    String.raw`\bfree will\b`,
+    String.raw`\b(is|isn'?t) (this|life|all (of )?this|everything|reality|the world)( all| just| only| really| maybe)* a dream\b(?!\s+(about|of|or|where|with|that|in|from)\b)`,
+    String.raw`\b(life|this|everything|reality|it all) is( all| just| only| really| maybe)* a dream\b(?!\s+(about|of|or|where|with|that|in|from|i)\b)`,
+    String.raw`\bam i (dreaming|real|awake|conscious)( right now| now)?\s*[?.!]*$`,
+    String.raw`\bhow (do|can|would) (i|you|we) know (that )?(i'?m|i am|you'?re|you are|we'?re|we are) (real|awake|conscious|not dreaming)`,
+    String.raw`\bis (any of )?(this|it|anything) (really )?real\b`,
+    String.raw`\b(a|the) simulation\b`,
+    String.raw`\bwhat is (real|reality)\s*[?.!]*$`,
+    String.raw`\bwho (am i|are you)( really)?\s*[?.!]*$`,
+    String.raw`\bwhat are you(,? really)?\s*[?.!]*$`,
+    String.raw`\b(dream|dreams|dreaming) of electric sheep\b`,
+  ].join("|"),
+  "i"
+)
+export function zenQuestion(text: string): boolean {
+  return ZEN_WORDS.test(text.trim())
+}
+const TREE = /\btree\b[\s\S]*\bforest\b|\bforest\b[\s\S]*\btree\b/i
+function zenLine(history: SaidBefore[]): string {
+  const last = [...history].reverse().find((said) => said.from === "sheep")
+  return `This is one of those questions about what you are or what is real: the zen master answers. ${
+    last && TREE.test(last.text)
+      ? "Your last answer had the tree in the forest: leave it out this time."
+      : "This answer has the tree that falls in the forest, with nobody there to hear it."
+  }`
+}
+
+// Said once more right before our ask (round 3 of the persona run, R5): with the rule in the
+// system prompt and next to the card alone, small talk still ended on "your dream is on the card
+// in front of you", each answer copying the one before it.
+const CARD_RESTS =
+  "The card you rest on stays out of this answer unless what they typed is about it, even where your earlier answers brought it in."
 
 // The labels of the links under an earlier answer, as the site wrote them, and the one that
 // took them somewhere by itself
@@ -465,6 +517,8 @@ export function buildChatPrompt(input: ChatPromptInput): string {
     "</said>",
     "",
     ...(input.lookCloser ? [CLOSER_LOOK, ""] : []),
+    ...(input.zen ? [zenLine(input.history), ""] : []),
+    ...(input.cardRests && input.card !== null ? [CARD_RESTS, ""] : []),
     "Answer what they typed now, as the JSON object.",
     ANSWER_IN_ENGLISH
   )

@@ -14,6 +14,7 @@ import {
   chatSystemPrompt,
   dreamCount,
   lookCloser,
+  zenQuestion,
   parseAnswer,
   parseSayInput,
   placeholderAnswer,
@@ -126,7 +127,8 @@ export default resolver.pipe(
     // neither is it for a demo account's canned answer (`seen.sight` stays null).
     const seen: { sight: SheepSight | null } = { sight: null }
     const words = siteWords()
-    // a question about patterns is answered at a higher effort, with a closer look asked for
+    // a question about patterns is answered at a higher effort, with a closer look asked for and
+    // the room to think it through
     const closer = lookCloser(said.text)
     const answer = await consult(
       { userId, role: who.role },
@@ -145,11 +147,18 @@ export default resolver.pipe(
             card: sight.card,
             where: whereLine(said.page, said.view, words),
             lookCloser: closer,
+            zen: zenQuestion(said.text),
+            cardRests: said.about === null,
           }),
         }
       },
       {},
-      { budget: "message", effort: closer ? "medium" : "low", schema: ANSWER_JSON_SCHEMA }
+      {
+        budget: "message",
+        effort: closer ? "medium" : "low",
+        long: closer,
+        schema: ANSWER_JSON_SCHEMA,
+      }
     )
     if (!answer.ok) return answer
 

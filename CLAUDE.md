@@ -209,7 +209,17 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   typed message at `low` with a JSON schema for the answer (text + link targets); a typed message
   about patterns or about dreams without a tag (`lookCloser`: "blind spots", "what did I miss", "in
   common", "untagged", …) at `medium`, with a closer look asked for, dream by dream (maintainer,
-  2026-12-12: "allow more token spending to get a more investigative answer").
+  2026-12-12: "allow more token spending to get a more investigative answer"), and with the room
+  for it: 45 s and `max_tokens` 8000 (its notes on every dream ran past 4000 one try in two).
+- **What the sheep is, and what is real, gets the zen master** (maintainer, 2026-12-12: "take the
+  smart person on a ride … full zen mode", where every other AI gives the cliché): a hidden use
+  case, in the chat's system prompt for whoever asks whether it is conscious, alive or real, the
+  meaning of life, whether this is a dream. It says plainly that it is an AI when asked whether it
+  is a person or a machine, never that it is conscious nor that it is not (nobody can know or
+  prove it, of anyone), turns the question back, and plays: koans, Zhuangzi's butterfly, the
+  androids' electric sheep, the tree that falls in the forest in every other such answer (a
+  question in `zenQuestion`'s words gets a line of ours that keeps that count). Distress or grief
+  gets no zen master: a plain and kind answer.
 - **Nothing the sheep says is stored on the server**: no column, no table, no log. The
   conversation lives in the browser tab (`sessionStorage`, `ds.chat.<userId>`) and is forgotten by
   its ✕, by bringing the sheep to another dream or symbol, on any other page (but for the answer
@@ -283,8 +293,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   budgets (`journal.ts`, `view.ts`: 60,000 characters of recent dreams, 200 at most; 12,000 of
   symbols, a note cut at 300; 20,000 of dreams on screen) are in the Privacy Policy's wording; the
   Settings label has the two that bound what is sent (the 200, the last ten exchanges) and links the
-  policy for the rest: change them together. A typed message is a prompt of up to about 190,000
-  characters now (66,000 of them the system prompt, the same for everyone), under 50,000 tokens in a
+  policy for the rest: change them together. A typed message is a prompt of up to about 192,000
+  characters now (68,000 of them the system prompt, the same for everyone), under 50,000 tokens in a
   Latin script; its order (the system prompt, the journal, the day and page, the view, the card, the
   conversation, the message) puts what two messages share first, for the provider's prompt caching,
   which is not switched on.

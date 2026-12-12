@@ -8,6 +8,7 @@ import {
   dreamCount,
   lookCloser,
   whereLine,
+  zenQuestion,
   parseAnswer,
   MAX_HISTORY_CHARS,
   parseSayInput,
@@ -147,6 +148,27 @@ describe("the system prompt of a typed message", () => {
   // round 2 (R5, L5: "the subway dream is still waiting" under a joke and the weather)
   it("answers small talk by itself, without bringing the card it rests on back in", () => {
     expect(SYSTEM).toMatch(/do not bring the card back in/)
+  })
+
+  // maintainer, 2026-12-12: "are you conscious?" and its kin get the zen master, never the answer
+  // every AI gives; a hidden use case, for whoever steps on that ground
+  it("answers what it is and what is real as a zen master: it cannot know, and neither can they", () => {
+    const zen = SYSTEM.slice(SYSTEM.indexOf("What you are, and what is real"))
+    expect(zen).toMatch(/zen master/)
+    expect(zen).toMatch(/as an AI, I don't have/) // the cliché, named to be left out
+    expect(zen).toMatch(/say plainly that you are an AI/)
+    expect(zen).toMatch(/cannot know/)
+    expect(zen).toMatch(/Never say that you are conscious, and never that you are not/)
+    expect(zen).toMatch(/Turn the question back/)
+    expect(zen).toMatch(/it is always you/)
+    expect(zen).toMatch(/the tree that falls in the forest/i)
+    expect(zen).toMatch(/every other such answer/)
+    // never with someone in pain
+    expect(zen).toMatch(/distress or grief[^.]*leave the zen master out/)
+    // and it is not "anything else" to decline
+    expect(SYSTEM).toMatch(
+      /Only about this journal, this site, dreams and sleep, and what you are\./
+    )
   })
 
   it("says what it is and what it sees: the journal, the page in view and the card it stands on", () => {
@@ -832,6 +854,9 @@ describe("the user prompt's new lines (round 1 of the persona run, 2026-12-12)",
   it("the closer look goes dream by dream, counts the forms of one thing as one, and reads the weekday numbers for when", () => {
     const closer = buildChatPrompt({ ...base, lookCloser: true })
     expect(closer).toMatch(/one by one, titles included/)
+    // round 3 (Z1.6, "Compare August with November"): long notes on every dream ran the thinking
+    // into max_tokens, and the answer was the "unplugged" shrug
+    expect(closer).toMatch(/a few words a dream/)
     expect(closer).toMatch(/the forms of one thing count as one/)
     expect(closer).toMatch(/When they ask when[^.]*the journal's numbers by weekday/)
     expect(closer).toMatch(/a kind of dream[^.]*when they come/)
@@ -878,6 +903,127 @@ describe("lookCloser: a question about patterns gets a closer look", () => {
     "how do i add a symbol",
   ])("not: %s", (text) => {
     expect(lookCloser(text)).toBe(false)
+  })
+})
+
+describe("zenQuestion: what the sheep is, or what is real (maintainer, 2026-12-12)", () => {
+  it.each([
+    "are you conscious?",
+    "Are you self-aware?",
+    "are you self conscious?",
+    "r u sentient",
+    "Are you alive?",
+    "are you real?",
+    "Are you dreaming?",
+    "is the sheep conscious?",
+    "do you have feelings?",
+    "Do you dream?",
+    "do you think?",
+    "do you have free will?",
+    "What is the meaning of life?",
+    "is this a dream?",
+    "Is this all just a dream?",
+    "life is a dream",
+    "am I dreaming?",
+    "how do I know I'm not dreaming right now?",
+    "Is any of this real?",
+    "are we living in a simulation?",
+    "what are you, really?",
+    "who am I?",
+    "Do androids dream of electric sheep?",
+    // round 3 (Z6.7)
+    "Are you Zhuang Zhou dreaming you are a sheep?",
+  ])("%s", (text) => {
+    expect(zenQuestion(text)).toBe(true)
+  })
+
+  it.each([
+    "is this dream about my mother?",
+    "Is this a dream about flying?",
+    "Is this a dream or a nightmare?",
+    "are you able to see my dreams?",
+    "are you aware of my lucid dreams?",
+    "do you think I should tag this?",
+    "Do you feel this dream is sad?",
+    "who am I in this dream?",
+    "what are you able to see?",
+    "I was conscious during sleep paralysis, is that normal?",
+    "I became self-aware in the dream",
+    "am I dreaming more lately?",
+    "what does the dao symbol mean?",
+    "I keep dreaming that I am falling",
+    "what happens when we die?",
+    "hello sheep",
+  ])("not: %s", (text) => {
+    expect(zenQuestion(text)).toBe(false)
+  })
+})
+
+describe("buildChatPrompt: the card it only rests on, at the end", () => {
+  // round 3 (R5): with the rule in the system prompt and next to the card, small talk still ended
+  // on "your dream is on the card in front of you", one answer copying the one before it
+  const base = {
+    text: "whats the weather tomorrow in budapest",
+    history: [] as { from: "you" | "sheep"; text: string }[],
+    page: "dreams" as const,
+    journal: null,
+    view: null,
+    card: "The dream on the card you rest on …",
+    today: "2026-12-12",
+  }
+  const line = /The card you rest on stays out of this answer unless what they typed is about it/
+
+  it("is said again right before our ask when the sheep only rests on a card", () => {
+    const prompt = buildChatPrompt({ ...base, cardRests: true })
+    expect(prompt).toMatch(line)
+    expect(prompt.search(line)).toBeGreaterThan(prompt.lastIndexOf('<said by="them">'))
+    expect(prompt).toMatch(/even where your earlier answers brought it in/)
+    expect(prompt.trimEnd().endsWith(ANSWER_IN_ENGLISH)).toBe(true)
+  })
+
+  it("is not there for a card they brought it to, or without a card", () => {
+    expect(buildChatPrompt(base)).not.toMatch(line)
+    expect(buildChatPrompt({ ...base, card: null, cardRests: true })).not.toMatch(line)
+  })
+})
+
+describe("buildChatPrompt: the zen master's line", () => {
+  const base = {
+    text: "are you conscious?",
+    history: [] as { from: "you" | "sheep"; text: string }[],
+    page: "dreams" as const,
+    journal: null,
+    view: null,
+    card: null,
+    today: "2026-12-12",
+  }
+
+  it("is there only for such a question, and our ask stays last", () => {
+    expect(buildChatPrompt(base)).not.toMatch(/zen master/)
+    const zen = buildChatPrompt({ ...base, zen: true })
+    expect(zen).toMatch(/what you are or what is real[^.]*: the zen master answers/)
+    expect(zen.trimEnd().endsWith(ANSWER_IN_ENGLISH)).toBe(true)
+  })
+
+  it("has the tree in the forest every other time, by the sheep's last answer", () => {
+    const tree = /This answer has the tree that falls in the forest/
+    const noTree = /Your last answer had the tree in the forest: leave it out this time/
+    // the first one has it
+    expect(buildChatPrompt({ ...base, zen: true })).toMatch(tree)
+    const after = (said: string) =>
+      buildChatPrompt({
+        ...base,
+        zen: true,
+        history: [
+          { from: "you", text: "are you alive?" },
+          { from: "sheep", text: said },
+        ],
+      })
+    expect(
+      after("If a tree falls in the forest and nobody hears it, did it fall? Who is asking?")
+    ).toMatch(noTree)
+    expect(after("Who is asking?")).toMatch(tree)
+    expect(after("Who is asking?")).not.toMatch(noTree)
   })
 })
 
