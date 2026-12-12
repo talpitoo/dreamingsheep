@@ -159,7 +159,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   And a tick counts only when the request names the wording it was given under (`CONSENT_VERSION`
   in `copy.ts`, sent by the card, checked by `optInToStore`): a Settings tab loaded before a
   release that changed what the consent covers shows the old label, and its tick is not taken
-  (unticking always is). Raise that number in the same commit as such a change of the label.
+  (unticking always is). Raise that number in the same commit as such a change of the label;
+  a new wording that agrees to no more than the old one keeps it (and needs no untick).
   The consent is **all or nothing** (maintainer, 2026-12-10: "clearly state that everything would
   be sent"): one box, and ticking it agrees that anything in the dream journal can be sent. The
   `dream_copilot` migration unticked it for everyone once, because what the consent covers
@@ -291,9 +292,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   with its most recent dreams, as many as fit into a budget of 120,000 characters, 200 at most
   (`prompts.ts`). Those numbers, the 1,000 / ten / 4,000 / 24,000 of a typed message and the brain's
   budgets (`journal.ts`, `view.ts`: 60,000 characters of recent dreams, 200 at most; 12,000 of
-  symbols, a note cut at 300; 20,000 of dreams on screen) are in the Privacy Policy's wording; the
-  Settings label has the two that bound what is sent (the 200, the last ten exchanges) and links the
-  policy for the rest: change them together. A typed message is a prompt of up to about 192,000
+  symbols, a note cut at 300; 20,000 of dreams on screen) are in the Privacy Policy's wording
+  (and only there: the Settings label and the FAQ say none of them): change them together. A typed message is a prompt of up to about 192,000
   characters now (68,000 of them the system prompt, the same for everyone), under 50,000 tokens in a
   Latin script; its order (the system prompt, the journal, the day and page, the view, the card, the
   conversation, the message) puts what two messages share first, for the provider's prompt caching,
@@ -313,20 +313,31 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   each and, under its own card, the consent label.
 - **Env vars** (server-side, see `.env.example`): `ANTHROPIC_API_KEY`, `ELECTRIC_SHEEP_MODEL`,
   `ELECTRIC_SHEEP_DAILY_LIMIT`, `ELECTRIC_SHEEP_DAILY_MESSAGES`, `ELECTRIC_SHEEP_STUB`.
-- **User-facing descriptions to keep in sync** (all state that anything in the journal can be
-  sent, to whom and when: by the "interpret" link or a typed message, the two things that send,
-  and only those are listed (maintainer, 2026-12-11: a speech bubble button that "sends nothing"
-  only confused there; the lines that explain the button as a control keep it); that nothing it
-  says is stored, and when the tab forgets a conversation (an answer whose link is followed
-  comes along); and 18+ **with its reason** wherever 18 is said (maintainer, 2026-12-11: the AI
-  provider's terms ask for extra safeguards for anyone younger; the invitation tip says it
-  shorter, a meta description not at all); the Settings label says "our AI provider" and links
-  the Privacy Policy, which names it): the `SETTINGS_LABEL` in `src/electricSheep/copy.ts`, the
-  Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies),
-  the Terms of Service, the FAQ ("Who can read my dreams?" and the electric sheep card) and the
-  cards' `about` sentences. If
-  `buildDreamPrompt`, `buildSymbolPrompt`, `buildChatPrompt`, `buildJournal` or `buildView` start
-  sending something else, those texts change in the same commit. The blog post
+- **User-facing descriptions to keep in sync.** The details live in the **Privacy Policy** (Data
+  We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies) and the **Terms of
+  Service**: which click sends what (the "interpret" link or a typed message, the two things that
+  send, and only those are listed: maintainer, 2026-12-11, a speech bubble button that "sends
+  nothing" only confused there), the numbers, when the tab forgets a conversation (an answer
+  whose link is followed comes along). If `buildDreamPrompt`, `buildSymbolPrompt`,
+  `buildChatPrompt`, `buildJournal` or `buildView` start sending something else, those two
+  change in the same commit, with their "Last updated" date. The **Settings label**
+  (`SETTINGS_LABEL` in `src/electricSheep/copy.ts`) and the **FAQ** ("Who can read my dreams?"
+  and the electric sheep card) say it **short** (maintainer, 2026-12-12: "No one would check it
+  if they have to read an essay beforehand"): anything in the journal can be sent to our AI
+  provider when you ask the sheep something, never the email or username, nothing of the
+  conversation stored on our server (it stays in the tab), 18+, untick at any time (the label),
+  and a link to the Privacy Policy, which names the provider. They change only when one of those
+  statements stops being true, so a new detail in what is sent touches neither them nor
+  `CONSENT_VERSION`, and the tips touch none of these texts. 18+ comes **with its reason**
+  wherever 18 is said (maintainer, 2026-12-11: the AI provider's terms ask for extra safeguards
+  for anyone younger; the invitation tip says it shorter, a meta description not at all). The
+  cards' `about` sentences follow their cards. **Checks** (2026-12-12, design
+  [docs/superpowers/specs/2026-12-12-copy-propagation-design.md](docs/superpowers/specs/2026-12-12-copy-propagation-design.md)):
+  `src/core/copyStamps.test.ts` fails when a card, a policy or the consent label changed since its
+  fingerprint (`copyStamps.json`) was recorded, and says what to read; `npm run copy:stamp` records
+  the new ones once that is done. `src/electricSheep/policyNumbers.test.ts` ties every number the
+  Privacy Policy quotes to its constant. The pre-commit hook runs both (`lint-staged.config.js`);
+  the project skill `copy-change` (`.claude/skills/`) is the map for the rest. The blog post
   `src/pages/blog/use-case-five-dream-interpretation/` says it **in short** (maintainer,
   2026-12-11: "too detailed (ok for the privacy policy)"): all or nothing, sent to the AI
   provider when you ask the sheep something, what is never sent, nothing stored, 18+, and a link
@@ -342,6 +353,7 @@ npm run build        # prisma generate, the worker's precache list, next build
 npm run lint         # eslint
 npm run type:check   # tsc --noEmit
 npm run studio       # prisma studio (loads .env.local via node --env-file)
+npm run copy:stamp   # record the copy fingerprints, after reading what depends on a text
 npm run migrate:dev  # create/apply migrations locally
 npm run migrate:deploy       # apply committed migrations (production runbook)
 npm run db:seed              # seed symbols, demo users, demo dreams

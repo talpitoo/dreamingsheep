@@ -59,12 +59,12 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "who-can-read-my-dreams",
     "Who can read my dreams?",
-    "Who can read your dreams: only you, with the electric sheep as the one opt-in exception, and what asking for an interpretation and a typed message send to its AI."
+    "Who can read your dreams: only you; the electric sheep is the one opt-in exception, sending anything in the journal to its AI when asked, never the email or username."
   ),
   faq(
     "who-can-see-my-symbols",
     "Can someone see the symbols I created?",
-    "That nobody else sees the symbols you create."
+    "That nobody else sees the symbols you create; with the electric sheep switched on they can be sent to its AI with the journal when it is asked something."
   ),
   faq(
     "public-stats",
@@ -94,12 +94,12 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "patterns",
     "How do i analyze my dream patterns?",
-    "How to analyse dream patterns: the Stats page, and advanced charting in Settings for charts that follow your filters."
+    "How to analyse dream patterns: the Stats page, advanced charting in Settings for charts that follow your filters, and asking the electric sheep what recurs."
   ),
   faq(
     "electric-sheep",
     "What is the electric sheep?",
-    "The electric sheep: a dream copilot, an opt-in AI that interprets a dream or symbol and answers what is typed, the journal sent along; why 18 or older (its AI provider's safeguards); nothing stored."
+    "The electric sheep: an opt-in AI dream copilot that interprets dreams and symbols and answers questions, the journal sent when asked; why 18 or older (its AI provider's safeguards); nothing stored."
   ),
   faq(
     "export",

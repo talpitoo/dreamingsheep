@@ -123,44 +123,37 @@ describe("the copilot's name and its consent", () => {
     expect(BUBBLE_CAPTION).not.toContain("oracle")
   })
 
-  it("the opt-in's label says what is sent and when, what never is, and that nothing is stored", () => {
+  // The label is short (maintainer, 2026-12-12: "No one would check it if they have to read an
+  // essay beforehand"): the whole journal can be sent when you ask the sheep something, what
+  // never is, nothing stored, 18 with its reason, untick at any time. Which click sends what,
+  // and how much, is in the Privacy Policy it links.
+  it("the opt-in's label says the whole journal can be sent, what never is, and that nothing is stored", () => {
     const label = SETTINGS_LABEL.before + SETTINGS_LABEL.never + SETTINGS_LABEL.after
     expect(label).toContain("your dream copilot")
     // 18, and why, wherever 18 is said (maintainer, 2026-12-11)
     expect(label).toContain(
       "18 or older (our AI provider's terms ask for extra safeguards for anyone younger)"
     )
-    expect(label).toContain("our AI provider")
     expect(label).toContain("answers your questions")
-    // only what sends is listed, and it is two things: asking for an interpretation in the
-    // sheep's bubble, and a typed message. A card's speech bubble button sends nothing, and
-    // saying so here only confused (maintainer, 2026-12-11): the label leaves it out
-    expect(label).toContain("only two things send anything")
-    expect(label).not.toContain("speech bubble")
-    expect(label).toContain(`"${CARD_HINT.dream.link}"`)
-    expect(label).toContain(`"${CARD_HINT.symbol.link}"`)
-    expect(label).toContain("what you typed")
-    expect(label).toContain("the conversation so far")
-    expect(SETTINGS_LABEL.never).toBe("Your email and username are never sent.")
-    expect(SETTINGS_LABEL.after).toMatch(/stored/)
-    expect(label).not.toContain("saved next to")
-    // the numbers that bound what is sent stay in the label (the policy has the rest)
-    // in both sentences that have one: the symbol's dreams, and the dreams of a typed message
-    const typed = label.indexOf("A message you type")
-    const symbol = label.indexOf(`"${CARD_HINT.symbol.link}"`)
-    expect(symbol).toBeGreaterThan(-1)
-    expect(typed).toBeGreaterThan(symbol)
-    expect(label.slice(symbol, typed)).toContain("up to 200")
-    expect(label.slice(typed)).toContain("up to 200")
-    expect(label).toContain("the last ten exchanges")
-    // all or nothing (maintainer, 2026-12-10): the box agrees to the journal being sent, and
-    // the label says so before it says when
-    expect(label).toContain("anything in your dream journal can be sent")
-    expect(label).toContain("your most recent dreams")
-    expect(label).toContain("the page you are on with what it shows")
-    expect(label.indexOf("anything in your dream journal")).toBeLessThan(
-      label.indexOf("only two things")
+    // all or nothing (maintainer, 2026-12-10), and only when asked
+    expect(label).toContain(
+      "anything in your dream journal can be sent to our AI provider when you ask the sheep something"
     )
+    expect(SETTINGS_LABEL.never).toBe("Your email and username are never sent.")
+    expect(SETTINGS_LABEL.after).toContain("Nothing of the conversation is stored on our server")
+    expect(SETTINGS_LABEL.after).toContain("You can untick this box at any time.")
+    // the details stay in the Privacy Policy
+    for (const detail of [
+      CARD_HINT.dream.link,
+      CARD_HINT.symbol.link,
+      "speech bubble",
+      "two things",
+      "up to 200",
+      "exchanges",
+    ]) {
+      expect(label).not.toContain(detail)
+    }
+    expect(label.length).toBeLessThan(650)
   })
 })
 

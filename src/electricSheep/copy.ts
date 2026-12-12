@@ -9,15 +9,13 @@ import { BUILT_IN_GLYPHS, glyph, tipText, type Tip } from "./tips"
 
 // The opt-in's label, rendered as before + never (bold) + after + "More in the Privacy Policy." (a
 // link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08). It is the
-// consent text, and the consent is all or nothing (maintainer, 2026-12-10): it says first that
-// anything in the journal can be sent, then the two things that send (the "interpret" link in
-// the sheep's bubble, and a typed message) with what each sends, what never is sent, and that
-// nothing is stored. Only what sends is listed: a card's speech bubble button, which sends
-// nothing, is not brought into it (maintainer, 2026-12-11: "bringing the bubble button into the
-// conversation just confuses things"). And 18 comes with its reason, here and wherever a text
-// says 18 (same day).
-// Change it together with the Privacy Policy, the Terms, the FAQ card and the blog post
-// (CLAUDE.md).
+// consent text, and the consent is all or nothing (maintainer, 2026-12-10): anything in the
+// journal can be sent when you ask the sheep something, what never is sent, that nothing is
+// stored, that the box can be unticked. Short on purpose (maintainer, 2026-12-12: "No one would
+// check it if they have to read an essay beforehand"): which click sends what, and how much, is
+// in the Privacy Policy, and a change there does not change this label. And 18 comes with its
+// reason, here and wherever a text says 18 (maintainer, 2026-12-11).
+// A new wording that agrees to no more than this one keeps CONSENT_VERSION (below).
 // What ticking the box agrees to, as a number: it goes up whenever the label covers more than it
 // did (2: a typed message takes the journal along). The Settings card sends it with a tick, and
 // `updateUser` takes a tick only with this one (`optInToStore`, src/users/validations.ts): a tab
@@ -27,16 +25,12 @@ export const CONSENT_VERSION = 2
 
 export const SETTINGS_LABEL = {
   before:
-    "Opt-in for the electric sheep, your dream copilot: an AI that interprets a dream or one of your own symbols when you ask it to, and answers your questions with your journal in front of it. " +
-    "By ticking this you confirm that you are 18 or older (our AI provider's terms ask for extra safeguards for anyone younger) and agree that anything in your dream journal can be sent to our AI provider: " +
-    "your dreams (title, text, date, time of day, mood, type, recall, favorite and symbols), your symbols with your notes on them, " +
-    "and the numbers the site counts from them. It is all or nothing, and only two things send anything. " +
-    'A click on "interpret this dream" or "interpret this symbol" in the sheep\'s bubble sends that dream, or that symbol with its most recent dreams, ' +
-    "as many as fit (up to 200). A message you type to the sheep sends what you typed, the conversation so far (the last ten exchanges), the date, " +
-    "the page you are on with what it shows, your symbols, your journal's numbers and your most recent dreams, as many as fit (up to 200). ",
+    "Opt-in for the electric sheep, your dream copilot: an AI that interprets your dreams and symbols and answers your questions with your journal in front of it. " +
+    "By ticking this you confirm that you are 18 or older (our AI provider's terms ask for extra safeguards for anyone younger) " +
+    "and agree that anything in your dream journal can be sent to our AI provider when you ask the sheep something. ",
   never: "Your email and username are never sent.",
   after:
-    " Nothing it says is stored on our server: the conversation stays in your browser tab until you forget it, go to another page (an answer whose link you follow comes along), close the tab or log out.",
+    " Nothing of the conversation is stored on our server: it stays in your browser tab until you clear it, go to another page, close the tab or log out. You can untick this box at any time.",
 }
 
 export const SILENCE_COPY: Record<SheepSilence, string> = {
