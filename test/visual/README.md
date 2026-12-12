@@ -25,6 +25,7 @@ claim rather than a hope.
 
    ```sh
    VISUAL_SEED_DATE=2026-02-07 npm run test:visual:update     # the day `npm run db:seed` ran
+   # with the demo data of db/demo/ (sheep-personas.md): VISUAL_SEED_DATE=2023-10-29
    ```
 
 3. Compare, then read the report:
