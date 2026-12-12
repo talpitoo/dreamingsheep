@@ -364,14 +364,14 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   and with them the `interpretation` columns (the `dream_copilot` migration, see `db/CLAUDE.md`).
 - **A card's button, server side**: `prompts.ts` builds the dream and symbol prompts from the
   caller's rows and holds the thresholds and the caps on every user-written field
-  (`MIN_DREAM_DESCRIPTION_CHARS` 40, `MIN_SYMBOL_DREAMS` 3, `MAX_DREAM_CHARS` 8,000,
+  (`MIN_DREAM_DESCRIPTION_CHARS` 40, `MIN_SYMBOL_DREAMS` 3, `MAX_DREAM_CHARS` 8,192,
   `MAX_TITLE_CHARS` 300, `MAX_SYMBOL_NAME_CHARS` 100, `MAX_DREAM_SYMBOLS` 30, `MAX_ALSO_TAGGED` 10,
   `MAX_SYMBOL_NOTE_CHARS` 2,000); every cut drops a split surrogate (half an emoji would make the
   request invalid) and reports itself in `partial`, which travels with the answer and is said
   under it (`partialNote` in `copy.ts`). A symbol is read with its most recent dreams, whole (each
   cut at `MAX_DREAM_CHARS`, like a dream of its own), as many as fit into
-  `SYMBOL_DREAMS_BUDGET_CHARS` (120,000 characters for all of them, their date/title/mood/tags
-  lines included; at most `MAX_SYMBOL_DREAMS` 200, which is also what the mutation asks the
+  `SYMBOL_DREAMS_BUDGET_CHARS` (121,393 characters for all of them, their date/title/mood/tags
+  lines included; at most `MAX_SYMBOL_DREAMS` 202, which is also what the mutation asks the
   database for): a budget in characters, not a number of dreams, so a journal of short entries is
   read far back. The dream the budget ends in is cut there, or left out when less than
   `MIN_SYMBOL_DREAM_PIECE_CHARS` (500) of it would fit. Both prompts end with `ANSWER_IN_ENGLISH`,
@@ -381,9 +381,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   excluded by id, and an id is never printed. `journalNumbers.ts` counts what a dream is sent
   with, for the first `MAX_DREAM_SYMBOLS` symbols only.
 - **A typed message, server side** (`chatPrompt.ts`, pure): `parseSayInput` checks what the browser
-  sent: the text (1 to `MAX_MESSAGE_CHARS` 1,000 after trimming; longer is refused, the browser
-  cuts), at most `MAX_EXCHANGES` (10) exchanges of texts up to `MAX_HISTORY_TEXT_CHARS` (4,000; all
-  of them together cut to the most recent `MAX_HISTORY_CHARS` 24,000, counted as they go out:
+  sent: the text (1 to `MAX_MESSAGE_CHARS` 1,024 after trimming; longer is refused, the browser
+  cuts), at most `MAX_EXCHANGES` (10) exchanges of texts up to `MAX_HISTORY_TEXT_CHARS` (4,096; all
+  of them together cut to the most recent `MAX_HISTORY_CHARS` 24,576, counted as they go out:
   escaped), an answer among them with the labels of its links (`MAX_HISTORY_LINKS` 3 of
   `MAX_LINK_LABEL_CHARS` 300) and `moved` when its one link took them to a card of its own page by
   itself (`history(messages, page)`: so the sheep knows why they are where they are), a page of
@@ -431,7 +431,7 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   throws, and an answer that is not that JSON is shown as the text it is, without links.
 - **The brain** (maintainer, 2026-12-10: the sheep should know the journal and "what you see and its
   properties"). `sheepSight.ts` reads it for every typed message, from the caller's own rows, and
-  keeps none of it: four queries at once (the 200 most recent dreams, the facets of every dream, the
+  keeps none of it: four queries at once (the 202 most recent dreams, the facets of every dream, the
   user's own and switched-on symbols, two Settings switches), then the page in view and the card,
   each read `quietly`: a read that fails is one log line
   (`[electric-sheep] sight failure part=<view|card> error=<class name>`) and the message is
@@ -440,11 +440,11 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `consult`, after the day's reservation (below). `journal.ts` (pure) builds the `<journal>` block:
   `tally` counts every dream (by type, mood, recall, time of dreaming, favorites, month, symbol, and
   by weekday with the moods and types of each; never a word of a dream), `symbolLines` lists the
-  symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,000, a note of their own cut at
-  `MAX_LISTED_NOTE_CHARS` 300; what does not fit is counted, not listed; a symbol on no dream yet is
+  symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,345, a note of their own cut at
+  `MAX_LISTED_NOTE_CHARS` 314; what does not fit is counted, not listed; a symbol on no dream yet is
   a name in one closing line, unless it has a note of their own: then it is listed with it),
   `dreamBlocks` prints the most recent dreams whole, newest first, until
-  `JOURNAL_DREAMS_BUDGET_CHARS` (60,000) fills, `MAX_JOURNAL_DREAMS` (200) at most: the budget
+  `JOURNAL_DREAMS_BUDGET_CHARS` (61,803) fills, `MAX_JOURNAL_DREAMS` (202) at most: the budget
   algorithm of a symbol's prompt (each dream cut at `MAX_DREAM_CHARS`, the last one cut where the
   budget ends, or left out under `MIN_SYMBOL_DREAM_PIECE_CHARS`), and the block says how far back it
   reaches. The budgets count characters, not tokens: a script that takes more tokens for a character
@@ -452,7 +452,7 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   dreams (a list found by words, `?q=`, has no day), Search's filters in the page's own words
   (`viewFilterWords`, over `filterWords` in `links.ts`: one line each, and a symbol id that is not
   on their list is said as such, so the words and the count agree), how many dreams they find and
-  the ones on screen (`VIEW_DREAMS_BUDGET_CHARS` 20,000; a dream that is in the journal block
+  the ones on screen (`VIEW_DREAMS_BUDGET_CHARS` 20,202; a dream that is in the journal block
   already is a line and a pointer to it), the names of the symbol cards on screen, and on Stats the
   range and filters, the numbers the charts draw (by day too, up to 62 days) and the symbols chart's
   symbols (`MAX_VIEW_SYMBOLS` 80, built-in or custom, and whether "custom only" is on); the sleep

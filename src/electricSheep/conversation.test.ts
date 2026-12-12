@@ -379,7 +379,9 @@ describe("cleanMessage", () => {
     expect(cleanMessage("   ")).toBeNull()
     expect(cleanMessage("")).toBeNull()
     expect(cleanMessage(" \n\t ")).toBeNull()
-    expect(cleanMessage("a".repeat(999) + "🐑")).toBe("a".repeat(999))
+    expect(cleanMessage("a".repeat(MAX_MESSAGE_CHARS - 1) + "🐑")).toBe(
+      "a".repeat(MAX_MESSAGE_CHARS - 1)
+    )
   })
 
   it("trims, and cuts at the limit", () => {

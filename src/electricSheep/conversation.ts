@@ -9,9 +9,9 @@ import type { Mention } from "src/electricSheep/mentions"
 // `useSheepCardFold`). Of a page that is left, one thing goes along: the answer whose link was
 // followed. Shared by client and server: types, limits and pure helpers.
 
-export const MAX_MESSAGE_CHARS = 1000 // of one typed message
+export const MAX_MESSAGE_CHARS = 1024 // of one typed message
 export const MAX_EXCHANGES = 10 // sent along with a message
-export const MAX_HISTORY_TEXT_CHARS = 4000 // of one earlier message, when sent along
+export const MAX_HISTORY_TEXT_CHARS = 4096 // of one earlier message, when sent along
 // the labels of the links under an earlier answer, when sent along: as many as an answer has
 export const MAX_HISTORY_LINKS = 3
 export const MAX_LINK_LABEL_CHARS = 300

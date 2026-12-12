@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   JOURNAL_DREAMS_BUDGET_CHARS,
   JOURNAL_SYMBOLS_BUDGET_CHARS,
+  MAX_LISTED_NOTE_CHARS,
   buildJournal,
   dayIn,
   tally,
@@ -223,8 +224,9 @@ describe("buildJournal: what the sheep knows of a journal", () => {
     })
     const dreams = text.slice(text.indexOf("<dreams>"), text.indexOf("</dreams>"))
     expect(dreams.length).toBeLessThanOrEqual(JOURNAL_DREAMS_BUDGET_CHARS + "<dreams>\n".length)
-    expect(sent.length).toBeGreaterThanOrEqual(11)
-    expect(sent.length).toBeLessThanOrEqual(12)
+    // a dream of 5,000 characters and its lines: as many as the budget holds, give or take one
+    expect(sent.length).toBeGreaterThanOrEqual(Math.floor(JOURNAL_DREAMS_BUDGET_CHARS / 5500))
+    expect(sent.length).toBeLessThanOrEqual(Math.ceil(JOURNAL_DREAMS_BUDGET_CHARS / 5000))
     // whole ones first
     expect(dreams).toContain(`${0} `.padEnd(5000, "z"))
     expect(text).not.toContain(`Long ${sent.length}`)
@@ -336,7 +338,7 @@ describe("buildJournal: what the sheep knows of a journal", () => {
     expect(list.length).toBeLessThan(JOURNAL_SYMBOLS_BUDGET_CHARS + 1000)
     expect(list).toMatch(/and \d+ more symbols? that did not fit/)
     // a note is cut short in the list
-    expect(list).not.toContain("n".repeat(301))
+    expect(list).not.toContain("n".repeat(MAX_LISTED_NOTE_CHARS + 1))
   })
 
   it("says which of the two switches of Settings are on", () => {

@@ -68,7 +68,8 @@ describe("the hand-written pages' cards", () => {
     const privacy = linkedCardTexts(source("src/pages/privacy-policy/index.tsx"))
     const third = privacy.get("third-party-services")!
     expect(third).toContain("Opting in is all or nothing")
-    expect(third).toContain("60,000 characters (200 dreams at most)")
+    // the numbers are policyNumbers.test.ts's
+    expect(third).toContain("your most recent dreams, as many as fit into")
     expect(third).toContain("Never sent: your email, username, password")
     expect(third).toContain(
       'Clicking "interpret this dream" or "interpret this symbol" in the sheep\'s bubble'

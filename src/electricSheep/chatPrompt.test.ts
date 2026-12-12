@@ -411,7 +411,7 @@ describe("buildChatPrompt", () => {
     expect(count(prompt, "<view>")).toBe(1)
   })
 
-  // Ten exchanges of 4,000 characters each are allowed in; nobody types that, but a request may
+  // Ten exchanges of MAX_HISTORY_TEXT_CHARS each are allowed in; nobody types that, but a request may
   // not get expensive because somebody tried
   it("of a very long conversation only the most recent part goes along", () => {
     const history = Array.from({ length: 2 * MAX_EXCHANGES }, (_, i) => ({
@@ -698,7 +698,7 @@ describe("parseSayInput: what the endpoint takes from the browser", () => {
     expect(zone("")).toBeNull()
   })
 
-  it("the text is 1 to 1,000 characters after trimming: refused beyond, never cut here", () => {
+  it("the text is 1 to MAX_MESSAGE_CHARS characters after trimming: refused beyond, never cut here", () => {
     expect(refused({ ...valid, text: "a".repeat(MAX_MESSAGE_CHARS) })).toBeNull()
     expect(refused({ ...valid, text: ` ${"a".repeat(MAX_MESSAGE_CHARS)} ` })).toBeNull()
     expect(refused({ ...valid, text: "a".repeat(MAX_MESSAGE_CHARS + 1) })).toBeInstanceOf(

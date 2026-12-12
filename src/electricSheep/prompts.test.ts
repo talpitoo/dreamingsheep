@@ -111,28 +111,34 @@ it("the caps on user-written fields", () => {
 })
 it("never cuts an emoji in half: not in a dream, not in a symbol's dreams", () => {
   const dream = buildDreamPrompt(
-    { ...DREAM, description: "a".repeat(7999) + "😀" + " and more after it" },
+    { ...DREAM, description: "a".repeat(MAX_DREAM_CHARS - 1) + "😀" + " and more after it" },
     JOURNAL
   )
   expect(hasLoneSurrogate(dream.user)).toBe(false)
-  expect(dream.user).toContain("a".repeat(7999) + "\n</dream>")
+  expect(dream.user).toContain("a".repeat(MAX_DREAM_CHARS - 1) + "\n</dream>")
   expect(dream.partial).toEqual({ cutText: true })
   const symbol = buildSymbolPrompt({
     ...SYMBOL,
-    dreams: [{ ...TAGGED, description: "b".repeat(7999) + "😀" + " and more after it" }],
+    dreams: [
+      { ...TAGGED, description: "b".repeat(MAX_DREAM_CHARS - 1) + "😀" + " and more after it" },
+    ],
   })
   expect(hasLoneSurrogate(symbol.user)).toBe(false)
-  expect(symbol.user).toContain("b".repeat(7999) + "…")
+  expect(symbol.user).toContain("b".repeat(MAX_DREAM_CHARS - 1) + "…")
   expect(symbol.partial).toEqual({ cutText: true })
-  // nor where the budget ends, wherever that falls in a run of emoji
+  // nor where the budget ends, wherever that falls in a run of emoji (a few sizes, so that it
+  // falls inside a dream for some of them whatever the budget is)
   for (const lead of [0, 1]) {
-    const emoji = buildSymbolPrompt({
-      ...SYMBOL,
-      totalDreams: 40,
-      dreams: titled(40, "x".repeat(lead) + "😀".repeat(3000)),
+    const cut = [2800, 2850, 2900, 2950, 3000, 3050].map((count) => {
+      const emoji = buildSymbolPrompt({
+        ...SYMBOL,
+        totalDreams: 40,
+        dreams: titled(40, "x".repeat(lead) + "😀".repeat(count)),
+      })
+      expect(hasLoneSurrogate(emoji.user)).toBe(false)
+      return emoji.partial?.cutText === true
     })
-    expect(hasLoneSurrogate(emoji.user)).toBe(false)
-    expect(emoji.partial?.cutText).toBe(true)
+    expect(cut).toContain(true)
   }
 })
 it("cuts a long title to 300 characters in both builders", () => {
@@ -339,7 +345,7 @@ it("leaves out the oldest dreams beyond MAX_SYMBOL_DREAMS and reports how many",
 })
 it("a title cut in a dream that did not fit is not reported", () => {
   // a size at which the budget ends between two dreams: nothing is cut, some are left out
-  const clean = [7000, 7100, 7200, 7300, 7400, 7500, 7600, 7700, 7800, 7900]
+  const clean = Array.from({ length: 80 }, (_, i) => 4000 + i * 50)
     .map((size) => ({
       size,
       built: buildSymbolPrompt({

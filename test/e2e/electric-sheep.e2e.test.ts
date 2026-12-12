@@ -38,6 +38,8 @@ import {
   WELCOME_SHEEP,
   welcomeText,
 } from "src/electricSheep/copy"
+import { MAX_HISTORY_TEXT_CHARS, MAX_MESSAGE_CHARS } from "src/electricSheep/conversation"
+import { MAX_DREAM_CHARS } from "src/electricSheep/prompts"
 import { restingCardId } from "src/electricSheep/sheepPlacement"
 import { tipPool, tipText } from "src/electricSheep/tips"
 import { ITEMS_PER_PAGE } from "src/core/constants/general"
@@ -207,6 +209,11 @@ async function emptyDay(page: Page): Promise<{ noon: Date; param: string }> {
   throw new Error("no day without dreams found for the fixtures")
 }
 
+// a dream a little longer than an interpretation reads, so the sheep has to cut it
+const LONG_DREAM = "a corridor of doors, each one ajar. "
+  .repeat(240)
+  .slice(0, MAX_DREAM_CHARS + 100)
+
 const DALECOOPER = { email: "dalecooper@dreamingsheep.net", password: "Password_123" }
 // every dream and symbol made here starts with this, so a leftover is easy to find (and afterAll
 // sweeps by it); zhuangzi's seeded dreams feed a screenshot comparison and must stay untouched
@@ -327,8 +334,7 @@ describe("endpoints (placeholder mode)", () => {
   })
 
   it("a dream that had to be cut says so", async () => {
-    const description = "a corridor of doors, each one ajar. ".repeat(240).slice(0, 8100)
-    const long = await createDream("long", description)
+    const long = await createDream("long", LONG_DREAM)
     const cut = await rpc(zhuangzi, "interpretDream", { id: long })
     expect(cut.result.partial).toEqual({ cutText: true })
     const whole = await rpc(zhuangzi, "interpretDream", { id: rich })
@@ -743,12 +749,15 @@ describe("endpoints (placeholder mode)", () => {
   it("what is too long, too much or not a message is refused with a 400 that repeats nothing", async () => {
     const entry = { from: "you", text: token }
     for (const [why, input] of [
-      ["1,001 characters", said(token + "a".repeat(1001 - token.length))],
+      [
+        `${MAX_MESSAGE_CHARS + 1} characters`,
+        said(token + "a".repeat(MAX_MESSAGE_CHARS + 1 - token.length)),
+      ],
       ["nothing but spaces", said("   ")],
       ["21 earlier messages", said(token, { history: Array(21).fill(entry) })],
       [
-        "an earlier message of 4,001",
-        said(token, { history: [{ from: "you", text: "a".repeat(4001) }] }),
+        `an earlier message of ${MAX_HISTORY_TEXT_CHARS + 1}`,
+        said(token, { history: [{ from: "you", text: "a".repeat(MAX_HISTORY_TEXT_CHARS + 1) }] }),
       ],
       ["a third voice", said(token, { history: [{ from: "system", text: token }] })],
       ["an unknown page", said(token, { page: `${token}-page` })],
@@ -760,11 +769,13 @@ describe("endpoints (placeholder mode)", () => {
       expect(error?.name, why).toBe("InvalidMessageError")
       expect(error?.message, why).not.toContain(token)
     }
-    // exactly 1,000 and exactly ten exchanges go through
+    // exactly MAX_MESSAGE_CHARS and exactly ten exchanges go through
     const most = await rpc(
       zhuangzi,
       "sayToElectricSheep",
-      said(token + " " + "a".repeat(999 - token.length), { history: Array(20).fill(entry) })
+      said(token + " " + "a".repeat(MAX_MESSAGE_CHARS - 1 - token.length), {
+        history: Array(20).fill(entry),
+      })
     )
     expect(most.status).toBe(200)
   })
@@ -1132,7 +1143,7 @@ describe("on the dreams page (placeholder mode)", () => {
     sheepBefore = await setCheckboxSetting(page, "electric-sheep", true)
     day = await emptyDay(page)
     // the dreams page lists a day by id, so creation order is the order on the page
-    await createDream(FIRST, "a corridor of doors, each one ajar. ".repeat(240).slice(0, 8100))
+    await createDream(FIRST, LONG_DREAM)
     await createDream(SECOND, RICH)
     await createDream(LAST, "short")
   })

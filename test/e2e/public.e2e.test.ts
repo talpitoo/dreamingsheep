@@ -79,7 +79,8 @@ describe("public pages", () => {
     // the consent is all or nothing, and what goes with a message is listed with its budgets
     expect(text).toContain(ALL_OR_NOTHING)
     expect(text).toContain("all or nothing")
-    expect(text).toContain("as many as fit into 60,000 characters (200 dreams at most)")
+    // the numbers themselves are policyNumbers.test.ts's
+    expect(text).toContain("your most recent dreams, as many as fit into")
     expect(text).toContain("What the page shows")
     expect(text).toContain("The card the sheep stands on")
     expect(text).not.toContain("never sent by typing alone")

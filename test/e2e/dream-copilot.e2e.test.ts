@@ -1852,7 +1852,7 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     expect(await thread(page)).toEqual([])
   })
 
-  it("nothing is sent for an empty message, and a long one is cut at 1,000 characters", async () => {
+  it("nothing is sent for an empty message, and a long one is cut at MAX_MESSAGE_CHARS", async () => {
     await open("/faq")
     const sent = typedMessages(page)
     try {

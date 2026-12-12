@@ -21,7 +21,7 @@
     "privacy-policy/legal-basis": "d5c5d42d4786",
     "privacy-policy/data-retention": "f868ead5f6bf",
     "privacy-policy/your-rights": "139888e3d3be",
-    "privacy-policy/third-party-services": "7a54948f3c18",
+    "privacy-policy/third-party-services": "15c377d10439",
     "privacy-policy/international-transfers": "5fe22576dd1a",
     "privacy-policy/cookies": "020acf3b8f31",
     "privacy-policy/security": "8903173e82e1",
@@ -40,12 +40,12 @@
   },
   "pages": {
     "privacy-policy": {
-      "text": "7f3ce5672695",
-      "updated": "(no date found)"
+      "text": "837ab9f894c3",
+      "updated": "12 December 2026"
     },
     "terms-of-service": {
-      "text": "a1284ef5991a",
-      "updated": "(no date found)"
+      "text": "126b9d15802c",
+      "updated": "11 December 2026"
     }
   },
   "consent": {

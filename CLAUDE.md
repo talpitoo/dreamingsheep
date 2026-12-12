@@ -168,13 +168,13 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   journal, that question is reopened.
 - **What is sent is built on the server from the caller's own rows; the browser only names things.**
   `interpretDream` and `interpretSymbol` take only `{ id }`. A typed message (`sayToElectricSheep`)
-  sends what was typed (up to 1,000 characters), the last ten exchanges (twenty texts at most, an
+  sends what was typed (up to 1,024 characters), the last ten exchanges (twenty texts at most, an
   interpretation given in that chat among them, an answer with the labels of the links under it;
-  each text cut at 4,000, 24,000 in all), the name of the page and the user's day, and with every
+  each text cut at 4,096, 24,576 in all), the name of the page and the user's day, and with every
   message, on every page, the sheep's "brain" (maintainer, 2026-12-10; `sheepSight.ts`): the
   **journal** (its exact numbers, the two Settings switches, the user's symbols with their notes,
-  and the most recent dreams whole (one longer than 8,000 characters is cut there, and so is the one
-  the budget ends in), read back from today until a budget of 60,000 characters fills, 200 at most:
+  and the most recent dreams whole (one longer than 8,192 characters is cut there, and so is the one
+  the budget ends in), read back from today until a budget of 61,803 characters fills, 202 at most:
   a budget, not a number of dreams or of days, so a quiet journal is read further back than a busy
   one), the **page in view** (the Dreams page's day with its dreams; Search's filters, how many
   dreams they find and the ones on screen; the names of the symbol cards on screen; on Stats the
@@ -289,12 +289,12 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   not interpreted: their "interpret" link is answered by a line that says so (as the card the sheep
   stands on they go along with a typed message all the same: that card is what is in front of the
   user); the dream text, title, symbol names and the symbol's note are capped, and a symbol is read
-  with its most recent dreams, as many as fit into a budget of 120,000 characters, 200 at most
-  (`prompts.ts`). Those numbers, the 1,000 / ten / 4,000 / 24,000 of a typed message and the brain's
-  budgets (`journal.ts`, `view.ts`: 60,000 characters of recent dreams, 200 at most; 12,000 of
-  symbols, a note cut at 300; 20,000 of dreams on screen) are in the Privacy Policy's wording
-  (and only there: the Settings label and the FAQ say none of them): change them together. A typed message is a prompt of up to about 192,000
-  characters now (68,000 of them the system prompt, the same for everyone), under 50,000 tokens in a
+  with its most recent dreams, as many as fit into a budget of 121,393 characters, 202 at most
+  (`prompts.ts`). Those numbers, the 1,024 / ten / 4,096 / 24,576 of a typed message and the brain's
+  budgets (`journal.ts`, `view.ts`: 61,803 characters of recent dreams, 202 at most; 12,345 of
+  symbols, a note cut at 314; 20,202 of dreams on screen; playful on purpose, maintainer 2026-12-12: powers of two, the golden ratio, a Fibonacci number, π) are in the Privacy Policy's wording
+  (and only there: the Settings label and the FAQ say none of them): change them together. A typed message is a prompt of up to about 196,000
+  characters now (68,000 of them the system prompt, the same for everyone), about 50,000 tokens in a
   Latin script; its order (the system prompt, the journal, the day and page, the view, the card, the
   conversation, the message) puts what two messages share first, for the provider's prompt caching,
   which is not switched on.

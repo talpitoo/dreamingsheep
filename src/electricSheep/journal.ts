@@ -25,13 +25,13 @@ import {
 // view, the conversation and the system prompt a message in a Latin script stays under the
 // 100,000 tokens where the model's price steps up. A budget in characters is not one in tokens:
 // a script that takes a token per character (or more) can go past it, as it can with a symbol's
-// button and its 120,000.
-export const JOURNAL_DREAMS_BUDGET_CHARS = 60_000
+// button and its SYMBOL_DREAMS_BUDGET_CHARS.
+export const JOURNAL_DREAMS_BUDGET_CHARS = 61_803
 // the most dreams listed, and the rows asked of the database
-export const MAX_JOURNAL_DREAMS = 200
+export const MAX_JOURNAL_DREAMS = 202
 // for the list of symbols; a note is cut short in it
-export const JOURNAL_SYMBOLS_BUDGET_CHARS = 12_000
-export const MAX_LISTED_NOTE_CHARS = 300
+export const JOURNAL_SYMBOLS_BUDGET_CHARS = 12_345
+export const MAX_LISTED_NOTE_CHARS = 314
 const MAX_MONTHS = 24
 
 export type { DayOf }

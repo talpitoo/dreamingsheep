@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "fs"
 import path from "path"
 import { describe, expect, it } from "vitest"
 import { CONSENT_VERSION, SETTINGS_LABEL } from "src/electricSheep/copy"
-import { jsxText, linkedCardTexts } from "src/electricSheep/siteText"
+import { linkedCardTexts } from "src/electricSheep/siteText"
 import { findCard, type CardPage } from "./cards"
 
 // The site's words are tied together (design: docs/superpowers/specs/2026-12-12-copy-propagation-design.md).
@@ -32,7 +32,8 @@ const PAGES = {
   "terms-of-service": "src/pages/terms-of-service/index.tsx",
 } as const
 const DATED: (keyof typeof PAGES)[] = ["privacy-policy", "terms-of-service"]
-const LAST_UPDATED = /Last updated:\s*(\d{1,2} [A-Z][a-z]+ \d{4})/
+// the date in the page's header, outside its cards: "<strong>Last updated:</strong> 12 December 2026"
+const LAST_UPDATED = /Last updated:(?:<\/strong>)?\s*(\d{1,2} [A-Z][a-z]+ \d{4})/
 
 function current(): Stamps {
   const cards: Record<string, string> = {}
@@ -42,9 +43,11 @@ function current(): Stamps {
   }
   const pages: Stamps["pages"] = {}
   for (const page of DATED) {
-    const text = jsxText(source(PAGES[page]))
-    const updated = LAST_UPDATED.exec(text)?.[1] ?? "(no date found)"
-    pages[page] = { text: fingerprint(text.replace(LAST_UPDATED, "")), updated }
+    // the page's words are its cards' (all of them, in order: a page is read card by card)
+    const file = source(PAGES[page])
+    const text = [...linkedCardTexts(file).values()].join("\n")
+    const updated = LAST_UPDATED.exec(file)?.[1] ?? "(no date found)"
+    pages[page] = { text: fingerprint(text), updated }
   }
   const label = SETTINGS_LABEL.before + SETTINGS_LABEL.never + SETTINGS_LABEL.after
   return { cards, pages, consent: { label: fingerprint(label), version: CONSENT_VERSION } }

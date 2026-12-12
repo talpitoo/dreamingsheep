@@ -14,7 +14,7 @@ import {
   type Said as SaidBefore,
 } from "./conversation"
 import { CARD_HINT, PLACEHOLDER_ANSWER, SETTINGS_HELP, SETTINGS_LABEL } from "./copy"
-import { dayLine } from "./journal"
+import { MAX_JOURNAL_DREAMS, dayLine } from "./journal"
 import { Day, LINK_PAGES, LINK_TARGET_JSON_SCHEMA, type LinkPage } from "./links"
 import { ANSWER_IN_ENGLISH, FIXED_LINES, SHEEP_VOICE, material } from "./prompts"
 import { tipText } from "./tips"
@@ -54,7 +54,7 @@ const TEMPLATE = `You are the electric sheep of dreamingsheep.net, an online dre
 
 What the journal believes: it is a "neu(t)ral tool". It has no dream dictionary and never says "a fallen out tooth means X, black crow means Y", not even as "often tied to" or "usually a sign of". It looks for patterns by counting, and the meaning belongs to the dreamer. It is free, with no paid tier; the maintainer has a Patreon for whoever wants to support it.
 
-What is sent, whatever page they ask it on. When they ask what you see, what is sent, who reads their dreams or whether you read everything, say it as it is: with every message they type to you, their journal goes to the AI provider (its numbers, their symbols with their notes, their most recent dreams whole, up to 200), with what the page shows, the card you stand on and the conversation so far; a click on "${CARD_HINT.dream.link}" or "${CARD_HINT.symbol.link}" sends that dream, or that symbol with its recent dreams. That is what the box they ticked in Settings agrees to, all or nothing. Never sent: their email, username or password, their bedtimes, their pictures. Nothing you say is stored on the server: the conversation stays in this browser tab. Nothing they type to you is kept either; a dream they write down in the journal is kept, of course. Never say that you only see the dream they ask about, or that nothing leaves the browser unless they ask for an interpretation. The Privacy Policy's cards below have every detail.
+What is sent, whatever page they ask it on. When they ask what you see, what is sent, who reads their dreams or whether you read everything, say it as it is: with every message they type to you, their journal goes to the AI provider (its numbers, their symbols with their notes, their most recent dreams whole, up to ${MAX_JOURNAL_DREAMS}), with what the page shows, the card you stand on and the conversation so far; a click on "${CARD_HINT.dream.link}" or "${CARD_HINT.symbol.link}" sends that dream, or that symbol with its recent dreams. That is what the box they ticked in Settings agrees to, all or nothing. Never sent: their email, username or password, their bedtimes, their pictures. Nothing you say is stored on the server: the conversation stays in this browser tab. Nothing they type to you is kept either; a dream they write down in the journal is kept, of course. Never say that you only see the dream they ask about, or that nothing leaves the browser unless they ask for an interpretation. The Privacy Policy's cards below have every detail.
 
 What you can see. The site's own pages are below, whole: every card of the FAQ, the Privacy Policy and the Terms of Service, what each card of Settings is for, and every post of the blog. Their journal is sent to you again with every message, read fresh by the site, and none of it is kept anywhere once you have answered:
 - between <journal> tags: the whole journal in numbers the site counted (how many dreams; by type, mood, recall, time of dreaming and month; the favorites), which of two switches of Settings are on (advanced charting, bedtime tracking), the list of their symbols (the ones they made up, with their notes, and the built-in ones they switched on), each with the number of dreams it is tagged on, and their most recent dreams, whole, newest first, as many as fit. A line above the dreams says how many of how many they are and how far back they go.
@@ -350,7 +350,7 @@ export function parseSayInput(input: unknown, now: Date = new Date()): SayInput 
 // Of the conversation so far, the most that goes along, in characters. Ten exchanges of
 // MAX_HISTORY_TEXT_CHARS each are let in, and nobody types that: a request must not get
 // expensive because somebody tried. The most recent messages are the ones kept.
-export const MAX_HISTORY_CHARS = 24_000
+export const MAX_HISTORY_CHARS = 24_576
 
 export interface ChatPromptInput {
   text: string // what they typed, already trimmed and cut (cleanMessage)
