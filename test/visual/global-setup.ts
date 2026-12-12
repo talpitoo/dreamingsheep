@@ -53,12 +53,16 @@ export default async function globalSetup(config: FullConfig) {
   fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true })
   await page.context().storageState({ path: AUTH_FILE })
 
-  // Every feature is opted IN for the whole suite, so nothing stays hidden behind a setting: the
-  // dreams page gets its bedtime/wake-up form, the stats page its advanced dashboard and sleep
-  // chart, and the settings cards show their checked state. (The suite leaves both switches on in
-  // the demo user's row — stats.visual.test.ts borrows advanced-charting for one opted-out shot
-  // and puts it straight back.)
+  // Every feature is opted IN for the whole suite, so nothing stays hidden behind a setting and no
+  // shot depends on how the demo user's boxes were left: the dreams page gets its bedtime/wake-up
+  // form, the stats page its advanced dashboard and sleep chart, every logged-in page the electric
+  // sheep's chat box and every card its speech bubble button, and the settings cards show their
+  // checked state. Switching the sheep on sends nothing: only its "interpret" link and the chat
+  // box's send do, and no shot uses either. (The suite leaves all three switches on in the demo
+  // user's row — stats.visual.test.ts borrows advanced-charting for one opted-out shot and puts it
+  // straight back.)
   await setCheckboxSetting(page, "bedtime", true)
   await setCheckboxSetting(page, "advanced-charting", true)
+  await setCheckboxSetting(page, "electric-sheep", true)
   await browser.close()
 }

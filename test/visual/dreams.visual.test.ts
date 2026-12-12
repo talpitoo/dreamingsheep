@@ -1,13 +1,5 @@
 import { expect, Page, test } from "@playwright/test"
-import {
-  daysFromSeed,
-  gotoDreamsDay,
-  openDialog,
-  prepare,
-  seedDate,
-  setCheckboxSetting,
-  shot,
-} from "./helpers"
+import { daysFromSeed, gotoDreamsDay, openDialog, prepare, seedDate, shot } from "./helpers"
 
 const firstCard = (page: Page) => page.locator(".MuiCard-root").first()
 // the day before the seed day carries four seeded dreams (db/utils/seedDefaultDreams.ts); the seed
@@ -37,20 +29,13 @@ test("dreams-card-edit-more", async ({ page }) => {
   await shot(page, "dreams-card-edit-more")
 })
 
-// Opted in to the electric sheep, the bubble under the card it rests on has its chat box, and
-// every card its speech bubble button. Switching it on sends nothing (only the bubble's
-// "interpret" link and the chat box's send do, and this shot uses neither): the suite borrows the
-// switch for this one shot and puts it back.
+// A day with dreams, at rest: the electric sheep (switched on for the whole suite, see
+// global-setup.ts) on the card it rests on, its bubble with the chat box, and every card's speech
+// bubble button.
 test("dreams-electric-sheep-on", async ({ page }) => {
-  await prepare(page, { now: DREAM_DAY() })
-  const before = await setCheckboxSetting(page, "electric-sheep", true)
-  try {
-    await gotoDreamsDay(page, DREAM_DAY())
-    await expect(page.locator("[data-chat-box] input")).toBeVisible()
-    await shot(page, "dreams-electric-sheep-on")
-  } finally {
-    await setCheckboxSetting(page, "electric-sheep", before)
-  }
+  await openDreams(page, DREAM_DAY())
+  await expect(page.locator("[data-chat-box] input")).toBeVisible()
+  await shot(page, "dreams-electric-sheep-on")
 })
 
 test("dreams-delete-dialog", async ({ page }) => {

@@ -56,7 +56,7 @@ field is focused or which card is open, one of them is kept.
 | Spec                    | States                                                                                                                                                                                                                                                                 |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `public.visual`         | forgot/reset password, blog index + one article, FAQ, privacy, terms, 404, the session-expired login fallback, the landing page with its cookie notice, and one focused field                                                                                          |
-| `dreams.visual`         | empty day, card edit with "More" expanded, delete dialog, symbols autocomplete, instant-symbol dialog, the electric sheep switched on (its chat box, the cards' speech bubble buttons)                                                                                 |
+| `dreams.visual`         | empty day, card edit with "More" expanded, delete dialog, symbols autocomplete, instant-symbol dialog, a day with dreams at rest (the electric sheep's chat box, the cards' speech bubble buttons)                                                                     |
 | `search-symbols.visual` | search results and filters panel, symbol card edit, new symbol form                                                                                                                                                                                                    |
 | `settings.visual`       | three cards in edit mode (text fields, the scaled symbols grid, a checkbox), export dialog, delete-account dialog                                                                                                                                                      |
 | `stats.visual`          | the chart grid with the custom from–to pickers, and with the filters panel open                                                                                                                                                                                        |
@@ -140,11 +140,14 @@ npx playwright test -c test/visual/playwright.config.ts > /tmp/visual.log 2>&1; 
   `Europe/Budapest`. The seeded dreams are 1–9 days old relative to that day, so every date-driven
   query window — the journal, the stats ranges, the calendar month — is stable however long ago the
   database was actually seeded. Timers keep running, so MUI transitions still complete.
-- **Everything is opted in**: global setup switches `bedtime` and `advanced-charting` **on** for the
-  demo user, so no layout hides behind a setting (the bedtime form on the journal, the advanced
-  dashboard and sleep chart on stats). `stats.visual.test.ts` borrows `advanced-charting` for one
-  opted-out shot of the static chart grid and hands it straight back. **The suite leaves both
-  switches on** in that user's row.
+- **Everything is opted in**: global setup switches `bedtime`, `advanced-charting` and
+  `electric-sheep` **on** for the demo user, so no layout hides behind a setting and no shot depends
+  on how those boxes were left (the bedtime form on the journal, the advanced dashboard and sleep
+  chart on stats, the electric sheep's chat box on every logged-in page and the speech bubble
+  button on every card). Switching the sheep on sends nothing: only its "interpret" link and the
+  chat box's send do, and no shot uses either. `stats.visual.test.ts` borrows `advanced-charting`
+  for one opted-out shot of the static chart grid and hands it straight back. **The suite leaves
+  all three switches on** in that user's row.
 - **Randomness**: `Math.random` is pinned to 0 in the page, because the footer picks one of twelve
   taglines at random for logged-in users and they differ in length and line count — every
   authenticated page would otherwise diff on its footer. Pinned, it shows the same
