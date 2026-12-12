@@ -1,12 +1,16 @@
 -- Local only, never production: the accounts of the electric sheep's persona test
--- (db/demo/sheep-personas.md). Run after db/demo/zhuangzi-more.sql, with the two password hashes
--- made by src/auth/secure-password (the passwords are in sheep-personas.md):
---   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v hash_robin=… -v hash_luna=… -f db/demo/personas.sql
+-- (db/demo/sheep-personas.md). Run after db/demo/zhuangzi-more.sql, with the three password hashes
+-- made by src/auth/secure-password (db/demo/hash-passwords.ts; the passwords are in
+-- sheep-personas.md):
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v hash_robin=… -v hash_luna=… -v hash_kit=… \
+--     -f db/demo/personas.sql
 --
 -- Robin (robin@example.com) signed up today and has written nothing yet; the sheep is off until
 -- they tick it in Settings during the test. Luna (luna@example.com) came from a dream community
 -- with eighteen dreams copied over (on twelve days, up to three a day), their own symbols and the
--- sheep switched on. Zhuangzi, the expert, has the sheep switched on too.
+-- sheep switched on. Zhuangzi, the expert, has the sheep switched on too. Kit (kit@example.com),
+-- a philosophy student, signed up ten days ago, ticked the sheep at once to test it and has
+-- seven dreams, with the built-in symbols only.
 
 BEGIN;
 
@@ -14,14 +18,16 @@ INSERT INTO "User" ("createdAt", "updatedAt", username, email, "hashedPassword",
   "trackSleepingTime", "advancedCharting", "electricSheep")
 VALUES
   (now(), now(), 'robin', 'robin@example.com', :'hash_robin', true, 'USER', false, false, false),
-  (now() - interval '3 days', now(), 'lunastarseed', 'luna@example.com', :'hash_luna', true, 'USER', false, false, true);
+  (now() - interval '3 days', now(), 'lunastarseed', 'luna@example.com', :'hash_luna', true, 'USER', false, false, true),
+  (now() - interval '10 days', now(), 'kit_cogito', 'kit@example.com', :'hash_kit', true, 'USER', false, false, true);
 
 UPDATE "User" SET "electricSheep" = true, "updatedAt" = now() WHERE email = 'zhuangzi@dreamingsheep.net';
 
 -- What verifying the email does for every new account (src/auth/mutations/verifyUser.ts): all the
 -- built-in symbols switched on.
 INSERT INTO "_SymbolToUser" ("A", "B")
-SELECT s.id, u.id FROM "Symbol" s, "User" u WHERE s."builtIn" AND u.email = 'robin@example.com';
+SELECT s.id, u.id FROM "Symbol" s, "User" u
+WHERE s."builtIn" AND u.email IN ('robin@example.com', 'kit@example.com');
 
 CREATE TEMP TABLE luna_symbol (name text PRIMARY KEY, note text NOT NULL) ON COMMIT DROP;
 INSERT INTO luna_symbol VALUES
@@ -142,12 +148,69 @@ JOIN "Symbol" s ON (s."authorId" = u.id AND lower(s.name) = lower(k))
   OR (s."builtIn" AND s.code = k AND k IN (SELECT code FROM luna_builtin))
 WHERE u.email = 'luna@example.com';
 
+-- Kit's seven dreams (maintainer, 2026-12-12: the fourth persona, who asks the sheep whether it is
+-- conscious). Built-in symbols only, by their codes.
+CREATE TEMP TABLE kit_dream (
+  days_ago int NOT NULL,
+  title text NOT NULL,
+  description text NOT NULL,
+  type "DreamType" NOT NULL,
+  "time" "DreamTime" NOT NULL,
+  recall "RecallTime" NOT NULL,
+  mood int NOT NULL,
+  favorite boolean NOT NULL,
+  symbols text[] NOT NULL
+) ON COMMIT DROP;
+INSERT INTO kit_dream VALUES
+(10, $$Woke up three times$$,
+ $$I woke up, brushed my teeth, checked my phone, and woke up again in bed. The third time I pinched my nose and could still breathe, so I knew. I stayed in the dream bed on purpose to see what would happen. Nothing did. Then the alarm, the real one (I think).$$,
+ 'LUCID', 'MORNING', 'CLEAR', 4, true, '{inception,false-alarm}'),
+(9, $$Descartes' demon runs a bakery$$,
+ $$A small bakery where every loaf looked perfect and tasted of nothing. The baker said he was an evil demon and the bread was an illusion, but that I owed him for it anyway. I paid with a coin I was not sure existed. Seminar at nine.$$,
+ 'REGULAR', 'NIGHT', 'CLEAR', 3, false, '{trickster,work-school}'),
+(7, $$Exam with blank questions$$,
+ $$Ethics exam. The questions were blank and everyone else was writing fast. I wrote "it depends" on every page and got an A, which felt worse.$$,
+ 'REGULAR', 'NIGHT', 'BLURRY', 2, false, '{work-school}'),
+(7, $$The mirror blinked late$$,
+ $$In my flat the mirror blinked a second after me. I waved and it waved back, late. I asked it who it was and it asked me the same thing. Woke up and checked the bathroom mirror. Fine. Probably.$$,
+ 'REGULAR', 'NIGHT', 'CLEAR', 2, false, '{mysterious,home-familiar}'),
+(4, $$A lecture given by a sheep$$,
+ $$A huge lecture hall and the professor was a sheep in glasses, talking about Zhuangzi and the butterfly. Every time I raised my hand to object it said "baa" and the whole hall nodded. My notes were the word "baa" forty times.$$,
+ 'REGULAR', 'NIGHT', 'CLEAR', 5, false, '{animals-creatures,work-school,abstract}'),
+(4, $$Plato's cave is a cinema$$,
+ $$The cave was a cinema showing the shadows of people walking past outside. Someone left to see the real thing and came back saying the film was better. We all agreed. The popcorn was real.$$,
+ 'REGULAR', 'NIGHT', 'CLEAR', 4, false, '{abstract}'),
+(1, $$The robot who asked for a pulse$$,
+ $$A robot at a border crossing asked me to prove I was not a robot. I showed it my pulse, my passport and a poem. It said none of that counted and waved me through anyway.$$,
+ 'REGULAR', 'MORNING', 'CLEAR', 3, false, '{replicants-ai,technology}');
+
+INSERT INTO "Dream" ("dreamAt", "createdAt", "updatedAt", title, description, notes, type, "time", recall, mood, favorite, "userId")
+SELECT t.at, t.at, t.at, d.title, d.description, '', d.type, d."time", d.recall, d.mood, d.favorite, u.id
+FROM kit_dream d
+CROSS JOIN "User" u
+CROSS JOIN LATERAL (
+  SELECT ((((now() AT TIME ZONE 'Europe/Budapest')::date - d.days_ago) + time '09:00') AT TIME ZONE 'Europe/Budapest') AT TIME ZONE 'UTC' AS at
+) t
+WHERE u.email = 'kit@example.com';
+
+INSERT INTO "_DreamToSymbol" ("A", "B")
+SELECT dr.id, s.id
+FROM kit_dream d
+CROSS JOIN "User" u
+JOIN "Dream" dr ON dr."userId" = u.id AND dr.title = d.title
+CROSS JOIN unnest(d.symbols) k
+JOIN "Symbol" s ON s."builtIn" AND s.code = k
+WHERE u.email = 'kit@example.com';
+
 DO $check$
 DECLARE missing text;
 BEGIN
   SELECT string_agg(DISTINCT k, ', ') INTO missing FROM luna_dream d, unnest(d.symbols) k
   WHERE k NOT IN (SELECT code FROM luna_builtin) AND k NOT IN (SELECT name FROM luna_symbol);
   IF missing IS NOT NULL THEN RAISE EXCEPTION 'symbols not defined: %', missing; END IF;
+  SELECT string_agg(DISTINCT k, ', ') INTO missing FROM kit_dream d, unnest(d.symbols) k
+  WHERE k NOT IN (SELECT code FROM "Symbol" WHERE "builtIn");
+  IF missing IS NOT NULL THEN RAISE EXCEPTION 'built-in symbols not found: %', missing; END IF;
 END
 $check$;
 
