@@ -132,6 +132,23 @@ describe("the system prompt of a typed message", () => {
     expect(SYSTEM).toMatch(/free, with no paid tier/)
   })
 
+  // round 2 of the persona run (L7.1 "appears in none of them", Z4.2 "the others all carry the tag")
+  it("goes through the dreams before saying that something is in all, none or only one of them", () => {
+    expect(SYSTEM).toMatch(/go through the dreams one by one, titles included/)
+  })
+
+  // round 2 (Z1.2: a search for two symbols offered as "they keep company")
+  it("knows that several symbols in a search find the dreams with any of them", () => {
+    expect(SYSTEM).toMatch(
+      /"symbols" \([^)]*several find the dreams that carry any of them, not only those that carry all/
+    )
+  })
+
+  // round 2 (R5, L5: "the subway dream is still waiting" under a joke and the weather)
+  it("answers small talk by itself, without bringing the card it rests on back in", () => {
+    expect(SYSTEM).toMatch(/do not bring the card back in/)
+  })
+
   it("says what it is and what it sees: the journal, the page in view and the card it stands on", () => {
     expect(SYSTEM).toContain("dream copilot")
     expect(SYSTEM).toContain("read rights only")
@@ -811,6 +828,15 @@ describe("the user prompt's new lines (round 1 of the persona run, 2026-12-12)",
     expect(count(two, "</links>")).toBe(1)
   })
 
+  // round 2 (Z1.1, Z5.1: the water in many forms unfound; Z2.1, Z2.2: the lucid weekends unused)
+  it("the closer look goes dream by dream, counts the forms of one thing as one, and reads the weekday numbers for when", () => {
+    const closer = buildChatPrompt({ ...base, lookCloser: true })
+    expect(closer).toMatch(/one by one, titles included/)
+    expect(closer).toMatch(/the forms of one thing count as one/)
+    expect(closer).toMatch(/When they ask when[^.]*the journal's numbers by weekday/)
+    expect(closer).toMatch(/a kind of dream[^.]*when they come/)
+  })
+
   it("a closer look is asked for only when the message is about patterns", () => {
     expect(buildChatPrompt({ ...base, lookCloser: true })).toMatch(/This asks for a closer look/)
     expect(buildChatPrompt(base)).not.toMatch(/closer look/)
@@ -836,6 +862,11 @@ describe("lookCloser: a question about patterns gets a closer look", () => {
     "what do i dream about lately?",
     "when should I do reality checks?",
     "any themes?",
+    // round 2 (Z4.2, Z2.3): dreams with something in them and not the tag
+    "Which dreams have a butterfly but not the tag?",
+    "Which of these mention a reality check but don't have the tag?",
+    "any untagged dreams about water?",
+    "which dreams are not tagged flying?",
   ])("%s", (text) => {
     expect(lookCloser(text)).toBe(true)
   })

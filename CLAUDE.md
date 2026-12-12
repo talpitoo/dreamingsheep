@@ -207,9 +207,9 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
 - **The model gets no tools and the request has no retry** (30 s timeout, `max_tokens` 4000: a
   backstop, the thinking before an answer counts against it). A button asks at effort `medium`, a
   typed message at `low` with a JSON schema for the answer (text + link targets); a typed message
-  about patterns (`lookCloser`: "blind spots", "what did I miss", "in common", …) at `medium`, with
-  a closer look asked for (maintainer, 2026-12-12: "allow more token spending to get a more
-  investigative answer").
+  about patterns or about dreams without a tag (`lookCloser`: "blind spots", "what did I miss", "in
+  common", "untagged", …) at `medium`, with a closer look asked for, dream by dream (maintainer,
+  2026-12-12: "allow more token spending to get a more investigative answer").
 - **Nothing the sheep says is stored on the server**: no column, no table, no log. The
   conversation lives in the browser tab (`sessionStorage`, `ds.chat.<userId>`) and is forgotten by
   its ✕, by bringing the sheep to another dream or symbol, on any other page (but for the answer

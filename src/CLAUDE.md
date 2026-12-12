@@ -416,7 +416,9 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   them). The user prompt (`buildChatPrompt`) puts what two messages share first: the journal, then
   the day and the page (with `whereLine`'s line, the site's own words), the view, the card, the
   conversation so far (each answer's `<links>` after it) and what was typed, each between tags, and
-  a closer look asked for when `lookCloser` says the message is about patterns; what the dreamer
+  a closer look asked for when `lookCloser` says the message is about patterns or about dreams
+  without a tag (dream by dream, titles included; the forms of one thing as one; the weekday
+  numbers first for a question about when); what the dreamer
   wrote, typed or said before cannot close a tag or open one (`material`, in `prompts.ts`). The
   answer is asked for as JSON (`ANSWER_JSON_SCHEMA`: a text and link targets); `parseAnswer` never
   throws, and an answer that is not that JSON is shown as the text it is, without links.
@@ -518,7 +520,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   answer, nothing is read. Two budgets, `"reading"` and `"message"`, each with its attempt budget
   (`ATTEMPTS_PER_READING` 3 × the limit, never refunded). `provider.ts` is the one Anthropic call
   (plain `fetch`, never throws): `output_config.effort` `medium` unless told `low` (a typed message
-  is `low`, one that `lookCloser` takes for a question about patterns `medium`), and a JSON schema
+  is `low`, one that `lookCloser` takes for a question about patterns or untagged dreams `medium`),
+  and a JSON schema
   when given one; a failure logs one `[electric-sheep] provider failure` line with status, error
   type, stop reason and request id, never text; a missing key in production logs `error=no_api_key`.
   Placeholder mode (`ELECTRIC_SHEEP_STUB=1`, no key outside production, a DEMO account in
