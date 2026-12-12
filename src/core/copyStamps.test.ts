@@ -32,7 +32,7 @@ const PAGES = {
   "terms-of-service": "src/pages/terms-of-service/index.tsx",
 } as const
 const DATED: (keyof typeof PAGES)[] = ["privacy-policy", "terms-of-service"]
-// the date in the page's header, outside its cards: "<strong>Last updated:</strong> 12 December 2026"
+// the date in the page's header, outside its cards: "<strong>Last updated:</strong> 13 December 2026"
 const LAST_UPDATED = /Last updated:(?:<\/strong>)?\s*(\d{1,2} [A-Z][a-z]+ \d{4})/
 
 function current(): Stamps {
