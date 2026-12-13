@@ -387,3 +387,30 @@ describe("what search engines read", () => {
     expect(text).not.toContain("page not found | dreamingsheep<")
   })
 })
+
+describe("Google Analytics", () => {
+  let browser: Browser
+  let page: Page
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+  })
+
+  afterAll(async () => {
+    await browser.close()
+  })
+
+  it("sends nothing from a host that is not dreamingsheep.net", async () => {
+    const toGoogle: string[] = []
+    page.on("request", (request) => {
+      if (/googletagmanager\.com|google-analytics\.com/.test(request.url())) {
+        toGoogle.push(request.url())
+      }
+    })
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle2" })
+    await sleep(1500)
+    expect(toGoogle).toEqual([])
+    expect(await page.evaluate(() => "dataLayer" in window)).toBe(false)
+  })
+})
