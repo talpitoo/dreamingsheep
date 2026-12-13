@@ -265,7 +265,8 @@ export function sheepTalk(
     footer: enabled ? (
       // CardActions is a row: one child as wide as the bubble
       <div className="w-full">
-        {answered && <SheepCaption>{BUBBLE_CAPTION}</SheepCaption>}
+        {/* italic: a side note, not part of what the sheep said (maintainer, 2026-12-13) */}
+        {answered && <SheepCaption className="italic">{BUBBLE_CAPTION}</SheepCaption>}
         <ChatBox
           onSay={copilot.say}
           onForget={copilot.forget}

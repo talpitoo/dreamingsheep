@@ -1266,6 +1266,43 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     }
   })
 
+  // the caption under an answer is italic, and the chat box is a field like every other: the
+  // grey outline at rest, the cyan one on focus (maintainer, 2026-12-13)
+  it("the caption that an AI said it is italic; the chat field gets the cyan border on focus", async () => {
+    await open("/faq")
+    if (!(await page.evaluate(() => document.body.innerText)).includes(BUBBLE_CAPTION)) {
+      await say(page, ASKED)
+      await waitForText(page, BUBBLE_CAPTION)
+    }
+    const caption = await page.evaluate((words) => {
+      const element = [...document.querySelectorAll("[data-sheep-bubble] *")].find(
+        (candidate) => candidate.textContent === words && candidate.children.length === 0
+      )
+      return element ? window.getComputedStyle(element).fontStyle : null
+    }, BUBBLE_CAPTION)
+    expect(caption).toBe("italic")
+    const outline = () =>
+      page.$eval(FIELD, (field) => {
+        const frame = field.closest(".MuiOutlinedInput-root")
+        const line = frame?.querySelector(".MuiOutlinedInput-notchedOutline")
+        return line ? window.getComputedStyle(line).borderTopColor : null
+      })
+    // at rest: sending leaves the focus in the field
+    await page.$eval(FIELD, (field) => (field as HTMLElement).blur())
+    await sleep(300)
+    expect(await outline()).toBe("rgba(0, 0, 0, 0.23)")
+    await page.focus(FIELD)
+    await sleep(300)
+    expect(await outline()).toBe("rgb(0, 188, 212)") // cyan[500], the theme's focused field
+    // the next test starts from an empty thread on this page
+    await click(page, FORGET)
+    await page.waitForFunction(
+      (caption) => !document.body.innerText.includes(caption),
+      {},
+      BUBBLE_CAPTION
+    )
+  })
+
   it("a typed question is answered in the bubble, with a link that says how many dreams it finds", async () => {
     await open("/faq")
     const sent = typedMessages(page)
