@@ -14,6 +14,10 @@ import path from "node:path"
 
 const [, next, branchCheckout] = process.argv.slice(2)
 
+// how long ago a branch's creation still counts as this checkout's (a new worktree checks its
+// files out between the two)
+const JUST_NOW_S = 60
+
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim()
 
 function newestPicture(dir) {
@@ -38,10 +42,12 @@ function main() {
   if (branchCheckout !== "1" || !next) return
   const branch = git("branch", "--show-current")
   if (!branch || branch === "main") return
-  // just created: the branch's own log holds its creation and nothing since (HEAD's values cannot
-  // tell, a new worktree has no previous HEAD and a switch can stay on the same commit)
-  const log = git("reflog", "show", "--format=%gs", `refs/heads/${branch}`).split("\n")
-  if (log.length !== 1 || !log[0].startsWith("branch: Created from")) return
+  // just created, by this very checkout: the branch's own log holds its creation, made a moment
+  // ago, and nothing since (HEAD's values cannot tell: a new worktree has no previous HEAD, and a
+  // switch can stay on the same commit; a branch never committed to keeps its one entry for good)
+  const log = git("reflog", "show", "--date=unix", "--format=%gd %gs", `refs/heads/${branch}`)
+  const created = /^\S*@\{(\d+)\} branch: Created from /.exec(log)
+  if (log.includes("\n") || !created || Date.now() / 1000 - Number(created[1]) > JUST_NOW_S) return
 
   const mainCheckout = path.dirname(path.resolve(git("rev-parse", "--git-common-dir")))
   const snapshots = path.join(mainCheckout, "test", "visual", "__snapshots__")
