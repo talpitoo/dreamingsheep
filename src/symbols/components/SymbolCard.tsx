@@ -102,7 +102,12 @@ const SymbolCard = (props: SymbolCardProps) => {
   // note and its dreams until its own "less" folds them away again: the card stays wide and the
   // sheep stays where it is (useSheepCardFold).
   const link = useLinkedCard(symbol.id)
-  const fold = useSheepCardFold(link, sheepCard.hasSheep, sheepCard.copilot.forget)
+  const fold = useSheepCardFold(
+    link,
+    sheepCard.hasSheep,
+    sheepCard.copilot.forget,
+    sheepCard.offerAgain
+  )
   const online = useOnlineStatus()
   const [isEdit, setEdit] = useState(false)
   const [updateSymbolMutation, { isLoading: isUpdateSymbolLoading }] = useMutation(updateSymbol)

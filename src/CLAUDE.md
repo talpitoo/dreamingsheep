@@ -677,7 +677,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   or the spot's own line) while nothing is said; on a card the sheep was brought to, for those
   who opted in, the offer instead (`CardHint`, `CARD_HINT` in `copy.ts`: a line with the
   "interpret this dream" / "interpret this symbol" link in it, a plain line without one on a
-  built-in symbol), during which a click on the sheep does nothing; the conversation otherwise,
+  built-in symbol), which a click on the sheep sets aside for the next tip, the sheep staying on
+  that card (maintainer, 2026-12-13: back to the tips without leaving the card; `setAside` in
+  `useSheepPlacement`, cleared by the card's speech bubble button and by another card named,
+  `offerAgain`); the conversation otherwise,
   with that link alone under it until this chat holds an interpretation of the card
   (`interpretedHere`; again after a shrug) (`SheepThread`:
   every message plain text nodes, the symbols an answer names linked inside it, the links under
@@ -698,7 +701,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `data-electric-sheep` says which. The drawing file is upright; its transparent margins
   (172/187/192/215 px of 1300, left/top/right/bottom) are what every offset and clip is computed
   from, and `DRAWING_HIT_AREA` clips the click area to the drawing. **A click on the sheep shows
-  the next tip** while a tip shows, and does nothing while it talks: it never asks (the sheep is
+  the next tip** while a tip or a card's offer shows (the offer it sets aside), and does nothing
+  while it talks: it never asks (the sheep is
   `aria-hidden`; asking is a labeled button). `sheepLayout.ts` holds the shared layout classes:
   `STANDS_ON` / `HANGS_FROM` (lift the sheep onto, or pull it up to, what is above, by the gap),
   `GAP_ABOVE` and `BUBBLE_UNDER_SHEEP`. `SheepBubble.tsx` is the look: the navbar's grey

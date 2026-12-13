@@ -265,7 +265,9 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   symbols a link to that symbol's card, with the symbol's own icon after it (the tag where it
   has none), for a typed message's answer and an interpretation alike.
 - **Clicking the sheep never asks, and neither does a card's speech bubble button**: the sheep
-  shows the next tip, and does nothing while a conversation or a card's offer is in the bubble;
+  shows the next tip, and does nothing while a conversation is in the bubble; while a card's
+  offer is, a click sets the offer aside for the next tip and the sheep stays on that card
+  (maintainer, 2026-12-13), until the card's button offers again;
   the button (and a card's "… more", and its pencil: maintainer, 2026-12-11) brings the sheep
   to its card, and "less" folds that card's text while the sheep stays. Asking is the "interpret" link in the bubble or the chat box's
   send: the only two things that send anything. Settings
