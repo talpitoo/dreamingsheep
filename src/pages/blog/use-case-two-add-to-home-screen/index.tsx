@@ -10,15 +10,21 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogUseCaseTwoAddToHomeScreen from "public/assets/blog-add-to-home-screen.jpg"
 import Link from "next/link"
 
-const ArticlePageUseCaseTwoAddToHomeScreen: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageUseCaseTwoAddToHomeScreen: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -125,8 +131,8 @@ ArticlePageUseCaseTwoAddToHomeScreen.getLayout = (page) => (
   <Layout
     title="Use case two: Add to home screen"
     description="Add dreamingsheep to your home screen and use the dream journal like an app — minus the tracking that usually comes with the app ecosystem."
-    ogCoverImage={blogUseCaseTwoAddToHomeScreen.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogUseCaseTwoAddToHomeScreen}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -135,7 +141,10 @@ ArticlePageUseCaseTwoAddToHomeScreen.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("use-case-two-add-to-home-screen") },
+  props: {
+    related: getRelatedBlogs("use-case-two-add-to-home-screen"),
+    article: getArticle("use-case-two-add-to-home-screen"),
+  },
 })
 
 export default ArticlePageUseCaseTwoAddToHomeScreen

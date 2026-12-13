@@ -1369,7 +1369,15 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       await waitForAnswers(page, 2)
       expect(sent.bodies).toHaveLength(1)
       expect(sent.bodies[0].page).toBe("search")
-      expect(sent.bodies[0].history).toEqual([{ from: "sheep", text: answer!.text }])
+      // with the label of the link it came by (round 2 of the persona run, 2026-12-12), which
+      // was a click, not a move of its own: no `moved`
+      expect(sent.bodies[0].history).toEqual([
+        {
+          from: "sheep",
+          text: answer!.text,
+          links: [`Search: "${token}" · 2 dreams`],
+        },
+      ])
       // Back is another way to another page: the chat it left there is gone, and so is this one
       await page.goBack()
       await page.waitForFunction(() => window.location.pathname === "/faq", { timeout: 30_000 })
@@ -1394,11 +1402,11 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       json: {
         result: {
           ok: true,
-          text: "Change Password is a card on the Settings page.",
+          text: "Change password is a card on the Settings page.",
           links: [
             {
               href: { pathname: "/settings", query: { id: "change-password" } },
-              label: "Settings: Change Password",
+              label: "Settings: Change password",
             },
           ],
         },
@@ -1413,7 +1421,7 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       } finally {
         await stop()
       }
-      expect((await thread(page))[1]!.links).toEqual(["Settings: Change Password"])
+      expect((await thread(page))[1]!.links).toEqual(["Settings: Change password"])
       await click(page, `${SHEEPS} a`)
       await page.waitForFunction(() => window.location.pathname === "/settings", {
         timeout: 30_000,
@@ -1844,7 +1852,7 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     expect(await thread(page)).toEqual([])
   })
 
-  it("nothing is sent for an empty message, and a long one is cut at 1,000 characters", async () => {
+  it("nothing is sent for an empty message, and a long one is cut at MAX_MESSAGE_CHARS", async () => {
     await open("/faq")
     const sent = typedMessages(page)
     try {

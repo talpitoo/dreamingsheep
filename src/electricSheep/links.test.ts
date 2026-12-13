@@ -190,8 +190,8 @@ describe("resolveLinks", () => {
       ["settings", "Settings"],
       ["faq", "FAQ"],
       ["blog", "Blog"],
-      ["privacy-policy", "Privacy Policy"],
-      ["terms-of-service", "Terms of Service"],
+      ["privacy-policy", "Privacy policy"],
+      ["terms-of-service", "Terms of service"],
     ] as const
     for (const [page, label] of pages) {
       expect(resolveLinks([{ kind: "page", page }], world)).toEqual([
@@ -386,6 +386,13 @@ describe("the schema handed to the model", () => {
     expect(text).not.toContain("href")
     expect(text).not.toContain("url")
     expect(text).not.toContain("label")
+  })
+
+  // round 2 of the persona run (Z1.2): two symbols in a search were offered as "they keep company"
+  it("says that several symbols in one search or Stats find the dreams with any of them", () => {
+    expect(JSON.stringify(LINK_TARGET_JSON_SCHEMA)).toContain(
+      "several find the dreams that carry any of them, not only those that carry all"
+    )
   })
 
   it("lists every card of the registry by page and slug", () => {

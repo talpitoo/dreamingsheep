@@ -10,15 +10,21 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogMaintenance from "public/assets/blog-sheep-bliss-by-lucifer-enterprises.jpg"
 import Link from "next/link"
 
-const ArticlePageAGlitchInTheDreamJournalMatrix: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageAGlitchInTheDreamJournalMatrix: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -116,8 +122,8 @@ ArticlePageAGlitchInTheDreamJournalMatrix.getLayout = (page) => (
   <Layout
     title="A glitch in the dream journal matrix"
     description="A database-level bug bumped dreamingsheep to v2.0.0 — what glitched in the dream journal matrix, and how your dreams slept through it."
-    ogCoverImage={blogMaintenance.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogMaintenance}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -126,7 +132,10 @@ ArticlePageAGlitchInTheDreamJournalMatrix.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("a-glitch-in-the-dream-journal-matrix") },
+  props: {
+    related: getRelatedBlogs("a-glitch-in-the-dream-journal-matrix"),
+    article: getArticle("a-glitch-in-the-dream-journal-matrix"),
+  },
 })
 
 export default ArticlePageAGlitchInTheDreamJournalMatrix

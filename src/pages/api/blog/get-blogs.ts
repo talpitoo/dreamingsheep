@@ -2,6 +2,7 @@ import { NextApiHandler } from "next"
 import fs from "fs"
 import path from "path"
 import matter from "gray-matter"
+import { postDay, type Article } from "src/core/seo"
 
 export interface Blog {
   href: string
@@ -54,6 +55,15 @@ export const getBlogs = () => {
   })
 
   return blogs
+}
+
+// What a post tells search engines about itself (src/core/components/ArticleHead.tsx), read
+// from its data.md like its card on the blog index: null when its date cannot be read
+export const getArticle = (slug: string): Article | null => {
+  const blog = getBlogs().find((one) => one.href === slug)
+  const day = blog ? postDay(blog.date ?? "") : null
+  if (!blog || !day) return null
+  return { slug, title: blog.title, day, image: blog.imageUrl || "/assets/cover1200x630-blog.jpg" }
 }
 
 /**

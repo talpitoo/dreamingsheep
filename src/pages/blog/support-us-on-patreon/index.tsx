@@ -13,12 +13,18 @@ import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { Routes } from "src/routes"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 
-const ArticlePageSupportUsOnPatreon: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageSupportUsOnPatreon: BlitzPage<{ related: Blog[]; article: Article | null }> = ({
+  related,
+  article,
+}) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -141,8 +147,8 @@ ArticlePageSupportUsOnPatreon.getLayout = (page) => (
   <Layout
     title="Support us on Patreon"
     description="Why dreamingsheep is free forever — no subscriptions, no ads. If you'd like to keep the dream journal caffeinated, there's Patreon."
-    ogCoverImage={blogPatreon.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogPatreon}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -151,7 +157,10 @@ ArticlePageSupportUsOnPatreon.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("support-us-on-patreon") },
+  props: {
+    related: getRelatedBlogs("support-us-on-patreon"),
+    article: getArticle("support-us-on-patreon"),
+  },
 })
 
 export default ArticlePageSupportUsOnPatreon

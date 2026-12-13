@@ -64,7 +64,8 @@ describe("dreams CRUD", () => {
     })
     await sleep(2000)
     const text = await bodyText(page)
-    expect(text).toContain("1 results")
+    // the whole phrase: "1 results" or "11 results" must not pass
+    expect(text).toMatch(/(?<!\d)1 result(?!s)/)
     expect(text).toContain(title)
   })
 

@@ -105,20 +105,36 @@ describe("the tips pool", () => {
     expect(says(tipPool({ ...all, trackSleepingTime: false }), "smooth checkbox")).toHaveLength(0)
   })
 
-  it("without the opt-in the sheep invites, once, and points at no button that is not there", () => {
-    const pool = tipPool(none)
-    const invitations = pool.filter((tip) =>
-      tipLinks(tip).some((link) => link.pathname === "/privacy-policy")
+  // Round 1 of the persona run (2026-12-12): Robin tapped 19 times and never met the one
+  // invitation among twenty tips. Like the home screen, it comes several ways now (maintainer,
+  // 2026-12-12: "prioritize it with various permutations … but only while opted out")
+  const invites = (tip: Tip) =>
+    tipLinks(tip).some(
+      (link) => link.pathname === "/settings" && link.query?.id === "electric-sheep"
     )
-    expect(invitations).toHaveLength(1)
-    // it answers questions, and 18 comes with its reason (maintainer, 2026-12-11)
+
+  it("without the opt-in the sheep invites, several ways, and points at no button that is not there", () => {
+    const pool = tipPool(none)
+    const invitations = pool.filter(invites)
+    expect(invitations.length).toBeGreaterThanOrEqual(4)
+    // about one tap in five
+    expect(invitations.length / pool.length).toBeGreaterThan(0.18)
+    // the first says what it does and links the Privacy Policy, as before
     expect(tipText(invitations[0]!)).toContain("and answers your questions.")
-    expect(tipText(invitations[0]!)).toContain("18+ because of the AI provider's safeguards")
     expect(tipLinks(invitations[0]!).map((link) => link.pathname)).toEqual([
       "/settings",
       "/privacy-policy",
     ])
+    // each says it is opt-in, and 18 comes with its reason (maintainer, 2026-12-11)
+    for (const tip of invitations) {
+      expect(tipText(tip)).toContain("opt-in, 18+ because of the AI provider's safeguards")
+    }
+    expect(new Set(invitations.map(tipText)).size).toBe(invitations.length)
     expect(pool.some((tip) => tip.some(isButton))).toBe(false)
+  })
+
+  it("opted in, none of the invitations is left", () => {
+    expect(tipPool(all).filter(invites)).toHaveLength(0)
   })
 
   it("opted in, it points at its button and does not invite", () => {

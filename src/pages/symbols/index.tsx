@@ -157,6 +157,10 @@ const SymbolsPage: BlitzPage = () => {
 }
 
 SymbolsPage.authenticate = true
-SymbolsPage.getLayout = (page) => <Layout title="Symbols">{page}</Layout>
+SymbolsPage.getLayout = (page) => (
+  <Layout title="Symbols" noindex>
+    {page}
+  </Layout>
+)
 
 export default SymbolsPage

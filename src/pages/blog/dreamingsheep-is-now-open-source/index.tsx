@@ -10,15 +10,21 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogMatrixSheep from "public/assets/sheep-matrix.jpg"
 import Link from "next/link"
 
-const ArticlePageDreamingsheepIsNowOpenSource: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageDreamingsheepIsNowOpenSource: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -86,7 +92,7 @@ const ArticlePageDreamingsheepIsNowOpenSource: BlitzPage<{ related: Blog[] }> = 
                 <Typography variant="body1" className="mb-4">
                   <strong>Why?</strong> Because dreams are more fun when shared. Your actual dreams
                   remain yours alone (see the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>). This is a
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>). This is a
                   one-person passion project, 20+ years of hard procrastination and casual work (
                   <Link href={Routes.ArticlePageBackstoryTheBeginnings()}>
                     Backstory - the beginnings
@@ -172,8 +178,8 @@ ArticlePageDreamingsheepIsNowOpenSource.getLayout = (page) => (
   <Layout
     title="dreamingsheep is now open source"
     description="dreamingsheep took the red pill and made its source code public: read, study and contribute to the dream journal's code on GitHub."
-    ogCoverImage={blogMatrixSheep.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogMatrixSheep}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -182,7 +188,10 @@ ArticlePageDreamingsheepIsNowOpenSource.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("dreamingsheep-is-now-open-source") },
+  props: {
+    related: getRelatedBlogs("dreamingsheep-is-now-open-source"),
+    article: getArticle("dreamingsheep-is-now-open-source"),
+  },
 })
 
 export default ArticlePageDreamingsheepIsNowOpenSource

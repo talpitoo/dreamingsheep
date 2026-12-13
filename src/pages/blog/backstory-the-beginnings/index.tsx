@@ -10,14 +10,20 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import Link from "next/link"
 
-const ArticlePageBackstoryTheBeginnings: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageBackstoryTheBeginnings: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -138,7 +144,7 @@ ArticlePageBackstoryTheBeginnings.getLayout = (page) => (
     title="Backstory - the beginnings"
     description="How 20+ years of lucid dreams, notebooks and monsters-chasing-me nights turned into dreamingsheep — the backstory of an online dream journal."
     ogCoverImage="https://images.pexels.com/photos/4506259/pexels-photo-4506259.jpeg?w=1472"
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -147,7 +153,10 @@ ArticlePageBackstoryTheBeginnings.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("backstory-the-beginnings") },
+  props: {
+    related: getRelatedBlogs("backstory-the-beginnings"),
+    article: getArticle("backstory-the-beginnings"),
+  },
 })
 
 export default ArticlePageBackstoryTheBeginnings

@@ -92,7 +92,7 @@ describe("settings drive the stats page", () => {
       links: [...label.querySelectorAll("a")].map((a) => a.getAttribute("href")),
     }))
     expect(label.text).toBe(
-      `${SETTINGS_LABEL.before}${SETTINGS_LABEL.never}${SETTINGS_LABEL.after} More in the Privacy Policy.`
+      `${SETTINGS_LABEL.before}${SETTINGS_LABEL.never}${SETTINGS_LABEL.after} More in the Privacy policy.`
     )
     expect(label.text).toContain("your dream copilot")
     expect(label.text).toContain("answers your questions")

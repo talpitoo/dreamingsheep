@@ -54,6 +54,7 @@
     "type:check": "tsc --noEmit",
     "test": "vitest run --config vitest.config.mts",
     "test:watch": "vitest --config vitest.config.mts",
+    "copy:stamp": "COPY_STAMP=1 vitest run --config vitest.config.mts src/core/copyStamps.test.ts",
     "test:e2e": "vitest run --config vitest.config.e2e.mts",
     "test:visual": "playwright test -c test/visual/playwright.config.ts",
     "test:visual:update": "playwright test -c test/visual/playwright.config.ts --update-snapshots",
@@ -71,11 +72,6 @@
   "prettier": {
     "semi": false,
     "printWidth": 100
-  },
-  "lint-staged": {
-    "*.{js,ts,tsx}": [
-      "eslint --fix"
-    ]
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.150.0",

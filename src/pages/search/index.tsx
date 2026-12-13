@@ -53,7 +53,7 @@ export const SearchList = () => {
   return (
     <Fragment>
       <Typography variant="h4" className="text-white mb-2" component="p">
-        {count} results
+        {count} result{count === 1 ? "" : "s"}
       </Typography>
       <DreamList
         isLoading={isLoading}
@@ -246,6 +246,10 @@ const SearchPage: BlitzPage = () => {
   )
 }
 SearchPage.authenticate = true
-SearchPage.getLayout = (page) => <Layout title="Search">{page}</Layout>
+SearchPage.getLayout = (page) => (
+  <Layout title="Search" noindex>
+    {page}
+  </Layout>
+)
 
 export default SearchPage

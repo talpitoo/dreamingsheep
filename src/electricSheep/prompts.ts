@@ -5,17 +5,17 @@ import { sheepQuotes } from "src/core/constants/quotes"
 
 export const MIN_DREAM_DESCRIPTION_CHARS = 40
 export const MIN_SYMBOL_DREAMS = 3
-export const MAX_DREAM_CHARS = 8000
+export const MAX_DREAM_CHARS = 8192
 // A symbol is read with its most recent dreams, as many as fit: a budget in characters for all of
 // them together (each dream's line of date, title, mood and tags included), not a number of
 // dreams, so a journal of short entries is read far back and one of long entries still in full
 // (maintainer, 2026-12-09; it was the 30 most recent, 1,500 characters of each). The dream the
 // budget ends in is cut there, unless less than a real piece of it would be left. About 40,000 to
 // 60,000 tokens at most, well under the 100,000 where the model's price steps up.
-export const SYMBOL_DREAMS_BUDGET_CHARS = 120_000
+export const SYMBOL_DREAMS_BUDGET_CHARS = 121_393
 export const MIN_SYMBOL_DREAM_PIECE_CHARS = 500
 // the most dreams one symbol reading lists, and the rows the mutation asks the database for
-export const MAX_SYMBOL_DREAMS = 200
+export const MAX_SYMBOL_DREAMS = 202
 // caps on every other user-written field, so no reading can become an expensive request
 export const MAX_TITLE_CHARS = 300
 export const MAX_SYMBOL_NAME_CHARS = 100
@@ -202,7 +202,8 @@ export function buildDreamPrompt(dream: DreamForPrompt, journal: JournalNumbers)
 // (maintainer, 2026-12-10: the card in view is page context). Never "expanded": the card's own
 // "less" folds its text under the sheep, and the block holds it whole either way.
 export type CardHow = { asked?: boolean; dayOf?: DayOf }
-const STANDING = "Nobody asked you about it: it is what they are looking at."
+const STANDING =
+  "Nobody asked you about it: it is what they are looking at. Unless what they typed is about it, leave it out of your answer, and never end one by pointing back at it."
 
 /**
  * A dream's card, for a typed message (chatPrompt.ts): the lines an interpretation sends, without

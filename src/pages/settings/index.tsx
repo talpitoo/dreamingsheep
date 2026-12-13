@@ -103,6 +103,10 @@ const SettingsPage: BlitzPage = () => {
 }
 
 SettingsPage.authenticate = true
-SettingsPage.getLayout = (page) => <Layout title="Settings">{page}</Layout>
+SettingsPage.getLayout = (page) => (
+  <Layout title="Settings" noindex>
+    {page}
+  </Layout>
+)
 
 export default SettingsPage

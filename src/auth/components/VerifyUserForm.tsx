@@ -61,7 +61,9 @@ export const VerifyUserForm = ({ onSuccess }: VerifyUserFormProps) => {
                 await resendOtpMutation()
                 setResendOtpError(null)
               } catch (error: any) {
-                setResendOtpError(error.message || "Resend OTP Failed")
+                setResendOtpError(
+                  error.message || "The new code could not be sent. Please try again."
+                )
                 if (error.name === "UserSessionError" || error.name === "UserVerifiedError") {
                   router.push(Routes.Home())
                 }

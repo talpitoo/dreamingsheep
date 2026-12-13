@@ -4,3 +4,5 @@
 # The rpc endpoints are POST-only (GET returns 404), so there is nothing to crawl.
 User-agent: *
 Disallow:
+
+Sitemap: https://dreamingsheep.net/sitemap.xml

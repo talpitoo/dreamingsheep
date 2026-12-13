@@ -185,7 +185,7 @@ function RootErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
           </Head>
           <Grid container className="mb-4">
             <Grid container item sm={12} justifyContent="center">
-              <Alert severity="warning">Your session expired. Please log in</Alert>
+              <Alert severity="warning">Your session expired. Please log in.</Alert>
             </Grid>
           </Grid>
           <Grid container>

@@ -223,16 +223,37 @@ const OPTED_IN: Tip[] = [
     " dreams of last month, and I will answer with links that take you there.",
   ],
 ]
-// not opted in: one invitation among the other tips, never a line that is always there
+// not opted in: the invitation, never a line that is always there. Like the home screen it comes
+// several ways, so it comes up about one tap in five (round 1 of the persona run, 2026-12-12: 19
+// taps without it; maintainer: "prioritize it with various permutations … only while opted out").
+// Each one is opt-in and 18+ with its reason.
+const AGE = "opt-in, 18+ because of the AI provider's safeguards"
 const NOT_OPTED_IN: Tip[] = [
   [
     "Psst: I am the electric sheep, your dream copilot: an AI that interprets a dream or one of your symbols",
     glyph("tag"),
-    " and answers your questions. I am asleep for now: wake me up in ",
+    ` and answers your questions. I am asleep for now: wake me up in `,
     settings("electric-sheep"),
-    " (opt-in, 18+ because of the AI provider's safeguards, see the ",
-    { link: "Privacy Policy", href: Routes.PrivacyPolicyPage() },
+    ` (${AGE}, see the `,
+    { link: "Privacy policy", href: Routes.PrivacyPolicyPage() },
     ").",
+  ],
+  [
+    "Psst: I can do more than tips. Wake me up in ",
+    settings("electric-sheep"),
+    ` and a box to type in appears in my bubble, on every page: ask me where something is in your journal (${AGE}).`,
+  ],
+  [
+    "Psst: ask me which symbols",
+    glyph("tags"),
+    " a dream is missing, or what your Mondays have in common. I am asleep for now: wake me up in ",
+    settings("electric-sheep"),
+    ` (${AGE}).`,
+  ],
+  [
+    "Psst: under the wool I am an AI, a dream copilot, not an oracle. I sleep until you switch me on in ",
+    settings("electric-sheep"),
+    ` (${AGE}).`,
   ],
 ]
 

@@ -28,7 +28,7 @@ describe("search", () => {
   async function resultCount(query: string): Promise<number> {
     await page.goto(`${BASE}/search${query}`, { waitUntil: "networkidle2" })
     await sleep(2500)
-    const match = (await bodyText(page)).match(/(\d+) results/)
+    const match = (await bodyText(page)).match(/(\d+) results?\b/)
     if (!match) throw new Error(`No result count found for ${query}`)
     return Number(match[1])
   }
@@ -144,7 +144,7 @@ describe("the range on Search", () => {
   async function results(query: string): Promise<number> {
     await page.goto(`${BASE}/search${query}`, { waitUntil: "networkidle2" })
     await sleep(2500)
-    const match = (await bodyText(page)).match(/(\d+) results/)
+    const match = (await bodyText(page)).match(/(\d+) results?\b/)
     if (!match) throw new Error(`No result count found for ${query}`)
     return Number(match[1])
   }
@@ -257,7 +257,7 @@ describe("the range on Search", () => {
     const param = (name: string) => new URL(page.url()).searchParams.get(name)
     const count = async (wanted: number) => {
       await page.waitForFunction(
-        (wanted) => new RegExp(`(^|\\D)${wanted} results`).test(document.body.innerText),
+        (wanted) => new RegExp(`(^|\\D)${wanted} results?\\b`).test(document.body.innerText),
         { timeout: 30_000 },
         wanted
       )
@@ -402,7 +402,7 @@ describe("the range on Search", () => {
     await page.waitForFunction(() => window.location.pathname === "/search", { timeout: 30_000 })
     expect(page.url()).toContain("range=day")
     await sleep(2500)
-    expect(Number((await bodyText(page)).match(/(\d+) results/)![1])).toBe(today)
+    expect(Number((await bodyText(page)).match(/(\d+) results?\b/)![1])).toBe(today)
     // Search with no range at all still tells Stats "all", or Stats would use the one it remembers
     await results("")
     await clickButton("view stats")
@@ -414,6 +414,6 @@ describe("the range on Search", () => {
     await page.waitForFunction(() => window.location.pathname === "/search", { timeout: 30_000 })
     expect(page.url()).toContain("range=all")
     await sleep(2500)
-    expect(Number((await bodyText(page)).match(/(\d+) results/)![1])).toBe(all)
+    expect(Number((await bodyText(page)).match(/(\d+) results?\b/)![1])).toBe(all)
   })
 })

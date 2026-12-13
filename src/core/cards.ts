@@ -4,9 +4,10 @@
 // page and this list name different cards.
 //
 // A slug is an address: once released it does not change, whatever happens to the card's title.
-// `about` is one sentence on what the card answers. It is all the electric sheep knows about the
-// card when it points someone at it, so it says what is there and no more; it changes in the same
-// commit as the card's text.
+// `about` is one sentence on what the card answers: the electric sheep's index of the cards, so it
+// says what is there and no more; it changes in the same commit as the card's text. Of the FAQ,
+// the Privacy Policy and the Terms of Service the sheep has the whole text too, read from the
+// page itself (src/electricSheep/siteText.ts); of Settings, the line it says under each card.
 //
 // Blog posts are not listed: their cards on the blog index are linked by the post's own slug.
 
@@ -58,12 +59,12 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "who-can-read-my-dreams",
     "Who can read my dreams?",
-    "Who can read your dreams: only you, with the electric sheep as the one opt-in exception, and what asking for an interpretation and a typed message send to its AI."
+    "Who can read your dreams: only you; the electric sheep is the one opt-in exception, sending anything in the journal to its AI when asked, never the email or username."
   ),
   faq(
     "who-can-see-my-symbols",
     "Can someone see the symbols I created?",
-    "That nobody else sees the symbols you create."
+    "That nobody else sees the symbols you create; with the electric sheep switched on they can be sent to its AI with the journal when it is asked something."
   ),
   faq(
     "public-stats",
@@ -93,12 +94,12 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "patterns",
     "How do i analyze my dream patterns?",
-    "How to analyse dream patterns: the Stats page, and advanced charting in Settings for charts that follow your filters."
+    "How to analyse dream patterns: the Stats page, advanced charting in Settings for charts that follow your filters, and asking the electric sheep what recurs."
   ),
   faq(
     "electric-sheep",
     "What is the electric sheep?",
-    "The electric sheep: a dream copilot, an opt-in AI that interprets a dream or symbol and answers what is typed, the journal sent along; why 18 or older (its AI provider's safeguards); nothing stored."
+    "The electric sheep: an opt-in AI dream copilot that interprets dreams and symbols and answers questions, the journal sent when asked; why 18 or older (its AI provider's safeguards); nothing stored."
   ),
   faq(
     "export",
@@ -194,7 +195,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   terms("contact", "10. Contact", "Where to send questions about the terms."),
 
   settings("user", "Account", "Your email and username, and deleting your account."),
-  settings("change-password", "Change Password", "Changing your password."),
+  settings("change-password", "Change password", "Changing your password."),
   settings(
     "symbols",
     "Predefined symbols",

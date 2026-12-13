@@ -6,6 +6,7 @@ import { useLinkedCard } from "src/core/hooks/useLinkedCard"
 import { TipSheep, useTour } from "src/electricSheep/components/TipSheep"
 import type { SheepGap } from "src/electricSheep/components/sheepLayout"
 import { cardSheep } from "src/electricSheep/sheepPlacement"
+import { usePageView } from "src/electricSheep/pageView"
 import classnames from "src/utils/classnames"
 
 export interface LinkedCardProps {
@@ -58,6 +59,10 @@ export function LinkedCard({
     tour: tour !== null,
     line: rests?.first !== undefined && rests.first !== null,
   })
+  // What a typed message says of where the sheep stands (pageView.ts): the slug of this card
+  // while the sheep is under it, and whether a link brought it. The page's own text, nothing of
+  // the journal: the server knows the card's words already.
+  usePageView("site", brought || resting ? { site: { id, linked: brought } } : null)
   return (
     <Fragment>
       <Card

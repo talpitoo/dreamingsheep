@@ -129,7 +129,11 @@ export const LINK_TARGET_JSON_SCHEMA: object = {
         mood: listOf({ type: "integer", enum: [1, 2, 3, 4, 5] }),
         recall: listOf(strings(Object.values(RecallTime))),
         type: listOf(strings(Object.values(DreamType))),
-        symbols: listOf({ type: "string", description: "a symbol's name" }),
+        symbols: {
+          ...listOf({ type: "string", description: "a symbol's name" }),
+          description:
+            "names of their symbols; several find the dreams that carry any of them, not only those that carry all",
+        },
         range: strings(RANGES),
         from: { type: "string", format: "date" },
         to: { type: "string", format: "date" },
@@ -209,8 +213,8 @@ export const PAGE_LABELS: Record<LinkPage, string> = {
   settings: "Settings",
   faq: "FAQ",
   blog: "Blog",
-  "privacy-policy": "Privacy Policy",
-  "terms-of-service": "Terms of Service",
+  "privacy-policy": "Privacy policy",
+  "terms-of-service": "Terms of service",
 }
 const CARD_ROUTES: Record<CardPage, (query: { id: string }) => RouteUrlObject> = {
   faq: Routes.FaqPage,

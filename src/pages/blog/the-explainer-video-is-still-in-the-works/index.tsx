@@ -11,16 +11,20 @@ import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { Routes } from "src/routes"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import Link from "next/link"
 
-const ArticlePageTheExplainerVideoIsStillInTheWorks: BlitzPage<{ related: Blog[] }> = ({
-  related,
-}) => {
+const ArticlePageTheExplainerVideoIsStillInTheWorks: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -122,8 +126,8 @@ ArticlePageTheExplainerVideoIsStillInTheWorks.getLayout = (page) => (
   <Layout
     title="The explainer video is still in the works"
     description="The landing page promised an explainer video for years. What actually sat in that commented-out iframe was Faye Wong singing Dreams — a cover of a cover of a cover."
-    ogCoverImage={blogFayeWongDreams.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogFayeWongDreams}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -132,7 +136,10 @@ ArticlePageTheExplainerVideoIsStillInTheWorks.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("the-explainer-video-is-still-in-the-works") },
+  props: {
+    related: getRelatedBlogs("the-explainer-video-is-still-in-the-works"),
+    article: getArticle("the-explainer-video-is-still-in-the-works"),
+  },
 })
 
 export default ArticlePageTheExplainerVideoIsStillInTheWorks

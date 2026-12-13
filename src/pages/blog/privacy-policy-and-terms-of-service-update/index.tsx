@@ -10,17 +10,21 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import sheepPrivacy from "public/assets/sheep-privacy.png"
 import Link from "next/link"
 
-const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{ related: Blog[] }> = ({
-  related,
-}) => {
+const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -58,7 +62,7 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{ related: Blog
 
             <Card className="bg-mui-secondary-light mb-4">
               <CardHeader
-                title="Privacy Policy and Terms of Service update"
+                title="Privacy policy and Terms of service update"
                 className="pb-0"
                 component="h1"
               />
@@ -79,8 +83,8 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{ related: Blog
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   We&apos;ve updated our{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link> and added{" "}
-                  <Link href={Routes.TermsOfServicePage()}>Terms of Service</Link> to be more
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link> and added{" "}
+                  <Link href={Routes.TermsOfServicePage()}>Terms of service</Link> to be more
                   transparent about how <em>dreamingsheep</em> handles your data.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
@@ -113,8 +117,8 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{ related: Blog
                   bwahaha!
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  Read the full <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link> and{" "}
-                  <Link href={Routes.TermsOfServicePage()}>Terms of Service</Link>, and as always —
+                  Read the full <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link> and{" "}
+                  <Link href={Routes.TermsOfServicePage()}>Terms of service</Link>, and as always —
                   sweet dreams!
                 </Typography>
                 <Typography variant="body1">Meh!</Typography>
@@ -132,10 +136,10 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{ related: Blog
 ArticlePagePrivacyPolicyAndTermsOfServiceUpdate.authenticate = false
 ArticlePagePrivacyPolicyAndTermsOfServiceUpdate.getLayout = (page) => (
   <Layout
-    title="Privacy Policy and Terms of Service update"
-    description="We updated the Privacy Policy and added Terms of Service — nothing changed about what dreamingsheep collects, it's just properly documented."
-    ogCoverImage={sheepPrivacy.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    title="Privacy policy and Terms of service update"
+    description="We updated the Privacy policy and added Terms of service — nothing changed about what dreamingsheep collects, it's just properly documented."
+    ogCoverImage={sheepPrivacy}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -144,7 +148,10 @@ ArticlePagePrivacyPolicyAndTermsOfServiceUpdate.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("privacy-policy-and-terms-of-service-update") },
+  props: {
+    related: getRelatedBlogs("privacy-policy-and-terms-of-service-update"),
+    article: getArticle("privacy-policy-and-terms-of-service-update"),
+  },
 })
 
 export default ArticlePagePrivacyPolicyAndTermsOfServiceUpdate

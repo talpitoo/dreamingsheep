@@ -25,13 +25,18 @@ import { SheepSays } from "src/electricSheep/components/SheepSays"
 import { SheepCaption } from "src/electricSheep/components/SheepBubble"
 import { LANDING_SHEEP_SIGNATURE } from "src/electricSheep/copy"
 
+// what a search result says under the home page's title (a draft, 2026-12-13: without one of
+// its own, Google made one out of the page and ended it on the login form's "Email. Email.")
+const HOME_DESCRIPTION =
+  "Log your dreams, tag them with symbols and find the patterns in charts. A free and private online dream journal: no ads, no social feed, works offline too."
+
 // structured data for search engines — kept to plain facts, no review/rating fluff
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: "dreamingsheep",
   url: "https://dreamingsheep.net/",
-  description: "dreamingsheep, an online journal for your dreams and beyond",
+  description: HOME_DESCRIPTION,
   applicationCategory: "LifestyleApplication",
   operatingSystem: "Web",
   offers: {
@@ -188,9 +193,10 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
                 )}
                 {lastMonthDreamsCount > 0 && (
                   <>
-                    Last month we&apos;ve collected <strong>{lastMonthDreamsCount}</strong> dreams,
-                    from which <strong>{lastMonthLucidCount}</strong> were lucid. The top 3 themes
-                    were{" "}
+                    Last month we&apos;ve collected <strong>{lastMonthDreamsCount}</strong>{" "}
+                    {lastMonthDreamsCount === 1 ? "dream" : "dreams"}, from which{" "}
+                    <strong>{lastMonthLucidCount === 0 ? "none" : lastMonthLucidCount}</strong>{" "}
+                    {lastMonthLucidCount === 1 ? "was" : "were"} lucid. The top 3 themes were{" "}
                     <strong>
                       {topSymbols[0]?.name !== undefined && topSymbols[0]?.name !== ""
                         ? topSymbols[0]?.name
@@ -227,8 +233,11 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
 // Nothing is left to hide: getServerSideProps redirects logged-in users away, so this
 // page only ever renders its anonymous state, identically on server and client.
 Home.getLayout = (page) => (
-  <Layout childrenContainerClassName="py-6">
-    {/* title="dreamingsheep" */}
+  <Layout
+    title="An online dream journal"
+    description={HOME_DESCRIPTION}
+    childrenContainerClassName="py-6"
+  >
     {page}
   </Layout>
 )

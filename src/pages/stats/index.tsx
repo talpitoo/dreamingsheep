@@ -314,6 +314,10 @@ const StatsPage: BlitzPage = () => {
 }
 
 StatsPage.authenticate = true
-StatsPage.getLayout = (page) => <Layout title="Stats">{page}</Layout>
+StatsPage.getLayout = (page) => (
+  <Layout title="Stats" noindex>
+    {page}
+  </Layout>
+)
 
 export default StatsPage

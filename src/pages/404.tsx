@@ -17,11 +17,8 @@ const Page404: BlitzPage = () => {
 
   return (
     <Fragment>
-      {/* <Head>
-        <title>{`${statusCode}: ${title} | dreamingsheep`}</title>
-      </Head>
-      NOTE: it seem the <ErrorComponent below handles the <title> automatically
-      */}
+      {/* the tab's title is the Layout's ("Page not found | dreamingsheep", getLayout below);
+          the page itself says "404" and "page not found", without the site's name */}
 
       <Container>
         <Grid container>
@@ -50,7 +47,7 @@ const Page404: BlitzPage = () => {
         <Grid container>
           <Grid item md={2} className="grid-spacer-md-2" />
           <Grid item xs={12} md={8}>
-            <ErrorComponent statusCode={statusCode} title={`${title} | dreamingsheep`} />
+            <ErrorComponent statusCode={statusCode} title={title} />
           </Grid>
         </Grid>
       </Container>
@@ -59,6 +56,6 @@ const Page404: BlitzPage = () => {
 }
 
 Page404.authenticate = false
-Page404.getLayout = (page) => <Layout>{page}</Layout>
+Page404.getLayout = (page) => <Layout title="Page not found">{page}</Layout>
 
 export default Page404

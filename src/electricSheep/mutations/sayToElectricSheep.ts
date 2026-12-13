@@ -1,3 +1,5 @@
+import { readFileSync } from "fs"
+import path from "path"
 import db from "db"
 import { dreamWhere } from "src/core/clientFilter"
 import { resolver } from "src/core/resolver"
@@ -11,9 +13,13 @@ import {
   buildChatPrompt,
   chatSystemPrompt,
   dreamCount,
+  lookCloser,
+  zenQuestion,
   parseAnswer,
   parseSayInput,
   placeholderAnswer,
+  whereLine,
+  type SiteWords,
 } from "src/electricSheep/chatPrompt"
 import { assertElectricSheepOn } from "src/electricSheep/consent"
 import { consult } from "src/electricSheep/consult"
@@ -22,21 +28,55 @@ import { linkBounds, resolveLinks } from "src/electricSheep/links"
 import { findMentions } from "src/electricSheep/mentions"
 import { PLACEHOLDER_MODEL } from "src/electricSheep/provider"
 import { sheepSight, type SheepSight } from "src/electricSheep/sheepSight"
+import { linkedCardTexts, postBody } from "src/electricSheep/siteText"
 import { getBlogs } from "src/pages/api/blog/get-blogs"
 
-// The blog's posts, read from disk like the blog's own pages do. They change with a deploy only,
-// so production reads them once; a failure is "no posts to point at", never an error.
-let posts: { slug: string; title: string }[] | null = null
-function blogPosts(): { slug: string; title: string }[] {
-  if (posts && process.env.NODE_ENV === "production") return posts
+// The site's own words (maintainer, 2026-12-12: "keep all the faq cards, privacy, terms, blog
+// always in memory"): the text of every card of the FAQ, the Privacy Policy and the Terms of
+// Service, and the blog's posts whole, read from the pages' own source as the blog index reads its
+// posts (siteText.ts). They change with a deploy only, so production reads them once. What cannot
+// be read is left out, never an error: a card is then known by its line of the registry, a post
+// by its title, and no post at all when the blog cannot be listed.
+const CARD_SOURCES = [
+  ["faq", "src/pages/faq/index.tsx"],
+  ["privacy-policy", "src/pages/privacy-policy/index.tsx"],
+  ["terms-of-service", "src/pages/terms-of-service/index.tsx"],
+] as const
+const readSource = (file: string): string | null => {
+  try {
+    return readFileSync(path.join(process.cwd(), file), "utf8")
+  } catch {
+    return null
+  }
+}
+let site: SiteWords | null = null
+function siteWords(): SiteWords {
+  if (site && process.env.NODE_ENV === "production") return site
+  const cards = new Map<string, string>()
+  for (const [page, file] of CARD_SOURCES) {
+    const source = readSource(file)
+    if (source === null) continue
+    for (const [id, text] of linkedCardTexts(source)) if (text) cards.set(`${page}/${id}`, text)
+  }
+  let posts: SiteWords["posts"] = []
   try {
     posts = getBlogs()
       .filter((blog) => typeof blog.title === "string" && blog.href)
-      .map((blog) => ({ slug: blog.href, title: blog.title }))
+      .map((blog) => {
+        const source = readSource(`src/pages/blog/${blog.href}/index.tsx`)
+        const text = source === null ? null : postBody(source)
+        return {
+          slug: blog.href,
+          title: blog.title,
+          ...(typeof blog.date === "string" && { date: blog.date }),
+          ...(text && { text }),
+        }
+      })
   } catch {
     posts = []
   }
-  return posts
+  site = { cards, posts }
+  return site
 }
 
 // How many of the caller's own dreams a Search or Stats link finds, as the end of its label:
@@ -86,14 +126,17 @@ export default resolver.pipe(
     // Read by `consult`, once the day's reservation is made: at the limit nothing is read, and
     // neither is it for a demo account's canned answer (`seen.sight` stays null).
     const seen: { sight: SheepSight | null } = { sight: null }
-    const blog = blogPosts()
+    const words = siteWords()
+    // a question about patterns is answered at a higher effort, with a closer look asked for and
+    // the room to think it through
+    const closer = lookCloser(said.text)
     const answer = await consult(
       { userId, role: who.role },
       async () => {
         const sight = await sheepSight(userId, said)
         seen.sight = sight
         return {
-          system: chatSystemPrompt(blog),
+          system: chatSystemPrompt(words),
           user: buildChatPrompt({
             text: said.text,
             history: said.history,
@@ -102,11 +145,20 @@ export default resolver.pipe(
             journal: sight.journal,
             view: sight.view,
             card: sight.card,
+            where: whereLine(said.page, said.view, words),
+            lookCloser: closer,
+            zen: zenQuestion(said.text),
+            cardRests: said.about === null,
           }),
         }
       },
       {},
-      { budget: "message", effort: "low", schema: ANSWER_JSON_SCHEMA }
+      {
+        budget: "message",
+        effort: closer ? "medium" : "low",
+        long: closer,
+        schema: ANSWER_JSON_SCHEMA,
+      }
     )
     if (!answer.ok) return answer
 
@@ -122,7 +174,7 @@ export default resolver.pipe(
     // the advanced Stats page follows a link's filters.
     const world = {
       symbols: sight?.symbols ?? [],
-      posts: blog,
+      posts: words.posts,
       advancedCharting: sight?.advancedCharting ?? false,
     }
     const links: ChatLink[] = await Promise.all(

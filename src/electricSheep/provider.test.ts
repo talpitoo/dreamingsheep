@@ -122,6 +122,22 @@ it("an effort alone changes the effort alone", async () => {
   await askElectricSheep(PROMPT, { fetch, env: KEY }, { effort: "low" })
   expect(JSON.parse(fetch.mock.calls[0][1].body).output_config).toEqual({ effort: "low" })
 })
+// round 3 of the persona run (Z1.6, "Compare August with November."): a closer look's notes,
+// dream by dream, ran the thinking past 4000 tokens in 18 to 20 s, one try in two
+it("a long ask has room to think it through: more tokens and more time", async () => {
+  const timeout = vi.spyOn(AbortSignal, "timeout")
+  const fetch = fakeFetch(200, {
+    stop_reason: "end_turn",
+    content: [{ type: "text", text: "baa" }],
+  })
+  await askElectricSheep(PROMPT, { fetch, env: KEY }, { effort: "medium", long: true })
+  expect(JSON.parse(fetch.mock.calls[0][1].body).max_tokens).toBe(8000)
+  expect(timeout).toHaveBeenLastCalledWith(45_000)
+  await askElectricSheep(PROMPT, { fetch, env: KEY }, { effort: "medium" })
+  expect(JSON.parse(fetch.mock.calls[1][1].body).max_tokens).toBe(4000)
+  expect(timeout).toHaveBeenLastCalledWith(30_000)
+  timeout.mockRestore()
+})
 it("ELECTRIC_SHEEP_MODEL replaces the model and is what gets recorded", async () => {
   const fetch = fakeFetch(200, {
     stop_reason: "end_turn",

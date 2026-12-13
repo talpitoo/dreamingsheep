@@ -340,7 +340,7 @@ const SymbolCard = (props: SymbolCardProps) => {
         message={
           <>
             Are you sure you want to delete <strong>{symbol.name}</strong>? It will remove the
-            symbol from it&apos;s related dreams too
+            symbol from its related dreams too.
           </>
         }
         onCancel={() => setDeleteDialogVisibility(false)}

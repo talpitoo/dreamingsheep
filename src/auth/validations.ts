@@ -1,6 +1,9 @@
 import { z } from "zod"
 
-const password = z.string().min(10).max(100)
+const password = z
+  .string()
+  .min(10, "The password needs at least 10 characters")
+  .max(100, "The password can have 100 characters at most")
 
 // export const Signup = z.object({
 //   email: z.string().email(),
@@ -41,11 +44,11 @@ export const ChangePassword = z
     passwordConfirmation: z.string(),
   })
   .refine((data) => data.currentPassword !== data.password, {
-    message: "new password can't be same with current password",
+    message: "The new password can't be the same as the current one",
     path: ["password"],
   })
   .refine((data) => data.password === data.passwordConfirmation, {
-    message: "passwords don't match",
+    message: "Passwords don't match",
     path: ["passwordConfirmation"],
   })
 

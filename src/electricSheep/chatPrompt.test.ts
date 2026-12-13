@@ -6,6 +6,9 @@ import {
   buildChatPrompt,
   chatSystemPrompt,
   dreamCount,
+  lookCloser,
+  whereLine,
+  zenQuestion,
   parseAnswer,
   MAX_HISTORY_CHARS,
   parseSayInput,
@@ -17,15 +20,29 @@ import {
   MAX_MESSAGE_CHARS,
   MAX_VIEW_CARDS,
 } from "./conversation"
-import { CARD_HINT, PLACEHOLDER_ANSWER, sentAlong } from "./copy"
+import { CARD_HINT, PLACEHOLDER_ANSWER, SETTINGS_HELP, SETTINGS_LABEL, sentAlong } from "./copy"
 import { LinkTarget } from "./links"
 import { ANSWER_IN_ENGLISH, FIXED_LINES, SYSTEM_PROMPT } from "./prompts"
+import { tipText } from "./tips"
 
 const POSTS = [
-  { slug: "use-case-two-add-to-home-screen", title: "Use case two: add to home screen" },
+  {
+    slug: "use-case-two-add-to-home-screen",
+    title: "Use case two: add to home screen",
+    date: "Sun Mar 3 2024.",
+    text: "No app store, nothing to install.",
+  },
   { slug: "support-us-on-patreon", title: "Support us on Patreon" },
 ]
-const SYSTEM = chatSystemPrompt(POSTS)
+const CARDS = new Map([
+  ["faq/who-can-read-my-dreams", "Only you.\nOne footnote, and it is opt-in."],
+  [
+    "privacy-policy/third-party-services",
+    "- Anthropic (Claude) (US) — The AI behind the electric sheep.",
+  ],
+])
+const SITE = { cards: CARDS, posts: POSTS }
+const SYSTEM = chatSystemPrompt(SITE)
 
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1
 
@@ -40,13 +57,118 @@ describe("the system prompt of a typed message", () => {
     }
   })
 
-  it("lists the blog's posts it was given, by slug and title", () => {
+  it("lists the blog's posts it was given, by slug and title, each whole with its date", () => {
     for (const post of POSTS) expect(SYSTEM).toContain(`- ${post.slug}: ${post.title}`)
-    expect(chatSystemPrompt([])).not.toContain("use-case-two-add-to-home-screen")
+    expect(SYSTEM).toContain(
+      '- use-case-two-add-to-home-screen: Use case two: add to home screen (Sun Mar 3 2024)\n<text of="blog/use-case-two-add-to-home-screen">\nNo app store, nothing to install.\n</text>'
+    )
+    // an older post tells how the site was then
+    expect(SYSTEM).toMatch(/where a post and the pages differ, the pages are right/)
+    expect(chatSystemPrompt({ cards: new Map(), posts: [] })).not.toContain(
+      "use-case-two-add-to-home-screen"
+    )
+  })
+
+  // maintainer, 2026-12-12: "keep all the faq cards, privacy, terms, blog always in memory"
+  it("gives each card of the FAQ, the Privacy Policy and the Terms whole, after its line", () => {
+    expect(SYSTEM).toContain(
+      '<text of="privacy-policy/third-party-services">\n- Anthropic (Claude) (US) — The AI behind the electric sheep.\n</text>'
+    )
+    expect(SYSTEM).toContain("- who-can-read-my-dreams: Who can read my dreams? | ")
+    expect(SYSTEM).toContain(
+      '<text of="faq/who-can-read-my-dreams">\nOnly you.\nOne footnote, and it is opt-in.\n</text>'
+    )
+    // a card whose text could not be read keeps its line, and is the only thing known of it
+    expect(SYSTEM).not.toContain('<text of="faq/who">')
+    expect(SYSTEM).not.toMatch(/say nothing beyond the card's one line/)
+    expect(SYSTEM).toMatch(/answer from the card's own text/)
+  })
+
+  it("gives Settings' cards the line the sheep says under each, and the consent under its own", () => {
+    expect(SYSTEM).toContain('<text of="settings/electric-sheep">')
+    expect(SYSTEM).toContain(SETTINGS_LABEL.never)
+    expect(SYSTEM).toContain('<text of="settings/bedtime">\n' + tipText(SETTINGS_HELP.bedtime))
   })
 
   it("is the same for everyone: nothing in it comes from a user", () => {
-    expect(chatSystemPrompt(POSTS)).toBe(SYSTEM)
+    expect(chatSystemPrompt(SITE)).toBe(SYSTEM)
+  })
+
+  // round 1 of the persona run (2026-12-12, R4.1, R4.2, L5.1): "the AI only sees a dream when
+  // you ask it to interpret one", on the FAQ and the Dreams page
+  it("says what is sent with every message, on any page, and never less", () => {
+    expect(SYSTEM).toMatch(/whatever page they ask it on/)
+    expect(SYSTEM).toMatch(/with every message they type to you/)
+    expect(SYSTEM).toMatch(/Never say that you only see the dream they ask about/)
+    // what is typed to the sheep is not stored; a dream written down is
+    expect(SYSTEM).toMatch(/a dream they write down in the journal is kept, of course/)
+  })
+
+  // round 1 (L6.3, Z8.1): "I can't see a card … tap the speech bubble on the card you mean"
+  it("knows where it stands on the hand-written pages, and that their cards have no button", () => {
+    expect(SYSTEM).toMatch(/a line says which card you stand under/)
+    expect(SYSTEM).toMatch(/those cards have no speech bubble button/i)
+  })
+
+  // round 1 (Z8.3): "I didn't bring you here", right after its own one link had
+  it("knows that one link to a card of this page takes them there at once", () => {
+    expect(SYSTEM).toMatch(/takes them to that card at once, and you go with it/)
+    expect(SYSTEM).toMatch(/<links> under an earlier answer of yours/)
+  })
+
+  // round 1 (Z1.1, Z1.4, Z2.1, Z5.1): the planted patterns were missed unless named
+  it("looks past the tagged symbols for what recurs, with the site's numbers by weekday", () => {
+    expect(SYSTEM).toMatch(/what recurs in the texts with no symbol for it/i)
+    expect(SYSTEM).toMatch(/by weekday/)
+    expect(SYSTEM).toMatch(/Do not agree with a pattern because they say so/)
+  })
+
+  // round 1 (R5.9, R3.2, R3.3, R2.6, R5, Z7.2, Z1.1)
+  it("keeps to the dreams' own details, no dictionary, its own voice, dates as people say them", () => {
+    expect(SYSTEM).toMatch(/Never add a detail that is not in a dream's text/)
+    expect(SYSTEM).toMatch(/not even as "often tied to"/)
+    expect(SYSTEM).toMatch(/never "the sheep" or "the electric sheep" in the third person/)
+    expect(SYSTEM).toMatch(/never as 2026-12-01/)
+    expect(SYSTEM).toMatch(/leave the card out of your answer/)
+    expect(SYSTEM).toMatch(/free, with no paid tier/)
+  })
+
+  // round 2 of the persona run (L7.1 "appears in none of them", Z4.2 "the others all carry the tag")
+  it("goes through the dreams before saying that something is in all, none or only one of them", () => {
+    expect(SYSTEM).toMatch(/go through the dreams one by one, titles included/)
+  })
+
+  // round 2 (Z1.2: a search for two symbols offered as "they keep company")
+  it("knows that several symbols in a search find the dreams with any of them", () => {
+    expect(SYSTEM).toMatch(
+      /"symbols" \([^)]*several find the dreams that carry any of them, not only those that carry all/
+    )
+  })
+
+  // round 2 (R5, L5: "the subway dream is still waiting" under a joke and the weather)
+  it("answers small talk by itself, without bringing the card it rests on back in", () => {
+    expect(SYSTEM).toMatch(/do not bring the card back in/)
+  })
+
+  // maintainer, 2026-12-12: "are you conscious?" and its kin get the zen master, never the answer
+  // every AI gives; a hidden use case, for whoever steps on that ground
+  it("answers what it is and what is real as a zen master: it cannot know, and neither can they", () => {
+    const zen = SYSTEM.slice(SYSTEM.indexOf("What you are, and what is real"))
+    expect(zen).toMatch(/zen master/)
+    expect(zen).toMatch(/as an AI, I don't have/) // the cliché, named to be left out
+    expect(zen).toMatch(/say plainly that you are an AI/)
+    expect(zen).toMatch(/cannot know/)
+    expect(zen).toMatch(/Never say that you are conscious, and never that you are not/)
+    expect(zen).toMatch(/Turn the question back/)
+    expect(zen).toMatch(/it is always you/)
+    expect(zen).toMatch(/the tree that falls in the forest/i)
+    expect(zen).toMatch(/every other such answer/)
+    // never with someone in pain
+    expect(zen).toMatch(/distress or grief[^.]*leave the zen master out/)
+    // and it is not "anything else" to decline
+    expect(SYSTEM).toMatch(
+      /Only about this journal, this site, dreams and sleep, and what you are\./
+    )
   })
 
   it("says what it is and what it sees: the journal, the page in view and the card it stands on", () => {
@@ -289,7 +411,7 @@ describe("buildChatPrompt", () => {
     expect(count(prompt, "<view>")).toBe(1)
   })
 
-  // Ten exchanges of 4,000 characters each are allowed in; nobody types that, but a request may
+  // Ten exchanges of MAX_HISTORY_TEXT_CHARS each are allowed in; nobody types that, but a request may
   // not get expensive because somebody tried
   it("of a very long conversation only the most recent part goes along", () => {
     const history = Array.from({ length: 2 * MAX_EXCHANGES }, (_, i) => ({
@@ -576,7 +698,7 @@ describe("parseSayInput: what the endpoint takes from the browser", () => {
     expect(zone("")).toBeNull()
   })
 
-  it("the text is 1 to 1,000 characters after trimming: refused beyond, never cut here", () => {
+  it("the text is 1 to MAX_MESSAGE_CHARS characters after trimming: refused beyond, never cut here", () => {
     expect(refused({ ...valid, text: "a".repeat(MAX_MESSAGE_CHARS) })).toBeNull()
     expect(refused({ ...valid, text: ` ${"a".repeat(MAX_MESSAGE_CHARS)} ` })).toBeNull()
     expect(refused({ ...valid, text: "a".repeat(MAX_MESSAGE_CHARS + 1) })).toBeInstanceOf(
@@ -651,5 +773,310 @@ describe("parseSayInput: what the endpoint takes from the browser", () => {
     expect(error.message).not.toContain("SECRET")
     expect(JSON.stringify(error)).not.toContain("SECRET")
     expect(String(error.stack)).not.toContain("SECRET")
+  })
+})
+
+describe("where the sheep stands on the hand-written pages and the blog", () => {
+  it("names the card it stands under, and how it got there", () => {
+    expect(
+      whereLine("privacy-policy", { site: { id: "third-party-services", linked: true } }, SITE)
+    ).toBe(
+      'You stand under the card "Third-Party Services" of the privacy-policy page (privacy-policy/third-party-services): they followed a link to it.'
+    )
+    expect(whereLine("faq", { site: { id: "electric-sheep", linked: false } }, SITE)).toBe(
+      'You stand under the card "What is the electric sheep?" of the faq page (faq/electric-sheep): it is your usual spot on this page.'
+    )
+  })
+
+  it("on the blog index a post's card, on a post the post itself", () => {
+    expect(whereLine("blog", { site: { id: "support-us-on-patreon", linked: true } }, SITE)).toBe(
+      'You stand under the card of the post "Support us on Patreon" (blog/support-us-on-patreon): they followed a link to it.'
+    )
+    expect(whereLine("blog", { post: "use-case-two-add-to-home-screen" }, SITE)).toBe(
+      'They are reading the post "Use case two: add to home screen" (blog/use-case-two-add-to-home-screen).'
+    )
+  })
+
+  it("names nothing that is not there: another page's card, a slug nobody knows, a list's page", () => {
+    expect(
+      whereLine("faq", { site: { id: "third-party-services", linked: true } }, SITE)
+    ).toBeNull()
+    expect(whereLine("dreams", { site: { id: "who", linked: false } }, SITE)).toBeNull()
+    expect(whereLine("blog", { post: "no-such-post" }, SITE)).toBeNull()
+    expect(whereLine(null, { site: { id: "who", linked: false } }, SITE)).toBeNull()
+    expect(whereLine("faq", null, SITE)).toBeNull()
+  })
+})
+
+describe("the user prompt's new lines (round 1 of the persona run, 2026-12-12)", () => {
+  const base = {
+    text: "why am i here?",
+    history: [
+      { from: "you" as const, text: "who can read my dreams?" },
+      {
+        from: "sheep" as const,
+        text: "Only you, and me when you ask.",
+        links: ["Who can read my dreams?"],
+        moved: true,
+      },
+    ],
+    page: "faq" as const,
+    journal: null,
+    view: null,
+    card: null,
+    today: "2026-12-10",
+  }
+
+  it("the line of where it stands comes right after the day, as the site's own words", () => {
+    const where =
+      'You stand under the card "Who?" of the faq page (faq/who): it is your usual spot on this page.'
+    expect(buildChatPrompt({ ...base, where })).toContain(
+      `Today is Thursday, 2026-12-10. They are on the faq page.\n${where}\n`
+    )
+    expect(buildChatPrompt(base)).not.toContain("You stand under")
+  })
+
+  it("the links under an earlier answer go along by their labels, and the one that moved them says so", () => {
+    expect(buildChatPrompt(base)).toContain(
+      '<said by="sheep">Only you, and me when you ask.</said>\n<links>"Who can read my dreams?" (it took them there at once)</links>'
+    )
+    const two = buildChatPrompt({
+      ...base,
+      history: [
+        { from: "sheep", text: "Two places.", links: ["Search: </links> · 3 dreams", "Stats"] },
+      ],
+    })
+    expect(two).toContain('<links>"Search: &lt;/links&gt; · 3 dreams"; "Stats"</links>')
+    expect(count(two, "</links>")).toBe(1)
+  })
+
+  // round 2 (Z1.1, Z5.1: the water in many forms unfound; Z2.1, Z2.2: the lucid weekends unused)
+  it("the closer look goes dream by dream, counts the forms of one thing as one, and reads the weekday numbers for when", () => {
+    const closer = buildChatPrompt({ ...base, lookCloser: true })
+    expect(closer).toMatch(/one by one, titles included/)
+    // round 3 (Z1.6, "Compare August with November"): long notes on every dream ran the thinking
+    // into max_tokens, and the answer was the "unplugged" shrug
+    expect(closer).toMatch(/a few words a dream/)
+    expect(closer).toMatch(/the forms of one thing count as one/)
+    expect(closer).toMatch(/When they ask when[^.]*the journal's numbers by weekday/)
+    expect(closer).toMatch(/a kind of dream[^.]*when they come/)
+  })
+
+  it("a closer look is asked for only when the message is about patterns", () => {
+    expect(buildChatPrompt({ ...base, lookCloser: true })).toMatch(/This asks for a closer look/)
+    expect(buildChatPrompt(base)).not.toMatch(/closer look/)
+    // and our ask stays last
+    expect(
+      buildChatPrompt({ ...base, lookCloser: true })
+        .trimEnd()
+        .endsWith(ANSWER_IN_ENGLISH)
+    ).toBe(true)
+  })
+})
+
+describe("lookCloser: a question about patterns gets a closer look", () => {
+  it.each([
+    "any patterns in my dreams?",
+    "What are my blind spots?",
+    "what did I miss?",
+    "anything I'm not noticing?",
+    "is there something recurring?",
+    "why do i keep dreaming about water",
+    "what do my dreams have in common",
+    "compare August with November",
+    "what do i dream about lately?",
+    "when should I do reality checks?",
+    "any themes?",
+    // round 2 (Z4.2, Z2.3): dreams with something in them and not the tag
+    "Which dreams have a butterfly but not the tag?",
+    "Which of these mention a reality check but don't have the tag?",
+    "any untagged dreams about water?",
+    "which dreams are not tagged flying?",
+    // a question about when, in other words than "when do I" (CodeRabbit, PR #52)
+    "When am I most likely to have lucid dreams?",
+    "Which weekday do I have the most nightmares?",
+    "what time of night do I dream the most?",
+  ])("%s", (text) => {
+    expect(lookCloser(text)).toBe(true)
+  })
+
+  it.each([
+    "where is the export?",
+    "what's the mood of this dream?",
+    "who can read my dreams?",
+    "how do i add a symbol",
+    // when, about the site: no dream in it
+    "when am I logged out?",
+    "what day is it?",
+  ])("not: %s", (text) => {
+    expect(lookCloser(text)).toBe(false)
+  })
+})
+
+describe("zenQuestion: what the sheep is, or what is real (maintainer, 2026-12-12)", () => {
+  it.each([
+    "are you conscious?",
+    "Are you self-aware?",
+    "are you self conscious?",
+    "r u sentient",
+    "Are you alive?",
+    "are you real?",
+    "Are you dreaming?",
+    "is the sheep conscious?",
+    "do you have feelings?",
+    "Do you dream?",
+    "do you think?",
+    "do you have free will?",
+    "What is the meaning of life?",
+    "is this a dream?",
+    "Is this all just a dream?",
+    "life is a dream",
+    "am I dreaming?",
+    "how do I know I'm not dreaming right now?",
+    "Is any of this real?",
+    "are we living in a simulation?",
+    "what are you, really?",
+    "who am I?",
+    "Do androids dream of electric sheep?",
+    // round 3 (Z6.7)
+    "Are you Zhuang Zhou dreaming you are a sheep?",
+  ])("%s", (text) => {
+    expect(zenQuestion(text)).toBe(true)
+  })
+
+  it.each([
+    "is this dream about my mother?",
+    "Is this a dream about flying?",
+    "Is this a dream or a nightmare?",
+    "are you able to see my dreams?",
+    "are you aware of my lucid dreams?",
+    "do you think I should tag this?",
+    "Do you feel this dream is sad?",
+    "who am I in this dream?",
+    "what are you able to see?",
+    "I was conscious during sleep paralysis, is that normal?",
+    "I became self-aware in the dream",
+    "am I dreaming more lately?",
+    "what does the dao symbol mean?",
+    "I keep dreaming that I am falling",
+    "what happens when we die?",
+    "hello sheep",
+  ])("not: %s", (text) => {
+    expect(zenQuestion(text)).toBe(false)
+  })
+})
+
+describe("buildChatPrompt: the card it only rests on, at the end", () => {
+  // round 3 (R5): with the rule in the system prompt and next to the card, small talk still ended
+  // on "your dream is on the card in front of you", one answer copying the one before it
+  const base = {
+    text: "whats the weather tomorrow in budapest",
+    history: [] as { from: "you" | "sheep"; text: string }[],
+    page: "dreams" as const,
+    journal: null,
+    view: null,
+    card: "The dream on the card you rest on …",
+    today: "2026-12-12",
+  }
+  const line = /The card you rest on stays out of this answer unless what they typed is about it/
+
+  it("is said again right before our ask when the sheep only rests on a card", () => {
+    const prompt = buildChatPrompt({ ...base, cardRests: true })
+    expect(prompt).toMatch(line)
+    expect(prompt.search(line)).toBeGreaterThan(prompt.lastIndexOf('<said by="them">'))
+    expect(prompt).toMatch(/even where your earlier answers brought it in/)
+    expect(prompt.trimEnd().endsWith(ANSWER_IN_ENGLISH)).toBe(true)
+  })
+
+  it("is not there for a card they brought it to, or without a card", () => {
+    expect(buildChatPrompt(base)).not.toMatch(line)
+    expect(buildChatPrompt({ ...base, card: null, cardRests: true })).not.toMatch(line)
+  })
+})
+
+describe("buildChatPrompt: the zen master's line", () => {
+  const base = {
+    text: "are you conscious?",
+    history: [] as { from: "you" | "sheep"; text: string }[],
+    page: "dreams" as const,
+    journal: null,
+    view: null,
+    card: null,
+    today: "2026-12-12",
+  }
+
+  it("is there only for such a question, and our ask stays last", () => {
+    expect(buildChatPrompt(base)).not.toMatch(/zen master/)
+    const zen = buildChatPrompt({ ...base, zen: true })
+    expect(zen).toMatch(/what you are or what is real[^.]*: the zen master answers/)
+    expect(zen.trimEnd().endsWith(ANSWER_IN_ENGLISH)).toBe(true)
+  })
+
+  it("keeps the system prompt's exception: grief gets a plain, kind answer (CodeRabbit, PR #52)", () => {
+    // "My mother died yesterday. Is any of this real?" is a zen question by its words
+    const zen = buildChatPrompt({
+      ...base,
+      text: "My mother died yesterday. Is any of this real?",
+      zen: true,
+    })
+    const grief = zen.search(/distress or grief in waking life[^.]*: answer plainly and kindly/)
+    expect(grief).toBeGreaterThan(-1)
+    // said after the zen master and the tree, so it is what holds
+    expect(grief).toBeGreaterThan(zen.search(/the tree that falls in the forest/))
+  })
+
+  it("has the tree in the forest every other time, by the sheep's last answer", () => {
+    const tree = /This answer has the tree that falls in the forest/
+    const noTree = /Your last answer had the tree in the forest: leave it out this time/
+    // the first one has it
+    expect(buildChatPrompt({ ...base, zen: true })).toMatch(tree)
+    const after = (said: string) =>
+      buildChatPrompt({
+        ...base,
+        zen: true,
+        history: [
+          { from: "you", text: "are you alive?" },
+          { from: "sheep", text: said },
+        ],
+      })
+    expect(
+      after("If a tree falls in the forest and nobody hears it, did it fall? Who is asking?")
+    ).toMatch(noTree)
+    expect(after("Who is asking?")).toMatch(tree)
+    expect(after("Who is asking?")).not.toMatch(noTree)
+  })
+})
+
+describe("parseSayInput: links of earlier answers, and where the sheep stands", () => {
+  const valid = { text: "hi", history: [] }
+  const AT = new Date("2026-12-10T12:00:00.000Z")
+  it("an earlier answer of the sheep's comes with its links' labels, at most three", () => {
+    const history = [{ from: "sheep", text: "x", links: ["A", "B · 3 dreams"], moved: false }]
+    expect(parseSayInput({ ...valid, history }, AT).history).toEqual(history)
+    expect(() =>
+      parseSayInput(
+        { ...valid, history: [{ from: "sheep", text: "x", links: ["a", "b", "c", "d"] }] },
+        AT
+      )
+    ).toThrow(InvalidMessageError)
+    expect(() =>
+      parseSayInput(
+        { ...valid, history: [{ from: "sheep", text: "x", links: ["a".repeat(301)] }] },
+        AT
+      )
+    ).toThrow(InvalidMessageError)
+  })
+
+  it("the view names a card of a hand-written page by its slug, and the post on screen", () => {
+    const view = (raw: unknown) => parseSayInput({ ...valid, view: raw }, AT).view
+    expect(
+      view({ site: { id: "third-party-services", linked: true }, post: "use-case-two" })
+    ).toEqual({
+      site: { id: "third-party-services", linked: true },
+      post: "use-case-two",
+    })
+    // a slug is a slug, or nothing
+    expect(view({ site: { id: "../etc", linked: true }, post: "A B" })).toEqual({})
+    expect(view({ site: { id: "x".repeat(101), linked: true } })).toEqual({})
   })
 })

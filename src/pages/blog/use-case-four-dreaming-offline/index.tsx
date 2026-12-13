@@ -10,16 +10,22 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogOffline from "public/assets/screenshot-use-case-four-dreaming-offline.png"
 import Link from "next/link"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 
-const ArticlePageUseCaseFourDreamingOffline: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageUseCaseFourDreamingOffline: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -131,8 +137,8 @@ ArticlePageUseCaseFourDreamingOffline.getLayout = (page) => (
   <Layout
     title="Use case four: Dreaming offline"
     description="dreamingsheep now works offline: open the journal without a signal, write the dream down, and it quietly syncs the next time you are connected."
-    ogCoverImage={blogOffline.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogOffline}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -141,7 +147,10 @@ ArticlePageUseCaseFourDreamingOffline.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("use-case-four-dreaming-offline") },
+  props: {
+    related: getRelatedBlogs("use-case-four-dreaming-offline"),
+    article: getArticle("use-case-four-dreaming-offline"),
+  },
 })
 
 export default ArticlePageUseCaseFourDreamingOffline

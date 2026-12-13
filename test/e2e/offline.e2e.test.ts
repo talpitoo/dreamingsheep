@@ -297,7 +297,7 @@ describe("offline dreams: the outbox round trip", () => {
       await page.goto(`${BASE}/search?q=${encodeURIComponent(title)}`, {
         waitUntil: "networkidle2",
       })
-      await waitForText(page, "results")
+      await waitForText(page, "result")
       if ((await bodyText(page)).includes(title)) {
         await clickTrashInCard(page, title)
         await confirmDeletionDialog(page)

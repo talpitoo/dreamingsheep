@@ -20,7 +20,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
   return (
     <Fragment>
       <Head>
-        <title>Privacy Policy | dreamingsheep</title>
+        <title>Privacy policy | dreamingsheep</title>
       </Head>
       <Container>
         <Suspense
@@ -56,7 +56,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             <PageTitle image={titlePrivacyPolicy} text="Privacy policy" width={195} height={55} />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 11 December 2026, <strong> Data Controller:</strong>{" "}
+              <strong>Last updated:</strong> 13 December 2026, <strong> Data Controller:</strong>{" "}
               Tóth Tamás, Serbia
             </Alert>
 
@@ -230,42 +230,44 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       </strong>
                       &#32;in the sheep&apos;s bubble sends that one dream, or that one symbol of
                       your own. Sent for a dream: its title and text as you wrote it (text beyond
-                      8,000 characters is cut off), date and time of day, type, recall, mood, the
+                      8,192 characters is cut off), date and time of day, type, recall, mood, the
                       names of its symbols with how many of your dreams carry each, and the total
                       number of dreams in your journal. Sent for a symbol: its name, your note on
                       it, how many dreams it is on, and for the most recent of those dreams, as many
-                      as fit into 120,000 characters (200 dreams at most): date, title, mood, the
-                      names of their other symbols and the text (cut off beyond 8,000 characters, as
+                      as fit into 121,393 characters (202 dreams at most): date, title, mood, the
+                      names of their other symbols and the text (cut off beyond 8,192 characters, as
                       for a dream of its own). <strong>Typing a message</strong> to it sends what
-                      you typed (up to 1,000 characters), the conversation so far (the last twenty
-                      things said in it: your messages, its answers and any interpretation it gave
-                      in that chat, each cut off beyond 4,000 characters, 24,000 in all), the name
-                      of the page you are on and the date where you are. With every message three
-                      more things go along, so that it can answer about your journal.{" "}
-                      <strong>Your journal</strong>: its numbers (how many dreams it holds, the
-                      first and the last day, how many of each type, mood, recall and time of day,
-                      how many favorites, how many in each month), whether advanced charting and
-                      bedtime tracking are switched on, your symbols (the ones you made and the
-                      built-in ones you switched on: name, how many dreams each is on, and your note
-                      on the ones you made, cut off beyond 300 characters; as many symbols as fit
-                      into 12,000 characters), and your most recent dreams, as many as fit into
-                      60,000 characters (200 dreams at most): date, time of day, title, type,
-                      recall, mood, favorite, the names of their symbols and the text (cut off
-                      beyond 8,000 characters). <strong>What the page shows</strong>: on Dreams the
-                      day you are on with its dreams; on Search your filters and search words, how
-                      many dreams they find and the dreams on screen; on Symbols the names of the
-                      symbols on screen; on Stats the range and the filters, the numbers the charts
-                      are drawn from, and the symbols of the symbols chart with how many dreams each
-                      is on (the dreams on screen are sent like the ones above, as many as fit into
-                      20,000 characters). <strong>The card the sheep stands on</strong>: a dream as
-                      &quot;interpret this dream&quot; sends it; of a symbol its name, the note on
-                      it (for a built-in symbol the site&apos;s own text) and how many dreams it is
-                      on, without those dreams. Never sent: your email, username, password or any
-                      account identifier, your bedtimes and wake-up times, and your pictures. Your
-                      time zone is used on our server to put each dream on its day, and is not sent.
-                      None of it is stored on our server or written to its logs: the conversation is
-                      kept in your browser tab only (see Cookies). Anthropic may not use it to train
-                      its models (its{" "}
+                      you typed (up to 1,024 characters), the conversation so far (the last twenty
+                      things said in it: your messages, its answers with the labels of the links
+                      under them, and any interpretation it gave in that chat, each cut off beyond
+                      4,096 characters, 24,576 in all), the name of the page you are on and the date
+                      where you are. With every message three more things go along, so that it can
+                      answer about your journal. <strong>Your journal</strong>: its numbers (how
+                      many dreams it holds, the first and the last day, how many of each type, mood,
+                      recall and time of day, how many favorites, how many in each month, and on
+                      each weekday with its moods and types), whether advanced charting and bedtime
+                      tracking are switched on, your symbols (the ones you made and the built-in
+                      ones you switched on: name, how many dreams each is on, and your note on the
+                      ones you made, cut off beyond 314 characters; as many symbols as fit into
+                      12,345 characters), and your most recent dreams, as many as fit into 61,803
+                      characters (202 dreams at most): date, time of day, title, type, recall, mood,
+                      favorite, the names of their symbols and the text (cut off beyond 8,192
+                      characters). <strong>What the page shows</strong>: on Dreams the day you are
+                      on with its dreams; on Search your filters and search words, how many dreams
+                      they find and the dreams on screen; on Symbols the names of the symbols on
+                      screen; on the FAQ, this Privacy policy, the Terms of service, Settings and
+                      the blog, which card or post the sheep stands on; on Stats the range and the
+                      filters, the numbers the charts are drawn from, and the symbols of the symbols
+                      chart with how many dreams each is on (the dreams on screen are sent like the
+                      ones above, as many as fit into 20,202 characters).{" "}
+                      <strong>The card the sheep stands on</strong>: a dream as &quot;interpret this
+                      dream&quot; sends it; of a symbol its name, the note on it (for a built-in
+                      symbol the site&apos;s own text) and how many dreams it is on, without those
+                      dreams. Never sent: your email, username, password or any account identifier,
+                      your bedtimes and wake-up times, and your pictures. Your time zone is used on
+                      our server to put each dream on its day, and is not sent. None of it is stored
+                      on our server or written to its logs: the conversation is kept in your browser
+                      tab only (see Cookies). Anthropic may not use it to train its models (its{" "}
                       <Link href="https://www.anthropic.com/legal/commercial-terms">
                         Commercial Terms
                       </Link>
@@ -432,11 +434,11 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 </Typography>
 
                 <Typography variant="h6" component="h3">
-                  Terms of Service
+                  Terms of service
                 </Typography>
                 <Typography variant="body1" className="mb-6">
                   By signing up, you have already sold your soul to <em>dreamingsheep</em>. The
-                  Terms of Service just makes it official. Don&apos;t worry — we accept returns
+                  Terms of service just makes it official. Don&apos;t worry — we accept returns
                   within 90 dream-days, no receipt needed.
                 </Typography>
 

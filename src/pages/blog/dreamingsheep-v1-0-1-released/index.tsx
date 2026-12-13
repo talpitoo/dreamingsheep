@@ -10,15 +10,21 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogDna from "public/assets/blog-dna.gif"
 import Link from "next/link"
 
-const ArticlePageDreamingsheepV101Released: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageDreamingsheepV101Released: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -136,8 +142,8 @@ ArticlePageDreamingsheepV101Released.getLayout = (page) => (
   <Layout
     title="dreamingsheep v1.0.1 released"
     description="dreamingsheep v1.0.1 is live: the dream journal's DNS — ahem, DNA — has officially come to life on the production server."
-    ogCoverImage={blogDna.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogDna}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -146,7 +152,10 @@ ArticlePageDreamingsheepV101Released.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("dreamingsheep-v1-0-1-released") },
+  props: {
+    related: getRelatedBlogs("dreamingsheep-v1-0-1-released"),
+    article: getArticle("dreamingsheep-v1-0-1-released"),
+  },
 })
 
 export default ArticlePageDreamingsheepV101Released

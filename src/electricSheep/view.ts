@@ -9,7 +9,7 @@ import { MAX_SYMBOL_NAME_CHARS, clip, type DayOf } from "./prompts"
 // caller's own rows, read again by the server (sheepSight.ts).
 
 // for the texts of the dreams on screen that are not in the journal block already
-export const VIEW_DREAMS_BUDGET_CHARS = 20_000
+export const VIEW_DREAMS_BUDGET_CHARS = 20_202
 // a chart of a long stretch is not listed day by day: its months are in the numbers
 const MAX_DAYS_LISTED = 62
 // of the bubble chart

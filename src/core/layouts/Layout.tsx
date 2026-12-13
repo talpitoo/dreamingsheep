@@ -12,46 +12,51 @@ import ogCoverImageDefault from "public/assets/cover1200x630.jpg"
 // import faviconPng96 from "public/assets/cover96x96.png"
 // import faviconPng32 from "public/assets/cover32x32.png"
 import faviconApple from "public/assets/apple-icon.png"
+import type { StaticImageData } from "next/image"
+import { ogImage, SITE } from "src/core/seo"
 
 type LayoutProps = {
   title?: string
   description?: string
-  ogCoverImage?: string
-  ogCoverImageSecondary?: string
+  // an imported picture (its real size is told) or the address of one (told without a size)
+  ogCoverImage?: string | StaticImageData
+  ogCoverImageSecondary?: string | StaticImageData
+  // a page that has no business in search results: the private ones, the account helpers
+  noindex?: boolean
   children: ReactNode
   childrenContainerClassName?: string
 }
 
-const DOMAIN = "https://dreamingsheep.net"
 const DESCRIPTION = "dreamingsheep, an online journal for your dreams and beyond"
-
-// social scrapers (Facebook, LinkedIn, WhatsApp, ...) silently drop relative og:image URLs
-const absoluteUrl = (path: string) => (path.startsWith("http") ? path : `${DOMAIN}${path}`)
 
 const Layout = ({
   title,
   description,
   ogCoverImage,
   ogCoverImageSecondary,
+  noindex,
   children,
   childrenContainerClassName,
 }: LayoutProps) => {
   const router = useRouter()
-  const ogImage = absoluteUrl(ogCoverImage ? ogCoverImage : ogCoverImageDefault.src)
+  const ogImages = [ogImage(ogCoverImage ?? ogCoverImageDefault)]
+  if (ogCoverImageSecondary) ogImages.push(ogImage(ogCoverImageSecondary))
   const pageTitle = title ? `${title} | dreamingsheep` : "dreamingsheep"
   const pageDescription = description || DESCRIPTION
   // bare domain + query-less path: one canonical per page, no ?utm_/?page= duplicates,
   // and it reasserts the non-www preference on every page
-  const canonicalUrl = `${DOMAIN}${(router.asPath ?? "/").split("?")[0]?.split("#")[0]}`
+  const canonicalUrl = `${SITE}${(router.asPath ?? "/").split("?")[0]?.split("#")[0]}`
 
   return (
     <Fragment>
       <Head>
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
+        {noindex && <meta name="robots" content="noindex" />}
         <link rel="canonical" href={canonicalUrl} />
         <meta property="og:site_name" content="dreamingsheep" />
-        <meta property="og:type" content="website" />
+        {/* keyed: a blog post says "article" instead (src/core/components/ArticleHead.tsx) */}
+        <meta property="og:type" content="website" key="og:type" />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
         <meta property="og:url" content={canonicalUrl} />
@@ -67,16 +72,15 @@ const Layout = ({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
 
-        <meta property="og:image" content={ogImage} />
-        <meta property="twitter:image" content={ogImage} />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        {ogCoverImageSecondary && (
-          <>
-            <meta property="og:image" content={absoluteUrl(ogCoverImageSecondary)} />
-            <meta property="twitter:image" content={absoluteUrl(ogCoverImageSecondary)} />
-          </>
-        )}
+        {/* each picture's size right after it, where it is known; X's card takes the first */}
+        <meta name="twitter:image" content={ogImages[0]!.url} />
+        {ogImages.map((image) => (
+          <Fragment key={image.url}>
+            <meta property="og:image" content={image.url} />
+            {image.width && <meta property="og:image:width" content={String(image.width)} />}
+            {image.height && <meta property="og:image:height" content={String(image.height)} />}
+          </Fragment>
+        ))}
         <noscript>
           {/* eslint-disable-next-line @next/next/no-css-tags */}
           <link rel="stylesheet" href="/styles/noscript.css" />

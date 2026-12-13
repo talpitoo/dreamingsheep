@@ -55,12 +55,14 @@ describe("public pages", () => {
   const WHY_18 =
     /18 or older[,(: ]+(because )?(its|our|the) AI provider's terms ask for extra safeguards for anyone younger/
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
-  const LAST_UPDATED = "11 December 2026"
+  // the policy's date moves whenever its text does; the Terms keep theirs
+  const POLICY_UPDATED = "13 December 2026"
+  const TERMS_UPDATED = "11 December 2026"
 
   it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
     await page.goto(`${BASE}/privacy-policy`, { waitUntil: "networkidle2" })
     const text = await bodyText(page)
-    expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
+    expect(text).toContain(`Last updated: ${POLICY_UPDATED}`)
     expect(text).toContain("your dream copilot")
     expect(text).toContain("Anthropic (Claude)")
     // when something is sent: the bubble's "interpret" link, and typing; nothing else is listed
@@ -77,7 +79,8 @@ describe("public pages", () => {
     // the consent is all or nothing, and what goes with a message is listed with its budgets
     expect(text).toContain(ALL_OR_NOTHING)
     expect(text).toContain("all or nothing")
-    expect(text).toContain("as many as fit into 60,000 characters (200 dreams at most)")
+    // the numbers themselves are policyNumbers.test.ts's
+    expect(text).toContain("your most recent dreams, as many as fit into")
     expect(text).toContain("What the page shows")
     expect(text).toContain("The card the sheep stands on")
     expect(text).not.toContain("never sent by typing alone")
@@ -96,7 +99,7 @@ describe("public pages", () => {
   it("the terms of service cover typed messages too, with a new date", async () => {
     await page.goto(`${BASE}/terms-of-service`, { waitUntil: "networkidle2" })
     const text = await bodyText(page)
-    expect(text).toContain(`Last updated: ${LAST_UPDATED}`)
+    expect(text).toContain(`Last updated: ${TERMS_UPDATED}`)
     expect(text).toContain("your dream copilot")
     expect(text).toContain(ALL_OR_NOTHING)
     expect(text).toContain(
@@ -119,24 +122,28 @@ describe("public pages", () => {
     }))
     expect(card.text).toContain("Your dream copilot, not an oracle")
     expect(card.text).toMatch(/\bAI\b/)
-    expect(card.text).toContain("and answers your questions, with links into")
+    expect(card.text).toContain("and answers your questions")
     expect(card.text).toMatch(WHY_18)
-    expect(card.text).toMatch(/[Nn]othing it says is stored/)
+    expect(card.text).toContain("Nothing of the conversation is stored on our server")
     expect(card.text).not.toContain("saved next to")
     // a public page names Settings in plain text
     expect(card.links).toEqual(["/privacy-policy", "/blog/use-case-five-dream-interpretation"])
-    // and the card on who can read your dreams names typing as well
-    const text = await bodyText(page)
-    expect(text).not.toContain("answers what you type to it")
-    expect(text).toContain(ALL_OR_NOTHING)
-    expect(text).toContain("Type to the sheep, and what you type is sent with the conversation so")
-    // what sends: the link in the sheep's bubble, and a message; the card's button is not
-    // brought into it
-    expect(text).toContain(
-      'Click "interpret this dream" or "interpret this symbol" in the sheep\'s bubble'
+    // the FAQ says it short, like the Settings label (maintainer, 2026-12-12): the whole journal
+    // when you ask the sheep something, never the email or username; which click sends what is
+    // in the Privacy Policy
+    expect(card.text).toContain(
+      "When you ask it something, anything in your dream journal can be sent to our AI provider"
     )
-    expect(text).not.toContain("only brings the sheep over")
-    expect(card.text).not.toContain("when you click its speech bubble button")
+    const text = await bodyText(page)
+    expect(text).toContain(
+      "you agree that anything in your dream journal can be sent to our AI provider when you ask the sheep something"
+    )
+    // the provider is named in the Privacy Policy only (maintainer, 2026-12-12)
+    expect(text).not.toContain("Anthropic")
+    expect(text).toContain("Never your email or username.")
+    expect(text).not.toContain("interpret this dream")
+    expect(text).not.toContain("Type to the sheep")
+    expect(text).not.toContain("speech bubble button")
   })
 
   // "Open source" is that post's title, a buzzword that stays; what it says below the title is
@@ -278,5 +285,105 @@ describe("public pages", () => {
     })
     expect(result.json?.result ?? null).toBeNull()
     expect(result.json?.error || result.status >= 401).toBeTruthy()
+  })
+})
+
+// What a crawler reads: the server's own HTML, before any script runs (no browser needed)
+describe("what search engines read", () => {
+  const html = async (path: string) => {
+    const response = await fetch(`${BASE}${path}`, { redirect: "manual" })
+    return { status: response.status, text: await response.text() }
+  }
+  // every <meta> of the page as its attributes
+  const metas = (text: string) =>
+    [...text.matchAll(/<meta\s([^>]*?)\/?>/g)].map(([, attributes]) =>
+      Object.fromEntries(
+        [...attributes!.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value])
+      )
+    )
+  const named = (text: string, key: string) =>
+    metas(text)
+      .filter((meta) => meta.name === key || meta.property === key)
+      .map((meta) => meta.content)
+  const jsonLd = (text: string) =>
+    [...text.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/g)].map(
+      ([, json]) => JSON.parse(json!)
+    )
+
+  it("the home page has a description of its own and says what the site is in its title", async () => {
+    const { text } = await html("/")
+    expect(text).toMatch(/<title[^>]*>An online dream journal \| dreamingsheep<\/title>/)
+    const [description] = named(text, "description")
+    expect(description).not.toBe("dreamingsheep, an online journal for your dreams and beyond")
+    expect(description!.length).toBeGreaterThan(70)
+    expect(description!.length).toBeLessThanOrEqual(160)
+    expect(jsonLd(text)[0]?.description).toBe(description)
+  })
+
+  it("keeps the private pages and the account helpers out of search results", async () => {
+    for (const path of [
+      "/forgot-password",
+      "/reset-password",
+      "/verify-user",
+      "/dreams",
+      "/symbols",
+      "/stats",
+      "/search",
+      "/settings",
+    ]) {
+      const { status, text } = await html(path)
+      if (status !== 200) continue // a redirect says nothing to index
+      expect(named(text, "robots"), path).toEqual(["noindex"])
+    }
+    for (const path of ["/", "/faq", "/blog", "/signup", "/privacy-policy", "/terms-of-service"]) {
+      expect(named((await html(path)).text, "robots"), path).toEqual([])
+    }
+  })
+
+  it("a post is an article, with its day and structured data", async () => {
+    const { text } = await html("/blog/use-case-four-dreaming-offline")
+    expect(named(text, "og:type")).toEqual(["article"])
+    expect(named(text, "article:published_time")).toEqual(["2026-10-09"])
+    expect(named(text, "robots")).toEqual([])
+    const [posting] = jsonLd(text)
+    expect(posting).toMatchObject({
+      "@type": "BlogPosting",
+      headline: "Use case four: Dreaming offline",
+      datePublished: "2026-10-09",
+      url: "https://dreamingsheep.net/blog/use-case-four-dreaming-offline",
+      author: { name: "dreamingsheep" },
+    })
+    expect(named((await html("/")).text, "og:type")).toEqual(["website"])
+  })
+
+  it("tells a picture's real size, and no size for a picture it only has the address of", async () => {
+    const dna = (await html("/blog/dreamingsheep-v1-0-1-released")).text
+    expect(named(dna, "og:image:width")[0]).toBe("181")
+    expect(named(dna, "og:image:height")[0]).toBe("313")
+    const home = (await html("/")).text
+    expect(named(home, "og:image:width")).toEqual(["1200"])
+    expect(named(home, "og:image:height")).toEqual(["630"])
+    // a picture on another site: its address only, and the next picture (the blog's own cover,
+    // 1200 wide) comes with its size
+    const backstory = metas((await html("/blog/backstory-the-beginnings")).text).filter((meta) =>
+      meta.property?.startsWith("og:image")
+    )
+    expect(backstory[0]?.content).toMatch(/^https:\/\/images\.pexels\.com\//)
+    expect(backstory.map((meta) => meta.property)).toEqual([
+      "og:image",
+      "og:image",
+      "og:image:width",
+      "og:image:height",
+    ])
+    // X reads its card's picture by name
+    expect(metas(home).filter((meta) => meta.name === "twitter:image")).toHaveLength(1)
+  })
+
+  it("the 404 page says page not found, once, with the site's name in its tab only", async () => {
+    const { status, text } = await html("/no-such-page-here")
+    expect(status).toBe(404)
+    expect(text).toMatch(/<title[^>]*>Page not found \| dreamingsheep<\/title>/)
+    expect(text).toContain(">page not found<")
+    expect(text).not.toContain("page not found | dreamingsheep<")
   })
 })

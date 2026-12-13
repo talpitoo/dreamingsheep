@@ -10,13 +10,20 @@ export const DEFAULT_MODEL = "claude-haiku-5-5"
 // effort "medium" (2026-12-09); an answer cut off here would be the "unplugged" shrug.
 export const MAX_TOKENS = 4000
 export const TIMEOUT_MS = 30_000
+// A long ask (a typed message that asks for a closer look, chatPrompt.ts): its notes on every
+// dream of a stretch ran the thinking past MAX_TOKENS in 18 to 20 s, one try in two (round 3 of
+// the persona run, 2026-12-12: "Compare August with November."). Twice the room, and the time
+// that takes; such an answer usually comes in 10 to 20 s.
+export const LONG_MAX_TOKENS = 8000
+export const LONG_TIMEOUT_MS = 45_000
 export const PLACEHOLDER_MODEL = "placeholder"
 
 export type SheepPrompt = { system: string; user: string }
 // What a caller may ask for beyond the prompt. `effort`: "medium" unless said otherwise.
 // `schema`: a JSON schema the answer has to follow (structured outputs); the answer still comes
-// back as text, the JSON as it was written, for the caller to parse and check.
-export type AskOptions = { effort?: "low" | "medium"; schema?: object }
+// back as text, the JSON as it was written, for the caller to parse and check. `long`: room to
+// think it through (LONG_MAX_TOKENS, LONG_TIMEOUT_MS).
+export type AskOptions = { effort?: "low" | "medium"; schema?: object; long?: boolean }
 export type ProviderAnswer =
   | { ok: true; text: string; model: string }
   | { ok: false; reason: "declined" | "unavailable" }
@@ -83,7 +90,7 @@ export async function askElectricSheep(
       },
       body: JSON.stringify({
         model,
-        max_tokens: MAX_TOKENS,
+        max_tokens: options.long ? LONG_MAX_TOKENS : MAX_TOKENS,
         system: prompt.system,
         messages: [{ role: "user", content: prompt.user }],
         // "medium" is the model's own default, said out loud: at "low" it rarely thinks before
@@ -95,7 +102,7 @@ export async function askElectricSheep(
           ...(options.schema && { format: { type: "json_schema", schema: options.schema } }),
         },
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(options.long ? LONG_TIMEOUT_MS : TIMEOUT_MS),
     })
     // the fake responses in the tests have no headers
     const request = response.headers?.get?.("request-id") ?? undefined

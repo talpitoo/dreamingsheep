@@ -162,7 +162,8 @@ export const settingsPencil = (page: Page, formId: string) =>
   page.locator(`form#${formId} button.MuiIconButton-root`)
 
 /**
- * Read or change one of the Settings checkbox cards (form ids "bedtime", "advanced-charting").
+ * Read or change one of the Settings checkbox cards (form ids "bedtime", "advanced-charting",
+ * "electric-sheep").
  * Port of test/e2e/helpers.ts setCheckboxSetting. Returns the state found *before* any change.
  */
 export async function setCheckboxSetting(page: Page, formId: string, desired?: boolean) {

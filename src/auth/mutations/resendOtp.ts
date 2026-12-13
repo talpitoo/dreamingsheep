@@ -22,7 +22,7 @@ const resendOtpQueue = async ({ email, userId, token }: ResendOtpQueueProps) => 
       },
       body: JSON.stringify({
         to: email,
-        subject: "Verification Code",
+        subject: "Verification code",
         template: "otp",
         data: {
           name: email,
