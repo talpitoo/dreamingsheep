@@ -30,6 +30,7 @@ import { currentPageView } from "src/electricSheep/pageView"
 import type { InterpretResult } from "src/electricSheep/interpretation"
 import type { Mention } from "src/electricSheep/mentions"
 import type { TipContext } from "src/electricSheep/tips"
+import { track } from "src/core/analytics"
 
 export interface Copilot {
   conversation: Conversation
@@ -141,6 +142,7 @@ export function useCopilot(tour: TipContext | null): Copilot {
       if (conversationOn(currentConversation(), pathname).pending) return
       // what was said so far stays: the interpretation is the chat's next answer
       if (!dispatch({ type: "asked", page: pathname }).pending) return // nobody is logged in
+      track({ name: "sheep_ask", kind: "interpret" })
       const { key } = about.kind === "dream" ? interpretDream : interpretSymbol
       // the card is named by its id, and that is all that is sent: the server reads the row
       wait(
@@ -160,6 +162,7 @@ export function useCopilot(tour: TipContext | null): Copilot {
       if (conversationOn(currentConversation(), pathname).pending) return false
       const next = dispatch({ type: "said", page: pathname, text })
       if (!next.pending) return false
+      track({ name: "sheep_ask", kind: "message" }) // that one was asked, never what
       // What is on screen, by name only (ids, a day, the filters of the address): the card the
       // sheep stands on, the cards in view, what Search finds and Stats draws. The server reads
       // the rows itself, along with the journal (sheepSight.ts).

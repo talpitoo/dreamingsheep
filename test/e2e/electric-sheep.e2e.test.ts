@@ -1032,13 +1032,18 @@ async function theTip(page: Page): Promise<string> {
 // the card button's own outlined speech bubble, drawn inline in a line that points at the button
 const BUTTON_ICON = 'svg[data-testid="TextsmsOutlinedIcon"]'
 
-/** The text of each element matching the selector that takes up room on the page. */
+/** The text of each element matching the selector that takes up room on the page. A bubble's
+ * chat box is not what it says (and its outline holds a hidden zero-width space, MUI's). */
 function visibleTexts(page: Page, selector: string): Promise<string[]> {
   return page.evaluate(
     (selector) =>
       [...document.querySelectorAll(selector)]
         .filter((element) => element.getBoundingClientRect().width > 0)
-        .map((element) => element.textContent ?? ""),
+        .map((element) => {
+          const words = element.cloneNode(true) as HTMLElement
+          words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+          return words.textContent ?? ""
+        }),
     selector
   )
 }
@@ -1264,10 +1269,10 @@ describe("on the dreams page (placeholder mode)", () => {
       // nothing was said: nothing to forget, and no caption of an AI's answer
       expect(await countOf(page, FORGET)).toBe(0)
       expect(await bodyText(page)).not.toContain(BUBBLE_CAPTION)
-      // there is no tip to turn: clicks pass through the sheep
+      // a click on the sheep would set the offer aside for a tip (a test of its own, below)
       expect(
         await page.$eval(STANDING, (sheep) => window.getComputedStyle(sheep).pointerEvents)
-      ).toBe("none")
+      ).toBe("auto")
       // and all of that without a word to the server
       expect(asks.count()).toBe(0)
       // FIRST is taller than the window. The click was for the sheep: its bubble is what comes
@@ -1428,7 +1433,7 @@ describe("on the dreams page (placeholder mode)", () => {
     for (const title of [FIRST, SECOND]) expect(await hasButton(page, title, CALL)).toBe(true)
   })
 
-  it("while it talks or offers the sheep is not clickable; at rest only the drawing takes a click", async () => {
+  it("while it talks the sheep is not clickable; at rest only the drawing takes a click", async () => {
     await interpret(page, FIRST)
     await waitForText(page, BUBBLE_CAPTION)
     await sleep(300)
@@ -1439,9 +1444,6 @@ describe("on the dreams page (placeholder mode)", () => {
     ).toBe("none")
     await forgetChat(page)
     await page.waitForSelector(HINT, { timeout: 30_000 })
-    expect(
-      await page.$eval(STANDING, (sheep) => window.getComputedStyle(sheep).pointerEvents)
-    ).toBe("none")
     // at rest it has its tips again
     await openDreams()
     await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
@@ -1467,6 +1469,44 @@ describe("on the dreams page (placeholder mode)", () => {
     await sleep(300)
     expect(await theTip(page)).not.toBe(before)
     expect(await sheepCardText(page)).toContain(SECOND)
+  })
+
+  it("a click while it offers brings a tip, the sheep stays; the card's button offers again", async () => {
+    await openDreams()
+    await bringSheep(page, FIRST)
+    await page.waitForSelector(HINT, { timeout: 30_000 })
+    await sleep(300)
+    await hideDevOverlay(page)
+    const asks = countAsks(page)
+    try {
+      // the offer is set aside (maintainer, 2026-12-13): the tour goes on, on the same card
+      await (await page.$(STANDING))!.click()
+      await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+      await sleep(300)
+      expect(await visibleCount(page, HINT)).toBe(0)
+      expect(await sheepCardText(page)).toContain(FIRST)
+      const first = await theTip(page)
+      await (await page.$(STANDING))!.click()
+      await sleep(300)
+      expect(await theTip(page)).not.toBe(first)
+      expect(await sheepCardText(page)).toContain(FIRST)
+      // the card's own speech bubble button brings the offer back
+      await clickInCard(page, FIRST, CALL)
+      await page.waitForSelector(HINT, { timeout: 30_000 })
+      await sleep(300)
+      expect(await visibleCount(page, TIP_BUBBLE)).toBe(0)
+      expect(await sheepCardText(page)).toContain(FIRST)
+      // and another card's offer is its own: set aside on one card, offered on the next
+      await (await page.$(STANDING))!.click()
+      await page.waitForSelector(TIP_BUBBLE, { timeout: 30_000 })
+      await bringSheep(page, SECOND)
+      await page.waitForSelector(HINT, { timeout: 30_000 })
+      expect(await sheepCardText(page)).toContain(SECOND)
+      // none of it asked anything
+      expect(asks.count()).toBe(0)
+    } finally {
+      asks.stop()
+    }
   })
 
   it("a thin dream gets a shrug in the bubble, and nothing is saved", async () => {
@@ -2199,7 +2239,11 @@ describe("the sheep says (hardcoded)", () => {
   const waitForWelcome = () =>
     page.waitForFunction(
       (bubble, welcome) =>
-        [...document.querySelectorAll(bubble)].some((said) => said.textContent === welcome),
+        [...document.querySelectorAll(bubble)].some((said) => {
+          const words = said.cloneNode(true) as HTMLElement
+          words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+          return words.textContent === welcome
+        }),
       { timeout: 30_000 },
       BUBBLE,
       welcomeText()

@@ -57,7 +57,7 @@ describe("public pages", () => {
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
   // the policy's date moves whenever its text does; the Terms keep theirs
   const POLICY_UPDATED = "13 December 2026"
-  const TERMS_UPDATED = "11 December 2026"
+  const TERMS_UPDATED = "13 December 2026"
 
   it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
     await page.goto(`${BASE}/privacy-policy`, { waitUntil: "networkidle2" })
@@ -85,7 +85,7 @@ describe("public pages", () => {
     expect(text).toContain("The card the sheep stands on")
     expect(text).not.toContain("never sent by typing alone")
     expect(text).toContain(
-      "Never sent: your email, username, password or any account identifier, your bedtimes and wake-up times, and your pictures"
+      "Never sent: your email, username, password or any account identifier, and your pictures"
     )
     // where the conversation lives, and that the server keeps none of it
     expect(text).toMatch(/not stored on our server/)
@@ -107,6 +107,7 @@ describe("public pages", () => {
     )
     expect(text).not.toContain("speech bubble button")
     expect(text).toMatch(/or type to it \(what you type, the conversation so far/)
+    expect(text).toContain("your bedtimes and wake-up times (with bedtime tracking switched on)")
     expect(text).toMatch(/interpretations and answers are written by an AI/)
     expect(text).toMatch(/typed messages per day/)
     expect(text).toMatch(WHY_18)
@@ -140,7 +141,11 @@ describe("public pages", () => {
     )
     // the provider is named in the Privacy Policy only (maintainer, 2026-12-12)
     expect(text).not.toContain("Anthropic")
-    expect(text).toContain("Never your email or username.")
+    expect(text).toContain("Never your email or username")
+    // what goes to the AI goes without a name (maintainer, 2026-12-13: blunt, funny, short)
+    expect(text).toContain("no one, plus an AI that has no idea whose dreams it is reading")
+    expect(text).toContain("The AI reads them, and has no idea whose they are.")
+    expect(card.text).toContain("so it has no idea whose journal it is reading")
     expect(text).not.toContain("interpret this dream")
     expect(text).not.toContain("Type to the sheep")
     expect(text).not.toContain("speech bubble button")
@@ -385,5 +390,32 @@ describe("what search engines read", () => {
     expect(text).toMatch(/<title[^>]*>Page not found \| dreamingsheep<\/title>/)
     expect(text).toContain(">page not found<")
     expect(text).not.toContain("page not found | dreamingsheep<")
+  })
+})
+
+describe("Google Analytics", () => {
+  let browser: Browser
+  let page: Page
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+  })
+
+  afterAll(async () => {
+    await browser.close()
+  })
+
+  it("sends nothing from a host that is not dreamingsheep.net", async () => {
+    const toGoogle: string[] = []
+    page.on("request", (request) => {
+      if (/googletagmanager\.com|google-analytics\.com/.test(request.url())) {
+        toGoogle.push(request.url())
+      }
+    })
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle2" })
+    await sleep(1500)
+    expect(toGoogle).toEqual([])
+    expect(await page.evaluate(() => "dataLayer" in window)).toBe(false)
   })
 })

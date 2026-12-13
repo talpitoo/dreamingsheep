@@ -18,6 +18,7 @@ import {
   type Tally,
 } from "./journal"
 import { buildDreamAbout, buildSymbolAbout } from "./prompts"
+import { MAX_JOURNAL_NIGHTS, clockIn } from "./nights"
 import { NAMED_SYMBOL, ownAndSwitchedOn } from "./symbolMentions"
 import { buildView, viewFilterWords, type ViewInput } from "./view"
 
@@ -221,7 +222,11 @@ async function cardOf(
 
 export async function sheepSight(userId: number, said: SayInput): Promise<SheepSight> {
   const dayOf = dayIn(said.zone)
-  const [recent, facets, symbols, settings] = await Promise.all([
+  const settingsRead = db.user.findFirst({
+    where: { id: userId },
+    select: { advancedCharting: true, trackSleepingTime: true },
+  })
+  const [recent, facets, symbols, settings, nights] = await Promise.all([
     db.dream.findMany({
       where: { userId },
       orderBy: [{ dreamAt: "desc" }, { id: "desc" }],
@@ -237,10 +242,19 @@ export async function sheepSight(userId: number, said: SayInput): Promise<SheepS
       where: ownAndSwitchedOn(userId),
       select: { ...NAMED_SYMBOL, description: true },
     }),
-    db.user.findFirst({
-      where: { id: userId },
-      select: { advancedCharting: true, trackSleepingTime: true },
-    }),
+    settingsRead,
+    // while bedtime tracking is on, and only then: their most recent days with a bedtime or a
+    // wake-up time, and one more for the hours asleep of the oldest
+    settingsRead.then((settings) =>
+      settings?.trackSleepingTime
+        ? db.sleepingTime.findMany({
+            where: { userId, OR: [{ bedtime: { not: null } }, { wakeUpTime: { not: null } }] },
+            orderBy: [{ sleepingAt: "desc" }, { id: "desc" }],
+            take: MAX_JOURNAL_NIGHTS + 1,
+            select: { sleepingAt: true, bedtime: true, wakeUpTime: true },
+          })
+        : []
+    ),
   ])
   const journal = buildJournal({
     recent,
@@ -251,6 +265,8 @@ export async function sheepSight(userId: number, said: SayInput): Promise<SheepS
       trackSleepingTime: !!settings?.trackSleepingTime,
     },
     dayOf,
+    nights,
+    clockOf: clockIn(said.zone),
   })
   const names = new Map(symbols.map((symbol) => [symbol.id, symbol.name]))
   const view = await quietly(

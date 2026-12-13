@@ -42,9 +42,9 @@ export function SheepBubble({ kind, children, footer, className }: SheepBubblePr
 
 // A footer's line (the interpretation's caption, the home page's signature): the bubble's text
 // size, in a grey dark enough to read on the bubble (about 6:1; text-gray-400 was 2:1 there)
-export function SheepCaption({ children }: { children: ReactNode }) {
+export function SheepCaption({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <Typography variant="body2" className="text-gray-600">
+    <Typography variant="body2" className={classnames("text-gray-600", className)}>
       {children}
     </Typography>
   )

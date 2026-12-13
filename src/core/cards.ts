@@ -59,12 +59,12 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "who-can-read-my-dreams",
     "Who can read my dreams?",
-    "Who can read your dreams: only you; the electric sheep is the one opt-in exception, sending anything in the journal to its AI when asked, never the email or username."
+    "Who can read your dreams: only you; the opt-in exception is the electric sheep's AI, sent anything in the journal when asked, never the email or username: it has no idea whose they are."
   ),
   faq(
     "who-can-see-my-symbols",
     "Can someone see the symbols I created?",
-    "That nobody else sees the symbols you create; with the electric sheep switched on they can be sent to its AI with the journal when it is asked something."
+    "That nobody else sees the symbols you create; with the electric sheep switched on they can be sent to its AI with the journal when asked, and it has no idea whose they are."
   ),
   faq(
     "public-stats",
@@ -99,7 +99,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "electric-sheep",
     "What is the electric sheep?",
-    "The electric sheep: an opt-in AI dream copilot that interprets dreams and symbols and answers questions, the journal sent when asked; why 18 or older (its AI provider's safeguards); nothing stored."
+    "The electric sheep: an opt-in AI dream copilot for dreams, symbols and questions; the journal sent when asked, with no idea whose it is; why 18 or older (its AI provider's safeguards); nothing stored."
   ),
   faq(
     "export",
@@ -110,7 +110,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   privacy(
     "data-we-collect",
     "Data We Collect",
-    "What is collected: your email, a password hash, an optional username and your dream journal; and that conversations with the electric sheep are not stored."
+    "What is collected: email, password hash, optional username, the dream journal, anonymous analytics (pages and a few steps, never their content); electric sheep conversations are not stored."
   ),
   privacy("why-we-collect-it", "Why We Collect It", "Why each kind of data is collected."),
   privacy(

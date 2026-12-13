@@ -55,9 +55,14 @@ function visibleCount(page: Page, selector: string): Promise<number> {
   )
 }
 
-/** What the sheep's bubble says: links by their words, the button's icon by its name. */
+/** What the sheep's bubble says: links by their words, the button's icon by its name. The chat
+ * box is not what it says (and its outline holds a hidden zero-width space, MUI's). */
 function said(page: Page, selector = TIP): Promise<string> {
-  return page.$eval(`${selector} [data-sheep-bubble]`, (bubble) => bubble.textContent ?? "")
+  return page.$eval(`${selector} [data-sheep-bubble]`, (bubble) => {
+    const words = bubble.cloneNode(true) as HTMLElement
+    words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+    return words.textContent ?? ""
+  })
 }
 
 /** A click on the sheep itself (the pose that shows), as the page's own handler gets it. */
@@ -376,12 +381,12 @@ function sheepSpot(page: Page) {
       index: cards.findIndex((card) => card.parentElement === wrapper),
       on: wrapper?.textContent ?? null,
       expanded: !!wrapper?.hasAttribute("data-card-expanded"),
-      bubbles: [...document.querySelectorAll("[data-sheep-bubble]")]
-        .filter(shows)
-        .map((bubble) => ({
-          kind: bubble.getAttribute("data-sheep-bubble"),
-          text: bubble.textContent ?? "",
-        })),
+      bubbles: [...document.querySelectorAll("[data-sheep-bubble]")].filter(shows).map((bubble) => {
+        // what it says, without the chat box (as `said` reads it)
+        const words = bubble.cloneNode(true) as HTMLElement
+        words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+        return { kind: bubble.getAttribute("data-sheep-bubble"), text: words.textContent ?? "" }
+      }),
     }
   }, STANDING)
 }
@@ -877,7 +882,12 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
         (url) => (window as any).next.router.push(url),
         `/search?q=${encodeURIComponent(words)}`
       )
-    const listSays = () => tab.$eval(LIST_TIP, (bubble) => bubble.textContent ?? "")
+    const listSays = () =>
+      tab.$eval(LIST_TIP, (bubble) => {
+        const words = bubble.cloneNode(true) as HTMLElement
+        words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+        return words.textContent ?? ""
+      })
     try {
       await tab.evaluateOnNewDocument(() => {
         Math.random = () => 0
@@ -1264,6 +1274,51 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     } finally {
       await setCheckboxSetting(page, "electric-sheep", true)
     }
+  })
+
+  // the caption under an answer is italic, and the chat box is a field like every other: the
+  // grey outline at rest, the cyan one on focus (maintainer, 2026-12-13)
+  it("the caption that an AI said it is italic; the chat field gets the cyan border on focus", async () => {
+    await open("/faq")
+    if (!(await page.evaluate(() => document.body.innerText)).includes(BUBBLE_CAPTION)) {
+      await say(page, ASKED)
+      await waitForText(page, BUBBLE_CAPTION)
+    }
+    const caption = await page.evaluate((words) => {
+      const element = [...document.querySelectorAll("[data-sheep-bubble] *")].find(
+        (candidate) => candidate.textContent === words && candidate.children.length === 0
+      )
+      return element ? window.getComputedStyle(element).fontStyle : null
+    }, BUBBLE_CAPTION)
+    expect(caption).toBe("italic")
+    const outline = () =>
+      page.$eval(FIELD, (field) => {
+        const frame = field.closest(".MuiOutlinedInput-root")
+        const line = frame?.querySelector(".MuiOutlinedInput-notchedOutline")
+        return line ? window.getComputedStyle(line).borderTopColor : null
+      })
+    // at rest: sending leaves the focus in the field
+    await page.$eval(FIELD, (field) => (field as HTMLElement).blur())
+    await sleep(300)
+    expect(await outline()).toBe("rgba(0, 0, 0, 0.23)")
+    await page.focus(FIELD)
+    await sleep(300)
+    expect(await outline()).toBe("rgb(0, 188, 212)") // cyan[500], the theme's focused field
+    // the theme hides every outline's notch (src/styles/Theme.ts), which leaves the line 5px above
+    // the field: on the bubble's grey that strip shows, so this field's line is on its own edge
+    const [fieldTop, lineTop] = await page.$eval(FIELD, (field) => {
+      const frame = field.closest(".MuiOutlinedInput-root")
+      const line = frame?.querySelector(".MuiOutlinedInput-notchedOutline")
+      return [frame?.getBoundingClientRect().top, line?.getBoundingClientRect().top]
+    })
+    expect(lineTop).toBeCloseTo(fieldTop as number, 1)
+    // the next test starts from an empty thread on this page
+    await click(page, FORGET)
+    await page.waitForFunction(
+      (caption) => !document.body.innerText.includes(caption),
+      {},
+      BUBBLE_CAPTION
+    )
   })
 
   it("a typed question is answered in the bubble, with a link that says how many dreams it finds", async () => {

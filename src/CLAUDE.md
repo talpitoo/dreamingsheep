@@ -403,12 +403,13 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   the blog whole with its date (`SiteWords`: `siteText.ts` reads the pages' own source, the endpoint
   once per process in production; a card that cannot be read is its line only), the rules, and the
   voice it shares with `prompts.ts` (`SHEEP_VOICE`, `FIXED_LINES`). The rules say what the three
-  blocks hold (`<journal>`, `<view>`, `<card>`), that all of it is a dream journal and none of it
-  happened, that a number comes from the site or not at all (it never counts dreams itself, and says
+  blocks hold (`<journal>`, `<view>`, `<card>`), that all of it is a dream journal and none of the
+  dreams happened (the bedtimes and wake-up times did), that a number comes from the site or not at all (it never counts dreams itself, and says
   how far back it looked), how to answer "which symbols is this dream missing" (the dream's text
   against their list of symbols; it cannot tag anything), that a card it only stands on is not a
   request to interpret it, that a link is for somewhere else than what is already on screen, and
-  what it is not sent (the sleep chart, bedtimes, the email, the username): that it explains how to
+  what it is not sent (the sleep chart as drawn, the email, the username; bedtimes only while
+  bedtime tracking is on): that it explains how to
   find, step by step, by the controls' labels. Since round 1 of the persona run (2026-12-12,
   `db/demo/`) they also say what is sent with every message whatever the page, that a single link to
   a card of the page takes them there at once, to look past the tagged symbols for what recurs, and
@@ -432,7 +433,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 - **The brain** (maintainer, 2026-12-10: the sheep should know the journal and "what you see and its
   properties"). `sheepSight.ts` reads it for every typed message, from the caller's own rows, and
   keeps none of it: four queries at once (the 202 most recent dreams, the facets of every dream, the
-  user's own and switched-on symbols, two Settings switches), then the page in view and the card,
+  user's own and switched-on symbols, two Settings switches; the bedtimes after the switches, and
+  only while bedtime tracking is on), then the page in view and the card,
   each read `quietly`: a read that fails is one log line
   (`[electric-sheep] sight failure part=<view|card> error=<class name>`) and the message is
   answered without that part (a database error prints the filter it was given, and `rpc-server`
@@ -443,6 +445,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,345, a note of their own cut at
   `MAX_LISTED_NOTE_CHARS` 314; what does not fit is counted, not listed; a symbol on no dream yet is
   a name in one closing line, unless it has a note of their own: then it is listed with it),
+  while bedtime tracking is on `nightLines` (`nights.ts`) lists the most recent days with a bedtime
+  or a wake-up time (`MAX_JOURNAL_NIGHTS` 89) on the user's own clock (`clockIn`, their time zone),
+  with the hours asleep paired as the sleep chart pairs them (day D−1's bedtime with day D's
+  wake-up; its fallback for rows written before night anchoring left out) and their averages,
   `dreamBlocks` prints the most recent dreams whole, newest first, until
   `JOURNAL_DREAMS_BUDGET_CHARS` (61,803) fills, `MAX_JOURNAL_DREAMS` (202) at most: the budget
   algorithm of a symbol's prompt (each dream cut at `MAX_DREAM_CHARS`, the last one cut where the
@@ -672,7 +678,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   or the spot's own line) while nothing is said; on a card the sheep was brought to, for those
   who opted in, the offer instead (`CardHint`, `CARD_HINT` in `copy.ts`: a line with the
   "interpret this dream" / "interpret this symbol" link in it, a plain line without one on a
-  built-in symbol), during which a click on the sheep does nothing; the conversation otherwise,
+  built-in symbol), which a click on the sheep sets aside for the next tip, the sheep staying on
+  that card (maintainer, 2026-12-13: back to the tips without leaving the card; `setAside` in
+  `useSheepPlacement`, cleared by the card's speech bubble button and by another card named,
+  `offerAgain`); the conversation otherwise,
   with that link alone under it until this chat holds an interpretation of the card
   (`interpretedHere`; again after a shrug) (`SheepThread`:
   every message plain text nodes, the symbols an answer names linked inside it, the links under
@@ -693,7 +702,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   `data-electric-sheep` says which. The drawing file is upright; its transparent margins
   (172/187/192/215 px of 1300, left/top/right/bottom) are what every offset and clip is computed
   from, and `DRAWING_HIT_AREA` clips the click area to the drawing. **A click on the sheep shows
-  the next tip** while a tip shows, and does nothing while it talks: it never asks (the sheep is
+  the next tip** while a tip or a card's offer shows (the offer it sets aside), and does nothing
+  while it talks: it never asks (the sheep is
   `aria-hidden`; asking is a labeled button). `sheepLayout.ts` holds the shared layout classes:
   `STANDS_ON` / `HANGS_FROM` (lift the sheep onto, or pull it up to, what is above, by the gap),
   `GAP_ABOVE` and `BUBBLE_UNDER_SHEEP`. `SheepBubble.tsx` is the look: the navbar's grey

@@ -41,6 +41,7 @@ import { usePageView } from "src/electricSheep/pageView"
 import { findCard } from "src/core/cards"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
+import { featuresSwitchedOn, track } from "src/core/analytics"
 
 const FORM_TYPES = [
   "user",
@@ -85,6 +86,12 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         // with the wording the box was clicked under: the label this tab shows
         withConsent ? { ...rest, electricSheep, electricSheepConsent: CONSENT_VERSION } : rest
       )
+      // a switch counts once it is saved on: the opt-in only with a click on its box
+      for (const feature of featuresSwitchedOn(
+        user,
+        withConsent ? { ...rest, electricSheep } : rest
+      ))
+        track({ name: "feature_on", feature })
       onSuccess?.()
       closeForm()
     } catch (error: any) {

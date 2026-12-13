@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SITE_CARDS } from "src/core/cards"
+import { MAX_JOURNAL_NIGHTS } from "./nights"
 import {
   ANSWER_JSON_SCHEMA,
   InvalidMessageError,
@@ -201,14 +202,29 @@ describe("the system prompt of a typed message", () => {
 
   // so a violent or sexual dream is read as a dream, not refused as a request (maintainer,
   // 2026-12-10: "try adjusting the prompt so that it is aware these are dreams")
-  it("knows that everything it is given is a dream journal: none of it happened", () => {
+  it("knows that everything it is given is a dream journal: none of the dreams happened", () => {
     expect(SYSTEM).toMatch(/is a dream journal/)
-    expect(SYSTEM).toMatch(/None of it happened/)
+    expect(SYSTEM).toMatch(/None of the dreams happened/)
+  })
+
+  // the one thing in the journal that did happen: when they went to bed and got up
+  it("knows that the bedtimes and wake-up times are from waking life", () => {
+    expect(SYSTEM).not.toMatch(/None of it happened/)
+    expect(SYSTEM).toMatch(/bedtimes and wake-up times are the one record of waking life/)
   })
 
   it("says what is never sent to it", () => {
-    expect(SYSTEM).toMatch(/sleep chart and their bedtimes are not sent to you/)
+    expect(SYSTEM).toMatch(/the sleep chart itself is not sent to you/)
     expect(SYSTEM).toMatch(/their email, their username/)
+    expect(SYSTEM).toContain("Never sent: their email, username or password, their pictures.")
+  })
+
+  // bedtimes reach it while bedtime tracking is on (maintainer, 2026-12-13)
+  it("knows that their bedtimes are in the journal while bedtime tracking is on", () => {
+    expect(SYSTEM).not.toMatch(/their bedtimes are not sent/)
+    expect(SYSTEM).toContain(
+      `while bedtime tracking is on, their bedtimes and wake-up times of the ${MAX_JOURNAL_NIGHTS} most recent days with one`
+    )
   })
 
   it("leaves a card it only rests on alone unless they ask about it", () => {

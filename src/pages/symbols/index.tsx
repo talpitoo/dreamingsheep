@@ -20,6 +20,7 @@ import { SymbolsList } from "src/symbols/components/SymbolsList"
 import { SymbolJumpAutocomplete } from "src/symbols/components/SymbolJumpAutocomplete"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
+import { track } from "src/core/analytics"
 
 const SymbolsPage: BlitzPage = () => {
   const router = useRouter()
@@ -115,6 +116,7 @@ const SymbolsPage: BlitzPage = () => {
                     onSubmit={async (values) => {
                       try {
                         await createSymbolMutation(values)
+                        track({ name: "symbol_add" })
                         setShowForm(false)
                         goToLastPage()
                         return { [FORM_RESET]: true }

@@ -103,7 +103,8 @@ frame has to be of the code you are comparing _against_.
 **Four things that will bite**
 
 - **Baseline mid-feature and the suite tells you nothing** — you have baked the feature into the
-  reference frame.
+  reference frame. `.husky/post-checkout` reminds you when a new branch starts from a commit newer
+  than the baselines (or there are none).
 - **Baselines are tied to this machine's Chromium.** A colleague's will not match, and bumping
   `@playwright/test` pins a different Chromium, invalidating all of them at once. Re-baseline after
   such a bump, on `main`, before doing anything else.

@@ -462,7 +462,9 @@ disagree, this section is what the code does.
   shrug (each try takes one attempt of the day's budget).
 - An interpretation shown while the sheep stands on another card does not say which card it is
   of. A label would fix that; not built.
-- A click on the sheep does nothing while the offer shows.
+- A click on the sheep does nothing while the offer shows. Changed 2026-12-13 (maintainer: back
+  to the tips without leaving the card): the click sets the offer aside for the next tip, the
+  sheep stays on the card, and the card's speech bubble button offers again.
 - "less" on a dream is offered where its text is longer than the three lines a resting card
   shows, on the card the sheep rests on too.
 - The button brings the sheep into view: the card with the bubble under it when both fit into

@@ -20,6 +20,7 @@ import React from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import sheepSymbol from "public/assets/sheep-symbols.png"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
+import { track } from "src/core/analytics"
 
 export const CreateInstantSymbolDialog = () => {
   const user = useCurrentUser()
@@ -40,6 +41,7 @@ export const CreateInstantSymbolDialog = () => {
       ...values,
       icon: "lucidicon-tag",
     })
+    track({ name: "symbol_add" })
     await queryClient.refetchQueries([AUTOCOMPLETE_SYMBOLS_QUERY_KEY])
     cb?.(symbol)
     closeDialog()

@@ -10,6 +10,7 @@ import FormControlLabel from "@mui/material/FormControlLabel"
 import Checkbox from "@mui/material/Checkbox"
 import React, { useState } from "react"
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3"
+import { track } from "src/core/analytics"
 
 type SignupFormProps = {
   onSuccess?: () => void
@@ -49,6 +50,7 @@ const SignupFormComponent = (props: SignupFormProps) => {
               }
               // console.log("Generated reCAPTCHA token:", token)
               await signupMutation({ ...values, user_name: "", recaptchaToken: token })
+              track({ name: "sign_up" })
               props.onSuccess?.()
             } catch (error: any) {
               if (error.code === "P2002" && error.meta?.target?.includes("email")) {

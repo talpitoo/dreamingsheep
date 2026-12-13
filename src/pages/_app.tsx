@@ -1,4 +1,3 @@
-import Script from "next/script"
 import Image from "next/image"
 import type { AppProps } from "next/app"
 import { useRouter } from "next/router"
@@ -27,6 +26,7 @@ import CustomErrorContainer from "src/core/components/CustomErrorContainer"
 import { AuthenticationError, AuthorizationError } from "src/core/errors"
 import { getQueryClient } from "src/core/rpc-client"
 import OfflineSupport from "src/core/offline/OfflineSupport"
+import Analytics from "src/core/components/Analytics"
 import ConversationPage from "src/electricSheep/components/ConversationPage"
 import { isBrowserOnline } from "src/core/offline/onlineStatus"
 import { readPublicDataFromCookie, useSession } from "src/auth/client"
@@ -53,25 +53,7 @@ export default function App({
 
   return (
     <>
-      <Script
-        src="https://www.googletagmanager.com/gtag/js?id=G-Q5WD5QFH1P"
-        strategy="afterInteractive"
-      />
-      <Script
-        id="google-analytics"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-          window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-
-            gtag('config', 'G-Q5WD5QFH1P', {
-              page_path: window.location.pathname,
-            });
-        `,
-        }}
-      />
+      <Analytics />
 
       <QueryClientProvider client={queryClient}>
         <LocalizationProvider dateAdapter={AdapterLuxon}>

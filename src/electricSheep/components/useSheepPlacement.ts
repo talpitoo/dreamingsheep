@@ -15,15 +15,17 @@ export interface SheepCardProps {
   // sheep and its bubble stay)
   hasSheep: boolean
   // The sheep was brought to this card: the address names it (the card's speech bubble button,
-  // its "… more" or a link). For those who opted in its bubble then offers to interpret the card,
-  // and what is typed is about it. false at rest.
+  // its "… more" or a link). For those who opted in its bubble then offers to interpret the card
+  // (what is typed is about it either way: the address says so). false at rest, and once a click
+  // on the sheep set the offer aside.
   called: boolean
   // What the sheep's bubble says while nothing is said to it and it was not brought here: a tip
   // of the tour. null on every other card, and until the first tip is picked.
   tip: Tip | null
-  // the sheep's click: the next tip, while a tip shows; nothing while it talks or offers to
-  // interpret its card (never a way to ask)
+  // the sheep's click: the next tip, while a tip shows, and while it offers to interpret its
+  // card, setting the offer aside; nothing while it talks (never a way to ask)
   onSheepClick: (() => void) | undefined
+  offerAgain: () => void // the card's speech bubble button: an offer set aside is made again
   copilot: Copilot // the tab's conversation: the same one for every card
 }
 
@@ -32,8 +34,10 @@ export interface SheepCardProps {
 // link), else at rest on the second-to-last one (sheepCard). Its card is the wide one, and its
 // bubble is always open: the page's conversation while there is one, wherever the sheep goes;
 // otherwise, on a card it was brought to, the offer to interpret it (for those who opted in);
-// otherwise a tip, and a click on the sheep shows the next tip. Offline there is no sheep, and
-// only a linked card is expanded.
+// otherwise a tip, and a click on the sheep shows the next tip. A click while it offers sets the
+// offer aside and goes on with the tips, the sheep staying on its card (maintainer, 2026-12-13:
+// back to the tips without leaving the card); the card's speech bubble button offers again.
+// Offline there is no sheep, and only a linked card is expanded.
 export function useSheepPlacement({
   cards,
   kind,
@@ -64,6 +68,12 @@ export function useSheepPlacement({
   const sheepAt = tour ? sheepCard(cards, named) : null
   // brought here, not resting: the address names the very card it stands on
   const called = sheepAt !== null && sheepAt === named
+  // the card whose offer a click on the sheep set aside; another card named, or none, has its own
+  const [setAside, setSetAside] = useState<number | null>(null)
+  useEffect(() => {
+    setSetAside(null)
+  }, [named])
+  const offering = enabled && called && setAside !== sheepAt
 
   // What a typed message takes along of this list (pageView.ts): which cards are on screen and
   // the one the sheep stands on, expanded in front of whoever types. By id only: the server
@@ -81,10 +91,18 @@ export function useSheepPlacement({
 
   return (id) => ({
     hasSheep: sheepAt === id,
-    called: called && sheepAt === id,
+    called: called && sheepAt === id && setAside !== id,
     tip: sheepAt === id ? tip : null,
-    // no tip to turn while it talks, nor while it offers to interpret the card it was brought to
-    onSheepClick: talking || (enabled && called) ? undefined : next,
+    // no tip to turn while it talks; while it offers, the offer is set aside for the next tip
+    onSheepClick: talking
+      ? undefined
+      : offering
+      ? () => {
+          setSetAside(sheepAt)
+          next()
+        }
+      : next,
+    offerAgain: () => setSetAside(null),
     copilot,
   })
 }
@@ -105,7 +123,7 @@ export interface SheepCardFold {
   wide: boolean // as wide as a card in edit mode: the address names it, or the sheep stands on it
   shown: boolean // wide, and showing everything a resting card cuts or leaves out
   more: () => void // "… more": everything, and the sheep comes over
-  call: () => void // the speech bubble button: the same, and the sheep's bubble comes into view
+  call: () => void // the speech bubble button: the same, its bubble into view, its offer again
   edit: () => void // the pencil: the sheep comes over too, and nothing scrolls
   less: () => void // "less": folds what "… more" brought, and leaves the sheep where it is
 }
@@ -124,11 +142,13 @@ export interface SheepCardFold {
 // `startOver`: the page's chat is forgotten when "… more", the speech bubble button or the
 // pencil brings the sheep here from another card (maintainer, 2026-12-11): what was said under
 // that card, an interpretation of it above all, is not about this one. Not on the card it
-// already stands on.
+// already stands on. `offerAgain`: on the card it stands on, the speech bubble button makes the
+// offer that a click on the sheep set aside (`SheepCardProps`).
 export function useSheepCardFold(
   link: LinkedCard,
   hasSheep: boolean,
-  startOver: () => void
+  startOver: () => void,
+  offerAgain: () => void
 ): SheepCardFold {
   const wide = link.linked || hasSheep
   const [folded, setFolded] = useState(false)
@@ -174,6 +194,7 @@ export function useSheepCardFold(
     },
     call: () => {
       setFolded(false)
+      offerAgain()
       if (!hasSheep) startOver()
       if (!link.linked) link.expandInPlace()
       setShowing(true)

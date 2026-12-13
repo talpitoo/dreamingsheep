@@ -80,8 +80,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       <strong>Dream journal data</strong> — Your dream entries (title, description,
-                      notes, date, mood, type, time, recall, favorite status), linked symbols, and
-                      custom symbol images you upload (stored on AWS S3)
+                      notes, date, mood, type, time, recall, favorite status), linked symbols, your
+                      bedtimes and wake-up times (with bedtime tracking switched on), and custom
+                      symbol images you upload (stored on AWS S3)
                     </li>
                     <li>
                       <strong>Electric sheep conversations</strong> — Not collected. If you switch
@@ -91,7 +92,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       (see Third-Party Services and Cookies)
                     </li>
                     <li>
-                      <strong>Usage analytics</strong> — Anonymous data via Google Analytics
+                      <strong>Usage analytics</strong> — Anonymous data via Google Analytics: which
+                      pages are visited, and a few steps counted as they happen (signing up, adding
+                      a dream or a symbol, switching a feature on, asking the electric sheep, adding
+                      the app to your home screen), never what was written or asked
                     </li>
                   </ul>
                 </Typography>
@@ -249,25 +253,27 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       tracking are switched on, your symbols (the ones you made and the built-in
                       ones you switched on: name, how many dreams each is on, and your note on the
                       ones you made, cut off beyond 314 characters; as many symbols as fit into
-                      12,345 characters), and your most recent dreams, as many as fit into 61,803
-                      characters (202 dreams at most): date, time of day, title, type, recall, mood,
-                      favorite, the names of their symbols and the text (cut off beyond 8,192
-                      characters). <strong>What the page shows</strong>: on Dreams the day you are
-                      on with its dreams; on Search your filters and search words, how many dreams
-                      they find and the dreams on screen; on Symbols the names of the symbols on
-                      screen; on the FAQ, this Privacy policy, the Terms of service, Settings and
-                      the blog, which card or post the sheep stands on; on Stats the range and the
-                      filters, the numbers the charts are drawn from, and the symbols of the symbols
-                      chart with how many dreams each is on (the dreams on screen are sent like the
-                      ones above, as many as fit into 20,202 characters).{" "}
-                      <strong>The card the sheep stands on</strong>: a dream as &quot;interpret this
-                      dream&quot; sends it; of a symbol its name, the note on it (for a built-in
-                      symbol the site&apos;s own text) and how many dreams it is on, without those
-                      dreams. Never sent: your email, username, password or any account identifier,
-                      your bedtimes and wake-up times, and your pictures. Your time zone is used on
-                      our server to put each dream on its day, and is not sent. None of it is stored
-                      on our server or written to its logs: the conversation is kept in your browser
-                      tab only (see Cookies). Anthropic may not use it to train its models (its{" "}
+                      12,345 characters), while bedtime tracking is switched on your bedtimes and
+                      wake-up times of your 89 most recent days with one (with how long you slept
+                      and their averages, counted on our server), and your most recent dreams, as
+                      many as fit into 61,803 characters (202 dreams at most): date, time of day,
+                      title, type, recall, mood, favorite, the names of their symbols and the text
+                      (cut off beyond 8,192 characters). <strong>What the page shows</strong>: on
+                      Dreams the day you are on with its dreams; on Search your filters and search
+                      words, how many dreams they find and the dreams on screen; on Symbols the
+                      names of the symbols on screen; on the FAQ, this Privacy policy, the Terms of
+                      service, Settings and the blog, which card or post the sheep stands on; on
+                      Stats the range and the filters, the numbers the charts are drawn from, and
+                      the symbols of the symbols chart with how many dreams each is on (the dreams
+                      on screen are sent like the ones above, as many as fit into 20,202
+                      characters). <strong>The card the sheep stands on</strong>: a dream as
+                      &quot;interpret this dream&quot; sends it; of a symbol its name, the note on
+                      it (for a built-in symbol the site&apos;s own text) and how many dreams it is
+                      on, without those dreams. Never sent: your email, username, password or any
+                      account identifier, and your pictures. Your time zone is used on our server to
+                      put each dream on its day, and is not sent. None of it is stored on our server
+                      or written to its logs: the conversation is kept in your browser tab only (see
+                      Cookies). Anthropic may not use it to train its models (its{" "}
                       <Link href="https://www.anthropic.com/legal/commercial-terms">
                         Commercial Terms
                       </Link>

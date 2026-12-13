@@ -131,7 +131,9 @@ const FaqPage: BlitzPage = () => {
                 <Typography variant="body1" className="mb-4">
                   One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
                   you agree that anything in your dream journal can be sent to our AI provider when
-                  you ask the sheep something. Never your email or username. The full list is in the{" "}
+                  you ask the sheep something. So: no one, plus an AI that has no idea whose dreams
+                  it is reading. Never your email or username (unless you sign your dreams with
+                  them). The full list is in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
                 <Box className="ratio ratio-16x9">
@@ -165,8 +167,9 @@ const FaqPage: BlitzPage = () => {
               />
               <CardContent>
                 <Typography variant="body1">
-                  No one. If you switch on the electric sheep, they can be sent to our AI provider
-                  with the rest of your journal when you ask it something.
+                  No one. Well, almost: if you switch on the electric sheep, they can be sent to our
+                  AI provider with the rest of your journal when you ask it something. The AI reads
+                  them, and has no idea whose they are.
                 </Typography>
               </CardContent>
             </LinkedCard>
@@ -295,12 +298,12 @@ const FaqPage: BlitzPage = () => {
                 <Typography variant="body1" className="mb-4">
                   Your dream copilot, not an oracle: an AI that interprets your dreams and symbols
                   and answers your questions. When you ask it something, anything in your dream
-                  journal can be sent to our AI provider; your email and username never are. It is
-                  off until you opt in on the Settings page, and it is for dreamers aged 18 or
-                  older: our AI provider&apos;s terms ask for extra safeguards for anyone younger.
-                  What is sent, and to whom, is in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>. Nothing of the
-                  conversation is stored on our server: it lives in your browser tab and is
+                  journal can be sent to our AI provider; your email and username never are, so it
+                  has no idea whose journal it is reading. It is off until you opt in on the
+                  Settings page, and it is for dreamers aged 18 or older: our AI provider&apos;s
+                  terms ask for extra safeguards for anyone younger. What is sent, and to whom, is
+                  in the <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>. Nothing of
+                  the conversation is stored on our server: it lives in your browser tab and is
                   forgotten when you go to another page or log out. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation

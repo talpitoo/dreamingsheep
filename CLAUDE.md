@@ -179,6 +179,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   each text cut at 4,096, 24,576 in all), the name of the page and the user's day, and with every
   message, on every page, the sheep's "brain" (maintainer, 2026-12-10; `sheepSight.ts`): the
   **journal** (its exact numbers, the two Settings switches, the user's symbols with their notes,
+  while bedtime tracking is on the bedtimes and wake-up times of the 89 most recent days with one
+  (maintainer, 2026-12-13; `nights.ts`: the hours asleep and their averages counted by our code),
   and the most recent dreams whole (one longer than 8,192 characters is cut there, and so is the one
   the budget ends in), read back from today until a budget of 61,803 characters fills, 202 at most:
   a budget, not a number of dreams or of days, so a quiet journal is read further back than a busy
@@ -191,12 +193,14 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   symbol too, with the site's own text). The browser names all of that by ids, a day, the filters of
   its address and its time zone; every id is read again under `userId`, and what is not there, or
   not the caller's, names nothing: the message is answered without it, never refused. Never sent:
-  the email, the username, any account identifier, bedtimes and the sleep chart, pictures. The time
+  the email, the username, any account identifier, the sleep chart as drawn, bedtimes while bedtime
+  tracking is off, pictures. The time
   zone is used on our server (which day a dream falls on, and where the range of a link under an
   answer begins and ends: `linkBounds`) and never goes into a prompt. The count next to a Search or
   Stats link under an answer is counted on our server after the answer. The model is told that all
-  of it is a dream journal, not waking life (the refusal risk), and that a number comes from the
-  site or not at all.
+  of it is a dream journal and none of the dreams happened (the refusal risk; the bedtimes and
+  wake-up times are the one record of waking life in it), and that a number comes from the site or
+  not at all.
 - **No address comes from the model, and no link label but for a search's own words.** It picks
   targets from a fixed list (`links.ts`: a card of the registry, a page, a search, Stats, one of
   the user's symbols, a day); our code checks each one against what exists and builds the address
@@ -262,7 +266,9 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   symbols a link to that symbol's card, with the symbol's own icon after it (the tag where it
   has none), for a typed message's answer and an interpretation alike.
 - **Clicking the sheep never asks, and neither does a card's speech bubble button**: the sheep
-  shows the next tip, and does nothing while a conversation or a card's offer is in the bubble;
+  shows the next tip, and does nothing while a conversation is in the bubble; while a card's
+  offer is, a click sets the offer aside for the next tip and the sheep stays on that card
+  (maintainer, 2026-12-13), until the card's button offers again;
   the button (and a card's "… more", and its pencil: maintainer, 2026-12-11) brings the sheep
   to its card, and "less" folds that card's text while the sheep stays. Asking is the "interpret" link in the bubble or the chat box's
   send: the only two things that send anything. Settings
@@ -298,7 +304,7 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   with its most recent dreams, as many as fit into a budget of 121,393 characters, 202 at most
   (`prompts.ts`). Those numbers, the 1,024 / ten / 4,096 / 24,576 of a typed message and the brain's
   budgets (`journal.ts`, `view.ts`: 61,803 characters of recent dreams, 202 at most; 12,345 of
-  symbols, a note cut at 314; 20,202 of dreams on screen; playful on purpose, maintainer 2026-12-12: powers of two, the golden ratio, a Fibonacci number, π) are in the Privacy Policy's wording
+  symbols, a note cut at 314; 20,202 of dreams on screen; `nights.ts`: 89 days of bedtimes; playful on purpose, maintainer 2026-12-12: powers of two, the golden ratio, a Fibonacci number, π) are in the Privacy Policy's wording
   (and only there: the Settings label and the FAQ say none of them): change them together. A typed message is a prompt of up to about 196,000
   characters now (68,000 of them the system prompt, the same for everyone), about 50,000 tokens in a
   Latin script; its order (the system prompt, the journal, the day and page, the view, the card, the
@@ -378,6 +384,18 @@ repo is bind-mounted and `npm run dev` hot-reloads. The `Dockerfile` has matchin
 Local seeded demo logins (localhost only): `zhuangzi@dreamingsheep.net` /
 `zhuangzi` (rich demo data), also `meh` and `dalecooper` users — see
 `db/utils/seedDefaultUsers.ts`.
+
+## Visual baselines: the before picture
+
+`test/visual/__snapshots__`, the visual suite's baselines (`test/visual/README.md`), is git-ignored
+and tied to this machine's Chromium: a fresh clone has none, and nothing needs backing up (they are
+re-made from `main` in about 20 minutes). They are worth their name only when taken **before the
+first change of a feature**. So at the start of a new branch, when they are older than the commit it
+starts from or missing, take them first (a production build, `npm run test:visual:update`,
+`VISUAL_SEED_DATE=2023-10-29` on the demo data) and tell the maintainer (maintainer, 2026-12-13: "in
+case i forget"). `.husky/post-checkout` (`scripts/visual-baselines-reminder.mjs`) prints the same
+reminder when a branch is created in a terminal, and never blocks. After a change, re-baseline by
+name only the shots whose diffs were read and meant.
 
 ## Deploying
 
