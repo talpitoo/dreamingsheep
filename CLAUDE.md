@@ -379,6 +379,18 @@ Local seeded demo logins (localhost only): `zhuangzi@dreamingsheep.net` /
 `zhuangzi` (rich demo data), also `meh` and `dalecooper` users — see
 `db/utils/seedDefaultUsers.ts`.
 
+## Visual baselines: the before picture
+
+`test/visual/__snapshots__`, the visual suite's baselines (`test/visual/README.md`), is git-ignored
+and tied to this machine's Chromium: a fresh clone has none, and nothing needs backing up (they are
+re-made from `main` in about 20 minutes). They are worth their name only when taken **before the
+first change of a feature**. So at the start of a new branch, when they are older than the commit it
+starts from or missing, take them first (a production build, `npm run test:visual:update`,
+`VISUAL_SEED_DATE=2023-10-29` on the demo data) and tell the maintainer (maintainer, 2026-12-13: "in
+case i forget"). `.husky/post-checkout` (`scripts/visual-baselines-reminder.mjs`) prints the same
+reminder when a branch is created in a terminal, and never blocks. After a change, re-baseline by
+name only the shots whose diffs were read and meant.
+
 ## Deploying
 
 Production = a single AWS EC2 box (Ubuntu/ARM): nginx reverse-proxies

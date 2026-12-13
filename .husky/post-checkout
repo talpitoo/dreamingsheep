@@ -1,0 +1,6 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# A reminder to take the visual baselines before a new branch changes anything; it never fails.
+[ -f scripts/visual-baselines-reminder.mjs ] || exit 0
+node scripts/visual-baselines-reminder.mjs "$@" || true
