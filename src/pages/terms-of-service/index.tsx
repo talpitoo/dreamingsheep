@@ -60,7 +60,7 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 11 December 2026
+              <strong>Last updated:</strong> 13 December 2026
             </Alert>
 
             <LinkedCard id="what-is-dreamingsheep" className="bg-mui-secondary-light mb-4">
@@ -127,8 +127,9 @@ const TermsOfServicePage: BlitzPage = () => {
                   &quot;interpret this dream&quot; or &quot;interpret this symbol&quot; in the
                   electric sheep&apos;s bubble (that entry; for a symbol, with the most recent
                   dreams tagged with it) or type to it (what you type, the conversation so far, the
-                  page in front of you, your symbols, your journal&apos;s numbers and your most
-                  recent dreams). Nothing it answers is stored on our server. See the{" "}
+                  page in front of you, your symbols, your journal&apos;s numbers, your bedtimes and
+                  wake-up times (with bedtime tracking switched on) and your most recent dreams).
+                  Nothing it answers is stored on our server. See the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
                 <Typography variant="body1">

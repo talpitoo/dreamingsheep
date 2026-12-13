@@ -57,7 +57,7 @@ describe("public pages", () => {
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
   // the policy's date moves whenever its text does; the Terms keep theirs
   const POLICY_UPDATED = "13 December 2026"
-  const TERMS_UPDATED = "11 December 2026"
+  const TERMS_UPDATED = "13 December 2026"
 
   it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
     await page.goto(`${BASE}/privacy-policy`, { waitUntil: "networkidle2" })
@@ -85,7 +85,7 @@ describe("public pages", () => {
     expect(text).toContain("The card the sheep stands on")
     expect(text).not.toContain("never sent by typing alone")
     expect(text).toContain(
-      "Never sent: your email, username, password or any account identifier, your bedtimes and wake-up times, and your pictures"
+      "Never sent: your email, username, password or any account identifier, and your pictures"
     )
     // where the conversation lives, and that the server keeps none of it
     expect(text).toMatch(/not stored on our server/)
@@ -107,6 +107,7 @@ describe("public pages", () => {
     )
     expect(text).not.toContain("speech bubble button")
     expect(text).toMatch(/or type to it \(what you type, the conversation so far/)
+    expect(text).toContain("your bedtimes and wake-up times (with bedtime tracking switched on)")
     expect(text).toMatch(/interpretations and answers are written by an AI/)
     expect(text).toMatch(/typed messages per day/)
     expect(text).toMatch(WHY_18)

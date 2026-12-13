@@ -351,6 +351,28 @@ describe("buildJournal: what the sheep knows of a journal", () => {
     ).toContain("Switched on in Settings: advanced charting yes, bedtime tracking yes.")
   })
 
+  // bedtimes reach the sheep while bedtime tracking is on (maintainer, 2026-12-13), before the
+  // dreams; switched off, not even the ones written down before
+  it("holds their bedtimes and wake-up times while bedtime tracking is on, and only then", () => {
+    const nights = [
+      {
+        sleepingAt: new Date("2026-12-12T00:00:00Z"),
+        wakeUpTime: new Date("2026-12-12T07:05:00Z"),
+        bedtime: new Date("2026-12-12T23:40:00Z"),
+      },
+    ]
+    const on = journalOf([dream()], [], {
+      settings: { advancedCharting: false, trackSleepingTime: true },
+      nights,
+      clockOf: (date: Date) => date.getUTCHours() * 60 + date.getUTCMinutes(),
+    }).text
+    expect(on).toContain("[2026-12-12] woke up 07:05 | bedtime 23:40")
+    expect(on.indexOf("[2026-12-12] woke up")).toBeLessThan(on.indexOf("<dreams>"))
+    const off = journalOf([dream()], [], { nights }).text
+    expect(off).not.toContain("woke up")
+    expect(off).not.toContain("23:40")
+  })
+
   it("nothing a dreamer wrote can close the block or open another", () => {
     const { text } = journalOf(
       [

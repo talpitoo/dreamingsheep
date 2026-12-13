@@ -9,6 +9,7 @@ import {
   MAX_JOURNAL_DREAMS,
   MAX_LISTED_NOTE_CHARS,
 } from "./journal"
+import { MAX_JOURNAL_NIGHTS } from "./nights"
 import { MAX_DREAM_CHARS, MAX_SYMBOL_DREAMS, SYMBOL_DREAMS_BUDGET_CHARS } from "./prompts"
 import { linkedCardTexts } from "./siteText"
 import { VIEW_DREAMS_BUDGET_CHARS } from "./view"
@@ -70,6 +71,10 @@ const SAID: [string, string][] = [
       MAX_JOURNAL_DREAMS
     )} dreams at most)`,
     "JOURNAL_DREAMS_BUDGET_CHARS, MAX_JOURNAL_DREAMS (journal.ts)",
+  ],
+  [
+    `your bedtimes and wake-up times of your ${n(MAX_JOURNAL_NIGHTS)} most recent days with one`,
+    "MAX_JOURNAL_NIGHTS (nights.ts)",
   ],
   [
     `the names of their symbols and the text (cut off beyond ${n(MAX_DREAM_CHARS)} characters)`,

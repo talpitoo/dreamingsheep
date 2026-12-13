@@ -408,7 +408,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   how far back it looked), how to answer "which symbols is this dream missing" (the dream's text
   against their list of symbols; it cannot tag anything), that a card it only stands on is not a
   request to interpret it, that a link is for somewhere else than what is already on screen, and
-  what it is not sent (the sleep chart, bedtimes, the email, the username): that it explains how to
+  what it is not sent (the sleep chart as drawn, the email, the username; bedtimes only while
+  bedtime tracking is on): that it explains how to
   find, step by step, by the controls' labels. Since round 1 of the persona run (2026-12-12,
   `db/demo/`) they also say what is sent with every message whatever the page, that a single link to
   a card of the page takes them there at once, to look past the tagged symbols for what recurs, and
@@ -443,6 +444,10 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   symbols most used first (`JOURNAL_SYMBOLS_BUDGET_CHARS` 12,345, a note of their own cut at
   `MAX_LISTED_NOTE_CHARS` 314; what does not fit is counted, not listed; a symbol on no dream yet is
   a name in one closing line, unless it has a note of their own: then it is listed with it),
+  while bedtime tracking is on `nightLines` (`nights.ts`) lists the most recent days with a bedtime
+  or a wake-up time (`MAX_JOURNAL_NIGHTS` 89) on the user's own clock (`clockIn`, their time zone),
+  with the hours asleep paired as the sleep chart pairs them (day D−1's bedtime with day D's
+  wake-up; its fallback for rows written before night anchoring left out) and their averages,
   `dreamBlocks` prints the most recent dreams whole, newest first, until
   `JOURNAL_DREAMS_BUDGET_CHARS` (61,803) fills, `MAX_JOURNAL_DREAMS` (202) at most: the budget
   algorithm of a symbol's prompt (each dream cut at `MAX_DREAM_CHARS`, the last one cut where the

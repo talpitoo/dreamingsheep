@@ -184,7 +184,9 @@ function statsPage(input: ViewInput): string[] | null {
   } else {
     lines.push("- no symbol is tagged on these dreams: the bubble chart is empty")
   }
-  lines.push("The sleep chart, when they have one, is not sent to you.")
+  lines.push(
+    "The sleep chart, when they have one, is not sent to you as it is drawn: their most recent bedtimes and wake-up times are in the journal while bedtime tracking is on."
+  )
   return lines
 }
 

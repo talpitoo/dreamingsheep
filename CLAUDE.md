@@ -179,6 +179,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   each text cut at 4,096, 24,576 in all), the name of the page and the user's day, and with every
   message, on every page, the sheep's "brain" (maintainer, 2026-12-10; `sheepSight.ts`): the
   **journal** (its exact numbers, the two Settings switches, the user's symbols with their notes,
+  while bedtime tracking is on the bedtimes and wake-up times of the 89 most recent days with one
+  (maintainer, 2026-12-13; `nights.ts`: the hours asleep and their averages counted by our code),
   and the most recent dreams whole (one longer than 8,192 characters is cut there, and so is the one
   the budget ends in), read back from today until a budget of 61,803 characters fills, 202 at most:
   a budget, not a number of dreams or of days, so a quiet journal is read further back than a busy
@@ -191,7 +193,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   symbol too, with the site's own text). The browser names all of that by ids, a day, the filters of
   its address and its time zone; every id is read again under `userId`, and what is not there, or
   not the caller's, names nothing: the message is answered without it, never refused. Never sent:
-  the email, the username, any account identifier, bedtimes and the sleep chart, pictures. The time
+  the email, the username, any account identifier, the sleep chart as drawn, bedtimes while bedtime
+  tracking is off, pictures. The time
   zone is used on our server (which day a dream falls on, and where the range of a link under an
   answer begins and ends: `linkBounds`) and never goes into a prompt. The count next to a Search or
   Stats link under an answer is counted on our server after the answer. The model is told that all
@@ -298,7 +301,7 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   with its most recent dreams, as many as fit into a budget of 121,393 characters, 202 at most
   (`prompts.ts`). Those numbers, the 1,024 / ten / 4,096 / 24,576 of a typed message and the brain's
   budgets (`journal.ts`, `view.ts`: 61,803 characters of recent dreams, 202 at most; 12,345 of
-  symbols, a note cut at 314; 20,202 of dreams on screen; playful on purpose, maintainer 2026-12-12: powers of two, the golden ratio, a Fibonacci number, π) are in the Privacy Policy's wording
+  symbols, a note cut at 314; 20,202 of dreams on screen; `nights.ts`: 89 days of bedtimes; playful on purpose, maintainer 2026-12-12: powers of two, the golden ratio, a Fibonacci number, π) are in the Privacy Policy's wording
   (and only there: the Settings label and the FAQ say none of them): change them together. A typed message is a prompt of up to about 196,000
   characters now (68,000 of them the system prompt, the same for everyone), about 50,000 tokens in a
   Latin script; its order (the system prompt, the journal, the day and page, the view, the card, the

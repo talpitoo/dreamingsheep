@@ -10,6 +10,7 @@ import {
   word,
   type DayOf,
 } from "./prompts"
+import { nightLines, type ClockOf, type NightRow } from "./nights"
 
 // What the electric sheep knows of a journal when it answers a typed message (maintainer,
 // 2026-12-10: "from today read back as many dreams, symbols, etc until the context buffer
@@ -354,6 +355,10 @@ export interface JournalInput {
   settings: { advancedCharting: boolean; trackSleepingTime: boolean }
   dayOf: DayOf
   dreamsBudget?: number
+  // their most recent days with a bedtime or a wake-up time, newest first (nights.ts): read only
+  // while bedtime tracking is on
+  nights?: NightRow[]
+  clockOf?: ClockOf
 }
 
 const yesNo = (on: boolean) => (on ? "yes" : "no")
@@ -389,6 +394,9 @@ export function buildJournal(input: JournalInput): {
     ...symbolLines(input.symbols, numbers.bySymbol),
     "",
   ]
+  if (input.settings.trackSleepingTime && input.nights && input.clockOf) {
+    lines.push(...nightLines(input.nights, dayOf, input.clockOf), "")
+  }
   if (sent.length === 0) {
     lines.push(
       total === 0

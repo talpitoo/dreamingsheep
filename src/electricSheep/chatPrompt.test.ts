@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SITE_CARDS } from "src/core/cards"
+import { MAX_JOURNAL_NIGHTS } from "./nights"
 import {
   ANSWER_JSON_SCHEMA,
   InvalidMessageError,
@@ -207,8 +208,17 @@ describe("the system prompt of a typed message", () => {
   })
 
   it("says what is never sent to it", () => {
-    expect(SYSTEM).toMatch(/sleep chart and their bedtimes are not sent to you/)
+    expect(SYSTEM).toMatch(/the sleep chart itself is not sent to you/)
     expect(SYSTEM).toMatch(/their email, their username/)
+    expect(SYSTEM).toContain("Never sent: their email, username or password, their pictures.")
+  })
+
+  // bedtimes reach it while bedtime tracking is on (maintainer, 2026-12-13)
+  it("knows that their bedtimes are in the journal while bedtime tracking is on", () => {
+    expect(SYSTEM).not.toMatch(/their bedtimes are not sent/)
+    expect(SYSTEM).toContain(
+      `while bedtime tracking is on, their bedtimes and wake-up times of the ${MAX_JOURNAL_NIGHTS} most recent days with one`
+    )
   })
 
   it("leaves a card it only rests on alone unless they ask about it", () => {
