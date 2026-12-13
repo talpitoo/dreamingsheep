@@ -310,7 +310,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       <strong>Google Analytics cookies</strong> — Anonymous usage statistics
-                      (optional, can be blocked with browser extensions)
+                      (optional, can be blocked with browser extensions). A feature you switch on in
+                      Settings is counted by the page that reloads after it, so until then it waits
+                      in this browser tab (sessionStorage key <code>ds.analytics.pending</code>)
                     </li>
                     <li>
                       <strong>Google reCAPTCHA cookies</strong> — Spam protection during signup

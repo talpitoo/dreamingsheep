@@ -1,6 +1,6 @@
 import Script from "next/script"
 import { useEffect, useState } from "react"
-import { analyticsAllowed, GA_MEASUREMENT_ID, track } from "src/core/analytics"
+import { analyticsAllowed, GA_MEASUREMENT_ID, sendPending, track } from "src/core/analytics"
 
 /**
  * Google Analytics, on dreamingsheep.net only (`analyticsAllowed`). Decided after mount: the server
@@ -20,9 +20,12 @@ export default function Analytics() {
   if (!allowed) return null
   return (
     <>
+      {/* loaded after the inline script below has defined gtag: the steps the page before left
+          for this one go out now (trackOnNextPage) */}
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
         strategy="afterInteractive"
+        onLoad={sendPending}
       />
       <Script
         id="google-analytics"
