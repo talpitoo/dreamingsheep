@@ -9,3 +9,38 @@ export const GA_MEASUREMENT_ID = "G-Q5WD5QFH1P"
 export function analyticsAllowed(hostname: string): boolean {
   return hostname === "dreamingsheep.net"
 }
+
+/**
+ * The steps counted in Google Analytics, and all a step may carry: its name and, for two of them,
+ * one fixed value. Never what someone wrote, never who they are (maintainer, 2026-12-13; the
+ * Privacy Policy's "Usage analytics" says so): a new step or value goes here and into that sentence.
+ */
+export type Feature = "bedtimes" | "advanced_charting" | "electric_sheep"
+export type Step =
+  | { name: "sign_up" }
+  | { name: "dream_add" }
+  | { name: "symbol_add" }
+  | { name: "feature_on"; feature: Feature }
+  | { name: "sheep_ask"; kind: "interpret" | "message" }
+  | { name: "app_install" }
+
+/** Counts a step on dreamingsheep.net; elsewhere, on the server or before GA loads, nothing. */
+export function track(step: Step): void {
+  if (typeof window === "undefined" || !analyticsAllowed(window.location.hostname)) return
+  const gtag = (window as { gtag?: (...args: unknown[]) => void }).gtag
+  if (typeof gtag !== "function") return
+  const { name, ...value } = step
+  gtag("event", name, value)
+}
+
+type Switches = { trackSleepingTime?: boolean; advancedCharting?: boolean; electricSheep?: boolean }
+const FEATURES: [keyof Switches, Feature][] = [
+  ["trackSleepingTime", "bedtimes"],
+  ["advancedCharting", "advanced_charting"],
+  ["electricSheep", "electric_sheep"],
+]
+
+/** The features a Settings save turned on: off (or never set) before, `true` in what was sent. */
+export function featuresSwitchedOn(before: Switches | null | undefined, sent: Switches): Feature[] {
+  return FEATURES.filter(([key]) => sent[key] === true && !before?.[key]).map(([, f]) => f)
+}

@@ -60,6 +60,7 @@ import {
   clearPersistedQueries,
 } from "src/core/offline/persistedQueries"
 import { showOfflineNotice } from "src/core/offline/offlineNotice"
+import { track } from "src/core/analytics"
 
 function getDateTime(date: string | string[] | undefined): DateTime {
   if (typeof date === "string") {
@@ -371,6 +372,7 @@ const DreamsPage: BlitzPage = () => {
     }
     setShowForm(false)
     showOfflineNotice({ kind: "saved", count: 1 })
+    track({ name: "dream_add" }) // offline, GA cannot send it: it is lost, never counted twice
     return { [FORM_RESET]: true }
   }
 
@@ -503,6 +505,7 @@ const DreamsPage: BlitzPage = () => {
                         if (!isBrowserOnline()) return queueOffline(values)
                         try {
                           await createDreamMutation(values)
+                          track({ name: "dream_add" })
                           invalidateQuery(getDreams)
                           invalidateQuery(getDreamsByMonth)
                           setShowForm(false)

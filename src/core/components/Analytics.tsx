@@ -1,6 +1,6 @@
 import Script from "next/script"
 import { useEffect, useState } from "react"
-import { analyticsAllowed, GA_MEASUREMENT_ID } from "src/core/analytics"
+import { analyticsAllowed, GA_MEASUREMENT_ID, track } from "src/core/analytics"
 
 /**
  * Google Analytics, on dreamingsheep.net only (`analyticsAllowed`). Decided after mount: the server
@@ -10,6 +10,13 @@ import { analyticsAllowed, GA_MEASUREMENT_ID } from "src/core/analytics"
 export default function Analytics() {
   const [allowed, setAllowed] = useState(false)
   useEffect(() => setAllowed(analyticsAllowed(window.location.hostname)), [])
+  // added to the home screen (the browser's own event): the offline use case
+  useEffect(() => {
+    if (!allowed) return
+    const installed = () => track({ name: "app_install" })
+    window.addEventListener("appinstalled", installed)
+    return () => window.removeEventListener("appinstalled", installed)
+  }, [allowed])
   if (!allowed) return null
   return (
     <>

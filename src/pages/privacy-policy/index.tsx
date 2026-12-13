@@ -91,7 +91,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       (see Third-Party Services and Cookies)
                     </li>
                     <li>
-                      <strong>Usage analytics</strong> — Anonymous data via Google Analytics
+                      <strong>Usage analytics</strong> — Anonymous data via Google Analytics: which
+                      pages are visited, and a few steps counted as they happen (signing up, adding
+                      a dream or a symbol, switching a feature on, asking the electric sheep, adding
+                      the app to your home screen), never what was written or asked
                     </li>
                   </ul>
                 </Typography>

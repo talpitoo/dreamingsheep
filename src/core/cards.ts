@@ -110,7 +110,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   privacy(
     "data-we-collect",
     "Data We Collect",
-    "What is collected: your email, a password hash, an optional username and your dream journal; and that conversations with the electric sheep are not stored."
+    "What is collected: email, password hash, optional username, the dream journal, anonymous analytics (pages and a few steps, never their content); electric sheep conversations are not stored."
   ),
   privacy("why-we-collect-it", "Why We Collect It", "Why each kind of data is collected."),
   privacy(

@@ -16,7 +16,7 @@
     "faq/patterns": "2a05a9a2f9ff",
     "faq/electric-sheep": "e49fcbcdccdd",
     "faq/export": "478c84e176de",
-    "privacy-policy/data-we-collect": "234f04e86131",
+    "privacy-policy/data-we-collect": "f9547c23bbe7",
     "privacy-policy/why-we-collect-it": "0f26d799fd28",
     "privacy-policy/legal-basis": "d5c5d42d4786",
     "privacy-policy/data-retention": "f868ead5f6bf",
@@ -40,7 +40,7 @@
   },
   "pages": {
     "privacy-policy": {
-      "text": "f6758b685d20",
+      "text": "f916186f00b7",
       "updated": "13 December 2026"
     },
     "terms-of-service": {
