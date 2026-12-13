@@ -13,9 +13,12 @@
 // account holds dreams of your own, the picture can show them: look before you share it.
 // Firefox is the default browser: `npx playwright install firefox` once if it is missing.
 //
-// The blog post use-case-five-dream-interpretation's picture, for example:
-//   FIND="Joy of Fish" SAYS="I'm the electric sheep, your dream copilot, not an oracle." \
-//   NARROW=1 CARD_WIDER=6 DATE="Thu Feb 05 2026" TYPE_ICON=lucidicon-zzz node scripts/sheep-shot.mjs
+// The blog post use-case-five-dream-interpretation's picture, for example (its bubble with the
+// chat box, as wide as leaves the sheep's margin on the right too, centred top to bottom):
+//   FIND="Debate on the Joy of Fish" \
+//   SAYS="I'm the electric sheep, your dream copilot, not an oracle." \
+//   NARROW=1 CARD_WIDER=6 DATE="Thu Feb 05 2026" TYPE_ICON=lucidicon-zzz \
+//   CHAT=1 BUBBLE_WIDTH=430 CARD_AT=230,100 node scripts/sheep-shot.mjs
 //
 // Every knob is an environment variable:
 //   BASE          the site (default http://localhost:3000)
@@ -25,6 +28,8 @@
 //   LOGIN         "1" (default): logged in as the demo account; "0": a logged-out visitor
 //   SAYS          what the bubble says, as plain text (empty: what the site shows there, with its
 //                 icons, links and footer)
+//   CHAT          "1": with SAYS, the bubble keeps its chat box under the words (empty, its
+//                 placeholder showing); "0" (default): the words alone
 //   OUT           where the PNG goes (default: sheep-shot.png in the system's temp folder)
 //   BACKGROUND    the plain colour around the card (default #0097a7)
 //   SIZE          "800": 800 x 800 pixels; "1200x630": that wide and that high
@@ -53,6 +58,7 @@ const FIND = env("FIND", "Joy of Fish")
 const PAGE = env("PAGE", `/search?q=${encodeURIComponent(FIND)}`)
 const LOGIN = env("LOGIN", "1") === "1"
 const SAYS = env("SAYS", "")
+const CHAT = env("CHAT", "0") === "1"
 const OUT = env("OUT", join(tmpdir(), "sheep-shot.png"))
 const BACKGROUND = env("BACKGROUND", "#0097a7")
 const [WIDTH, HEIGHT = WIDTH] = env("SIZE", "800").split("x").map(Number)
@@ -129,7 +135,7 @@ try {
   await sleep(800)
 
   const was = await page.evaluate(
-    ({ says, background, bubbleWidth, date, typeIcon, narrow, wider }) => {
+    ({ says, chat, background, bubbleWidth, date, typeIcon, narrow, wider }) => {
       const sheep = document.querySelector('[data-stage="sheep"]')
       const card = document.querySelector('[data-stage="card"]')
       const bubble = document.querySelector('[data-stage="bubble"]')
@@ -143,7 +149,7 @@ try {
       `
       document.head.appendChild(style)
       if (says) {
-        // the bubble's words alone (no chat box, no footer)
+        // the bubble's words alone (no chat box unless asked for, no other footer)
         const words = bubble.querySelector(".MuiCardContent-root")
         // the line keeps its own element: the bubble's text style is on it
         const line = words.querySelector(".MuiTypography-root") ?? words
@@ -151,8 +157,9 @@ try {
         for (const other of [...words.children])
           if (other !== line && !other.contains(line)) other.remove()
         // the card's padding is its last child's: 16px all around, like a bubble without a footer
-        words.style.padding = "16px"
-        for (const footer of bubble.querySelectorAll(".MuiCardActions-root")) footer.remove()
+        if (!chat) words.style.padding = "16px"
+        for (const footer of bubble.querySelectorAll(".MuiCardActions-root"))
+          if (!(chat && footer.querySelector("[data-chat-box]"))) footer.remove()
       }
       bubble.style.width = `${bubbleWidth}px`
       // the caret is two borders meeting in the middle: at a zoom that is no whole number a
@@ -196,6 +203,7 @@ try {
     },
     {
       says: SAYS,
+      chat: CHAT,
       background: BACKGROUND,
       bubbleWidth: BUBBLE_WIDTH,
       date: DATE,
