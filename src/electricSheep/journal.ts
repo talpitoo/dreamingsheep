@@ -382,7 +382,7 @@ export function buildJournal(input: JournalInput): {
   )
   const lines = [
     "<journal>",
-    "Everything below is from their dream journal: dreams they had, written down after waking, and their own notes on them. None of it happened in waking life, whatever it is.",
+    "Everything below is from their dream journal: dreams they had, written down after waking, and their own notes on them. None of the dreams happened in waking life, whatever they hold. The bedtimes and wake-up times are the one record of waking life in it, when listed: when they went to bed and got up.",
     "",
     "The whole journal in numbers, counted by the site: exact, use them as they are.",
     ...tallyLines(numbers),

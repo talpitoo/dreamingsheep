@@ -151,6 +151,10 @@ describe("buildJournal: what the sheep knows of a journal", () => {
   it("is one block between its own tags, and says that these are dreams", () => {
     const { text } = journalOf([dream()])
     expect(text.startsWith("<journal>\n")).toBe(true)
+    // the dreams did not happen; the bedtimes and wake-up times did
+    expect(text).not.toContain("None of it happened")
+    expect(text).toContain("None of the dreams happened in waking life")
+    expect(text).toContain("bedtimes and wake-up times are the one record of waking life")
     expect(text.trimEnd().endsWith("</journal>")).toBe(true)
     expect(text).toMatch(/dreams? .*written down after waking/)
   })
@@ -361,14 +365,16 @@ describe("buildJournal: what the sheep knows of a journal", () => {
         bedtime: new Date("2026-12-12T23:40:00Z"),
       },
     ]
+    const clockOf = (date: Date) => date.getUTCHours() * 60 + date.getUTCMinutes()
     const on = journalOf([dream()], [], {
       settings: { advancedCharting: false, trackSleepingTime: true },
       nights,
-      clockOf: (date: Date) => date.getUTCHours() * 60 + date.getUTCMinutes(),
+      clockOf,
     }).text
     expect(on).toContain("[2026-12-12] woke up 07:05 | bedtime 23:40")
     expect(on.indexOf("[2026-12-12] woke up")).toBeLessThan(on.indexOf("<dreams>"))
-    const off = journalOf([dream()], [], { nights }).text
+    // everything the list needs but the switch: only bedtime tracking keeps it out
+    const off = journalOf([dream()], [], { nights, clockOf }).text
     expect(off).not.toContain("woke up")
     expect(off).not.toContain("23:40")
   })

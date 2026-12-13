@@ -1,6 +1,7 @@
 // A reminder, never a gate: run by .husky/post-checkout (git passes: previous HEAD, new HEAD, and
-// 1 for a branch checkout). When a branch has just been created (`git checkout -b`, `git switch -c`)
-// and the visual baselines are older than the commit it starts from, or missing, it says so once:
+// 1 for a branch checkout). When a branch has just been created (`git checkout -b`, `git switch -c`,
+// `git worktree add -b`, wherever it starts) and the visual baselines are older than the commit it
+// starts from, or missing, it says so:
 // a baseline taken after the first change of a feature bakes that change into the reference frame
 // (test/visual/README.md). Otherwise it says nothing. It never fails a checkout.
 //
@@ -11,7 +12,7 @@ import { execFileSync } from "node:child_process"
 import { existsSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 
-const [previous, next, branchCheckout] = process.argv.slice(2)
+const [, next, branchCheckout] = process.argv.slice(2)
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim()
 
@@ -34,10 +35,13 @@ const day = (ms) => {
 }
 
 function main() {
-  // a branch checkout that did not move HEAD: a branch was just created where we stand
-  if (branchCheckout !== "1" || !next || previous !== next) return
+  if (branchCheckout !== "1" || !next) return
   const branch = git("branch", "--show-current")
   if (!branch || branch === "main") return
+  // just created: the branch's own log holds its creation and nothing since (HEAD's values cannot
+  // tell, a new worktree has no previous HEAD and a switch can stay on the same commit)
+  const log = git("reflog", "show", "--format=%gs", `refs/heads/${branch}`).split("\n")
+  if (log.length !== 1 || !log[0].startsWith("branch: Created from")) return
 
   const mainCheckout = path.dirname(path.resolve(git("rev-parse", "--git-common-dir")))
   const snapshots = path.join(mainCheckout, "test", "visual", "__snapshots__")

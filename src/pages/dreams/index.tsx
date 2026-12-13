@@ -372,7 +372,8 @@ const DreamsPage: BlitzPage = () => {
     }
     setShowForm(false)
     showOfflineNotice({ kind: "saved", count: 1 })
-    track({ name: "dream_add" }) // offline, GA cannot send it: it is lost, never counted twice
+    // not counted in Google Analytics: dream_add is a dream saved online, and this path also
+    // runs when the request failed with GA still reachable (the later sync is not counted either)
     return { [FORM_RESET]: true }
   }
 

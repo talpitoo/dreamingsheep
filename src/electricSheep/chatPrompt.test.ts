@@ -202,9 +202,15 @@ describe("the system prompt of a typed message", () => {
 
   // so a violent or sexual dream is read as a dream, not refused as a request (maintainer,
   // 2026-12-10: "try adjusting the prompt so that it is aware these are dreams")
-  it("knows that everything it is given is a dream journal: none of it happened", () => {
+  it("knows that everything it is given is a dream journal: none of the dreams happened", () => {
     expect(SYSTEM).toMatch(/is a dream journal/)
-    expect(SYSTEM).toMatch(/None of it happened/)
+    expect(SYSTEM).toMatch(/None of the dreams happened/)
+  })
+
+  // the one thing in the journal that did happen: when they went to bed and got up
+  it("knows that the bedtimes and wake-up times are from waking life", () => {
+    expect(SYSTEM).not.toMatch(/None of it happened/)
+    expect(SYSTEM).toMatch(/bedtimes and wake-up times are the one record of waking life/)
   })
 
   it("says what is never sent to it", () => {

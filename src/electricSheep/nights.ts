@@ -120,7 +120,7 @@ export function nightLines(
     asleep.length > 0 ? `${hours(average(asleep))} asleep (${plural(asleep.length, "night")})` : "",
   ].filter(Boolean)
   return [
-    `Their bedtimes and wake-up times as they wrote them down on the Dreams page, ${which}, newest first, as "[date] woke up (that morning) | bedtime (the night that follows, after midnight too)", on their own clock. The hours asleep are counted by the site, from the bedtime of the day right before; the sleep chart on Stats draws the same nights.`,
+    `Their bedtimes and wake-up times as they wrote them down on the Dreams page, ${which}, newest first, as "[date] woke up (that morning) | bedtime (the night that follows, after midnight too)", on their own clock. The hours asleep are counted by the site, from the bedtime of the day right before, as the sleep chart on Stats pairs them; where there is none the day before, that chart can also pair a day's two times on its own row (an older way of writing them down), hours not counted here.`,
     ...lines,
     `On average over these days: ${averages.join(", ")}.`,
   ]

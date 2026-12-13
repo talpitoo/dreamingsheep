@@ -198,8 +198,9 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   zone is used on our server (which day a dream falls on, and where the range of a link under an
   answer begins and ends: `linkBounds`) and never goes into a prompt. The count next to a Search or
   Stats link under an answer is counted on our server after the answer. The model is told that all
-  of it is a dream journal, not waking life (the refusal risk), and that a number comes from the
-  site or not at all.
+  of it is a dream journal and none of the dreams happened (the refusal risk; the bedtimes and
+  wake-up times are the one record of waking life in it), and that a number comes from the site or
+  not at all.
 - **No address comes from the model, and no link label but for a search's own words.** It picks
   targets from a fixed list (`links.ts`: a card of the registry, a page, a search, Stats, one of
   the user's symbols, a day); our code checks each one against what exists and builds the address

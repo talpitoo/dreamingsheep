@@ -403,8 +403,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   the blog whole with its date (`SiteWords`: `siteText.ts` reads the pages' own source, the endpoint
   once per process in production; a card that cannot be read is its line only), the rules, and the
   voice it shares with `prompts.ts` (`SHEEP_VOICE`, `FIXED_LINES`). The rules say what the three
-  blocks hold (`<journal>`, `<view>`, `<card>`), that all of it is a dream journal and none of it
-  happened, that a number comes from the site or not at all (it never counts dreams itself, and says
+  blocks hold (`<journal>`, `<view>`, `<card>`), that all of it is a dream journal and none of the
+  dreams happened (the bedtimes and wake-up times did), that a number comes from the site or not at all (it never counts dreams itself, and says
   how far back it looked), how to answer "which symbols is this dream missing" (the dream's text
   against their list of symbols; it cannot tag anything), that a card it only stands on is not a
   request to interpret it, that a link is for somewhere else than what is already on screen, and
@@ -433,7 +433,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 - **The brain** (maintainer, 2026-12-10: the sheep should know the journal and "what you see and its
   properties"). `sheepSight.ts` reads it for every typed message, from the caller's own rows, and
   keeps none of it: four queries at once (the 202 most recent dreams, the facets of every dream, the
-  user's own and switched-on symbols, two Settings switches), then the page in view and the card,
+  user's own and switched-on symbols, two Settings switches; the bedtimes after the switches, and
+  only while bedtime tracking is on), then the page in view and the card,
   each read `quietly`: a read that fails is one log line
   (`[electric-sheep] sight failure part=<view|card> error=<class name>`) and the message is
   answered without that part (a database error prints the filter it was given, and `rpc-server`

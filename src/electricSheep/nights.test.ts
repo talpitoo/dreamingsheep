@@ -64,6 +64,16 @@ describe("nightLines", () => {
     expect(dayLines(rows)[0]).toBe("[2026-12-12] woke up 07:05 | no bedtime")
   })
 
+  it("tells the model where the sleep chart can show hours that are not listed here", () => {
+    // a row written before night anchoring: the bedtime on the wake-up's own row, nothing before
+    const header = lines([row("2026-12-12", "07:00", "23:00")])[0]!
+    expect(dayLines([row("2026-12-12", "07:00", "23:00")])).toEqual([
+      "[2026-12-12] woke up 07:00 | bedtime 23:00",
+    ])
+    expect(header).not.toContain("draws the same nights.")
+    expect(header).toContain("its own row")
+  })
+
   it("leaves out a day with neither time", () => {
     const rows = [row("2026-12-12", "07:05", null), row("2026-12-11", null, null)]
     expect(dayLines(rows)).toEqual(["[2026-12-12] woke up 07:05 | no bedtime"])
