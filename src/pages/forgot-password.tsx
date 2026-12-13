@@ -96,6 +96,10 @@ const ForgotPasswordPage: BlitzPage = () => {
 }
 
 ForgotPasswordPage.redirectAuthenticatedTo = () => Routes.DreamsPage()
-ForgotPasswordPage.getLayout = (page) => <Layout title="Forgot your password?">{page}</Layout>
+ForgotPasswordPage.getLayout = (page) => (
+  <Layout title="Forgot your password?" noindex>
+    {page}
+  </Layout>
+)
 
 export default ForgotPasswordPage

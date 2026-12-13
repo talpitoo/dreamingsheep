@@ -12,12 +12,18 @@ import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { Routes } from "src/routes"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 
-const ArticlePageTheBrainstorming: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageTheBrainstorming: BlitzPage<{ related: Blog[]; article: Article | null }> = ({
+  related,
+  article,
+}) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -120,8 +126,8 @@ ArticlePageTheBrainstorming.getLayout = (page) => (
   <Layout
     title="The brainstorming"
     description="Designing the go-to dream journal for dreamers of all colors: generic enough for every use case, opinionated enough to stay simple and fun."
-    ogCoverImage={blogBrainstorming.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogBrainstorming}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -130,7 +136,10 @@ ArticlePageTheBrainstorming.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("the-brainstorming") },
+  props: {
+    related: getRelatedBlogs("the-brainstorming"),
+    article: getArticle("the-brainstorming"),
+  },
 })
 
 export default ArticlePageTheBrainstorming

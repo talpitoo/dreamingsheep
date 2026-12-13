@@ -10,17 +10,21 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import sheepPrivacy from "public/assets/sheep-privacy.png"
 import Link from "next/link"
 
-const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{ related: Blog[] }> = ({
-  related,
-}) => {
+const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -134,8 +138,8 @@ ArticlePagePrivacyPolicyAndTermsOfServiceUpdate.getLayout = (page) => (
   <Layout
     title="Privacy Policy and Terms of Service update"
     description="We updated the Privacy Policy and added Terms of Service — nothing changed about what dreamingsheep collects, it's just properly documented."
-    ogCoverImage={sheepPrivacy.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={sheepPrivacy}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -144,7 +148,10 @@ ArticlePagePrivacyPolicyAndTermsOfServiceUpdate.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("privacy-policy-and-terms-of-service-update") },
+  props: {
+    related: getRelatedBlogs("privacy-policy-and-terms-of-service-update"),
+    article: getArticle("privacy-policy-and-terms-of-service-update"),
+  },
 })
 
 export default ArticlePagePrivacyPolicyAndTermsOfServiceUpdate

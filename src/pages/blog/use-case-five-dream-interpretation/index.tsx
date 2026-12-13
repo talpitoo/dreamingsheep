@@ -10,15 +10,21 @@ import AuthenticationContainer from "src/core/components/AuthenticationContainer
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
-import { getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
+import ArticleHead from "src/core/components/ArticleHead"
+import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogElectric from "public/assets/screenshot-use-case-five-electric-sheep.png"
 import Link from "next/link"
 
-const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{ related: Blog[] }> = ({ related }) => {
+const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{
+  related: Blog[]
+  article: Article | null
+}> = ({ related, article }) => {
   return (
     <Fragment>
+      <ArticleHead article={article} />
       <Container>
         <Suspense
           fallback={
@@ -143,8 +149,8 @@ ArticlePageUseCaseFiveDreamInterpretation.getLayout = (page) => (
   <Layout
     title="Use case five: Dream interpretation"
     description="Meet the electric sheep, your dream copilot: an opt-in AI (18+) that interprets a dream or one of your symbols when you ask and answers your questions. It owns no dream dictionary and predicts nothing."
-    ogCoverImage={blogElectric.src}
-    ogCoverImageSecondary={ogCoverImageBlog.src}
+    ogCoverImage={blogElectric}
+    ogCoverImageSecondary={ogCoverImageBlog}
   >
     {page}
   </Layout>
@@ -153,7 +159,10 @@ ArticlePageUseCaseFiveDreamInterpretation.getLayout = (page) => (
 // the related posts are read from the articles' data.md at BUILD time, so these pages
 // stay the prerendered .html they have always been (see getRelatedBlogs)
 export const getStaticProps: GetStaticProps = async () => ({
-  props: { related: getRelatedBlogs("use-case-five-dream-interpretation") },
+  props: {
+    related: getRelatedBlogs("use-case-five-dream-interpretation"),
+    article: getArticle("use-case-five-dream-interpretation"),
+  },
 })
 
 export default ArticlePageUseCaseFiveDreamInterpretation

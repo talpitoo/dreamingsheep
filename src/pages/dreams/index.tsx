@@ -564,6 +564,10 @@ const DreamsPage: BlitzPage = () => {
 }
 
 DreamsPage.authenticate = true
-DreamsPage.getLayout = (page) => <Layout title="Dreams">{page}</Layout>
+DreamsPage.getLayout = (page) => (
+  <Layout title="Dreams" noindex>
+    {page}
+  </Layout>
+)
 
 export default DreamsPage

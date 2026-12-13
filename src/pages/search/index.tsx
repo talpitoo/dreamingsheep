@@ -246,6 +246,10 @@ const SearchPage: BlitzPage = () => {
   )
 }
 SearchPage.authenticate = true
-SearchPage.getLayout = (page) => <Layout title="Search">{page}</Layout>
+SearchPage.getLayout = (page) => (
+  <Layout title="Search" noindex>
+    {page}
+  </Layout>
+)
 
 export default SearchPage

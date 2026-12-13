@@ -59,6 +59,10 @@ const VerifyUserPage: BlitzPage = () => {
 }
 
 VerifyUserPage.redirectAuthenticatedTo = () => Routes.DreamsPage()
-VerifyUserPage.getLayout = (page) => <Layout title="Verification code">{page}</Layout>
+VerifyUserPage.getLayout = (page) => (
+  <Layout title="Verification code" noindex>
+    {page}
+  </Layout>
+)
 
 export default VerifyUserPage

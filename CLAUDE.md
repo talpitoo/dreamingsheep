@@ -76,7 +76,13 @@ until explicitly started.
   `src/pages/blog/<slug>/index.tsx`; each article folder also carries a `data.md`
   whose frontmatter feeds the blog index card (title/date/image/excerpt) and the
   `related:` slug list behind "More from the blog" — that list is the whole
-  editing interface for cross-linking posts (`getRelatedBlogs`, guard-tested).
+  editing interface for cross-linking posts (`getRelatedBlogs`, guard-tested). The same
+  `data.md` is what a post tells search engines (`getArticle` → `ArticleHead`: `og:type`
+  article, its day, a BlogPosting). `public/sitemap.xml` is written by hand:
+  `src/sitemap.test.ts` fails until a new post (and a policy's new "Last updated" day) is in it.
+- SEO lives in `Layout` (`src/core/layouts/Layout.tsx`, helpers in `src/core/seo.ts`): title,
+  description, canonical, share pictures with their real size (pass the imported picture, not
+  its `.src`), and `noindex` for the private pages and the account helpers.
 - Icon font: "lucidicon" CSS classes (`lucidicon-eye`, `lucidicon-unicorn`, …);
   most icons originally from thenounproject.com.
 - Prettier: no semicolons, printWidth 100. Husky + lint-staged on commit.

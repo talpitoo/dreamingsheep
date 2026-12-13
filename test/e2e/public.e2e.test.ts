@@ -287,3 +287,103 @@ describe("public pages", () => {
     expect(result.json?.error || result.status >= 401).toBeTruthy()
   })
 })
+
+// What a crawler reads: the server's own HTML, before any script runs (no browser needed)
+describe("what search engines read", () => {
+  const html = async (path: string) => {
+    const response = await fetch(`${BASE}${path}`, { redirect: "manual" })
+    return { status: response.status, text: await response.text() }
+  }
+  // every <meta> of the page as its attributes
+  const metas = (text: string) =>
+    [...text.matchAll(/<meta\s([^>]*?)\/?>/g)].map(([, attributes]) =>
+      Object.fromEntries(
+        [...attributes!.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value])
+      )
+    )
+  const named = (text: string, key: string) =>
+    metas(text)
+      .filter((meta) => meta.name === key || meta.property === key)
+      .map((meta) => meta.content)
+  const jsonLd = (text: string) =>
+    [...text.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/g)].map(
+      ([, json]) => JSON.parse(json!)
+    )
+
+  it("the home page has a description of its own and says what the site is in its title", async () => {
+    const { text } = await html("/")
+    expect(text).toMatch(/<title[^>]*>An online dream journal \| dreamingsheep<\/title>/)
+    const [description] = named(text, "description")
+    expect(description).not.toBe("dreamingsheep, an online journal for your dreams and beyond")
+    expect(description!.length).toBeGreaterThan(70)
+    expect(description!.length).toBeLessThanOrEqual(160)
+    expect(jsonLd(text)[0]?.description).toBe(description)
+  })
+
+  it("keeps the private pages and the account helpers out of search results", async () => {
+    for (const path of [
+      "/forgot-password",
+      "/reset-password",
+      "/verify-user",
+      "/dreams",
+      "/symbols",
+      "/stats",
+      "/search",
+      "/settings",
+    ]) {
+      const { status, text } = await html(path)
+      if (status !== 200) continue // a redirect says nothing to index
+      expect(named(text, "robots"), path).toEqual(["noindex"])
+    }
+    for (const path of ["/", "/faq", "/blog", "/signup", "/privacy-policy", "/terms-of-service"]) {
+      expect(named((await html(path)).text, "robots"), path).toEqual([])
+    }
+  })
+
+  it("a post is an article, with its day and structured data", async () => {
+    const { text } = await html("/blog/use-case-four-dreaming-offline")
+    expect(named(text, "og:type")).toEqual(["article"])
+    expect(named(text, "article:published_time")).toEqual(["2026-10-09"])
+    expect(named(text, "robots")).toEqual([])
+    const [posting] = jsonLd(text)
+    expect(posting).toMatchObject({
+      "@type": "BlogPosting",
+      headline: "Use case four: Dreaming offline",
+      datePublished: "2026-10-09",
+      url: "https://dreamingsheep.net/blog/use-case-four-dreaming-offline",
+      author: { name: "dreamingsheep" },
+    })
+    expect(named((await html("/")).text, "og:type")).toEqual(["website"])
+  })
+
+  it("tells a picture's real size, and no size for a picture it only has the address of", async () => {
+    const dna = (await html("/blog/dreamingsheep-v1-0-1-released")).text
+    expect(named(dna, "og:image:width")[0]).toBe("181")
+    expect(named(dna, "og:image:height")[0]).toBe("313")
+    const home = (await html("/")).text
+    expect(named(home, "og:image:width")).toEqual(["1200"])
+    expect(named(home, "og:image:height")).toEqual(["630"])
+    // a picture on another site: its address only, and the next picture (the blog's own cover,
+    // 1200 wide) comes with its size
+    const backstory = metas((await html("/blog/backstory-the-beginnings")).text).filter((meta) =>
+      meta.property?.startsWith("og:image")
+    )
+    expect(backstory[0]?.content).toMatch(/^https:\/\/images\.pexels\.com\//)
+    expect(backstory.map((meta) => meta.property)).toEqual([
+      "og:image",
+      "og:image",
+      "og:image:width",
+      "og:image:height",
+    ])
+    // X reads its card's picture by name
+    expect(metas(home).filter((meta) => meta.name === "twitter:image")).toHaveLength(1)
+  })
+
+  it("the 404 page says page not found, once, with the site's name in its tab only", async () => {
+    const { status, text } = await html("/no-such-page-here")
+    expect(status).toBe(404)
+    expect(text).toMatch(/<title[^>]*>Page not found \| dreamingsheep<\/title>/)
+    expect(text).toContain(">page not found<")
+    expect(text).not.toContain("page not found | dreamingsheep<")
+  })
+})

@@ -24,11 +24,12 @@ promise is made in several places. Design:
 | A card of the FAQ, the Privacy Policy, the Terms or Settings        | its `about` in `src/core/cards.ts` (the sheep's one line about it, 200 characters at most); a new card is added there too |
 | A Settings card's purpose                                           | its line under the card, `SETTINGS_HELP` in `copy.ts`                                                                     |
 | A page's controls (a button's label, a filter, a switch)            | `PAGE_NOTES` in `src/electricSheep/chatPrompt.ts`, and the tips that name it (`src/electricSheep/tips.ts`)                |
-| The Privacy Policy's or the Terms' text                             | their "Last updated" date (a typo fix may keep it)                                                                        |
+| The Privacy Policy's or the Terms' text                             | their "Last updated" date (a typo fix may keep it), and with a new date that page's `lastmod` in `public/sitemap.xml`     |
 | What the consent label agrees to                                    | `CONSENT_VERSION` in `copy.ts`, only if it agrees to more than before (then the release unticks the box: root CLAUDE.md)  |
 | A limit the Privacy Policy quotes (`prompts.ts`, `journal.ts`, ...) | the policy's sentence, and the numbers in both CLAUDE.md files                                                            |
 | What the sheep sends (`buildChatPrompt`, `buildJournal`, ...)       | the Privacy Policy and the Terms; the short texts below only if one of their statements stops being true                  |
-| A blog post's title, date or excerpt                                | its `data.md`, which feeds the blog index card and "More from the blog"                                                   |
+| A blog post's title, date or excerpt                                | its `data.md`, which feeds the blog index card, "More from the blog" and what search engines read (`getArticle`)          |
+| A new blog post, or a post's date                                   | its `<url>` and `lastmod` in `public/sitemap.xml` (`src/sitemap.test.ts` fails until it is there)                         |
 
 ## 3. Promises said in several places
 
