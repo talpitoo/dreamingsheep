@@ -4,6 +4,7 @@ import React, { Fragment, Suspense, useEffect, useState } from "react"
 import { Typography, Container, Box } from "@mui/material"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { sheepQuotes } from "src/core/constants/quotes"
+import { copyrightLine, useCopyrightYear } from "src/core/copyright"
 
 // const Box = styled("footer")`
 //   box-decoration-break: clone;
@@ -56,6 +57,7 @@ const FooterTag = () => {
 }
 
 export function Footer() {
+  const year = useCopyrightYear()
   return (
     <Container className="text-center relative">
       {/* <Box sx={{ position: "absolute", width: "5rem", margin: "1rem" }}>
@@ -99,7 +101,7 @@ export function Footer() {
           </Link>
         </span>{" "}
         | <Link href="mailto:meh@dreamingsheep.net">Contact</Link>{" "}
-        <span className="whitespace-nowrap">&copy; 2023-2026 dreamingsheep™</span>
+        <span className="whitespace-nowrap">{copyrightLine(year)}</span>
       </Box>
     </Container>
   )

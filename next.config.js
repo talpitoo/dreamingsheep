@@ -2,6 +2,8 @@
  * @type {import('next').NextConfig}
  **/
 const config = {
+  // the footer's copyright year (src/core/copyright.ts): the same on the server and in the browser
+  env: { BUILD_YEAR: String(new Date().getFullYear()) },
   images: {
     unoptimized: true, // Only for testing, or to resolve the srcset bug
     domains: [

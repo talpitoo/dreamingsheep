@@ -36,8 +36,10 @@ import {
 } from "./helper"
 import { getAntiCSRFToken } from "src/auth/client"
 import { Config } from "src/config"
+import { copyrightLine, useCopyrightYear } from "src/core/copyright"
 
 export const ExportDreams = () => {
+  const year = useCopyrightYear()
   const [{ dreams }, { isLoading }] = useQuery(
     getDreams,
     {
@@ -232,7 +234,7 @@ export const ExportDreams = () => {
                       <StatGoogleChart data={chartsData.recall} type="recall" isPdf />
                     </div>
                   </div>
-                  <div style={cssCopyright}>© 2023-2026 dreamingsheep™</div>
+                  <div style={cssCopyright}>{copyrightLine(year)}</div>
                 </div>
               </Fragment>
             ) : (
