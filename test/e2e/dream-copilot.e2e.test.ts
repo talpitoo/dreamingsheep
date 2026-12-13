@@ -55,9 +55,14 @@ function visibleCount(page: Page, selector: string): Promise<number> {
   )
 }
 
-/** What the sheep's bubble says: links by their words, the button's icon by its name. */
+/** What the sheep's bubble says: links by their words, the button's icon by its name. The chat
+ * box is not what it says (and its outline holds a hidden zero-width space, MUI's). */
 function said(page: Page, selector = TIP): Promise<string> {
-  return page.$eval(`${selector} [data-sheep-bubble]`, (bubble) => bubble.textContent ?? "")
+  return page.$eval(`${selector} [data-sheep-bubble]`, (bubble) => {
+    const words = bubble.cloneNode(true) as HTMLElement
+    words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+    return words.textContent ?? ""
+  })
 }
 
 /** A click on the sheep itself (the pose that shows), as the page's own handler gets it. */
@@ -376,12 +381,12 @@ function sheepSpot(page: Page) {
       index: cards.findIndex((card) => card.parentElement === wrapper),
       on: wrapper?.textContent ?? null,
       expanded: !!wrapper?.hasAttribute("data-card-expanded"),
-      bubbles: [...document.querySelectorAll("[data-sheep-bubble]")]
-        .filter(shows)
-        .map((bubble) => ({
-          kind: bubble.getAttribute("data-sheep-bubble"),
-          text: bubble.textContent ?? "",
-        })),
+      bubbles: [...document.querySelectorAll("[data-sheep-bubble]")].filter(shows).map((bubble) => {
+        // what it says, without the chat box (as `said` reads it)
+        const words = bubble.cloneNode(true) as HTMLElement
+        words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+        return { kind: bubble.getAttribute("data-sheep-bubble"), text: words.textContent ?? "" }
+      }),
     }
   }, STANDING)
 }
@@ -877,7 +882,12 @@ describe("a sheep with a tip on the lists and the empty pages", () => {
         (url) => (window as any).next.router.push(url),
         `/search?q=${encodeURIComponent(words)}`
       )
-    const listSays = () => tab.$eval(LIST_TIP, (bubble) => bubble.textContent ?? "")
+    const listSays = () =>
+      tab.$eval(LIST_TIP, (bubble) => {
+        const words = bubble.cloneNode(true) as HTMLElement
+        words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+        return words.textContent ?? ""
+      })
     try {
       await tab.evaluateOnNewDocument(() => {
         Math.random = () => 0
@@ -1294,6 +1304,14 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
     await page.focus(FIELD)
     await sleep(300)
     expect(await outline()).toBe("rgb(0, 188, 212)") // cyan[500], the theme's focused field
+    // the theme hides every outline's notch (src/styles/Theme.ts), which leaves the line 5px above
+    // the field: on the bubble's grey that strip shows, so this field's line is on its own edge
+    const [fieldTop, lineTop] = await page.$eval(FIELD, (field) => {
+      const frame = field.closest(".MuiOutlinedInput-root")
+      const line = frame?.querySelector(".MuiOutlinedInput-notchedOutline")
+      return [frame?.getBoundingClientRect().top, line?.getBoundingClientRect().top]
+    })
+    expect(lineTop).toBeCloseTo(fieldTop as number, 1)
     // the next test starts from an empty thread on this page
     await click(page, FORGET)
     await page.waitForFunction(

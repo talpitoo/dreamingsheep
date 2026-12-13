@@ -19,7 +19,9 @@ export interface ChatBoxProps {
 // there is a conversation, the ✕ that forgets it. Enter sends (the form's own submit, which a
 // disabled send button holds back: nothing typed, or an answer still on its way). The field is
 // 16px: anything smaller makes a phone zoom in on focus. It is outlined like every other field of
-// the site: grey at rest, the theme's cyan on focus (maintainer, 2026-12-13).
+// the site: grey at rest, the theme's cyan on focus (maintainer, 2026-12-13). Its line is on its
+// own edge: the theme hides every outline's notch, which leaves the line 5px above the field, a
+// strip that a white form hides and the bubble's grey does not.
 export function ChatBox({ onSay, onForget, disabled, talking, className }: ChatBoxProps) {
   const [text, setText] = useState("")
   const nothing = cleanMessage(text) === null
@@ -38,7 +40,7 @@ export function ChatBox({ onSay, onForget, disabled, talking, className }: ChatB
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={CHAT_LABELS.placeholder}
-        className="flex-1 min-w-0 bg-white"
+        className="flex-1 min-w-0 bg-white [&_.MuiOutlinedInput-notchedOutline]:top-0"
         inputProps={{
           "aria-label": CHAT_LABELS.field,
           maxLength: MAX_MESSAGE_CHARS,

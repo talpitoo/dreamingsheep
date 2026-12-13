@@ -1032,13 +1032,18 @@ async function theTip(page: Page): Promise<string> {
 // the card button's own outlined speech bubble, drawn inline in a line that points at the button
 const BUTTON_ICON = 'svg[data-testid="TextsmsOutlinedIcon"]'
 
-/** The text of each element matching the selector that takes up room on the page. */
+/** The text of each element matching the selector that takes up room on the page. A bubble's
+ * chat box is not what it says (and its outline holds a hidden zero-width space, MUI's). */
 function visibleTexts(page: Page, selector: string): Promise<string[]> {
   return page.evaluate(
     (selector) =>
       [...document.querySelectorAll(selector)]
         .filter((element) => element.getBoundingClientRect().width > 0)
-        .map((element) => element.textContent ?? ""),
+        .map((element) => {
+          const words = element.cloneNode(true) as HTMLElement
+          words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+          return words.textContent ?? ""
+        }),
     selector
   )
 }
@@ -2199,7 +2204,11 @@ describe("the sheep says (hardcoded)", () => {
   const waitForWelcome = () =>
     page.waitForFunction(
       (bubble, welcome) =>
-        [...document.querySelectorAll(bubble)].some((said) => said.textContent === welcome),
+        [...document.querySelectorAll(bubble)].some((said) => {
+          const words = said.cloneNode(true) as HTMLElement
+          words.querySelectorAll("[data-chat-box]").forEach((box) => box.remove())
+          return words.textContent === welcome
+        }),
       { timeout: 30_000 },
       BUBBLE,
       welcomeText()
