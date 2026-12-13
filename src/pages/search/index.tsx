@@ -53,7 +53,7 @@ export const SearchList = () => {
   return (
     <Fragment>
       <Typography variant="h4" className="text-white mb-2" component="p">
-        {count} results
+        {count} result{count === 1 ? "" : "s"}
       </Typography>
       <DreamList
         isLoading={isLoading}

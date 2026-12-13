@@ -62,7 +62,7 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{
 
             <Card className="bg-mui-secondary-light mb-4">
               <CardHeader
-                title="Privacy Policy and Terms of Service update"
+                title="Privacy policy and Terms of service update"
                 className="pb-0"
                 component="h1"
               />
@@ -83,8 +83,8 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   We&apos;ve updated our{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link> and added{" "}
-                  <Link href={Routes.TermsOfServicePage()}>Terms of Service</Link> to be more
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link> and added{" "}
+                  <Link href={Routes.TermsOfServicePage()}>Terms of service</Link> to be more
                   transparent about how <em>dreamingsheep</em> handles your data.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
@@ -117,8 +117,8 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{
                   bwahaha!
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  Read the full <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link> and{" "}
-                  <Link href={Routes.TermsOfServicePage()}>Terms of Service</Link>, and as always —
+                  Read the full <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link> and{" "}
+                  <Link href={Routes.TermsOfServicePage()}>Terms of service</Link>, and as always —
                   sweet dreams!
                 </Typography>
                 <Typography variant="body1">Meh!</Typography>
@@ -136,8 +136,8 @@ const ArticlePagePrivacyPolicyAndTermsOfServiceUpdate: BlitzPage<{
 ArticlePagePrivacyPolicyAndTermsOfServiceUpdate.authenticate = false
 ArticlePagePrivacyPolicyAndTermsOfServiceUpdate.getLayout = (page) => (
   <Layout
-    title="Privacy Policy and Terms of Service update"
-    description="We updated the Privacy Policy and added Terms of Service — nothing changed about what dreamingsheep collects, it's just properly documented."
+    title="Privacy policy and Terms of service update"
+    description="We updated the Privacy policy and added Terms of service — nothing changed about what dreamingsheep collects, it's just properly documented."
     ogCoverImage={sheepPrivacy}
     ogCoverImageSecondary={ogCoverImageBlog}
   >

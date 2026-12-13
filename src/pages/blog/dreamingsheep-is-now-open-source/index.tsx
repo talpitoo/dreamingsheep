@@ -92,7 +92,7 @@ const ArticlePageDreamingsheepIsNowOpenSource: BlitzPage<{
                 <Typography variant="body1" className="mb-4">
                   <strong>Why?</strong> Because dreams are more fun when shared. Your actual dreams
                   remain yours alone (see the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>). This is a
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>). This is a
                   one-person passion project, 20+ years of hard procrastination and casual work (
                   <Link href={Routes.ArticlePageBackstoryTheBeginnings()}>
                     Backstory - the beginnings

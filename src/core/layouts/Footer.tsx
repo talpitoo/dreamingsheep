@@ -89,13 +89,13 @@ export function Footer() {
         |{" "}
         <span className="whitespace-nowrap">
           <Link href={Routes.PrivacyPolicyPage()} passHref={true}>
-            Privacy Policy
+            Privacy policy
           </Link>
         </span>{" "}
         |{" "}
         <span className="whitespace-nowrap">
           <Link href={Routes.TermsOfServicePage()} passHref={true}>
-            Terms of Service
+            Terms of service
           </Link>
         </span>{" "}
         | <Link href="mailto:meh@dreamingsheep.net">Contact</Link>{" "}

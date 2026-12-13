@@ -7,7 +7,7 @@ import { BUILT_IN_GLYPHS, glyph, tipText, type Tip } from "./tips"
 // should not be lowercase"). The rest of the site keeps its lowercase "i", and the labels of
 // icon-only buttons stay lowercase like every other one in the app.
 
-// The opt-in's label, rendered as before + never (bold) + after + "More in the Privacy Policy." (a
+// The opt-in's label, rendered as before + never (bold) + after + "More in the Privacy policy." (a
 // link). The provider is named in the Privacy Policy, not here (maintainer, 2026-12-08). It is the
 // consent text, and the consent is all or nothing (maintainer, 2026-12-10): anything in the
 // journal can be sent when you ask the sheep something, what never is sent, that nothing is

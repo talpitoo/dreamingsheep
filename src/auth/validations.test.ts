@@ -85,3 +85,41 @@ describe("ChangePassword", () => {
     expect(result.success).toBe(false)
   })
 })
+
+// What the forms say, in sentence case and in words, not zod's own ("String must contain at
+// least 10 character(s)"); maintainer, 2026-12-13
+describe("the messages a person reads", () => {
+  const messages = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
+    result.success ? [] : result.error!.issues.map((issue) => issue.message)
+
+  it("says how long a password has to be", () => {
+    expect(messages(Signup.safeParse({ ...VALID_SIGNUP, password: "short-123" }))).toEqual([
+      "The password needs at least 10 characters",
+    ])
+    expect(messages(Signup.safeParse({ ...VALID_SIGNUP, password: "x".repeat(101) }))).toEqual([
+      "The password can have 100 characters at most",
+    ])
+  })
+
+  it("says that two passwords differ, the same way on both forms", () => {
+    const mismatch = { password: "new-password-1", passwordConfirmation: "new-password-2" }
+    expect(messages(ResetPassword.safeParse({ ...mismatch, token: "token" }))).toEqual([
+      "Passwords don't match",
+    ])
+    expect(
+      messages(ChangePassword.safeParse({ ...mismatch, currentPassword: "old-password-1" }))
+    ).toEqual(["Passwords don't match"])
+  })
+
+  it("says that a new password has to be new", () => {
+    expect(
+      messages(
+        ChangePassword.safeParse({
+          currentPassword: "old-password-1",
+          password: "old-password-1",
+          passwordConfirmation: "old-password-1",
+        })
+      )
+    ).toEqual(["The new password can't be the same as the current one"])
+  })
+})

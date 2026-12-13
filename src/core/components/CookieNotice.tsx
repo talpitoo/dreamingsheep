@@ -45,7 +45,7 @@ export const CookieNotice = () => {
       }
     >
       We use cookies to keep you logged in and Google Analytics for anonymous usage statistics.{" "}
-      <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>
+      <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>
     </Alert>
   )
 }

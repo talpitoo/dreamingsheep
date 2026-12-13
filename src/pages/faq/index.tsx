@@ -132,7 +132,7 @@ const FaqPage: BlitzPage = () => {
                   One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
                   you agree that anything in your dream journal can be sent to our AI provider when
                   you ask the sheep something. Never your email or username. The full list is in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
                 <Box className="ratio ratio-16x9">
                   <iframe
@@ -149,10 +149,10 @@ const FaqPage: BlitzPage = () => {
                 <Typography variant="body1" className="mt-4">
                   Still don&apos;t believe us? Read more in the{" "}
                   <Link href={Routes.ArticlePagePrivacyPolicyAndTermsOfServiceUpdate()}>
-                    Privacy Policy and Terms of Service update
+                    Privacy policy and Terms of service update
                   </Link>{" "}
                   on the blog, or head straight to the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
               </CardContent>
             </LinkedCard>
@@ -299,7 +299,7 @@ const FaqPage: BlitzPage = () => {
                   off until you opt in on the Settings page, and it is for dreamers aged 18 or
                   older: our AI provider&apos;s terms ask for extra safeguards for anyone younger.
                   What is sent, and to whom, is in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. Nothing of the
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>. Nothing of the
                   conversation is stored on our server: it lives in your browser tab and is
                   forgotten when you go to another page or log out. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>

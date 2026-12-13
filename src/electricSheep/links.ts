@@ -213,8 +213,8 @@ export const PAGE_LABELS: Record<LinkPage, string> = {
   settings: "Settings",
   faq: "FAQ",
   blog: "Blog",
-  "privacy-policy": "Privacy Policy",
-  "terms-of-service": "Terms of Service",
+  "privacy-policy": "Privacy policy",
+  "terms-of-service": "Terms of service",
 }
 const CARD_ROUTES: Record<CardPage, (query: { id: string }) => RouteUrlObject> = {
   faq: Routes.FaqPage,

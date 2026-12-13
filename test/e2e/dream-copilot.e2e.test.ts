@@ -1402,11 +1402,11 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       json: {
         result: {
           ok: true,
-          text: "Change Password is a card on the Settings page.",
+          text: "Change password is a card on the Settings page.",
           links: [
             {
               href: { pathname: "/settings", query: { id: "change-password" } },
-              label: "Settings: Change Password",
+              label: "Settings: Change password",
             },
           ],
         },
@@ -1421,7 +1421,7 @@ describe("a conversation in the sheep's bubble (placeholder mode)", () => {
       } finally {
         await stop()
       }
-      expect((await thread(page))[1]!.links).toEqual(["Settings: Change Password"])
+      expect((await thread(page))[1]!.links).toEqual(["Settings: Change password"])
       await click(page, `${SHEEPS} a`)
       await page.waitForFunction(() => window.location.pathname === "/settings", {
         timeout: 30_000,

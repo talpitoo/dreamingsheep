@@ -235,7 +235,7 @@ const NOT_OPTED_IN: Tip[] = [
     ` and answers your questions. I am asleep for now: wake me up in `,
     settings("electric-sheep"),
     ` (${AGE}, see the `,
-    { link: "Privacy Policy", href: Routes.PrivacyPolicyPage() },
+    { link: "Privacy policy", href: Routes.PrivacyPolicyPage() },
     ").",
   ],
   [

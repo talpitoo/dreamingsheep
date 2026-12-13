@@ -20,7 +20,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
   return (
     <Fragment>
       <Head>
-        <title>Privacy Policy | dreamingsheep</title>
+        <title>Privacy policy | dreamingsheep</title>
       </Head>
       <Container>
         <Suspense
@@ -255,7 +255,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       characters). <strong>What the page shows</strong>: on Dreams the day you are
                       on with its dreams; on Search your filters and search words, how many dreams
                       they find and the dreams on screen; on Symbols the names of the symbols on
-                      screen; on the FAQ, this Privacy Policy, the Terms of Service, Settings and
+                      screen; on the FAQ, this Privacy policy, the Terms of service, Settings and
                       the blog, which card or post the sheep stands on; on Stats the range and the
                       filters, the numbers the charts are drawn from, and the symbols of the symbols
                       chart with how many dreams each is on (the dreams on screen are sent like the
@@ -434,11 +434,11 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 </Typography>
 
                 <Typography variant="h6" component="h3">
-                  Terms of Service
+                  Terms of service
                 </Typography>
                 <Typography variant="body1" className="mb-6">
                   By signing up, you have already sold your soul to <em>dreamingsheep</em>. The
-                  Terms of Service just makes it official. Don&apos;t worry — we accept returns
+                  Terms of service just makes it official. Don&apos;t worry — we accept returns
                   within 90 dream-days, no receipt needed.
                 </Typography>
 

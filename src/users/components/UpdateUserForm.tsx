@@ -271,7 +271,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
             return { [FORM_RESET]: true }
           } catch (error: any) {
             if (error.name === "WrongCurrentPasswordError") {
-              return { currentPassword: "Wrong Password" }
+              return { currentPassword: "Wrong password" }
             }
             return { [FORM_ERROR]: error.toString() }
           }
@@ -284,7 +284,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
             cardLook("change-password")
           )}
         >
-          <CardHeader title="Change Password" className="pb-0" component="h2" />
+          <CardHeader title="Change password" className="pb-0" component="h2" />
           <CardContent>
             {editForm === "change-password" && (
               <Grid container spacing={2}>
@@ -620,7 +620,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
                   {SETTINGS_LABEL.before}
                   <strong>{SETTINGS_LABEL.never}</strong>
                   {SETTINGS_LABEL.after} More in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Fragment>
               }
             />
@@ -707,7 +707,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         to sign up again if you decide to do so. Are you sure?"
         onCancel={() => setDeleteDialogVisibility(false)}
         onDelete={onDelete}
-        deleteButton="Yes, Delete Account"
+        deleteButton="Yes, delete account"
       />
     </Fragment>
   )

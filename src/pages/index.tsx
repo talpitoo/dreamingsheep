@@ -193,9 +193,10 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
                 )}
                 {lastMonthDreamsCount > 0 && (
                   <>
-                    Last month we&apos;ve collected <strong>{lastMonthDreamsCount}</strong> dreams,
-                    from which <strong>{lastMonthLucidCount}</strong> were lucid. The top 3 themes
-                    were{" "}
+                    Last month we&apos;ve collected <strong>{lastMonthDreamsCount}</strong>{" "}
+                    {lastMonthDreamsCount === 1 ? "dream" : "dreams"}, from which{" "}
+                    <strong>{lastMonthLucidCount === 0 ? "none" : lastMonthLucidCount}</strong>{" "}
+                    {lastMonthLucidCount === 1 ? "was" : "were"} lucid. The top 3 themes were{" "}
                     <strong>
                       {topSymbols[0]?.name !== undefined && topSymbols[0]?.name !== ""
                         ? topSymbols[0]?.name

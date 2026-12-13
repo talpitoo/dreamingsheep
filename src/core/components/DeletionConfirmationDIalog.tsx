@@ -86,7 +86,7 @@ export function DeletionConfirmationDialog({
         </Button>
         {/* No width animation in a dialog: MUI portals it out of #__next, so under Tailwind v3
             these max-w-* classes never applied at all. Cascade layers made them live, and the first
-            thing they did was squeeze "Yes, Delete Account" onto three lines. The animation was
+            thing they did was squeeze "Yes, delete account" onto three lines. The animation was
             never seen here — drop it rather than invent a new look (issue #1). */}
         <Button
           variant="contained"

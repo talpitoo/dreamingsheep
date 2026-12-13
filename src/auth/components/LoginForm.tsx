@@ -38,10 +38,7 @@ export const LoginForm = (props: LoginFormProps) => {
               if (error instanceof AuthenticationError) {
                 return { [FORM_ERROR]: "Sorry, those credentials are invalid" }
               } else {
-                return {
-                  [FORM_ERROR]:
-                    "Sorry, we had an unexpected error. Please try again. - " + error.toString(),
-                }
+                return { [FORM_ERROR]: "Sorry, we had an unexpected error. Please try again." }
               }
             }
           }}

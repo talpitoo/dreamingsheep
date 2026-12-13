@@ -7,7 +7,7 @@ import getSymbols from "src/symbols/queries/getSymbols"
 
 class VerifyUserError extends Error {
   name = "VerifyUserError"
-  message = "OTP is invalid"
+  message = "This verification code is invalid"
   constructor() {
     super()
   }

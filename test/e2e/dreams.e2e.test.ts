@@ -64,7 +64,7 @@ describe("dreams CRUD", () => {
     })
     await sleep(2000)
     const text = await bodyText(page)
-    expect(text).toContain("1 results")
+    expect(text).toContain("1 result")
     expect(text).toContain(title)
   })
 

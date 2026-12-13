@@ -19,7 +19,7 @@ const TermsOfServicePage: BlitzPage = () => {
   return (
     <Fragment>
       <Head>
-        <title>Terms of Service | dreamingsheep</title>
+        <title>Terms of service | dreamingsheep</title>
       </Head>
       <Container>
         <Suspense
@@ -54,7 +54,7 @@ const TermsOfServicePage: BlitzPage = () => {
           <Grid item md={8}>
             <PageTitle
               image={titleTermsOfService}
-              text="Terms of Service"
+              text="Terms of service"
               width={221}
               height={55}
             />
@@ -83,8 +83,8 @@ const TermsOfServicePage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">
                   By accessing or using <em>dreamingsheep</em>, you agree to be bound by these{" "}
-                  <em>Terms of Service</em> and our{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>. If you do not
+                  <em>Terms of service</em> and our{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>. If you do not
                   agree, please do not use the service.
                 </Typography>
               </CardContent>
@@ -129,7 +129,7 @@ const TermsOfServicePage: BlitzPage = () => {
                   dreams tagged with it) or type to it (what you type, the conversation so far, the
                   page in front of you, your symbols, your journal&apos;s numbers and your most
                   recent dreams). Nothing it answers is stored on our server. See the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
                 <Typography variant="body1">
                   You can export or delete your data at any time from the Settings page.
@@ -275,7 +275,7 @@ const TermsOfServicePage: BlitzPage = () => {
 TermsOfServicePage.authenticate = false
 TermsOfServicePage.getLayout = (page) => (
   <Layout
-    title="Terms of Service"
+    title="Terms of service"
     description="The ground rules for using dreamingsheep, the online dream journal — in plain language, with the occasional footnote."
   >
     {page}

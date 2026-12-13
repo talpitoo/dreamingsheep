@@ -195,7 +195,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   terms("contact", "10. Contact", "Where to send questions about the terms."),
 
   settings("user", "Account", "Your email and username, and deleting your account."),
-  settings("change-password", "Change Password", "Changing your password."),
+  settings("change-password", "Change password", "Changing your password."),
   settings(
     "symbols",
     "Predefined symbols",

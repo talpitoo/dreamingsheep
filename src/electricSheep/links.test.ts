@@ -190,8 +190,8 @@ describe("resolveLinks", () => {
       ["settings", "Settings"],
       ["faq", "FAQ"],
       ["blog", "Blog"],
-      ["privacy-policy", "Privacy Policy"],
-      ["terms-of-service", "Terms of Service"],
+      ["privacy-policy", "Privacy policy"],
+      ["terms-of-service", "Terms of service"],
     ] as const
     for (const [page, label] of pages) {
       expect(resolveLinks([{ kind: "page", page }], world)).toEqual([

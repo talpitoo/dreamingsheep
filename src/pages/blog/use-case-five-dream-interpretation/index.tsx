@@ -110,7 +110,7 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{
                   email, your username and anything else that links a dream to your account are
                   never sent (a name you wrote into a dream does go with it). The AI provider may
                   not use any of it to train its models; the details are in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy Policy</Link>.
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   Nothing the sheep says is stored on our server: the conversation stays in your
