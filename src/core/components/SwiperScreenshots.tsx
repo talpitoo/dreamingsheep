@@ -133,6 +133,15 @@ export const SwiperScreenshots = () => {
           </SwiperSlide>
           <SwiperSlide>
             <Image
+              src={screenshotElectricSheepTablet}
+              alt="electric sheep screenshot"
+              width={911}
+              height={569}
+              className="w-full h-full"
+            />
+          </SwiperSlide>
+          <SwiperSlide>
+            <Image
               src={screenshotSearchTablet}
               alt="search screenshot"
               width={911}
@@ -144,15 +153,6 @@ export const SwiperScreenshots = () => {
             <Image
               src={screenshotSettingsTablet01}
               alt="settings screenshot"
-              width={911}
-              height={569}
-              className="w-full h-full"
-            />
-          </SwiperSlide>
-          <SwiperSlide>
-            <Image
-              src={screenshotElectricSheepTablet}
-              alt="electric sheep screenshot"
               width={911}
               height={569}
               className="w-full h-full"
@@ -225,6 +225,15 @@ export const SwiperScreenshots = () => {
           </SwiperSlide>
           <SwiperSlide>
             <Image
+              src={screenshotElectricSheepMobile}
+              alt="electric sheep screenshot"
+              width={267}
+              height={474}
+              className="w-full h-full"
+            />
+          </SwiperSlide>
+          <SwiperSlide>
+            <Image
               src={screenshotSearchMobile}
               alt="search screenshot"
               width={267}
@@ -236,15 +245,6 @@ export const SwiperScreenshots = () => {
             <Image
               src={screenshotSettingsMobile01}
               alt="settings screenshot"
-              width={267}
-              height={474}
-              className="w-full h-full"
-            />
-          </SwiperSlide>
-          <SwiperSlide>
-            <Image
-              src={screenshotElectricSheepMobile}
-              alt="electric sheep screenshot"
               width={267}
               height={474}
               className="w-full h-full"
