@@ -3,6 +3,7 @@ import db, { User } from "db"
 import { DateTime, Duration } from "luxon"
 import { UserVerifiedError, generateVerifyUserToken, validateVerifyUserToken } from "../utils"
 import { createOtp } from "../utils/otp"
+import { sendEmail } from "../email/sendEmail"
 
 interface ResendOtpQueueProps {
   email: User["email"]
@@ -13,28 +14,10 @@ interface ResendOtpQueueProps {
 const resendOtpQueue = async ({ email, userId, token }: ResendOtpQueueProps) => {
   try {
     const code = await createOtp(userId)
-
-    const baseUrl = process.env.WEB_APP_URL
-    await fetch(`${baseUrl}/api/email/send`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        to: email,
-        subject: "Verification code",
-        template: "otp",
-        data: {
-          name: email,
-          code: code,
-        },
-      }),
-    })
-
+    await sendEmail(email, "otp", { name: email, code })
     console.log(`Resend OTP email sent`)
-  } catch (error) {
-    console.log(error)
-    console.error("Failed execute queue.")
+  } catch {
+    console.error("Failed to send the verification-code email.")
   }
 }
 

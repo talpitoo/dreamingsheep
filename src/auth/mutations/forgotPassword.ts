@@ -2,6 +2,7 @@ import { generateToken, hash256 } from "src/core/tokens"
 import { resolver } from "src/core/resolver"
 import db, { User } from "db"
 import { ForgotPassword } from "../validations"
+import { sendEmail } from "../email/sendEmail"
 
 interface ResetPasswordQueueProps {
   email: User["email"]
@@ -9,39 +10,9 @@ interface ResetPasswordQueueProps {
 }
 
 const resetPasswordQueue = async ({ email, token }: ResetPasswordQueueProps) => {
-  try {
-    const resetUrl = `${process.env.WEB_APP_URL}/reset-password?token=${token}`
-
-    const baseUrl = process.env.WEB_APP_URL
-    console.log(`[forgotPassword] Calling email API: ${baseUrl}/api/email/send`)
-    const response = await fetch(`${baseUrl}/api/email/send`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        to: email,
-        subject: "Reset your password",
-        template: "reset-password",
-        data: {
-          name: email,
-          url: resetUrl,
-        },
-      }),
-    })
-
-    const result = await response.json()
-    console.log(`[forgotPassword] Email API response:`, response.status, result)
-
-    if (!response.ok) {
-      throw new Error(`Email API failed: ${JSON.stringify(result)}`)
-    }
-
-    console.log(`Reset password email sent successfully`)
-  } catch (error) {
-    console.error("[forgotPassword] Failed to send email:", error)
-    throw error // Re-throw so the error is visible
-  }
+  const resetUrl = `${process.env.WEB_APP_URL}/reset-password?token=${token}`
+  await sendEmail(email, "reset-password", { name: email, url: resetUrl })
+  console.log(`Reset password email sent successfully`)
 }
 
 const RESET_PASSWORD_TOKEN_EXPIRATION_IN_HOURS = 24

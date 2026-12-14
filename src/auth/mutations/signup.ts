@@ -5,6 +5,7 @@ import { Signup } from "src/auth/validations"
 import { kebabCase } from "lodash/fp"
 import { generateVerifyUserToken } from "../utils"
 import { createOtp } from "../utils/otp"
+import { sendEmail } from "../email/sendEmail"
 import axios from "axios"
 
 export interface SignupQueueProps {
@@ -16,28 +17,10 @@ export interface SignupQueueProps {
 const signupQueue = async ({ email, userId, token }: SignupQueueProps) => {
   try {
     const code = await createOtp(userId)
-
-    const baseUrl = process.env.WEB_APP_URL
-    await fetch(`${baseUrl}/api/email/send`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        to: email,
-        subject: "Long time no sleep?",
-        template: "welcome",
-        data: {
-          name: email,
-          code: code,
-        },
-      }),
-    })
-
+    await sendEmail(email, "welcome", { name: email, code })
     console.log(`Signup email sent`)
-  } catch (error) {
-    console.log(error)
-    console.error("Failed execute queue.")
+  } catch {
+    console.error("Failed to send the signup email.")
   }
 }
 
