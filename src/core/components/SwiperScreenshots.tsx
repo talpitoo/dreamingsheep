@@ -4,12 +4,12 @@ import nexus5 from "public/assets/nexus5.png"
 import nexus10 from "public/assets/nexus10.png"
 import screenshotDreamsTablet01 from "public/assets/screenshot-dreams-tablet-01.png"
 import screenshotDreamsTablet02 from "public/assets/screenshot-dreams-tablet-02.png"
-import screenshotSymbolsTablet from "public/assets/screenshot-symbols-tablet.png"
-import screenshotStatsTablet from "public/assets/screenshot-stats-tablet.png"
+import screenshotSymbolsTablet from "public/assets/screenshot-symbols-updated-tablet.png"
+import screenshotStatsTablet from "public/assets/screenshot-stats-updated-tablet.png"
 import screenshotSearchTablet from "public/assets/screenshot-search-tablet.png"
 import screenshotSettingsTablet01 from "public/assets/screenshot-settings-tablet-01.png"
 import screenshotElectricSheepTablet from "public/assets/screenshot-electric-sheep-tablet.png"
-import screenshotWelcomeTablet from "public/assets/screenshot-welcome-tablet.png"
+// import screenshotWelcomeTablet from "public/assets/screenshot-welcome-tablet.png"
 import screenshotDreamsMobile01 from "public/assets/screenshot-dreams-mobile-01.png"
 import screenshotDreamsMobile02 from "public/assets/screenshot-dreams-mobile-02.png"
 import screenshotSymbolsMobile from "public/assets/screenshot-symbols-mobile.png"
@@ -17,7 +17,7 @@ import screenshotStatsMobile from "public/assets/screenshot-stats-mobile.png"
 import screenshotSearchMobile from "public/assets/screenshot-search-mobile.png"
 import screenshotSettingsMobile01 from "public/assets/screenshot-settings-mobile-01.png"
 import screenshotElectricSheepMobile from "public/assets/screenshot-electric-sheep-mobile.png"
-import screenshotWelcomeMobile from "public/assets/screenshot-welcome-mobile.png"
+// import screenshotWelcomeMobile from "public/assets/screenshot-welcome-mobile.png"
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
 import ChevronRightIcon from "@mui/icons-material/ChevronRight"
 import React, { useState } from "react"
@@ -133,15 +133,6 @@ export const SwiperScreenshots = () => {
           </SwiperSlide>
           <SwiperSlide>
             <Image
-              src={screenshotElectricSheepTablet}
-              alt="electric sheep screenshot"
-              width={911}
-              height={569}
-              className="w-full h-full"
-            />
-          </SwiperSlide>
-          <SwiperSlide>
-            <Image
               src={screenshotSearchTablet}
               alt="search screenshot"
               width={911}
@@ -160,13 +151,22 @@ export const SwiperScreenshots = () => {
           </SwiperSlide>
           <SwiperSlide>
             <Image
+              src={screenshotElectricSheepTablet}
+              alt="electric sheep screenshot"
+              width={911}
+              height={569}
+              className="w-full h-full"
+            />
+          </SwiperSlide>
+          {/* <SwiperSlide>
+            <Image
               src={screenshotWelcomeTablet}
               alt="welcome screenshot"
               width={911}
               height={569}
               className="w-full h-full"
             />
-          </SwiperSlide>
+          </SwiperSlide> */}
         </Swiper>
       </Box>
       <Box className="absolute top-0 w-[320px] h-[240px] md:w-[800px] md:h-[600px] lg:w-[1200px] lg:h-[900px] pointer-events-none z-10">
@@ -225,15 +225,6 @@ export const SwiperScreenshots = () => {
           </SwiperSlide>
           <SwiperSlide>
             <Image
-              src={screenshotElectricSheepMobile}
-              alt="electric sheep screenshot"
-              width={267}
-              height={474}
-              className="w-full h-full"
-            />
-          </SwiperSlide>
-          <SwiperSlide>
-            <Image
               src={screenshotSearchMobile}
               alt="search screenshot"
               width={267}
@@ -252,13 +243,22 @@ export const SwiperScreenshots = () => {
           </SwiperSlide>
           <SwiperSlide>
             <Image
+              src={screenshotElectricSheepMobile}
+              alt="electric sheep screenshot"
+              width={267}
+              height={474}
+              className="w-full h-full"
+            />
+          </SwiperSlide>
+          {/* <SwiperSlide>
+            <Image
               src={screenshotWelcomeMobile}
               alt="welcome screenshot"
               width={267}
               height={474}
               className="w-full h-full"
             />
-          </SwiperSlide>
+          </SwiperSlide> */}
         </Swiper>
       </Box>
       {/* prev/next drive the tablet swiper (Navigation binds the two selector classes
