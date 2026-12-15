@@ -229,7 +229,7 @@ export const WELCOME_SHEEP: Tip = [
   " has a few extra features waiting to be switched on, and the ",
   { link: "FAQ", href: Routes.FaqPage() },
   " and the ",
-  { link: "blog", href: Routes.BlogPage() },
+  { link: "Blog", href: Routes.BlogPage() },
   " walk you through the use cases, to give you a better idea of what is possible.",
 ]
 export function welcomeText(): string {
