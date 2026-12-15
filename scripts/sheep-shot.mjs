@@ -260,16 +260,6 @@ try {
         if (text) one.textContent = text
         return one
       }
-      if (offer) {
-        // the card's offer, kept before the tip came (`TIP`), under the tip
-        if (!window.__sheepOffer) return { error: "OFFER: the sheep offered nothing here" }
-        const kept = document.createElement("div")
-        kept.innerHTML = window.__sheepOffer
-        for (const part of [...kept.children]) {
-          part.style.marginTop = "12px"
-          words.appendChild(part)
-        }
-      }
       if (says) {
         // the bubble's words alone (no chat box unless asked for, no other footer)
         const words = bubble.querySelector(".MuiCardContent-root")
@@ -282,6 +272,17 @@ try {
         if (!chat) words.style.padding = "16px"
         for (const footer of bubble.querySelectorAll(".MuiCardActions-root"))
           if (!(chat && footer.querySelector("[data-chat-box]"))) footer.remove()
+      }
+      if (offer) {
+        // the card's offer, kept before the tip came (`TIP`), under the tip: after `SAYS`,
+        // which leaves the bubble its one line
+        if (!window.__sheepOffer) return { error: "OFFER: the sheep offered nothing here" }
+        const kept = document.createElement("div")
+        kept.innerHTML = window.__sheepOffer
+        for (const part of [...kept.children]) {
+          part.style.marginTop = "12px"
+          words.appendChild(part)
+        }
       }
       if (caption) {
         // above the chat box, as under an answer (SheepThread's footer)
