@@ -33,6 +33,7 @@
 //     DEVICE=mobile BUBBLE_AT=575 \
 //       OUT=public/assets/screenshot-electric-sheep-mobile.png node scripts/sheep-shot.mjs
 //   the welcome of an empty journal, with bedtime tracking on (Robin, a persona of db/demo/)
+//     unset TIP OFFER
 //     export EMAIL=robin@example.com PASSWORD=sheep-robin PAGE="/dreams?date=2026-12-13"
 //     DEVICE=tablet BUBBLE_AT=510 OUT=public/assets/screenshot-welcome-tablet.png \
 //       node scripts/sheep-shot.mjs
@@ -244,7 +245,7 @@ try {
         html, body, #__next { background: ${background} !important; background-image: none !important; }
         body * { visibility: hidden !important; }
         [data-stage], [data-stage] * { visibility: visible !important; }
-        [data-electric-sheep="hanging"] { display: none !important; }
+        [data-electric-sheep]:not([data-stage]) { display: none !important; } /* the other pose */
       `
       document.head.appendChild(style)
       const words = bubble.querySelector(".MuiCardContent-root")
