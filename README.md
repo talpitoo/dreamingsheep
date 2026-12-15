@@ -2,7 +2,7 @@
 
 # 🐏 _dreamingsheep_
 
-An online dream journal — log dreams, tag them with symbols, find patterns.
+An online journal for your dreams and beyond — log dreams, tag them with symbols, find patterns.
 [dreamingsheep.net](https://dreamingsheep.net)
 
 ## Pick your route
@@ -395,6 +395,8 @@ from the production compose file (mind the port-5432 and password notes in
 ```sh
 docker compose -f docker-compose.production.yml up -d postgres
 ```
+
+![sheep-search](https://dreamingsheep.net/assets/sheep-search.png)
 
 ## 🧪 Testing
 

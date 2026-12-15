@@ -234,7 +234,7 @@ const Home: BlitzPage<InferGetServerSidePropsType<typeof getServerSideProps>> = 
 // page only ever renders its anonymous state, identically on server and client.
 Home.getLayout = (page) => (
   <Layout
-    title="An online dream journal"
+    title="An online journal for your dreams and beyond"
     description={HOME_DESCRIPTION}
     childrenContainerClassName="py-6"
   >

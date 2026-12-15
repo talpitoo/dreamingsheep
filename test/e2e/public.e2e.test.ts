@@ -346,7 +346,9 @@ describe("what search engines read", () => {
 
   it("the home page has a description of its own and says what the site is in its title", async () => {
     const { text } = await html("/")
-    expect(text).toMatch(/<title[^>]*>An online dream journal \| dreamingsheep<\/title>/)
+    expect(text).toMatch(
+      /<title[^>]*>An online journal for your dreams and beyond \| dreamingsheep<\/title>/
+    )
     const [description] = named(text, "description")
     expect(description).not.toBe("dreamingsheep, an online journal for your dreams and beyond")
     expect(description!.length).toBeGreaterThan(70)
