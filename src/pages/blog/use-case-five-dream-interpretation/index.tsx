@@ -17,6 +17,7 @@ import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogElectric from "public/assets/screenshot-use-case-five-electric-sheep.png"
 import Link from "next/link"
+import { LinkWhenLoggedIn } from "src/core/components/LinkWhenLoggedIn"
 
 const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{
   related: Blog[]
@@ -76,8 +77,24 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{
                   className="w-full h-auto"
                 />
                 <Typography variant="body1" className="mb-4">
-                  Meet the electric sheep, your dream copilot: it interprets your dreams and your
-                  symbols, answers your questions, and it sleeps until you wake it up.
+                  Meet the electric sheep, your dream copilot.
+                </Typography>
+                <Typography variant="body1" className="mb-4">
+                  You can ask it to interpret your dreams and symbols, to show you around, or even
+                  whether a tree falling in the forest makes a sound when no one is there to hear
+                  it. Ask it how many flying
+                  <span aria-hidden className="lucidicon-superhero ml-1" /> dreams you had last
+                  month, or which symbols a dream is missing. It only points the way: it cannot
+                  change or delete anything.
+                </Typography>
+                <Typography variant="body1" className="mb-4">
+                  You can switch it on in{" "}
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "electric-sheep" })}>
+                    Settings
+                  </LinkWhenLoggedIn>{" "}
+                  if you are 18 or older, because its AI provider&apos;s terms ask for extra
+                  safeguards for anyone younger. The small print lives in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   An AI, not an oracle
@@ -86,47 +103,20 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{
                   Remember the &quot;neu(t)ral tool&quot; idea from{" "}
                   <Link href={Routes.ArticlePageTheBrainstorming()}>The brainstorming</Link>? Less{" "}
                   <em>“fallen out tooth mean X, black crow means Y”</em>&#32;and more statistical
-                  analysis. The electric sheep sticks to that: it owns no dream dictionary, it looks
-                  at what is odd and what repeats, and asks you a question back. It predicts
-                  nothing. It is an AI, so it can be wrong, and nothing it says is advice. Take what
-                  resonates, leave the rest in the meadow.
-                </Typography>
-                <Typography variant="h6" component="h2">
-                  A sheep on every page
-                </Typography>
-                <Typography variant="body1" className="mb-4">
-                  Once you are logged in, the sheep stands on every page with a tip about the
-                  journal; click it for the next one. Switch the sheep on, and a box to type in
-                  appears. Ask it where something is in your journal, how many flying dreams you had
-                  last month, or which symbols a dream is missing. It only points the way: it cannot
-                  change or delete anything.
-                </Typography>
-                <Typography variant="h6" component="h2">
-                  What is sent to the AI provider
-                </Typography>
-                <Typography variant="body1" className="mb-4">
-                  Switching the sheep on is all or nothing: you agree that anything in your dream
-                  journal can be sent to the AI provider when you ask the sheep something. Your
-                  email, your username and anything else that links a dream to your account are
-                  never sent (a name you wrote into a dream does go with it). The AI provider may
-                  not use any of it to train its models; the details are in the{" "}
-                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
-                </Typography>
-                <Typography variant="body1" className="mb-4">
-                  Nothing the sheep says is stored on our server: the conversation stays in your
-                  browser tab until you forget it, go to another page (an answer whose link you
-                  follow comes along), close the tab or log out.
-                </Typography>
-                <Typography variant="body1" className="mb-4">
-                  You can switch it on in Settings if you are 18 or older, because its AI
-                  provider&apos;s terms ask for extra safeguards for anyone younger.
+                  analysis. The electric sheep sticks to that: it owns no dream dictionary and looks
+                  at what is odd and what repeats. It predicts nothing. It is an AI, so it can be
+                  wrong, and nothing it says is advice. Take what resonates, leave the rest in the
+                  meadow.
                 </Typography>
                 <Typography variant="h6" component="h2">
                   Do androids dream of electric sheep?
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   I&apos;ve seen things you people wouldn&apos;t believe. All those dreams will be
-                  lost in time, like tears in rain¹… unless you write them down. Sweet dreams.
+                  lost in time, like tears in rain¹… unless you write them down.
+                </Typography>
+                <Typography variant="body1" className="mb-4">
+                  Meh!
                 </Typography>
 
                 <hr />
