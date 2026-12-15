@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, HTTPRequest, Page } from "puppeteer"
-import { BASE, bodyText, launchBrowser, newPage, sleep } from "./helpers"
+import { BASE, bodyText, launchBrowser, login, newPage, sleep } from "./helpers"
 
 // public pages: no login required
 describe("public pages", () => {
@@ -47,11 +47,11 @@ describe("public pages", () => {
     }
   })
 
-  // The electric sheep, your dream copilot (issue #49): every text that describes it says that
-  // anything in the journal can be sent (the consent is all or nothing), when it is (the
-  // "interpret" link in the sheep's bubble, and what is typed: the two things that send, and
-  // nothing else is listed; maintainer, 2026-12-11: a button that sends nothing only confused
-  // there), that nothing it says is stored, and why it is for 18 or older.
+  // The electric sheep, your dream copilot (issue #49): every text that describes what it sends
+  // (not the blog post, below) says that anything in the journal can be sent (the consent is all
+  // or nothing), when it is (the "interpret" link in the sheep's bubble, and what is typed: the
+  // two things that send, and nothing else is listed; maintainer, 2026-12-11: a button that sends
+  // nothing only confused there), that nothing it says is stored, and why it is for 18 or older.
   const WHY_18 =
     /18 or older[,(: ]+(because )?(its|our|the) AI provider's terms ask for extra safeguards for anyone younger/
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
@@ -178,35 +178,64 @@ describe("public pages", () => {
     expect(card).not.toMatch(/(gone|went) open source/)
   })
 
-  // The blog says it in short (maintainer, 2026-12-11): the consent is all or nothing, so which
-  // click sends what is for the Settings label and the Privacy Policy, not for a blog post
-  it("the blog post on the electric sheep says it in short: all or nothing, and what never is sent", async () => {
-    await page.goto(`${BASE}/blog/use-case-five-dream-interpretation`, {
-      waitUntil: "networkidle2",
-    })
+  // The blog post says what the sheep is for, in the maintainer's own voice, and leaves the small
+  // print to the Privacy Policy, which it links (maintainer, 2026-12-15: "remove the more dry stuff
+  // which can just stay in the privacy policy or user would see anyway after signing up end opting
+  // in"). What is sent, what never is and nothing stored are said where the user acts; 18 is said
+  // here, with its reason.
+  const COPILOT_POST = `${BASE}/blog/use-case-five-dream-interpretation`
+  it("the blog post on the electric sheep leaves the small print to the Privacy Policy", async () => {
+    await page.goto(COPILOT_POST, { waitUntil: "networkidle2" })
     const text = await bodyText(page)
-    expect(text).toContain("your dream copilot")
-    expect(text).toContain("answers your questions, and it sleeps until you wake it up")
-    expect(text).toContain("all or nothing")
-    expect(text).toContain(ALL_OR_NOTHING)
-    expect(text).toContain("when you ask the sheep something")
-    expect(text).toMatch(/Your email, your username .* are never sent/)
-    expect(text).toMatch(/[Nn]othing the sheep says is stored/)
+    expect(text).toContain("Meet the electric sheep, your dream copilot.")
+    expect(text).toContain("interpret your dreams and symbols")
+    expect(text).toContain("how many flying dreams you had last month")
+    expect(text).toContain("It only points the way: it cannot change or delete anything.")
     expect(text).toMatch(WHY_18)
+    expect(text).toContain("The small print lives in the Privacy policy.")
     expect(text).toContain("Fri Dec 11 2026")
-    expect(text).toContain("a box to type in appears. Ask it")
-    expect(text).toContain("It only points the way: it cannot change or delete anything")
-    // none of the detail it had
-    expect(text).not.toContain("answers what you type to it")
+    // the flying symbol's own icon after "flying", as in the sheep's tip: decoration, no words
+    const icon = await page.$eval(".MuiCardContent-root .lucidicon-superhero", (span) => ({
+      hidden: span.getAttribute("aria-hidden"),
+      before: span.previousSibling?.textContent?.trimEnd().split(" ").pop(),
+    }))
+    expect(icon).toEqual({ hidden: "true", before: "flying" })
+    const links = await page.$$eval(".MuiCardContent-root a", (as) =>
+      as.map((a) => a.getAttribute("href"))
+    )
+    expect(links).toContain("/privacy-policy")
+    // a public page never links to Settings for a visitor: the word stays a word
+    expect(links.filter((href) => href?.startsWith("/settings"))).toEqual([])
+    // the small print it had, and its mechanics: in Settings and the legal pages now
+    expect(text).not.toContain(ALL_OR_NOTHING)
+    expect(text).not.toContain("never sent")
+    expect(text).not.toContain("a box to type in appears")
     expect(text).not.toContain("interpret this dream")
-    expect(text).not.toContain("sends nothing")
-    expect(text).not.toContain("The tips are written by hand")
-    expect(text).not.toContain("links that take you there")
     expect(text).not.toContain("unticked for everyone")
     // it does not call itself an oracle any more
     expect(text).not.toContain("call itself a dream oracle")
     // the provider is named in the Privacy Policy, not here
     expect(text).not.toContain("Anthropic")
+  })
+
+  // ...while someone logged in gets "Settings" as a link to the electric sheep's card (a private
+  // context of its own, so the other tests here stay logged out)
+  it("the blog post on the electric sheep links Settings for someone logged in", async () => {
+    const context = await browser.createIncognitoBrowserContext()
+    try {
+      const own = await newPage(context as unknown as Browser)
+      await login(own)
+      await own.goto(COPILOT_POST, { waitUntil: "networkidle2" })
+      const link = await own.waitForSelector(
+        '.MuiCardContent-root a[href="/settings?id=electric-sheep"]',
+        { timeout: 10_000 }
+      )
+      expect(await link!.evaluate((a) => a.textContent)).toBe("Settings")
+      const text = await bodyText(own)
+      expect(text).toMatch(WHY_18) // the same words, one of them a link
+    } finally {
+      await context.close()
+    }
   })
 
   it("the home page's sheep signs as a dream copilot, and the page never says AI", async () => {

@@ -20,12 +20,46 @@
 //   NARROW=1 CARD_WIDER=6 DATE="Thu Feb 05 2026" TYPE_ICON=lucidicon-zzz \
 //   CHAT=1 BUBBLE_WIDTH=430 CARD_AT=230,100 node scripts/sheep-shot.mjs
 //
+// With DEVICE it takes a screenshot for the landing page's device frames instead: the page itself
+// at the frame's size (tablet 1214 x 758, mobile 356 x 632), nothing zoomed, a touch screen,
+// scrolled to the sheep's bubble, the navbar on top, only the page's own sheep picture hidden. The
+// landing page's two last pairs, on the local demo data (2026-12-13; a dream's id is the one of
+// its own day there):
+//   the electric sheep: a dream, a tip with the offer to interpret it under it, the caption (on
+//   the tablet only: on the phone it leaves no room for the card's footer) and the chat box
+//     export PAGE="/dreams?date=2026-12-01&id=89" TIP="Psst: you can type to me" OFFER=1
+//     DEVICE=tablet CAPTION=1 BUBBLE_AT=588 \
+//       OUT=public/assets/screenshot-electric-sheep-tablet.png node scripts/sheep-shot.mjs
+//     DEVICE=mobile BUBBLE_AT=575 \
+//       OUT=public/assets/screenshot-electric-sheep-mobile.png node scripts/sheep-shot.mjs
+//   the welcome of an empty journal, with bedtime tracking on (Robin, a persona of db/demo/)
+//     unset TIP OFFER
+//     export EMAIL=robin@example.com PASSWORD=sheep-robin PAGE="/dreams?date=2026-12-13"
+//     DEVICE=tablet BUBBLE_AT=510 OUT=public/assets/screenshot-welcome-tablet.png \
+//       node scripts/sheep-shot.mjs
+//     DEVICE=mobile BUBBLE_AT=620 OUT=public/assets/screenshot-welcome-mobile.png \
+//       node scripts/sheep-shot.mjs
+//
 // Every knob is an environment variable:
 //   BASE          the site (default http://localhost:3000)
 //   PAGE          an address on it; the sheep stands on the card it names (`?id=`) or on the
 //                 page's first card (default: Search for FIND)
 //   FIND          words that find the dream on Search (default "Joy of Fish"), when PAGE is unset
 //   LOGIN         "1" (default): logged in as the demo account; "0": a logged-out visitor
+//   EMAIL         who logs in (default the demo account, zhuangzi@dreamingsheep.net)
+//   PASSWORD      their password (default the demo account's)
+//   DEVICE        "tablet" or "mobile": a landing page screenshot (above); SIZE, ZOOM, VIEWPORT,
+//                 BACKGROUND, CARD_AT, NARROW and CARD_WIDER have no say then
+//   BUBBLE_AT     with DEVICE: where the bubble's bottom edge lands, in pixels from the
+//                 picture's top (default 24 above its bottom); the navbar covers the top 80
+//   HIDE          with DEVICE: what is left out of the picture, a CSS selector (default the page's
+//                 own sheep picture, `img[alt$=" sheep"]`); its room stays
+//   TIP           the first words of a tip of the tour: the sheep is clicked until it says that
+//                 tip (the site's own, with its icons)
+//   OFFER         "1": with TIP on a card the sheep was brought to (`?id=` in PAGE), the offer to
+//                 interpret it stays, under the tip
+//   CAPTION       "1": the caption an answer gets ("… is an AI and can be wrong"), above the chat
+//                 box
 //   SAYS          what the bubble says, as plain text (empty: what the site shows there, with its
 //                 icons, links and footer)
 //   CHAT          "1": with SAYS, the bubble keeps its chat box under the words (empty, its
@@ -49,105 +83,183 @@
 //   TYPE_ICON     a dream card's icon of its type, a lucidicon class (lucidicon-zzz, ...)
 //   BROWSER_TYPE  "firefox" (default) or "chromium"
 import { chromium, firefox } from "@playwright/test"
+import { readFileSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
 
 const env = (name, fallback) => (process.env[name] === undefined ? fallback : process.env[name])
+// the landing page's device frames take screenshots of exactly these sizes
+const DEVICES = { tablet: [1214, 758], mobile: [356, 632] }
+const DEVICE = env("DEVICE", "")
 const BASE = env("BASE", "http://localhost:3000").replace(/\/$/, "")
 const FIND = env("FIND", "Joy of Fish")
 const PAGE = env("PAGE", `/search?q=${encodeURIComponent(FIND)}`)
 const LOGIN = env("LOGIN", "1") === "1"
+const EMAIL = env("EMAIL", "zhuangzi@dreamingsheep.net")
+const PASSWORD = env("PASSWORD", "zhuangzi")
 const SAYS = env("SAYS", "")
 const CHAT = env("CHAT", "0") === "1"
+const TIP = env("TIP", "")
+const OFFER = env("OFFER", "0") === "1"
+const CAPTION = env("CAPTION", "0") === "1"
 const OUT = env("OUT", join(tmpdir(), "sheep-shot.png"))
 const BACKGROUND = env("BACKGROUND", "#0097a7")
-const [WIDTH, HEIGHT = WIDTH] = env("SIZE", "800").split("x").map(Number)
-const ZOOM = Number(env("ZOOM", 1.57))
+const [WIDTH, HEIGHT = WIDTH] = DEVICES[DEVICE] ?? env("SIZE", "800").split("x").map(Number)
+const ZOOM = DEVICE ? 1 : Number(env("ZOOM", 1.57))
 const CARD_AT = env("CARD_AT", "230,125").split(",").map(Number)
-const BUBBLE_WIDTH = Number(env("BUBBLE_WIDTH", 275))
-const VIEWPORT = Number(env("VIEWPORT", 1179))
+const BUBBLE_WIDTH = Number(env("BUBBLE_WIDTH", DEVICE ? 0 : 275))
+const BUBBLE_AT = Number(env("BUBBLE_AT", HEIGHT - 24))
+const HIDE = env("HIDE", 'img[alt$=" sheep"]')
+const VIEWPORT = DEVICE ? WIDTH : Number(env("VIEWPORT", 1179))
+// the drawing has two poses and CSS shows one: standing from md (900px) up, hanging below
+const POSE = VIEWPORT < 900 ? "hanging" : "standing"
 const FOLD = env("FOLD", "1") === "1"
-const NARROW = env("NARROW", "0") === "1"
-const CARD_WIDER = Number(env("CARD_WIDER", 0))
+const NARROW = !DEVICE && env("NARROW", "0") === "1"
+const CARD_WIDER = DEVICE ? 0 : Number(env("CARD_WIDER", 0))
 const DATE = env("DATE", "")
 const TYPE_ICON = env("TYPE_ICON", "")
 const BROWSER_TYPE = { firefox, chromium }[env("BROWSER_TYPE", "firefox")]
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+// the caption under an answer, the site's own words (src/electricSheep/copy.ts)
+const COPY = readFileSync(new URL("../src/electricSheep/copy.ts", import.meta.url), "utf8")
+const CAPTION_TEXT = COPY.match(/export const BUBBLE_CAPTION =\s*"([^"]*)"/)?.[1]
 
 if (!BROWSER_TYPE) throw new Error('BROWSER_TYPE is "firefox" or "chromium"')
-if ([WIDTH, HEIGHT, ZOOM, ...CARD_AT].some((number) => !Number.isFinite(number))) {
-  throw new Error('SIZE is "800" or "1200x630", ZOOM a number, CARD_AT "x,y"')
+if (DEVICE && !DEVICES[DEVICE]) throw new Error('DEVICE is "tablet" or "mobile"')
+if ([WIDTH, HEIGHT, ZOOM, BUBBLE_AT, ...CARD_AT].some((number) => !Number.isFinite(number))) {
+  throw new Error('SIZE is "800" or "1200x630", ZOOM and BUBBLE_AT numbers, CARD_AT "x,y"')
 }
+if (CAPTION && !CAPTION_TEXT) throw new Error("BUBBLE_CAPTION is not in copy.ts any more")
 
 const browser = await BROWSER_TYPE.launch()
 try {
   const context = await browser.newContext({
-    viewport: { width: VIEWPORT, height: 1000 },
+    viewport: { width: VIEWPORT, height: DEVICE ? HEIGHT : 1000 },
     deviceScaleFactor: ZOOM,
+    // the device frames are touch screens: there the time pickers are their mobile kind
+    hasTouch: !!DEVICE,
   })
   const page = await context.newPage()
   if (LOGIN) {
     await page.goto(BASE, { waitUntil: "networkidle" })
-    await page.fill('input[name="email"]', "zhuangzi@dreamingsheep.net")
-    await page.fill('input[name="password"]', "zhuangzi")
+    await page.fill('input[name="email"]', EMAIL)
+    await page.fill('input[name="password"]', PASSWORD)
     await Promise.all([
       page.waitForURL((url) => url.pathname.startsWith("/dreams"), { timeout: 60000 }),
       page.keyboard.press("Enter"),
     ])
   }
   await page.goto(`${BASE}${PAGE}`, { waitUntil: "networkidle" })
-  await page.waitForSelector('[data-electric-sheep="standing"]', { timeout: 20000 })
+  await page.waitForSelector(`[data-electric-sheep="${POSE}"]`, { timeout: 20000 })
   // a card link scrolls to its card first
   await sleep(1500)
 
-  // the sheep, its card and its bubble: on a dream or a symbol the sheep and the card share a
-  // wrapper; on a hand-written page (the FAQ, the legal pages, the blog index) the sheep and its
-  // bubble come right after the card
-  const found = await page.evaluate((fold) => {
-    const shown = (element) => element.getBoundingClientRect().width > 0
-    const sheep = [...document.querySelectorAll('[data-electric-sheep="standing"]')].find(shown)
-    if (!sheep) return "no sheep stands on a card of this page"
-    const card =
-      sheep.closest("div.relative")?.querySelector(":scope > .MuiCard-root") ??
-      sheep.closest("[data-sheep-says]")?.previousElementSibling
-    if (!card) return "the sheep stands on no card here"
-    const bubble = [...document.querySelectorAll("[data-sheep-bubble]")].find(
-      (one) => shown(one) && sheep.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING
+  // the tip asked for: the sheep is clicked until it says it (the tour picks the next tip at
+  // random). A click sets the card's offer aside, so the offer is kept first, to go under the tip
+  if (TIP) {
+    const said = await page.evaluate(
+      async ({ pose, tip }) => {
+        const shown = (element) => element.getBoundingClientRect().width > 0
+        const sheep = [...document.querySelectorAll(`[data-electric-sheep="${pose}"]`)].find(shown)
+        const words = () =>
+          [...document.querySelectorAll("[data-sheep-bubble] .MuiCardContent-root")].find(shown)
+        const offer = document.querySelector('[data-sheep-bubble="hint"] .MuiCardContent-root')
+        window.__sheepOffer = offer?.innerHTML ?? null
+        for (let click = 0; click < 200; click++) {
+          if (words()?.textContent.startsWith(tip)) return true
+          sheep.click()
+          await new Promise((resolve) => setTimeout(resolve, 60))
+        }
+        return false
+      },
+      { pose: POSE, tip: TIP }
     )
-    if (!bubble) return "the sheep has no bubble here"
-    sheep.setAttribute("data-stage", "sheep")
-    card.setAttribute("data-stage", "card")
-    bubble.setAttribute("data-stage", "bubble")
-    // the sheep's card shows the whole dream: its own "less" folds it to three lines
-    const less = card.querySelector('[data-card-more][aria-expanded="true"]')
-    if (fold && less) less.click()
-    return null
-  }, FOLD)
+    if (!said) throw new Error(`the sheep never said a tip that starts "${TIP}" here`)
+  }
+
+  // the sheep, its card and its bubble: on a dream or a symbol the sheep and the card share a
+  // wrapper (from md up; below md the sheep hangs over its bubble, after the card); on a
+  // hand-written page (the FAQ, the legal pages, the blog index) the sheep and its bubble come
+  // right after the card. A landing page screenshot needs no card.
+  const found = await page.evaluate(
+    ({ fold, pose, device }) => {
+      const shown = (element) => element.getBoundingClientRect().width > 0
+      const sheep = [...document.querySelectorAll(`[data-electric-sheep="${pose}"]`)].find(shown)
+      if (!sheep) return "no sheep stands on a card of this page"
+      const card =
+        sheep.closest("div.relative")?.querySelector(":scope > .MuiCard-root") ??
+        sheep.closest("[data-sheep-says]")?.previousElementSibling ??
+        document.querySelector("[data-card-expanded] > .MuiCard-root")
+      if (!card && !device) return "the sheep stands on no card here"
+      const bubble = [...document.querySelectorAll("[data-sheep-bubble]")].find(
+        (one) => shown(one) && sheep.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING
+      )
+      if (!bubble) return "the sheep has no bubble here"
+      sheep.setAttribute("data-stage", "sheep")
+      card?.setAttribute("data-stage", "card")
+      bubble.setAttribute("data-stage", "bubble")
+      // the sheep's card shows the whole dream: its own "less" folds it to three lines
+      const less = card?.querySelector('[data-card-more][aria-expanded="true"]')
+      if (fold && less) less.click()
+      return null
+    },
+    { fold: FOLD, pose: POSE, device: !!DEVICE }
+  )
   if (found) throw new Error(`${found}: ${BASE}${PAGE}`)
   // the sheep's drawing loads lazily: far down a page (the FAQ's) it is not there until the
-  // window comes near it
-  await page.evaluate(async () => {
-    const images = [...document.querySelectorAll("[data-stage] img")]
+  // window comes near it. A landing page screenshot shows the page around it: all of its pictures
+  await page.evaluate(async (device) => {
+    const images = [...document.querySelectorAll(device ? "img" : "[data-stage] img")]
     for (const image of images) image.loading = "eager"
-    document.querySelector('[data-stage="card"]').scrollIntoView({ block: "center" })
+    if (!device) document.querySelector('[data-stage="card"]').scrollIntoView({ block: "center" })
     await Promise.all(images.map((image) => image.decode().catch(() => null)))
-  })
+  }, !!DEVICE)
   await sleep(800)
 
   const was = await page.evaluate(
-    ({ says, chat, background, bubbleWidth, date, typeIcon, narrow, wider }) => {
+    ({
+      says,
+      chat,
+      offer,
+      caption,
+      device,
+      hide,
+      background,
+      bubbleWidth,
+      date,
+      typeIcon,
+      narrow,
+      wider,
+    }) => {
       const sheep = document.querySelector('[data-stage="sheep"]')
       const card = document.querySelector('[data-stage="card"]')
       const bubble = document.querySelector('[data-stage="bubble"]')
-      // alone on a plain background
       const style = document.createElement("style")
-      style.textContent = `
+      style.textContent = device
+        ? // the page as it is, but for what is left out (its room stays), and the navbar on top
+          // as in every device screenshot: it is sticky, in a box that clips it (overflow-x)
+          `${hide} { visibility: hidden !important; }
+          .MuiAppBar-root { position: fixed !important; top: 0; left: 0; right: 0; }`
+        : // alone on a plain background
+          `
         html, body, #__next { background: ${background} !important; background-image: none !important; }
         body * { visibility: hidden !important; }
         [data-stage], [data-stage] * { visibility: visible !important; }
-        [data-electric-sheep="hanging"] { display: none !important; }
+        [data-electric-sheep]:not([data-stage]) { display: none !important; } /* the other pose */
       `
       document.head.appendChild(style)
+      const words = bubble.querySelector(".MuiCardContent-root")
+      // a line of the bubble's own text style: MUI's classes of its first line
+      const line = (text, extra) => {
+        const one = document.createElement("p")
+        const like = words.querySelector(".MuiTypography-body2") ?? words
+        one.className = [
+          ...[...like.classList].filter((name) => /^(Mui|css-)/.test(name)),
+          ...extra,
+        ].join(" ")
+        if (text) one.textContent = text
+        return one
+      }
       if (says) {
         // the bubble's words alone (no chat box unless asked for, no other footer)
         const words = bubble.querySelector(".MuiCardContent-root")
@@ -161,10 +273,33 @@ try {
         for (const footer of bubble.querySelectorAll(".MuiCardActions-root"))
           if (!(chat && footer.querySelector("[data-chat-box]"))) footer.remove()
       }
-      bubble.style.width = `${bubbleWidth}px`
+      if (offer) {
+        // the card's offer, kept before the tip came (`TIP`), under the tip: after `SAYS`,
+        // which leaves the bubble its one line
+        if (!window.__sheepOffer) return { error: "OFFER: the sheep offered nothing here" }
+        const kept = document.createElement("div")
+        kept.innerHTML = window.__sheepOffer
+        for (const part of [...kept.children]) {
+          part.style.marginTop = "12px"
+          words.appendChild(part)
+        }
+      }
+      if (caption) {
+        // above the chat box, as under an answer (SheepThread's footer)
+        const box = bubble.querySelector("[data-chat-box]")
+        const said = line(caption, ["text-gray-600", "italic"])
+        if (box) {
+          box.before(said)
+          box.style.marginTop = "12px"
+        } else {
+          said.style.marginTop = "12px"
+          words.appendChild(said)
+        }
+      }
+      if (bubbleWidth) bubble.style.width = `${bubbleWidth}px`
       // the caret is two borders meeting in the middle: at a zoom that is no whole number a
       // hairline shows between them. For the picture it is one shape of the same size and colour
-      const caret = bubble.querySelector("[data-bubble-caret]")
+      const caret = !device && bubble.querySelector("[data-bubble-caret]")
       if (caret) {
         const colour = getComputedStyle(caret).borderBottomColor
         const { width, height } = caret.getBoundingClientRect()
@@ -184,14 +319,14 @@ try {
       }
       // a dream's date under its title, and the icon of its type
       const was = {}
-      const subheader = card.querySelector(".MuiCardHeader-subheader")
+      const subheader = card?.querySelector(".MuiCardHeader-subheader")
       if (date && subheader) {
         was.date = subheader.textContent
         subheader.textContent = date
       }
       if (typeIcon) {
         // the type is the fourth of the row: time, mood, recall, type
-        const type = card.querySelectorAll(".MuiCardActions-root [class*='lucidicon-']")[3]
+        const type = card?.querySelectorAll(".MuiCardActions-root [class*='lucidicon-']")[3]
         const now = type && [...type.classList].find((name) => name.startsWith("lucidicon-"))
         if (now) {
           was.typeIcon = now
@@ -204,6 +339,10 @@ try {
     {
       says: SAYS,
       chat: CHAT,
+      offer: OFFER,
+      caption: CAPTION ? CAPTION_TEXT : "",
+      device: !!DEVICE,
+      hide: HIDE,
       background: BACKGROUND,
       bubbleWidth: BUBBLE_WIDTH,
       date: DATE,
@@ -212,56 +351,76 @@ try {
       wider: CARD_WIDER,
     }
   )
+  if (was.error) throw new Error(was.error)
   // the card moves to its new width in a transition: measured once it rests
   await sleep(800)
-  const frame = await page.evaluate(() => {
-    const box = (element) => {
-      const rect = element.getBoundingClientRect()
+  if (DEVICE) {
+    // a landing page screenshot: the window itself, scrolled so the bubble's bottom edge is at
+    // BUBBLE_AT; the navbar sticks to the top on its own
+    const where = await page.evaluate((at) => {
+      document.documentElement.style.scrollBehavior = "auto"
+      const bubble = document.querySelector('[data-stage="bubble"]').getBoundingClientRect()
+      window.scrollTo({ top: window.scrollY + bubble.bottom - at, behavior: "instant" })
+      const now = document.querySelector('[data-stage="bubble"]').getBoundingClientRect()
       return {
-        left: Math.round(rect.left + scrollX),
-        top: Math.round(rect.top + scrollY),
-        right: Math.round(rect.right + scrollX),
-        bottom: Math.round(rect.bottom + scrollY),
+        scrolled: Math.round(window.scrollY),
+        bubble: [Math.round(now.top), Math.round(now.bottom)],
       }
-    }
-    // where the card text's first lines start, in characters (numbers only: the text may be a
-    // dream of your own)
-    const text = document.querySelector(
-      '[data-stage="card"] .MuiCardContent-root .MuiTypography-root'
-    )
-    const node = text && [...text.childNodes].find((one) => one.nodeType === Node.TEXT_NODE)
-    const lines = []
-    if (node) {
-      const range = document.createRange()
-      let top = null
-      for (const word of node.data.matchAll(/\S+/g)) {
-        range.setStart(node, word.index)
-        range.setEnd(node, word.index + 1)
-        const rect = range.getClientRects()[0]
-        if (!rect || rect.height === 0) continue
-        if (top === null || rect.top > top + 4) lines.push(word.index)
-        top = rect.top
-        if (lines.length === 3) break
+    }, BUBBLE_AT)
+    await sleep(800)
+    await page.screenshot({ path: OUT })
+    console.log(`written: ${OUT} (${WIDTH}x${HEIGHT})`)
+    console.log(JSON.stringify({ ...where, was }))
+  } else {
+    const frame = await page.evaluate(() => {
+      const box = (element) => {
+        const rect = element.getBoundingClientRect()
+        return {
+          left: Math.round(rect.left + scrollX),
+          top: Math.round(rect.top + scrollY),
+          right: Math.round(rect.right + scrollX),
+          bottom: Math.round(rect.bottom + scrollY),
+        }
       }
+      // where the card text's first lines start, in characters (numbers only: the text may be a
+      // dream of your own)
+      const text = document.querySelector(
+        '[data-stage="card"] .MuiCardContent-root .MuiTypography-root'
+      )
+      const node = text && [...text.childNodes].find((one) => one.nodeType === Node.TEXT_NODE)
+      const lines = []
+      if (node) {
+        const range = document.createRange()
+        let top = null
+        for (const word of node.data.matchAll(/\S+/g)) {
+          range.setStart(node, word.index)
+          range.setEnd(node, word.index + 1)
+          const rect = range.getClientRects()[0]
+          if (!rect || rect.height === 0) continue
+          if (top === null || rect.top > top + 4) lines.push(word.index)
+          top = rect.top
+          if (lines.length === 3) break
+        }
+      }
+      return {
+        lines,
+        card: box(document.querySelector('[data-stage="card"]')),
+        sheep: box(document.querySelector('[data-stage="sheep"]')),
+        bubble: box(document.querySelector('[data-stage="bubble"]')),
+      }
+    })
+    // the frame: the card's corner where asked, so the sheep and the bubble fall where they do in
+    // the app
+    const clip = {
+      x: frame.card.left - CARD_AT[0] / ZOOM,
+      y: frame.card.top - CARD_AT[1] / ZOOM,
+      width: WIDTH / ZOOM,
+      height: HEIGHT / ZOOM,
     }
-    return {
-      lines,
-      card: box(document.querySelector('[data-stage="card"]')),
-      sheep: box(document.querySelector('[data-stage="sheep"]')),
-      bubble: box(document.querySelector('[data-stage="bubble"]')),
-    }
-  })
-  // the frame: the card's corner where asked, so the sheep and the bubble fall where they do in
-  // the app
-  const clip = {
-    x: frame.card.left - CARD_AT[0] / ZOOM,
-    y: frame.card.top - CARD_AT[1] / ZOOM,
-    width: WIDTH / ZOOM,
-    height: HEIGHT / ZOOM,
+    await page.screenshot({ path: OUT, clip, fullPage: true })
+    console.log(`written: ${OUT} (${WIDTH}x${HEIGHT})`)
+    console.log(JSON.stringify({ ...frame, was }))
   }
-  await page.screenshot({ path: OUT, clip, fullPage: true })
-  console.log(`written: ${OUT} (${WIDTH}x${HEIGHT})`)
-  console.log(JSON.stringify({ ...frame, was }))
 } finally {
   await browser.close()
 }

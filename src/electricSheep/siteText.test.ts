@@ -100,7 +100,9 @@ describe("the blog's posts", () => {
 
   it("a post says what the page says, footnote included", () => {
     const text = postBody(source("src/pages/blog/use-case-five-dream-interpretation/index.tsx"))!
-    expect(text).toContain("Meet the electric sheep, your dream copilot")
+    expect(text).toContain("Meet the electric sheep, your dream copilot.\nYou can ask it")
+    expect(text).toContain("how many flying dreams you had last month") // an icon is no text
+    expect(text).toContain("switch it on in Settings if you are 18 or older") // a link inside
     expect(text).toContain(
       'An AI, not an oracle\nRemember the "neu(t)ral tool" idea from The brainstorming?'
     )

@@ -36,9 +36,10 @@ promise is made in several places. Design:
 Read every place before changing one of these, and keep them saying the same thing:
 
 - **What can be sent, to whom, when**: the consent label (`SETTINGS_LABEL`), the FAQ ("Who can read
-  my dreams?", "Can someone see the symbols I created?", "What is the electric sheep?"), the blog
-  post `use-case-five-dream-interpretation`, the Privacy Policy (Data We Collect, Legal Basis,
-  Data Retention, Third-Party Services, Cookies), the Terms. The short texts say: anything in the
+  my dreams?", "Can someone see the symbols I created?", "What is the electric sheep?"), the
+  Privacy Policy (Data We Collect, Legal Basis, Data Retention, Third-Party Services, Cookies), the
+  Terms. Not the blog post `use-case-five-dream-interpretation`: it leaves the small print to the
+  Privacy Policy (maintainer, 2026-12-15). The short texts say: anything in the
   journal, to our AI provider, when you ask the sheep something; email and username never; the
   provider is named in the Privacy Policy only.
 - **18 or older, with its reason** (the AI provider's terms ask for extra safeguards for anyone

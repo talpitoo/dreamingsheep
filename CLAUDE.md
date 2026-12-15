@@ -350,12 +350,13 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   the new ones once that is done. `src/electricSheep/policyNumbers.test.ts` ties every number the
   Privacy Policy quotes to its constant. The pre-commit hook runs both (`lint-staged.config.js`);
   the project skill `copy-change` (`.claude/skills/`) is the map for the rest. The blog post
-  `src/pages/blog/use-case-five-dream-interpretation/` says it **in short** (maintainer,
-  2026-12-11: "too detailed (ok for the privacy policy)"): all or nothing, sent to the AI
-  provider when you ask the sheep something, what is never sent, nothing stored, 18+, and a link
-  to the Privacy Policy. Which click sends what, the tips' workings and release notes (the
-  unticked box) stay out of it; it changes only when one of those short statements stops being
-  true.
+  `src/pages/blog/use-case-five-dream-interpretation/` says **almost none of it** (maintainer,
+  2026-12-15: "remove the more dry stuff which can just stay in the privacy policy or user would
+  see anyway after signing up end opting in"): what the sheep is for, in the maintainer's own
+  voice, 18+ with its reason, and the small print (what is sent, what never is, nothing stored)
+  left to the Privacy Policy, which it links, so a change to what is sent does not touch it. Its
+  "Settings" is a link for someone logged in only (`LinkWhenLoggedIn` in `src/core/components/`):
+  a public page never links a visitor to Settings.
 
 ## Commands
 
