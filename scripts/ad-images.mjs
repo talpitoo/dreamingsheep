@@ -1,33 +1,40 @@
 // Pictures for the Facebook / Instagram ads and the Page behind them, made from the site's own
 // pictures: the painted background, the logo with its "Long time no sleep?", the sheep, and the
-// landing page's device frames with the screenshots of its carousel (SwiperScreenshots). Those
-// carry no words of their own: whatever such an ad says is typed into the ad. The `slogan-` ones
-// do: a line the maintainer picked (2026-12-16) drawn on the picture, in white, with the journal's
-// own icons in it.
+// landing page's device frames with the screenshots of its carousel (SwiperScreenshots). No new
+// words: whatever an ad says is typed into the ad, not drawn on its picture.
 //
 //   node scripts/ad-images.mjs                  every picture, into public/assets/ads/
 //   ONLY=devices node scripts/ad-images.mjs     the ones whose name starts with "devices"
 //
-// The `slogan-sheep-` pictures are one card up close, with the electric sheep and its bubble, on
-// a phone's layout: a dream on Search for 4:5, a symbol's own card for 9:16 (shorter, so the
-// bubble's words come out larger inside its safe zone). Taken first by scripts/sheep-shot.mjs on a
-// transparent background into STAGE (without them these pictures are skipped), on the local demo
-// data (2026-12-16), from a server of your own with ELECTRIC_SHEEP_STUB=1:
-//   export BASE=http://localhost:3000 CHAT=1 CAPTION=1 BACKGROUND=transparent SIZE=fit ZOOM=3
-//   export VIEWPORT=420 BUBBLE_WIDTH=0 STAGE=/tmp/sheep-stage
-//   shot() { PAGE="$1" OUT="$STAGE/$2.png" SAYS="$3" node scripts/sheep-shot.mjs; }
-//   shot "/search?q=cicada&id=80" flying "You had 7 [flying|superhero] dreams last month."
+// The `float-` pictures (picked 2026-12-16) are a scene of each page under the logo: a card up
+// close on a phone's layout, the electric sheep and its bubble under it, the background showing
+// around them. Taken first by scripts/sheep-shot.mjs on a transparent background into STAGE
+// (without them these pictures are skipped), on the local demo data (2026-12-16), from a server
+// of your own with ELECTRIC_SHEEP_STUB=1. The bubbles say the site's own tips and lines, but for
+// two answers the maintainer picked (dreams, symbols):
+//   export BASE=http://localhost:3000 BACKGROUND=transparent SIZE=fit ZOOM=3 VIEWPORT=420
+//   export BUBBLE_WIDTH=0 STAGE=/tmp/sheep-stage
+//   shot() { PAGE="$1" OUT="$STAGE/$2.png" node scripts/sheep-shot.mjs; }
+//   CHAT=1 CAPTION=1 SAYS="You had 7 [flying|superhero] dreams last month." \
+//     shot "/search?q=cicada&id=80" flying
 //   B5="I own no dream dictionary. I count. [Aliens|alien]: 4 dreams, all on a Sunday."
-//   shot "/symbols?id=56" aliens-symbol "$B5"
-// Two cards of the 4:5 carousel show new pictures: Settings' PDF export card up close, with the
-// sheep's own line under it, and Search for the zombies symbol, taken into STAGE as a pair of the
-// landing page's screenshots are (DEVICE)
-//   CAPTION=0 shot "/settings?id=your-data" settings-export ""
-//   unset CHAT CAPTION BACKGROUND SIZE ZOOM VIEWPORT BUBBLE_WIDTH
-//   device() { PAGE="$1" DEVICE="$2" OUT="$STAGE/$3-$2.png" node scripts/sheep-shot.mjs; }
-//   export TIP="Did you know search has filters?"
-//   device "/search?symbols=20" tablet search-zombie
-//   BUBBLE_AT=860 device "/search?symbols=20" mobile search-zombie
+//   CHAT=1 CAPTION=1 SAYS="$B5" shot "/symbols?id=56" aliens-symbol
+//   TIP="Did you know search has filters?" shot "/search?symbols=20" search-zombie
+//   TIP="Did you know the symbols chart has a custom only checkbox?" \
+//     CLICK='.chart-card input[type="checkbox"]' CARD=".chart-card > .MuiCard-root" \
+//     DROP=".chart-card + .MuiGrid-item" shot "/stats?range=all" stats-custom
+//   shot "/settings?id=your-data" settings-export
+//   shot "/search?q=&id=89" electric-sheep
+//   # Settings' built-in symbols, twelve of them (four rows), with the sheep and without
+//   C='[data-stage="card"]'
+//   KEEP=".lucidicon-scream, .lucidicon-superhero, .lucidicon-unicorn, .lucidicon-zombie,
+//     .lucidicon-dracula, .lucidicon-falling, .lucidicon-mermaid, .lucidicon-care,
+//     .lucidicon-alien, .lucidicon-dragon, .lucidicon-geometry, .lucidicon-music"
+//   export DROP="$C .MuiCardHeader-root, $C .MuiCardContent-root > p, $C .MuiFormLabel-root,
+//     $C .MuiFormControlLabel-root, $C .MuiCardActions-root,
+//     $C .MuiToggleButtonGroup-root > button:not(:has($KEEP))"
+//   shot "/settings?id=symbols" settings-symbols
+//   SHEEP=0 shot "/settings?id=symbols" settings-symbols-alone
 //   node scripts/ad-images.mjs
 //
 // No server needed: each picture is a page of its own, put together from the files in
@@ -40,22 +47,13 @@
 import { chromium } from "@playwright/test"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
-import { dirname, isAbsolute, join } from "path"
+import { dirname, join } from "path"
 import { fileURLToPath, pathToFileURL } from "url"
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "assets")
 const OUT = process.env.OUT || join(ASSETS, "ads")
 const ONLY = process.env.ONLY || ""
 const STAGE = process.env.STAGE || join(tmpdir(), "sheep-stage")
-const FONT = join(ASSETS, "..", "fonts", "lucidicon.ttf")
-// the journal's icons by their names, as the site's stylesheet maps them to the icon font
-const ICONS = Object.fromEntries(
-  [
-    ...readFileSync(join(ASSETS, "..", "..", "src", "styles", "fonts.css"), "utf8").matchAll(
-      /\.lucidicon-([a-z0-9-]+):before \{\s*content: "\\([0-9a-f]+)";/g
-    ),
-  ].map(([, name, code]) => [name, String.fromCodePoint(parseInt(code, 16))])
-)
 
 // Where each picture's drawing is (measured once: the files are transparent around it)
 const LOCKUP = {
@@ -93,7 +91,7 @@ const FORMATS = {
 }
 const GAP = 0.04 // between the logo and the devices, of the picture's width
 
-const src = (file) => pathToFileURL(isAbsolute(file) ? file : join(ASSETS, file)).href
+const src = (file) => pathToFileURL(join(ASSETS, file)).href
 
 // a part of a picture, `width` wide
 const cut = (picture, width) => {
@@ -126,7 +124,6 @@ const devices = ([tablet, phone], width) => {
 
 const page = ({ width, height, safe }, content) => `<!DOCTYPE html>
 <html><head><style>
-  @font-face { font-family: lucidicon; src: url("${pathToFileURL(FONT).href}"); }
   /* each part keeps its size: what does not fit runs out of the safe zone, where the check after
      the layout sees it, instead of being squeezed and cut */
   body > div > * { flex-shrink: 0; }
@@ -144,44 +141,27 @@ const room = ({ width, height, safe }) => ({
   w: width * (1 - 2 * safe.side),
   h: height * (1 - safe.top - safe.bottom),
 })
+const gap = (format) => GAP * format.width
 
 // the logo above the devices, the logo three quarters as wide, both as large as the room allows
-// (less `reserved` of its height: a slogan's above them)
-const logoAndDevices = (format, pair, reserved = 0) => {
-  const { w } = room(format)
-  const h = room(format).h - reserved
+const logoAndDevices = (format, pair) => {
+  const { w, h } = room(format)
   const logoShare = 0.75
   const perWidth = FRAMES.h / FRAMES.w + (logoShare * LOCKUP.h) / LOCKUP.w
   const width = Math.min(w, (h - GAP * format.width) / perWidth)
   return cut(LOCKUP, width * logoShare) + devices(PAIRS[pair], width)
 }
 
-// A slogan: white, in two lines (a line break where "\n" is), each line as wide as it is; an
-// icon of the journal where "{unicorn}" is, right after the word it is glued to. Its box is two
-// lines high whatever it says, so the pictures of a carousel keep their devices the same size
-const SLOGAN = { size: 72, lineHeight: 1.25 }
-const sloganBox = (size = SLOGAN.size) => 2 * SLOGAN.lineHeight * size
-const slogan = (text, size = SLOGAN.size) => {
-  const words = text
-    .replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`)
-    .replace(/\n/g, "<br>")
-    .replace(/\{([a-z0-9-]+)\}/g, (_, name) => {
-      if (!ICONS[name]) throw new Error(`no icon "${name}" in src/styles/fonts.css`)
-      return `<span style="font-family:lucidicon;font-weight:normal;font-size:0.95em;
-        margin:0 0.06em 0 0.25em">${ICONS[name]}</span>`
-    })
-  return `<div style="height:${sloganBox(size)}px;display:flex;align-items:center;
-    justify-content:center;flex-shrink:0;white-space:nowrap;text-align:center;color:#fff;
-    font:600 ${size}px/${SLOGAN.lineHeight} Lato, 'Noto Sans', sans-serif;
-    text-shadow:0 2px 16px rgba(0,0,0,0.3)"><div>${words}</div></div>`
-}
-
-// a picture of STAGE (a transparent PNG), as large as the room under a slogan allows
-const upClose = (format, file) => {
+// A scene of the app up close (a card, the sheep and its bubble: STAGE, above) under the logo
+// with its "Long time no sleep?", the logo this share of the room's width, the scene as large as
+// the rest of the room allows
+const LOGO_SHARE = 0.7
+const logoAndScene = (format, file) => {
   const { w, h } = room(format)
+  const logo = w * LOGO_SHARE
   const size = pngSize(file)
-  const scale = Math.min(w / size.w, (h - sloganBox() - gap(format)) / size.h)
-  return `<img src="${pathToFileURL(file).href}"
+  const scale = Math.min(w / size.w, (h - (logo * LOCKUP.h) / LOCKUP.w - gap(format)) / size.h)
+  return `${cut(LOCKUP, logo)}<img src="${pathToFileURL(file).href}"
     style="width:${size.w * scale}px;height:${size.h * scale}px">`
 }
 
@@ -210,71 +190,29 @@ for (const pair of Object.keys(PAIRS)) {
     content: () => devices(PAIRS[pair], Math.min(w, (h * FRAMES.w) / FRAMES.h)),
   })
 }
-// The maintainer's picks (2026-12-16): the slogans A1 and A4, the sheep's lines B1 (its first
-// sentence) and B5, a line for each card of the carousel
-const STOP_COUNTING = "Stop counting sheep.\nLet the sheep count your dreams."
-const NOT_AN_ORACLE = "Not an oracle.\nYour dream copilot."
-const CAROUSEL_LINES = {
-  dreams: "Write it down\nbefore you forget.",
-  "dreams-2": "Lucid or not,\nevery dream counts.",
-  symbols: "Tag the unicorns{unicorn}.\nAnd the zombies{zombie}.",
-  stats: "Patterns,\nnot prophecies.",
-  search: "Find every dream\nwith a zombie{zombie} in it.",
-  settings: "Your dreams stay yours:\nexport as PDF or delete them all.",
-  "electric-sheep": "Ask the sheep.\nIt's a copilot, not an oracle.",
+// The scenes picked (2026-12-16): one for each page of the journal, for the feeds and a carousel's
+// cards (4:5), the symbol's card for Stories and Reels too (9:16: it is the shortest)
+const SCENES = {
+  dreams: "flying.png",
+  symbols: "aliens-symbol.png",
+  search: "search-zombie.png",
+  stats: "stats-custom.png",
+  settings: "settings-symbols.png",
+  "settings-alone": "settings-symbols-alone.png",
+  "your-data": "settings-export.png",
+  "electric-sheep": "electric-sheep.png",
 }
-// the up-close pictures picked: the flying dream for the feeds, the aliens line on a symbol's
-// card for Stories and Reels
-const UP_CLOSE = [
-  { shot: "flying", ratio: "4x5", stage: "flying.png", words: STOP_COUNTING },
-  { shot: "aliens", ratio: "9x16", stage: "aliens-symbol.png", words: NOT_AN_ORACLE },
-]
-const gap = (format) => GAP * format.width
-for (const ratio of ["4x5", "9x16"]) {
-  const format = FORMATS[ratio]
-  // a slogan above the logo and the devices with the journal
-  jobs.push({
-    name: `slogan-devices-dreams-${ratio}`,
-    format,
-    content: () =>
-      slogan(STOP_COUNTING) + logoAndDevices(format, "dreams", sloganBox() + gap(format)),
-  })
-}
-// a slogan above one card up close, the sheep and its bubble (STAGE, above)
-for (const { shot, ratio, stage, words } of UP_CLOSE) {
-  const format = FORMATS[ratio]
-  const file = join(STAGE, stage)
-  jobs.push({
-    name: `slogan-sheep-${shot}-${ratio}`,
-    format,
-    stage: file,
-    content: () => slogan(words) + upClose(format, file),
-  })
-}
-// the carousel's cards for Instagram's feed (4:5), each with its line. Two show what their line
-// says on new pictures (STAGE, above): Search for the zombies symbol on the devices, and the PDF
-// export card of Settings up close, the sheep under it with its own line
-const STAGED_PAIRS = { search: "search-zombie" }
-const UP_CLOSE_CARDS = { settings: "settings-export" }
-for (const [pair, words] of Object.entries(CAROUSEL_LINES)) {
-  const format = FORMATS["4x5"]
-  const { w, h } = room(format)
-  const height = h - sloganBox() - gap(format)
-  const staged =
-    STAGED_PAIRS[pair] &&
-    ["tablet", "mobile"].map((device) => join(STAGE, `${STAGED_PAIRS[pair]}-${device}.png`))
-  const card = UP_CLOSE_CARDS[pair] && join(STAGE, `${UP_CLOSE_CARDS[pair]}.png`)
-  jobs.push({
-    name: `slogan-carousel-${pair}-4x5`,
-    format,
-    stage: staged || card || undefined,
-    content: () =>
-      slogan(words) +
-      (card
-        ? upClose(format, card)
-        : devices(staged || PAIRS[pair], Math.min(w, (height * FRAMES.w) / FRAMES.h))),
-  })
-}
+for (const [scene, stage] of Object.entries(SCENES))
+  for (const ratio of scene === "symbols" ? ["4x5", "9x16"] : ["4x5"]) {
+    const format = FORMATS[ratio]
+    const file = join(STAGE, stage)
+    jobs.push({
+      name: `float-${scene}-${ratio}`,
+      format,
+      stage: file,
+      content: () => logoAndScene(format, file),
+    })
+  }
 // the Page's picture: Facebook and Instagram show it as a circle, so the whole sheep stays inside
 jobs.push({
   name: "page-profile",
@@ -294,18 +232,15 @@ try {
   mkdirSync(OUT, { recursive: true })
   const html = join(tmpdir(), `ad-images-${process.pid}.html`)
   for (const job of jobs.filter((job) => job.name.startsWith(ONLY))) {
-    const missing = [job.stage ?? []].flat().find((file) => !existsSync(file))
-    if (missing) {
-      console.log(`skipped ${job.name}: no ${missing} (see the top of this file)`)
+    if (job.stage && !existsSync(job.stage)) {
+      console.log(`skipped ${job.name}: no ${job.stage} (see the top of this file)`)
       continue
     }
     const { width, height } = job.format
     writeFileSync(html, page(job.format, job.content()))
     await tab.setViewportSize({ width, height })
     await tab.goto(pathToFileURL(html).href)
-    await tab.evaluate(() =>
-      Promise.all([...document.images].map((image) => image.decode()).concat(document.fonts.ready))
-    )
+    await tab.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
     // whatever is drawn stays inside the safe zone (the box of everything after the background)
     const outside = await tab.evaluate(() => {
       const zone = document.body.lastElementChild.getBoundingClientRect()
