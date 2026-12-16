@@ -10,22 +10,15 @@
 //
 // The `slogan-sheep-` pictures are one card up close, with the electric sheep and its bubble, on
 // a phone's layout: a dream on Search for 4:5, a symbol's own card for 9:16 (shorter, so the
-// bubble's words come out larger inside its safe zone; there the symbol's name is plain words, as
-// the app shows it on that symbol's card). Taken first by scripts/sheep-shot.mjs on a transparent
-// background into STAGE (without them these pictures are skipped), on the local demo data
-// (2026-12-16), from a server of your own with ELECTRIC_SHEEP_STUB=1:
+// bubble's words come out larger inside its safe zone). Taken first by scripts/sheep-shot.mjs on a
+// transparent background into STAGE (without them these pictures are skipped), on the local demo
+// data (2026-12-16), from a server of your own with ELECTRIC_SHEEP_STUB=1:
 //   export BASE=http://localhost:3000 CHAT=1 CAPTION=1 BACKGROUND=transparent SIZE=fit ZOOM=3
 //   export VIEWPORT=420 BUBBLE_WIDTH=0 STAGE=/tmp/sheep-stage
 //   shot() { PAGE="$1" OUT="$STAGE/$2.png" SAYS="$3" node scripts/sheep-shot.mjs; }
 //   shot "/search?q=cicada&id=80" flying "You had 7 [flying|superhero] dreams last month."
-//   shot "/symbols?id=17" flying-symbol "You had 7 flying{superhero} dreams last month."
 //   B5="I own no dream dictionary. I count. [Aliens|alien]: 4 dreams, all on a Sunday."
-//   shot "/search?q=fish%20trap&id=76" aliens "$B5"
 //   shot "/symbols?id=56" aliens-symbol "$B5"
-//   B4="Do androids{c-3po} dream of electric sheep? I dream of your journal."
-//   B4="$B4 Ask me anything about it."
-//   shot "/search?q=electric%20sheep&id=89" androids "$B4"
-//   shot "/symbols?id=24" androids-symbol "$B4"
 // Two cards of the 4:5 carousel show new pictures: Settings' PDF export card up close, with the
 // sheep's own line under it, and Search for the zombies symbol, taken into STAGE as a pair of the
 // landing page's screenshots are (DEVICE)
@@ -218,7 +211,7 @@ for (const pair of Object.keys(PAIRS)) {
   })
 }
 // The maintainer's picks (2026-12-16): the slogans A1 and A4, the sheep's lines B1 (its first
-// sentence), B5 and B4, a line for each card of the carousel
+// sentence) and B5, a line for each card of the carousel
 const STOP_COUNTING = "Stop counting sheep.\nLet the sheep count your dreams."
 const NOT_AN_ORACLE = "Not an oracle.\nYour dream copilot."
 const CAROUSEL_LINES = {
@@ -230,30 +223,33 @@ const CAROUSEL_LINES = {
   settings: "Your dreams stay yours:\nexport as PDF or delete them all.",
   "electric-sheep": "Ask the sheep.\nIt's a copilot, not an oracle.",
 }
-const UP_CLOSE = { flying: STOP_COUNTING, aliens: NOT_AN_ORACLE, androids: NOT_AN_ORACLE }
+// the up-close pictures picked: the flying dream for the feeds, the aliens line on a symbol's
+// card for Stories and Reels
+const UP_CLOSE = [
+  { shot: "flying", ratio: "4x5", stage: "flying.png", words: STOP_COUNTING },
+  { shot: "aliens", ratio: "9x16", stage: "aliens-symbol.png", words: NOT_AN_ORACLE },
+]
 const gap = (format) => GAP * format.width
 for (const ratio of ["4x5", "9x16"]) {
   const format = FORMATS[ratio]
-  // a slogan above the logo and the devices
-  for (const [pair, words] of [
-    ["dreams", STOP_COUNTING],
-    ["electric-sheep", NOT_AN_ORACLE],
-  ])
-    jobs.push({
-      name: `slogan-devices-${pair}-${ratio}`,
-      format,
-      content: () => slogan(words) + logoAndDevices(format, pair, sloganBox() + gap(format)),
-    })
-  // a slogan above one card up close, the sheep and its bubble (STAGE, above)
-  for (const [shot, words] of Object.entries(UP_CLOSE)) {
-    const stage = join(STAGE, ratio === "9x16" ? `${shot}-symbol.png` : `${shot}.png`)
-    jobs.push({
-      name: `slogan-sheep-${shot}-${ratio}`,
-      format,
-      stage,
-      content: () => slogan(words) + upClose(format, stage),
-    })
-  }
+  // a slogan above the logo and the devices with the journal
+  jobs.push({
+    name: `slogan-devices-dreams-${ratio}`,
+    format,
+    content: () =>
+      slogan(STOP_COUNTING) + logoAndDevices(format, "dreams", sloganBox() + gap(format)),
+  })
+}
+// a slogan above one card up close, the sheep and its bubble (STAGE, above)
+for (const { shot, ratio, stage, words } of UP_CLOSE) {
+  const format = FORMATS[ratio]
+  const file = join(STAGE, stage)
+  jobs.push({
+    name: `slogan-sheep-${shot}-${ratio}`,
+    format,
+    stage: file,
+    content: () => slogan(words) + upClose(format, file),
+  })
 }
 // the carousel's cards for Instagram's feed (4:5), each with its line. Two show what their line
 // says on new pictures (STAGE, above): Search for the zombies symbol on the devices, and the PDF
