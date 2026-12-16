@@ -61,12 +61,20 @@
 //   CAPTION       "1": the caption an answer gets ("… is an AI and can be wrong"), above the chat
 //                 box
 //   SAYS          what the bubble says, as plain text (empty: what the site shows there, with its
-//                 icons, links and footer)
+//                 icons, links and footer). Two marks draw what an answer or a tip shows:
+//                 "[flying|superhero]" a symbol the answer names (its words a link, the icon
+//                 after them), "{c-3po}" an icon in the colour of the words, as in a tip, right
+//                 after the word it is glued to; the name after the bar and in the braces is a
+//                 lucidicon's (src/styles/fonts.css)
 //   CHAT          "1": with SAYS, the bubble keeps its chat box under the words (empty, its
 //                 placeholder showing); "0" (default): the words alone
 //   OUT           where the PNG goes (default: sheep-shot.png in the system's temp folder)
-//   BACKGROUND    the plain colour around the card (default #0097a7)
-//   SIZE          "800": 800 x 800 pixels; "1200x630": that wide and that high
+//   BACKGROUND    the plain colour around the card (default #0097a7); "transparent": none, for a
+//                 picture to be laid over another (scripts/ad-images.mjs does); Chromium takes
+//                 it, Firefox cannot
+//   SIZE          "800": 800 x 800 pixels; "1200x630": that wide and that high; "fit": as large
+//                 as the card, the sheep and the bubble, PAD around them (CARD_AT has no say then)
+//   PAD           with SIZE=fit: the room around them, in picture pixels (default 24)
 //   ZOOM          how much larger than on a desktop screen (default 1.57)
 //   CARD_AT       "x,y": where the card's top left corner lands in the picture, in picture
 //                 pixels (default 230,125): the padding. The card runs out of the picture on the
@@ -81,7 +89,7 @@
 //                 wraps and nothing else
 //   DATE          a dream card's date under its title, as the card writes it
 //   TYPE_ICON     a dream card's icon of its type, a lucidicon class (lucidicon-zzz, ...)
-//   BROWSER_TYPE  "firefox" (default) or "chromium"
+//   BROWSER_TYPE  "firefox" (default; "chromium" with a transparent BACKGROUND) or "chromium"
 import { chromium, firefox } from "@playwright/test"
 import { readFileSync } from "fs"
 import { tmpdir } from "os"
@@ -104,7 +112,10 @@ const OFFER = env("OFFER", "0") === "1"
 const CAPTION = env("CAPTION", "0") === "1"
 const OUT = env("OUT", join(tmpdir(), "sheep-shot.png"))
 const BACKGROUND = env("BACKGROUND", "#0097a7")
-const [WIDTH, HEIGHT = WIDTH] = DEVICES[DEVICE] ?? env("SIZE", "800").split("x").map(Number)
+const FIT = !DEVICE && env("SIZE", "") === "fit"
+const PAD = Number(env("PAD", 24))
+const [WIDTH, HEIGHT = WIDTH] =
+  DEVICES[DEVICE] ?? (FIT ? [0, 0] : env("SIZE", "800").split("x").map(Number))
 const ZOOM = DEVICE ? 1 : Number(env("ZOOM", 1.57))
 const CARD_AT = env("CARD_AT", "230,125").split(",").map(Number)
 const BUBBLE_WIDTH = Number(env("BUBBLE_WIDTH", DEVICE ? 0 : 275))
@@ -118,16 +129,20 @@ const NARROW = !DEVICE && env("NARROW", "0") === "1"
 const CARD_WIDER = DEVICE ? 0 : Number(env("CARD_WIDER", 0))
 const DATE = env("DATE", "")
 const TYPE_ICON = env("TYPE_ICON", "")
-const BROWSER_TYPE = { firefox, chromium }[env("BROWSER_TYPE", "firefox")]
+const BROWSER_TYPE = { firefox, chromium }[
+  env("BROWSER_TYPE", BACKGROUND === "transparent" ? "chromium" : "firefox")
+]
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 // the caption under an answer, the site's own words (src/electricSheep/copy.ts)
 const COPY = readFileSync(new URL("../src/electricSheep/copy.ts", import.meta.url), "utf8")
 const CAPTION_TEXT = COPY.match(/export const BUBBLE_CAPTION =\s*"([^"]*)"/)?.[1]
 
 if (!BROWSER_TYPE) throw new Error('BROWSER_TYPE is "firefox" or "chromium"')
+if (BROWSER_TYPE === firefox && BACKGROUND === "transparent")
+  throw new Error("a transparent BACKGROUND needs BROWSER_TYPE=chromium")
 if (DEVICE && !DEVICES[DEVICE]) throw new Error('DEVICE is "tablet" or "mobile"')
-if ([WIDTH, HEIGHT, ZOOM, BUBBLE_AT, ...CARD_AT].some((number) => !Number.isFinite(number))) {
-  throw new Error('SIZE is "800" or "1200x630", ZOOM and BUBBLE_AT numbers, CARD_AT "x,y"')
+if ([WIDTH, HEIGHT, ZOOM, BUBBLE_AT, PAD, ...CARD_AT].some((number) => !Number.isFinite(number))) {
+  throw new Error('SIZE is "800", "1200x630" or "fit", ZOOM, BUBBLE_AT, PAD numbers, CARD_AT "x,y"')
 }
 if (CAPTION && !CAPTION_TEXT) throw new Error("BUBBLE_CAPTION is not in copy.ts any more")
 
@@ -242,12 +257,22 @@ try {
           .MuiAppBar-root { position: fixed !important; top: 0; left: 0; right: 0; }`
         : // alone on a plain background
           `
-        html, body, #__next { background: ${background} !important; background-image: none !important; }
         body * { visibility: hidden !important; }
         [data-stage], [data-stage] * { visibility: visible !important; }
         [data-electric-sheep]:not([data-stage]) { display: none !important; } /* the other pose */
       `
       document.head.appendChild(style)
+      // the page's own background is an !important rule inside a cascade layer, which outranks
+      // any unlayered one: only a style of the element itself comes before it
+      if (!device)
+        for (const element of [
+          document.documentElement,
+          document.body,
+          document.getElementById("__next"),
+        ]) {
+          element.style.setProperty("background", background, "important")
+          element.style.setProperty("background-image", "none", "important")
+        }
       const words = bubble.querySelector(".MuiCardContent-root")
       // a line of the bubble's own text style: MUI's classes of its first line
       const line = (text, extra) => {
@@ -265,7 +290,27 @@ try {
         const words = bubble.querySelector(".MuiCardContent-root")
         // the line keeps its own element: the bubble's text style is on it
         const line = words.querySelector(".MuiTypography-root") ?? words
-        line.textContent = says
+        // the words, with a symbol's link and an icon where they are marked (see SAYS)
+        const icon = (name) => {
+          const glyph = document.createElement("span")
+          glyph.className = `lucidicon-${name} ml-1`
+          glyph.setAttribute("aria-hidden", "true")
+          return glyph
+        }
+        line.textContent = ""
+        let at = 0
+        for (const mark of says.matchAll(/\[([^\]|]+)\|([a-z0-9-]+)\]|\{([a-z0-9-]+)\}/g)) {
+          line.append(says.slice(at, mark.index))
+          if (mark[1]) {
+            const link = document.createElement("a")
+            link.href = "#"
+            link.dataset.mention = "symbol"
+            link.append(mark[1], icon(mark[2]))
+            line.append(link)
+          } else line.append(icon(mark[3]))
+          at = mark.index + mark[0].length
+        }
+        line.append(says.slice(at))
         for (const other of [...words.children])
           if (other !== line && !other.contains(line)) other.remove()
         // the card's padding is its last child's: 16px all around, like a bubble without a footer
@@ -410,15 +455,29 @@ try {
       }
     })
     // the frame: the card's corner where asked, so the sheep and the bubble fall where they do in
-    // the app
-    const clip = {
-      x: frame.card.left - CARD_AT[0] / ZOOM,
-      y: frame.card.top - CARD_AT[1] / ZOOM,
-      width: WIDTH / ZOOM,
-      height: HEIGHT / ZOOM,
-    }
-    await page.screenshot({ path: OUT, clip, fullPage: true })
-    console.log(`written: ${OUT} (${WIDTH}x${HEIGHT})`)
+    // the app; or around the three of them
+    const parts = [frame.card, frame.sheep, frame.bubble]
+    // (not past the page's edges: a phone's card runs from its left edge to its right one)
+    const left = Math.max(0, Math.min(...parts.map((part) => part.left)) - PAD / ZOOM)
+    const top = Math.max(0, Math.min(...parts.map((part) => part.top)) - PAD / ZOOM)
+    const clip = FIT
+      ? {
+          x: left,
+          y: top,
+          width:
+            Math.min(VIEWPORT, Math.max(...parts.map((part) => part.right)) + PAD / ZOOM) - left,
+          height: Math.max(...parts.map((part) => part.bottom)) + PAD / ZOOM - top,
+        }
+      : {
+          x: frame.card.left - CARD_AT[0] / ZOOM,
+          y: frame.card.top - CARD_AT[1] / ZOOM,
+          width: WIDTH / ZOOM,
+          height: HEIGHT / ZOOM,
+        }
+    const omitBackground = BACKGROUND === "transparent"
+    await page.screenshot({ path: OUT, clip, fullPage: true, omitBackground })
+    const size = `${Math.round(clip.width * ZOOM)}x${Math.round(clip.height * ZOOM)}`
+    console.log(`written: ${OUT} (${size})`)
     console.log(JSON.stringify({ ...frame, was }))
   }
 } finally {
