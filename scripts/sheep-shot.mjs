@@ -44,6 +44,15 @@
 //   BASE          the site (default http://localhost:3000)
 //   PAGE          an address on it; the sheep stands on the card it names (`?id=`) or on the
 //                 page's first card (default: Search for FIND)
+//   CARD          the card, a CSS selector, where the page ties none to the sheep (Stats: the
+//                 sheep has a row of its own under the charts) or another one is wanted
+//   DROP          what is taken out of the page before the picture, a CSS selector (its room
+//                 goes too: what comes after moves up); `[data-stage="card"]` is the card. All
+//                 but a few of Settings' built-in symbols, for example (scripts/ad-images.mjs):
+//                 [data-stage="card"] .MuiToggleButtonGroup-root > button:not(:has(.lucidicon-…))
+//   SHEEP         "1" (default): the card with the sheep and its bubble; "0": the card alone
+//   CLICK         what is clicked before the picture, a CSS selector (each one it finds, in
+//                 order): a checkbox of the page, for example Stats' "custom only"
 //   FIND          words that find the dream on Search (default "Joy of Fish"), when PAGE is unset
 //   LOGIN         "1" (default): logged in as the demo account; "0": a logged-out visitor
 //   EMAIL         who logs in (default the demo account, zhuangzi@dreamingsheep.net)
@@ -102,6 +111,10 @@ const DEVICE = env("DEVICE", "")
 const BASE = env("BASE", "http://localhost:3000").replace(/\/$/, "")
 const FIND = env("FIND", "Joy of Fish")
 const PAGE = env("PAGE", `/search?q=${encodeURIComponent(FIND)}`)
+const CARD = env("CARD", "")
+const DROP = env("DROP", "")
+const ALONE = env("SHEEP", "1") === "0"
+const CLICK = env("CLICK", "")
 const LOGIN = env("LOGIN", "1") === "1"
 const EMAIL = env("EMAIL", "zhuangzi@dreamingsheep.net")
 const PASSWORD = env("PASSWORD", "zhuangzi")
@@ -169,6 +182,15 @@ try {
   // a card link scrolls to its card first
   await sleep(1500)
 
+  if (CLICK) {
+    const targets = page.locator(CLICK)
+    const count = await targets.count()
+    if (!count) throw new Error(`CLICK: nothing is "${CLICK}"`)
+    for (let one = 0; one < count; one++) await targets.nth(one).click()
+    await page.waitForLoadState("networkidle")
+    await sleep(1500)
+  }
+
   // the tip asked for: the sheep is clicked until it says it (the tour picks the next tip at
   // random). A click sets the card's offer aside, so the offer is kept first, to go under the tip
   if (TIP) {
@@ -197,14 +219,16 @@ try {
   // hand-written page (the FAQ, the legal pages, the blog index) the sheep and its bubble come
   // right after the card. A landing page screenshot needs no card.
   const found = await page.evaluate(
-    ({ fold, pose, device }) => {
+    ({ fold, pose, device, cardAt, drop }) => {
       const shown = (element) => element.getBoundingClientRect().width > 0
       const sheep = [...document.querySelectorAll(`[data-electric-sheep="${pose}"]`)].find(shown)
       if (!sheep) return "no sheep stands on a card of this page"
-      const card =
-        sheep.closest("div.relative")?.querySelector(":scope > .MuiCard-root") ??
-        sheep.closest("[data-sheep-says]")?.previousElementSibling ??
-        document.querySelector("[data-card-expanded] > .MuiCard-root")
+      const card = cardAt
+        ? document.querySelector(cardAt)
+        : sheep.closest("div.relative")?.querySelector(":scope > .MuiCard-root") ??
+          sheep.closest("[data-sheep-says]")?.previousElementSibling ??
+          document.querySelector("[data-card-expanded] > .MuiCard-root")
+      if (cardAt && !card) return `CARD: nothing is "${cardAt}"`
       if (!card && !device) return "the sheep stands on no card here"
       const bubble = [...document.querySelectorAll("[data-sheep-bubble]")].find(
         (one) => shown(one) && sheep.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -216,9 +240,16 @@ try {
       // the sheep's card shows the whole dream: its own "less" folds it to three lines
       const less = card?.querySelector('[data-card-more][aria-expanded="true"]')
       if (fold && less) less.click()
+      if (drop) {
+        const dropped = document.querySelectorAll(drop)
+        if (!dropped.length) return `DROP: nothing is "${drop}"`
+        for (const element of dropped) element.style.setProperty("display", "none", "important")
+        // what measures itself on a resize of the window (Settings' list of symbols) measures again
+        window.dispatchEvent(new Event("resize"))
+      }
       return null
     },
-    { fold: FOLD, pose: POSE, device: !!DEVICE }
+    { fold: FOLD, pose: POSE, device: !!DEVICE, cardAt: CARD, drop: DROP }
   )
   if (found) throw new Error(`${found}: ${BASE}${PAGE}`)
   // the sheep's drawing loads lazily: far down a page (the FAQ's) it is not there until the
@@ -245,6 +276,7 @@ try {
       typeIcon,
       narrow,
       wider,
+      alone,
     }) => {
       const sheep = document.querySelector('[data-stage="sheep"]')
       const card = document.querySelector('[data-stage="card"]')
@@ -260,7 +292,12 @@ try {
         body * { visibility: hidden !important; }
         [data-stage], [data-stage] * { visibility: visible !important; }
         [data-electric-sheep]:not([data-stage]) { display: none !important; } /* the other pose */
-      `
+      ${
+        alone
+          ? `[data-stage="sheep"], [data-stage="sheep"] *, [data-stage="bubble"],
+            [data-stage="bubble"] * { visibility: hidden !important; }`
+          : ""
+      }`
       document.head.appendChild(style)
       // the page's own background is an !important rule inside a cascade layer, which outranks
       // any unlayered one: only a style of the element itself comes before it
@@ -394,11 +431,23 @@ try {
       typeIcon: TYPE_ICON,
       narrow: NARROW,
       wider: CARD_WIDER,
+      alone: ALONE,
     }
   )
   if (was.error) throw new Error(was.error)
-  // the card moves to its new width in a transition: measured once it rests
+  // the card moves to its new width in a transition: measured once it rests. What DROP took out
+  // can start another (a list measures its own height): rests means the same boxes twice in a row
   await sleep(800)
+  for (let look = 0, last = ""; look < 20; look++) {
+    const now = await page.evaluate(() =>
+      JSON.stringify(
+        [...document.querySelectorAll("[data-stage]")].map((one) => one.getBoundingClientRect())
+      )
+    )
+    if (now === last) break
+    last = now
+    await sleep(250)
+  }
   if (DEVICE) {
     // a landing page screenshot: the window itself, scrolled so the bubble's bottom edge is at
     // BUBBLE_AT; the navbar sticks to the top on its own
@@ -456,7 +505,7 @@ try {
     })
     // the frame: the card's corner where asked, so the sheep and the bubble fall where they do in
     // the app; or around the three of them
-    const parts = [frame.card, frame.sheep, frame.bubble]
+    const parts = ALONE ? [frame.card] : [frame.card, frame.sheep, frame.bubble]
     // (not past the page's edges: a phone's card runs from its left edge to its right one)
     const left = Math.max(0, Math.min(...parts.map((part) => part.left)) - PAD / ZOOM)
     const top = Math.max(0, Math.min(...parts.map((part) => part.top)) - PAD / ZOOM)
