@@ -26,6 +26,15 @@
 //   B4="$B4 Ask me anything about it."
 //   shot "/search?q=electric%20sheep&id=89" androids "$B4"
 //   shot "/symbols?id=24" androids-symbol "$B4"
+// Two cards of the 4:5 carousel show new pictures: Settings' PDF export card up close, with the
+// sheep's own line under it, and Search for the zombies symbol, taken into STAGE as a pair of the
+// landing page's screenshots are (DEVICE)
+//   CAPTION=0 shot "/settings?id=your-data" settings-export ""
+//   unset CHAT CAPTION BACKGROUND SIZE ZOOM VIEWPORT BUBBLE_WIDTH
+//   device() { PAGE="$1" DEVICE="$2" OUT="$STAGE/$3-$2.png" node scripts/sheep-shot.mjs; }
+//   export TIP="Did you know search has filters?"
+//   device "/search?symbols=20" tablet search-zombie
+//   BUBBLE_AT=860 device "/search?symbols=20" mobile search-zombie
 //   node scripts/ad-images.mjs
 //
 // No server needed: each picture is a page of its own, put together from the files in
@@ -38,7 +47,7 @@
 import { chromium } from "@playwright/test"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
-import { dirname, join } from "path"
+import { dirname, isAbsolute, join } from "path"
 import { fileURLToPath, pathToFileURL } from "url"
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "assets")
@@ -91,7 +100,7 @@ const FORMATS = {
 }
 const GAP = 0.04 // between the logo and the devices, of the picture's width
 
-const src = (file) => pathToFileURL(join(ASSETS, file)).href
+const src = (file) => pathToFileURL(isAbsolute(file) ? file : join(ASSETS, file)).href
 
 // a part of a picture, `width` wide
 const cut = (picture, width) => {
@@ -174,6 +183,15 @@ const slogan = (text, size = SLOGAN.size) => {
     text-shadow:0 2px 16px rgba(0,0,0,0.3)"><div>${words}</div></div>`
 }
 
+// a picture of STAGE (a transparent PNG), as large as the room under a slogan allows
+const upClose = (format, file) => {
+  const { w, h } = room(format)
+  const size = pngSize(file)
+  const scale = Math.min(w / size.w, (h - sloganBox() - gap(format)) / size.h)
+  return `<img src="${pathToFileURL(file).href}"
+    style="width:${size.w * scale}px;height:${size.h * scale}px">`
+}
+
 // a PNG's size, from its header
 const pngSize = (path) => {
   const head = readFileSync(path).subarray(16, 24)
@@ -204,11 +222,11 @@ for (const pair of Object.keys(PAIRS)) {
 const STOP_COUNTING = "Stop counting sheep.\nLet the sheep count your dreams."
 const NOT_AN_ORACLE = "Not an oracle.\nYour dream copilot."
 const CAROUSEL_LINES = {
-  dreams: "Write it down\nbefore breakfast eats it.",
+  dreams: "Write it down\nbefore you forget.",
   "dreams-2": "Lucid or not,\nevery dream counts.",
   symbols: "Tag the unicorns{unicorn}.\nAnd the zombies{zombie}.",
   stats: "Patterns,\nnot prophecies.",
-  search: "Find every dream\nwith a dragon{dragon} in it.",
+  search: "Find every dream\nwith a zombie{zombie} in it.",
   settings: "Your dreams stay yours:\nexport as PDF or delete them all.",
   "electric-sheep": "Ask the sheep.\nIt's a copilot, not an oracle.",
 }
@@ -227,30 +245,38 @@ for (const ratio of ["4x5", "9x16"]) {
       content: () => slogan(words) + logoAndDevices(format, pair, sloganBox() + gap(format)),
     })
   // a slogan above one card up close, the sheep and its bubble (STAGE, above)
-  for (const [shot, words] of Object.entries(UP_CLOSE))
+  for (const [shot, words] of Object.entries(UP_CLOSE)) {
+    const stage = join(STAGE, ratio === "9x16" ? `${shot}-symbol.png` : `${shot}.png`)
     jobs.push({
       name: `slogan-sheep-${shot}-${ratio}`,
       format,
-      stage: join(STAGE, ratio === "9x16" ? `${shot}-symbol.png` : `${shot}.png`),
-      content() {
-        const { w, h } = room(format)
-        const size = pngSize(this.stage)
-        const scale = Math.min(w / size.w, (h - sloganBox() - gap(format)) / size.h)
-        return `${slogan(words)}<img src="${pathToFileURL(this.stage).href}"
-          style="width:${size.w * scale}px;height:${size.h * scale}px">`
-      },
+      stage,
+      content: () => slogan(words) + upClose(format, stage),
     })
+  }
 }
-// the carousel's cards for Instagram's feed (4:5), each with its line
+// the carousel's cards for Instagram's feed (4:5), each with its line. Two show what their line
+// says on new pictures (STAGE, above): Search for the zombies symbol on the devices, and the PDF
+// export card of Settings up close, the sheep under it with its own line
+const STAGED_PAIRS = { search: "search-zombie" }
+const UP_CLOSE_CARDS = { settings: "settings-export" }
 for (const [pair, words] of Object.entries(CAROUSEL_LINES)) {
   const format = FORMATS["4x5"]
   const { w, h } = room(format)
   const height = h - sloganBox() - gap(format)
+  const staged =
+    STAGED_PAIRS[pair] &&
+    ["tablet", "mobile"].map((device) => join(STAGE, `${STAGED_PAIRS[pair]}-${device}.png`))
+  const card = UP_CLOSE_CARDS[pair] && join(STAGE, `${UP_CLOSE_CARDS[pair]}.png`)
   jobs.push({
     name: `slogan-carousel-${pair}-4x5`,
     format,
+    stage: staged || card || undefined,
     content: () =>
-      slogan(words) + devices(PAIRS[pair], Math.min(w, (height * FRAMES.w) / FRAMES.h)),
+      slogan(words) +
+      (card
+        ? upClose(format, card)
+        : devices(staged || PAIRS[pair], Math.min(w, (height * FRAMES.w) / FRAMES.h))),
   })
 }
 // the Page's picture: Facebook and Instagram show it as a circle, so the whole sheep stays inside
@@ -272,8 +298,9 @@ try {
   mkdirSync(OUT, { recursive: true })
   const html = join(tmpdir(), `ad-images-${process.pid}.html`)
   for (const job of jobs.filter((job) => job.name.startsWith(ONLY))) {
-    if (job.stage && !existsSync(job.stage)) {
-      console.log(`skipped ${job.name}: no ${job.stage} (see the top of this file)`)
+    const missing = [job.stage ?? []].flat().find((file) => !existsSync(file))
+    if (missing) {
+      console.log(`skipped ${job.name}: no ${missing} (see the top of this file)`)
       continue
     }
     const { width, height } = job.format
