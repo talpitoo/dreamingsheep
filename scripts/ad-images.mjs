@@ -11,7 +11,9 @@
 // around them. Taken first by scripts/sheep-shot.mjs on a transparent background into STAGE
 // (without them these pictures are skipped), on the local demo data (2026-12-16), from a server
 // of your own with ELECTRIC_SHEEP_STUB=1. The bubbles say the site's own tips and lines, but for
-// two answers the maintainer picked (dreams, symbols):
+// two answers the maintainer picked (dreams, symbols). The last four are the tops of the landing
+// page's carousel, several parts of a page together, on a phone a little wider (480); the
+// calendar marks today, the day it is taken:
 //   export BASE=http://localhost:3000 BACKGROUND=transparent SIZE=fit ZOOM=3 VIEWPORT=420
 //   export BUBBLE_WIDTH=0 STAGE=/tmp/sheep-stage
 //   shot() { PAGE="$1" OUT="$STAGE/$2.png" node scripts/sheep-shot.mjs; }
@@ -35,6 +37,24 @@
 //     $C .MuiToggleButtonGroup-root > button:not(:has($KEEP))"
 //   shot "/settings?id=symbols" settings-symbols
 //   SHEEP=0 shot "/settings?id=symbols" settings-symbols-alone
+//   unset DROP; export VIEWPORT=480
+//   FOLD=0 TIP="Did you know the dreams calendar has a tab" \
+//     ALSO=".MuiGrid-grid-md-5 > div.relative" \
+//     DROP="h1.heading, .MuiGrid-container:has(> .MuiGrid-item > fieldset form#sleepingTime)" \
+//     shot "/dreams?date=2026-12-09&id=94" calendar
+//   PEN='[data-card-expanded] button[aria-label="edit dream"]:visible'
+//   VIEWPORT_HEIGHT=2600 TYPE=my SHEEP=0 CARD=".MuiCard-root:has(input#tags-filled)" \
+//     CLICK="$PEN; form button:has-text('More'); input#tags-filled" \
+//     ALSO=".MuiAutocomplete-popper" \
+//     DROP="$C form > .MuiTextField-root:has(textarea), $C form > button.MuiButton-outlined" \
+//     shot "/dreams?date=2026-12-05&id=92" dream-edit
+//   FOLD=0 TIP="Psst: I interpret your own symbols" ALSO="div.mb-3:has(.lucidicon-device)" \
+//     DROP="div.mb-3:has(.lucidicon-tag):not(:has([data-stage])),
+//       $C .MuiCardContent-root > p.mt-4, $C .MuiCardContent-root > ul" \
+//     shot "/symbols?id=47" animals
+//   F="form#search-dream"
+//   TIP="Psst: did you know that I can interpret your dreams?" ALSO="$F, $F ~ p.MuiTypography-h4" \
+//     shot "/search?q=frog&id=90" search-frog
 //   node scripts/ad-images.mjs
 //
 // No server needed: each picture is a page of its own, put together from the files in
@@ -201,6 +221,11 @@ const SCENES = {
   "settings-alone": "settings-symbols-alone.png",
   "your-data": "settings-export.png",
   "electric-sheep": "electric-sheep.png",
+  // the tops of the landing page's carousel, several parts of a page together
+  "dreams-calendar": "calendar.png",
+  "dreams-edit": "dream-edit.png",
+  "symbols-list": "animals.png",
+  "search-results": "search-frog.png",
 }
 for (const [scene, stage] of Object.entries(SCENES))
   for (const ratio of scene === "symbols" ? ["4x5", "9x16"] : ["4x5"]) {
