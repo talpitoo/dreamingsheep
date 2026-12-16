@@ -50,9 +50,18 @@
 //                 goes too: what comes after moves up); `[data-stage="card"]` is the card. All
 //                 but a few of Settings' built-in symbols, for example (scripts/ad-images.mjs):
 //                 [data-stage="card"] .MuiToggleButtonGroup-root > button:not(:has(.lucidicon-…))
+//   ALSO          more of the page in the picture, a CSS selector: shown as the card is and
+//                 framed with it (the search field over its results, another card of the list,
+//                 an open list of choices). Between them the rest keeps its room: DROP takes it
+//                 out
 //   SHEEP         "1" (default): the card with the sheep and its bubble; "0": the card alone
 //   CLICK         what is clicked before the picture, a CSS selector (each one it finds, in
-//                 order): a checkbox of the page, for example Stats' "custom only"
+//                 order): a checkbox of the page, for example Stats' "custom only". Several
+//                 steps, separated by ";", are clicked one after the other, each once the page
+//                 has settled from the one before: a dream's pencil, then its form's "More", then
+//                 its symbols box (its list opens)
+//   TYPE          what is typed after the clicks, into what has the focus: a letter in the
+//                 symbols box narrows its list
 //   FIND          words that find the dream on Search (default "Joy of Fish"), when PAGE is unset
 //   LOGIN         "1" (default): logged in as the demo account; "0": a logged-out visitor
 //   EMAIL         who logs in (default the demo account, zhuangzi@dreamingsheep.net)
@@ -91,6 +100,8 @@
 //                 margin, about 160px before the zoom, so a smaller x cuts it
 //   BUBBLE_WIDTH  the bubble's width in px before the zoom (default 275)
 //   VIEWPORT      the window's width in px before the zoom (default 1179): where the text wraps
+//   VIEWPORT_HEIGHT  the window's height in px before the zoom (default 1000): a list that
+//                 opens (the symbols box's) opens downwards only where the window has room for it
 //   FOLD          "1" (default): a dream folded to its three lines; "0": the whole dream
 //   NARROW        "1": the card at its resting width (the card the sheep stands on is 16px wider
 //                 on each side in the app; alone in a picture only the text's wrapping tells)
@@ -114,7 +125,13 @@ const PAGE = env("PAGE", `/search?q=${encodeURIComponent(FIND)}`)
 const CARD = env("CARD", "")
 const DROP = env("DROP", "")
 const ALONE = env("SHEEP", "1") === "0"
-const CLICK = env("CLICK", "")
+// the steps of CLICK, one selector each
+const CLICKS = env("CLICK", "")
+  .split(";")
+  .map((step) => step.trim())
+  .filter(Boolean)
+const ALSO = env("ALSO", "")
+const TYPE = env("TYPE", "")
 const LOGIN = env("LOGIN", "1") === "1"
 const EMAIL = env("EMAIL", "zhuangzi@dreamingsheep.net")
 const PASSWORD = env("PASSWORD", "zhuangzi")
@@ -135,6 +152,7 @@ const BUBBLE_WIDTH = Number(env("BUBBLE_WIDTH", DEVICE ? 0 : 275))
 const BUBBLE_AT = Number(env("BUBBLE_AT", HEIGHT - 24))
 const HIDE = env("HIDE", 'img[alt$=" sheep"]')
 const VIEWPORT = DEVICE ? WIDTH : Number(env("VIEWPORT", 1179))
+const VIEWPORT_HEIGHT = DEVICE ? HEIGHT : Number(env("VIEWPORT_HEIGHT", 1000))
 // the drawing has two poses and CSS shows one: standing from md (900px) up, hanging below
 const POSE = VIEWPORT < 900 ? "hanging" : "standing"
 const FOLD = env("FOLD", "1") === "1"
@@ -154,15 +172,21 @@ if (!BROWSER_TYPE) throw new Error('BROWSER_TYPE is "firefox" or "chromium"')
 if (BROWSER_TYPE === firefox && BACKGROUND === "transparent")
   throw new Error("a transparent BACKGROUND needs BROWSER_TYPE=chromium")
 if (DEVICE && !DEVICES[DEVICE]) throw new Error('DEVICE is "tablet" or "mobile"')
-if ([WIDTH, HEIGHT, ZOOM, BUBBLE_AT, PAD, ...CARD_AT].some((number) => !Number.isFinite(number))) {
-  throw new Error('SIZE is "800", "1200x630" or "fit", ZOOM, BUBBLE_AT, PAD numbers, CARD_AT "x,y"')
+if (
+  [WIDTH, HEIGHT, ZOOM, BUBBLE_AT, PAD, VIEWPORT_HEIGHT, ...CARD_AT].some(
+    (number) => !Number.isFinite(number)
+  )
+) {
+  throw new Error(
+    'SIZE is "800", "1200x630" or "fit", ZOOM, BUBBLE_AT, PAD, VIEWPORT_HEIGHT numbers, CARD_AT "x,y"'
+  )
 }
 if (CAPTION && !CAPTION_TEXT) throw new Error("BUBBLE_CAPTION is not in copy.ts any more")
 
 const browser = await BROWSER_TYPE.launch()
 try {
   const context = await browser.newContext({
-    viewport: { width: VIEWPORT, height: DEVICE ? HEIGHT : 1000 },
+    viewport: { width: VIEWPORT, height: VIEWPORT_HEIGHT },
     deviceScaleFactor: ZOOM,
     // the device frames are touch screens: there the time pickers are their mobile kind
     hasTouch: !!DEVICE,
@@ -182,12 +206,16 @@ try {
   // a card link scrolls to its card first
   await sleep(1500)
 
-  if (CLICK) {
-    const targets = page.locator(CLICK)
+  for (const step of CLICKS) {
+    const targets = page.locator(step)
     const count = await targets.count()
-    if (!count) throw new Error(`CLICK: nothing is "${CLICK}"`)
+    if (!count) throw new Error(`CLICK: nothing is "${step}"`)
     for (let one = 0; one < count; one++) await targets.nth(one).click()
     await page.waitForLoadState("networkidle")
+    await sleep(1500)
+  }
+  if (TYPE) {
+    await page.keyboard.type(TYPE)
     await sleep(1500)
   }
 
@@ -219,7 +247,7 @@ try {
   // hand-written page (the FAQ, the legal pages, the blog index) the sheep and its bubble come
   // right after the card. A landing page screenshot needs no card.
   const found = await page.evaluate(
-    ({ fold, pose, device, cardAt, drop }) => {
+    ({ fold, pose, device, cardAt, drop, also }) => {
       const shown = (element) => element.getBoundingClientRect().width > 0
       const sheep = [...document.querySelectorAll(`[data-electric-sheep="${pose}"]`)].find(shown)
       if (!sheep) return "no sheep stands on a card of this page"
@@ -247,9 +275,15 @@ try {
         // what measures itself on a resize of the window (Settings' list of symbols) measures again
         window.dispatchEvent(new Event("resize"))
       }
+      if (also) {
+        const more = document.querySelectorAll(also)
+        if (!more.length) return `ALSO: nothing is "${also}"`
+        for (const element of more)
+          if (!element.hasAttribute("data-stage")) element.setAttribute("data-stage", "also")
+      }
       return null
     },
-    { fold: FOLD, pose: POSE, device: !!DEVICE, cardAt: CARD, drop: DROP }
+    { fold: FOLD, pose: POSE, device: !!DEVICE, cardAt: CARD, drop: DROP, also: ALSO }
   )
   if (found) throw new Error(`${found}: ${BASE}${PAGE}`)
   // the sheep's drawing loads lazily: far down a page (the FAQ's) it is not there until the
@@ -501,11 +535,15 @@ try {
         card: box(document.querySelector('[data-stage="card"]')),
         sheep: box(document.querySelector('[data-stage="sheep"]')),
         bubble: box(document.querySelector('[data-stage="bubble"]')),
+        also: [...document.querySelectorAll('[data-stage="also"]')].map(box),
       }
     })
     // the frame: the card's corner where asked, so the sheep and the bubble fall where they do in
-    // the app; or around the three of them
-    const parts = ALONE ? [frame.card] : [frame.card, frame.sheep, frame.bubble]
+    // the app; or around the three of them and whatever ALSO adds
+    const parts = [
+      ...(ALONE ? [frame.card] : [frame.card, frame.sheep, frame.bubble]),
+      ...frame.also,
+    ]
     // (not past the page's edges: a phone's card runs from its left edge to its right one)
     const left = Math.max(0, Math.min(...parts.map((part) => part.left)) - PAD / ZOOM)
     const top = Math.max(0, Math.min(...parts.map((part) => part.top)) - PAD / ZOOM)
