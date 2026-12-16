@@ -140,6 +140,11 @@ jobs.push({
   format: { width: 1080, height: 1080, safe: { top: 0, bottom: 0, side: 0 } },
   content: () => cut(SHEEP, 1080 * 0.64),
 })
+// the Page's cover: twice Meta's 851 x 315. Phones and computers cut it differently (2.4:1, 16:9,
+// both from the left) and the Page's picture covers its bottom-left corner, so the logo stays in
+// the middle 55% of its width and 70% of its height
+const COVER = { width: 1702, height: 630, safe: { top: 0.15, bottom: 0.15, side: 0.225 } }
+jobs.push({ name: "page-cover", format: COVER, content: () => cut(LOCKUP, room(COVER).w) })
 
 const browser = await chromium.launch()
 try {
