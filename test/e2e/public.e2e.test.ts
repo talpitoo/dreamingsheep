@@ -415,6 +415,15 @@ describe("what search engines read", () => {
     expect(metas(home).filter((meta) => meta.name === "twitter:image")).toHaveLength(1)
   })
 
+  it("the Terms of Service share a cover of their own, with its size", async () => {
+    const terms = (await html("/terms-of-service")).text
+    expect(named(terms, "og:image")).toEqual([
+      expect.stringMatching(/\/cover1200x630-terms-of-service\.[^/]*jpg$/),
+    ])
+    expect(named(terms, "og:image:width")).toEqual(["1200"])
+    expect(named(terms, "og:image:height")).toEqual(["630"])
+  })
+
   it("the 404 page says page not found, once, with the site's name in its tab only", async () => {
     const { status, text } = await html("/no-such-page-here")
     expect(status).toBe(404)
