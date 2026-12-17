@@ -53,9 +53,9 @@ export default function App({
 
   return (
     <>
-      <Analytics />
-
       <QueryClientProvider client={queryClient}>
+        {/* inside the provider: it asks who is logged in (the maintainer's visits are internal) */}
+        <Analytics />
         <LocalizationProvider dateAdapter={AdapterLuxon}>
           <CacheProvider value={emotionCache}>
             {/* Both providers hand MUI a cache whose every rule is wrapped in `@layer mui`

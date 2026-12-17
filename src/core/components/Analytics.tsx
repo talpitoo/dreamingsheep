@@ -1,6 +1,15 @@
 import Script from "next/script"
 import { useEffect, useState } from "react"
-import { analyticsAllowed, GA_MEASUREMENT_ID, sendPending, track } from "src/core/analytics"
+import {
+  analyticsAllowed,
+  GA_MEASUREMENT_ID,
+  internalMark,
+  markInternal,
+  sendPending,
+  track,
+} from "src/core/analytics"
+import { useQuery } from "src/core/rpc-client"
+import { getCurrentUser } from "src/users/client"
 
 /**
  * Google Analytics, on dreamingsheep.net only (`analyticsAllowed`). Decided after mount: the server
@@ -10,6 +19,14 @@ import { analyticsAllowed, GA_MEASUREMENT_ID, sendPending, track } from "src/cor
 export default function Analytics() {
   const [allowed, setAllowed] = useState(false)
   useEffect(() => setAllowed(analyticsAllowed(window.location.hostname)), [])
+  // the maintainer's own visits are marked internal (`internalMark`): GA starts once the server
+  // has said who is logged in (the footer asks it on every page, so this asks nothing more), and
+  // a login on a page GA already started on marks what follows (a logout loads the next page anew)
+  const [user, { status }] = useQuery(getCurrentUser, null, { suspense: false })
+  const internal = user?.internal
+  useEffect(() => {
+    if (allowed) markInternal(internal)
+  }, [allowed, internal])
   // added to the home screen (the browser's own event): the offline use case
   useEffect(() => {
     if (!allowed) return
@@ -17,7 +34,7 @@ export default function Analytics() {
     window.addEventListener("appinstalled", installed)
     return () => window.removeEventListener("appinstalled", installed)
   }, [allowed])
-  if (!allowed) return null
+  if (!allowed || status === "loading") return null
   return (
     <>
       {/* loaded after the inline script below has defined gtag: the steps the page before left
@@ -36,9 +53,9 @@ export default function Analytics() {
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
 
-            gtag('config', '${GA_MEASUREMENT_ID}', {
+            gtag('config', '${GA_MEASUREMENT_ID}', Object.assign({
               page_path: window.location.pathname,
-            });
+            }, ${JSON.stringify(internalMark(internal))}));
         `,
         }}
       />

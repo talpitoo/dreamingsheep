@@ -1,5 +1,6 @@
 import { Ctx } from "src/core/types"
 import db from "db"
+import { isInternalAccount } from "src/users/internalAccounts"
 
 export default async function getCurrentUser(_ = null, { session }: Ctx) {
   if (!session.userId) return null
@@ -17,5 +18,9 @@ export default async function getCurrentUser(_ = null, { session }: Ctx) {
     },
   })
 
-  return user
+  // whether Google Analytics marks this account's visits internal (src/users/internalAccounts.ts):
+  // one boolean, the list itself stays on the server
+  return (
+    user && { ...user, internal: isInternalAccount(user.email, process.env.GA_INTERNAL_ACCOUNTS) }
+  )
 }
