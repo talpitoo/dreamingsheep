@@ -55,12 +55,22 @@
 //   F="form#search-dream"
 //   TIP="Psst: did you know that I can interpret your dreams?" ALSO="$F, $F ~ p.MuiTypography-h4" \
 //     shot "/search?q=frog&id=90" search-frog
+//   # two more charts for the landing page's slides (below): the sleep chart, its own tip unticked,
+//   # the "matching dreams" line dropped so the sheep hangs from the card; the type chart
+//   G=".MuiGrid-spacing-xs-3 > .MuiGrid-item"
+//   VIEWPORT=420 TIP="Did you know the sleep chart has a smooth checkbox?" \
+//     CARD="div.mb-6 > .MuiCard-root" \
+//     DROP="div.mb-6 + p.MuiTypography-h4, $G:has(> .MuiCard-root)" \
+//     shot "/stats?range=custom&from=2026-11-14&to=2026-12-13" stats-sleep
+//   TIP="Did you know View as list" CARD="$G:has(+ .chart-card) > .MuiCard-root" \
+//     DROP=".chart-card, .chart-card + .MuiGrid-item" shot "/stats?range=all" stats-type
 //   node scripts/ad-images.mjs
 //
 // The `landing/slide-` pictures (2026-12-17) are the landing page's carousel below 600px
 // (SwiperScreenshots): the first pair of the carousel in its devices, then one of those scenes for
-// each of its pairs, without the logo, on a transparent background (the page's own shows through),
-// LANDING_WIDTH wide, into public/assets/landing/ (or OUT/landing). Only them:
+// each of its pairs and two more charts of Stats, without the logo, on a transparent background
+// (the page's own shows through), LANDING_WIDTH wide, into public/assets/landing/ (or
+// OUT/landing). Only them:
 //   ONLY=slide- node scripts/ad-images.mjs
 //
 // No server needed: each picture is a page of its own, put together from the files in
@@ -250,7 +260,8 @@ for (const [scene, stage] of Object.entries(SCENES))
     })
   }
 // The landing page's slides below 600px: the first pair in its devices, then a scene for each pair
-// of the carousel, in its order (SwiperScreenshots), nothing around them
+// of the carousel and two more charts of Stats (SwiperScreenshots says the order), nothing around
+// them
 const LANDING_WIDTH = 1080
 const heightAt = (width, size) => Math.round((size.h * width) / size.w)
 jobs.push({
@@ -264,8 +275,11 @@ const SLIDES = {
   "dreams-edit": "dream-edit.png",
   "symbols-list": "animals.png",
   "stats-custom": "stats-custom.png",
+  "stats-type": "stats-type.png",
+  "stats-sleep": "stats-sleep.png",
   "search-results": "search-frog.png",
   "settings-symbols": "settings-symbols.png",
+  // kept, though the carousel no longer shows it (2026-12-17)
   "electric-sheep": "electric-sheep.png",
 }
 for (const [slide, stage] of Object.entries(SLIDES)) {

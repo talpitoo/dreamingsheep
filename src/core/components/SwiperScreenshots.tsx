@@ -24,9 +24,10 @@ import slideDreamsCalendar from "public/assets/landing/slide-dreams-calendar.png
 import slideDreamsEdit from "public/assets/landing/slide-dreams-edit.png"
 import slideSymbolsList from "public/assets/landing/slide-symbols-list.png"
 import slideStatsCustom from "public/assets/landing/slide-stats-custom.png"
+import slideStatsType from "public/assets/landing/slide-stats-type.png"
+import slideStatsSleep from "public/assets/landing/slide-stats-sleep.png"
 import slideSearchResults from "public/assets/landing/slide-search-results.png"
 import slideSettingsSymbols from "public/assets/landing/slide-settings-symbols.png"
-import slideElectricSheep from "public/assets/landing/slide-electric-sheep.png"
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
 import ChevronRightIcon from "@mui/icons-material/ChevronRight"
 import React, { useState } from "react"
@@ -76,15 +77,17 @@ export const SwiperDemoButton = () => (
   </Button>
 )
 
-// The scenes after the devices, in the order of the carousel's pairs
+// The scenes after the devices, in the order of the carousel's pairs, with three charts of Stats
+// (slide-electric-sheep.png is kept in the folder, unused: maintainer, 2026-12-17)
 const SCENES = [
   { src: slideDreamsCalendar, alt: "dreams calendar screenshot" },
   { src: slideDreamsEdit, alt: "dream form screenshot" },
   { src: slideSymbolsList, alt: "symbols screenshot" },
-  { src: slideStatsCustom, alt: "stats screenshot" },
+  { src: slideStatsCustom, alt: "stats screenshot: symbols" },
+  { src: slideStatsType, alt: "stats screenshot: dream types" },
+  { src: slideStatsSleep, alt: "stats screenshot: sleep" },
   { src: slideSearchResults, alt: "search screenshot" },
   { src: slideSettingsSymbols, alt: "settings screenshot" },
-  { src: slideElectricSheep, alt: "electric sheep screenshot" },
 ]
 
 // CSS shows one of the two swipers (sm: is 600px, src/styles/index.css). A hidden picture is not
@@ -95,8 +98,8 @@ const smUp = () =>
   typeof window === "undefined" ? null : window.matchMedia("(min-width: 600px)").matches
 
 // Below 600px the devices were too small to read: one picture at a time instead, as wide as the
-// page (480px at most), the devices with the first page first, then a scene up close for each pair
-// of the carousel. Buttons of its own, so the two swipers never drive each other (Navigation binds
+// page (480px at most), the devices with the first page first, then the scenes up close (SCENES).
+// Buttons of its own, so the two swipers never drive each other (Navigation binds
 // every element its selector finds).
 const SwiperSlides = () => (
   <Box className="sm:hidden relative w-full max-w-[480px] mx-auto mb-8">
