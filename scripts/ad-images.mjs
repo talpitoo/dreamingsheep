@@ -57,6 +57,12 @@
 //     shot "/search?q=frog&id=90" search-frog
 //   node scripts/ad-images.mjs
 //
+// The `landing/slide-` pictures (2026-12-17) are the landing page's carousel below 600px
+// (SwiperScreenshots): the first pair of the carousel in its devices, then one of those scenes for
+// each of its pairs, without the logo, on a transparent background (the page's own shows through),
+// LANDING_WIDTH wide, into public/assets/landing/ (or OUT/landing). Only them:
+//   ONLY=slide- node scripts/ad-images.mjs
+//
 // No server needed: each picture is a page of its own, put together from the files in
 // public/assets and taken by Chromium (`npx playwright install chromium` once if it is missing).
 //
@@ -74,6 +80,7 @@ const ASSETS = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "as
 const OUT = process.env.OUT || join(ASSETS, "ads")
 const ONLY = process.env.ONLY || ""
 const STAGE = process.env.STAGE || join(tmpdir(), "sheep-stage")
+const LANDING = process.env.OUT ? join(process.env.OUT, "landing") : join(ASSETS, "landing")
 
 // Where each picture's drawing is (measured once: the files are transparent around it)
 const LOCKUP = {
@@ -141,6 +148,10 @@ const devices = ([tablet, phone], width) => {
       <img src="${src(phone)}" style="${at(PHONE_SCREEN)}">
     </div></div>`
 }
+
+// a picture with nothing around it, on a transparent background
+const bare = (content) => `<!DOCTYPE html>
+<html><body style="margin:0;background:transparent">${content}</body></html>`
 
 const page = ({ width, height, safe }, content) => `<!DOCTYPE html>
 <html><head><style>
@@ -238,6 +249,38 @@ for (const [scene, stage] of Object.entries(SCENES))
       content: () => logoAndScene(format, file),
     })
   }
+// The landing page's slides below 600px: the first pair in its devices, then a scene for each pair
+// of the carousel, in its order (SwiperScreenshots), nothing around them
+const LANDING_WIDTH = 1080
+const heightAt = (width, size) => Math.round((size.h * width) / size.w)
+jobs.push({
+  name: "slide-devices-dreams",
+  bare: true,
+  format: { width: LANDING_WIDTH, height: heightAt(LANDING_WIDTH, FRAMES) },
+  content: () => devices(PAIRS.dreams, LANDING_WIDTH),
+})
+const SLIDES = {
+  "dreams-calendar": "calendar.png",
+  "dreams-edit": "dream-edit.png",
+  "symbols-list": "animals.png",
+  "stats-custom": "stats-custom.png",
+  "search-results": "search-frog.png",
+  "settings-symbols": "settings-symbols.png",
+  "electric-sheep": "electric-sheep.png",
+}
+for (const [slide, stage] of Object.entries(SLIDES)) {
+  const file = join(STAGE, stage)
+  jobs.push({
+    name: `slide-${slide}`,
+    bare: true,
+    stage: file,
+    get format() {
+      return { width: LANDING_WIDTH, height: heightAt(LANDING_WIDTH, pngSize(file)) }
+    },
+    content: () =>
+      `<img src="${pathToFileURL(file).href}" style="display:block;width:100%;height:100%">`,
+  })
+}
 // the Page's picture: Facebook and Instagram show it as a circle, so the whole sheep stays inside
 jobs.push({
   name: "page-profile",
@@ -262,10 +305,17 @@ try {
       continue
     }
     const { width, height } = job.format
-    writeFileSync(html, page(job.format, job.content()))
+    writeFileSync(html, job.bare ? bare(job.content()) : page(job.format, job.content()))
     await tab.setViewportSize({ width, height })
     await tab.goto(pathToFileURL(html).href)
     await tab.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
+    if (job.bare) {
+      mkdirSync(LANDING, { recursive: true })
+      const path = join(LANDING, `${job.name}.png`)
+      await tab.screenshot({ path, type: "png", omitBackground: true })
+      console.log(`${path} ${width} x ${height}`)
+      continue
+    }
     // whatever is drawn stays inside the safe zone (the box of everything after the background)
     const outside = await tab.evaluate(() => {
       const zone = document.body.lastElementChild.getBoundingClientRect()
