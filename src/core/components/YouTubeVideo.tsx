@@ -48,7 +48,10 @@ export default function YouTubeVideo({
         <ButtonBase
           focusRipple
           onClick={() => setPlaying(true)}
-          className="group absolute inset-0 flex flex-col items-center justify-center gap-1 bg-neutral-900 px-4 text-center text-white sm:gap-2"
+          // behind a poster pure black, as the player's own sides: a frame's dark edges vanish into it
+          className={`group absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center text-white sm:gap-2 ${
+            poster ? "bg-black" : "bg-neutral-900"
+          }`}
         >
           {poster && (
             <>
