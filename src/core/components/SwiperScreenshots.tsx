@@ -18,11 +18,22 @@ import screenshotSearchMobile from "public/assets/screenshot-search-mobile.png"
 import screenshotSettingsMobile01 from "public/assets/screenshot-settings-mobile-01.png"
 import screenshotElectricSheepMobile from "public/assets/screenshot-electric-sheep-mobile.png"
 // import screenshotWelcomeMobile from "public/assets/screenshot-welcome-mobile.png"
+// below 600px: the first pair in its devices, then one scene of each pair (scripts/ad-images.mjs)
+import slideDevicesDreams from "public/assets/landing/slide-devices-dreams.png"
+import slideDreamsCalendar from "public/assets/landing/slide-dreams-calendar.png"
+import slideDreamsEdit from "public/assets/landing/slide-dreams-edit.png"
+import slideSymbolsList from "public/assets/landing/slide-symbols-list.png"
+import slideStatsCustom from "public/assets/landing/slide-stats-custom.png"
+import slideStatsType from "public/assets/landing/slide-stats-type.png"
+import slideStatsSleep from "public/assets/landing/slide-stats-sleep.png"
+import slideSearchResults from "public/assets/landing/slide-search-results.png"
+import slideSettingsSymbols from "public/assets/landing/slide-settings-symbols.png"
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
 import ChevronRightIcon from "@mui/icons-material/ChevronRight"
 import React, { useState } from "react"
 import { Navigation, Controller } from "swiper"
 import { Swiper, SwiperSlide } from "swiper/react"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 // "swiper/css" is imported from src/styles/index.css so it lands in a cascade layer (issue #1)
 // import "swiper/css/navigation"
 
@@ -67,7 +78,78 @@ export const SwiperDemoButton = () => (
   </Button>
 )
 
-export const SwiperScreenshots = () => {
+// The scenes after the devices, in the order of the carousel's pairs, with three charts of Stats
+// (slide-electric-sheep.png is kept in the folder, unused: maintainer, 2026-12-17)
+const SCENES = [
+  { src: slideDreamsCalendar, alt: "dreams calendar screenshot" },
+  { src: slideDreamsEdit, alt: "dream form screenshot" },
+  { src: slideSymbolsList, alt: "symbols screenshot" },
+  { src: slideStatsCustom, alt: "stats screenshot: symbols" },
+  { src: slideStatsType, alt: "stats screenshot: dream types" },
+  { src: slideStatsSleep, alt: "stats screenshot: sleep" },
+  { src: slideSearchResults, alt: "search screenshot" },
+  { src: slideSettingsSymbols, alt: "settings screenshot" },
+]
+
+// CSS shows one of the two swipers (sm: is 600px, src/styles/index.css). A hidden picture is not
+// fetched (next/image is lazy), but Swiper fetches every picture of its slides as it starts
+// (preloadImages), hidden or not: only the one on screen does, or a phone would download the
+// devices' screenshots it never shows. Null on the server, which fetches nothing.
+const smUp = () =>
+  typeof window === "undefined" ? null : window.matchMedia("(min-width: 600px)").matches
+
+// Below 600px the devices were too small to read: one picture at a time instead, as wide as the
+// page (480px at most), the devices with the first page first, then the scenes up close (SCENES).
+// Buttons of its own, so the two swipers never drive each other (Navigation binds
+// every element its selector finds).
+const SwiperSlides = () => (
+  <Box className="sm:hidden relative w-full max-w-[480px] mx-auto mb-8">
+    <Swiper
+      preloadImages={smUp() === false}
+      modules={[Navigation]}
+      navigation={{
+        prevEl: ".swiper-button-prev-slides",
+        nextEl: ".swiper-button-next-slides",
+      }}
+      loop={true}
+      spaceBetween={16}
+      className="aspect-[5/7]"
+    >
+      <SwiperSlide className="flex items-center">
+        <Box className="relative w-full">
+          <Image src={slideDevicesDreams} alt="dreams screenshot" className="block w-full h-auto" />
+          {/* footnote 2's marker stays with the devices it describes (the demo button in the
+              login card carries the other one) */}
+          <Typography variant="body1" className="absolute bottom-0 right-0">
+            ²
+          </Typography>
+        </Box>
+      </SwiperSlide>
+      {SCENES.map(({ src, alt }) => (
+        <SwiperSlide key={alt}>
+          <Image src={src} alt={alt} className="w-full h-full object-contain" />
+        </SwiperSlide>
+      ))}
+    </Swiper>
+    <LabeledIconButton
+      label="previous screenshot"
+      color="primary"
+      className="swiper-button-prev-slides absolute -left-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
+    >
+      <ChevronLeftIcon />
+    </LabeledIconButton>
+    <LabeledIconButton
+      label="next screenshot"
+      color="primary"
+      className="swiper-button-next-slides absolute -right-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
+    >
+      <ChevronRightIcon />
+    </LabeledIconButton>
+  </Box>
+)
+
+// From 600px up: the tablet and the phone, their swipers moving together
+const SwiperDevices = () => {
   const [firstSwiper, setFirstSwiper] = useState<any>(null)
   const [secondSwiper, setSecondSwiper] = useState<any>(null)
   // NOTE https://github.com/nolimits4web/swiper/issues/5500, useState(null); useState<Swiper | null>(null);
@@ -75,15 +157,13 @@ export const SwiperScreenshots = () => {
   return (
     // lg breaks out of the 1152px Container content box (-mx-6 on both sides) so the
     // 1.5x-enlarged devices get their full 1200px
-    <Box
-      className="xsmax:scale-75 sm:mt-8 md:mt-0 relative w-[320px] h-[240px] md:w-[800px] md:h-[600px] lg:w-[1200px] lg:h-[900px] mx-auto lg:-mx-6 mb-8 md:mb-4"
-      id="demo"
-    >
+    <Box className="hidden sm:block sm:mt-8 md:mt-0 relative w-[320px] h-[240px] md:w-[800px] md:h-[600px] lg:w-[1200px] lg:h-[900px] mx-auto lg:-mx-6 mb-8 md:mb-4">
       <Box className="w-[320px] h-[240px] md:w-[800px] md:h-[600px] lg:w-[1200px] lg:h-[900px]">
         <Image src={nexus10} alt="nexus 10" width={1200} height={900} className="w-full h-full" />
       </Box>
       <Box className="absolute top-[36px] left-[46px] md:top-[87px] md:left-[114px] lg:top-[130.5px] lg:left-[171px] w-[242px] h-[151px] md:w-[607px] md:h-[379px] lg:w-[910.5px] lg:h-[568.5px] overflow-hidden">
         <Swiper
+          preloadImages={smUp() === true}
           modules={[Navigation, Controller]}
           navigation={{
             prevEl: ".swiper-button-prev-custom",
@@ -174,6 +254,7 @@ export const SwiperScreenshots = () => {
       </Box>
       <Box className="absolute top-[87px] left-[12px] md:top-[216px] md:left-[27px] lg:top-[324px] lg:left-[40.5px] w-[69px] h-[125px] md:w-[178px] md:h-[316px] lg:w-[267px] lg:h-[474px] overflow-hidden z-10">
         <Swiper
+          preloadImages={smUp() === true}
           onSwiper={setSecondSwiper}
           controller={{ control: firstSwiper }}
           modules={[Navigation, Controller]}
@@ -285,5 +366,13 @@ export const SwiperScreenshots = () => {
     </Box>
   )
 }
+
+export const SwiperScreenshots = () => (
+  // the demo button scrolls to whichever of the two shows
+  <Box id="demo" className="w-full sm:w-auto">
+    <SwiperSlides />
+    <SwiperDevices />
+  </Box>
+)
 
 export default SwiperScreenshots

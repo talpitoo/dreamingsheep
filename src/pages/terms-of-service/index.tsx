@@ -11,6 +11,7 @@ import { isCardOf } from "src/core/cards"
 import { LinkedCard } from "src/core/components/LinkedCard"
 import titleTermsOfService from "public/assets/title-terms-of-service.png"
 import sheepSignup from "public/assets/sheep-signup.png"
+import ogCoverImageTermsOfService from "public/assets/cover1200x630-terms-of-service.jpg"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { TERMS_SHEEP } from "src/electricSheep/copy"
@@ -278,6 +279,7 @@ TermsOfServicePage.getLayout = (page) => (
   <Layout
     title="Terms of service"
     description="The ground rules for using dreamingsheep, the online dream journal — in plain language, with the occasional footnote."
+    ogCoverImage={ogCoverImageTermsOfService}
   >
     {page}
   </Layout>

@@ -1,0 +1,353 @@
+// Pictures for the Facebook / Instagram ads and the Page behind them, made from the site's own
+// pictures: the painted background, the logo with its "Long time no sleep?", the sheep, and the
+// landing page's device frames with the screenshots of its carousel (SwiperScreenshots). No new
+// words: whatever an ad says is typed into the ad, not drawn on its picture.
+//
+//   node scripts/ad-images.mjs                  every picture, into public/assets/ads/
+//   ONLY=devices node scripts/ad-images.mjs     the ones whose name starts with "devices"
+//
+// The `float-` pictures (picked 2026-12-16) are a scene of each page under the logo: a card up
+// close on a phone's layout, the electric sheep and its bubble under it, the background showing
+// around them. Taken first by scripts/sheep-shot.mjs on a transparent background into STAGE
+// (without them these pictures are skipped), on the local demo data (2026-12-16), from a server
+// of your own with ELECTRIC_SHEEP_STUB=1. The bubbles say the site's own tips and lines, but for
+// two answers the maintainer picked (dreams, symbols). The last four are the tops of the landing
+// page's carousel, several parts of a page together, on a phone a little wider (480); the
+// calendar marks today, the day it is taken:
+//   export BASE=http://localhost:3000 BACKGROUND=transparent SIZE=fit ZOOM=3 VIEWPORT=420
+//   export BUBBLE_WIDTH=0 STAGE=/tmp/sheep-stage
+//   shot() { PAGE="$1" OUT="$STAGE/$2.png" node scripts/sheep-shot.mjs; }
+//   CHAT=1 CAPTION=1 SAYS="You had 7 [flying|superhero] dreams last month." \
+//     shot "/search?q=cicada&id=80" flying
+//   B5="I own no dream dictionary. I count. [Aliens|alien]: 4 dreams, all on a Sunday."
+//   CHAT=1 CAPTION=1 SAYS="$B5" shot "/symbols?id=56" aliens-symbol
+//   TIP="Did you know search has filters?" shot "/search?symbols=20" search-zombie
+//   TIP="Did you know the symbols chart has a custom only checkbox?" \
+//     CLICK='.chart-card input[type="checkbox"]' CARD=".chart-card > .MuiCard-root" \
+//     DROP=".chart-card + .MuiGrid-item" shot "/stats?range=all" stats-custom
+//   shot "/settings?id=your-data" settings-export
+//   shot "/search?q=&id=89" electric-sheep
+//   # Settings' built-in symbols, twelve of them (four rows), with the sheep and without
+//   C='[data-stage="card"]'
+//   KEEP=".lucidicon-scream, .lucidicon-superhero, .lucidicon-unicorn, .lucidicon-zombie,
+//     .lucidicon-dracula, .lucidicon-falling, .lucidicon-mermaid, .lucidicon-care,
+//     .lucidicon-alien, .lucidicon-dragon, .lucidicon-geometry, .lucidicon-music"
+//   export DROP="$C .MuiCardHeader-root, $C .MuiCardContent-root > p, $C .MuiFormLabel-root,
+//     $C .MuiFormControlLabel-root, $C .MuiCardActions-root,
+//     $C .MuiToggleButtonGroup-root > button:not(:has($KEEP))"
+//   shot "/settings?id=symbols" settings-symbols
+//   SHEEP=0 shot "/settings?id=symbols" settings-symbols-alone
+//   unset DROP; export VIEWPORT=480
+//   FOLD=0 TIP="Did you know the dreams calendar has a tab" \
+//     ALSO=".MuiGrid-grid-md-5 > div.relative" \
+//     DROP="h1.heading, .MuiGrid-container:has(> .MuiGrid-item > fieldset form#sleepingTime)" \
+//     shot "/dreams?date=2026-12-09&id=94" calendar
+//   PEN='[data-card-expanded] button[aria-label="edit dream"]:visible'
+//   VIEWPORT_HEIGHT=2600 TYPE=my SHEEP=0 CARD=".MuiCard-root:has(input#tags-filled)" \
+//     CLICK="$PEN; form button:has-text('More'); input#tags-filled" \
+//     ALSO=".MuiAutocomplete-popper" \
+//     DROP="$C form > .MuiTextField-root:has(textarea), $C form > button.MuiButton-outlined" \
+//     shot "/dreams?date=2026-12-05&id=92" dream-edit
+//   FOLD=0 TIP="Psst: I interpret your own symbols" ALSO="div.mb-3:has(.lucidicon-device)" \
+//     DROP="div.mb-3:has(.lucidicon-tag):not(:has([data-stage])),
+//       $C .MuiCardContent-root > p.mt-4, $C .MuiCardContent-root > ul" \
+//     shot "/symbols?id=47" animals
+//   F="form#search-dream"
+//   TIP="Psst: did you know that I can interpret your dreams?" ALSO="$F, $F ~ p.MuiTypography-h4" \
+//     shot "/search?q=frog&id=90" search-frog
+//   # two more charts for the landing page's slides (below): the sleep chart, its own tip unticked,
+//   # the "matching dreams" line dropped so the sheep hangs from the card; the type chart
+//   G=".MuiGrid-spacing-xs-3 > .MuiGrid-item"
+//   VIEWPORT=420 TIP="Did you know the sleep chart has a smooth checkbox?" \
+//     CARD="div.mb-6 > .MuiCard-root" \
+//     DROP="div.mb-6 + p.MuiTypography-h4, $G:has(> .MuiCard-root)" \
+//     shot "/stats?range=custom&from=2026-11-14&to=2026-12-13" stats-sleep
+//   TIP="Did you know View as list" CARD="$G:has(+ .chart-card) > .MuiCard-root" \
+//     DROP=".chart-card, .chart-card + .MuiGrid-item" shot "/stats?range=all" stats-type
+//   node scripts/ad-images.mjs
+//
+// The `landing/slide-` pictures (2026-12-17) are the landing page's carousel below 600px
+// (SwiperScreenshots): the first pair of the carousel in its devices, then one of those scenes for
+// each of its pairs and two more charts of Stats, without the logo, on a transparent background
+// (the page's own shows through), LANDING_WIDTH wide, into public/assets/landing/ (or
+// OUT/landing). Only them:
+//   ONLY=slide- node scripts/ad-images.mjs
+//
+// No server needed: each picture is a page of its own, put together from the files in
+// public/assets and taken by Chromium (`npx playwright install chromium` once if it is missing).
+//
+// Sizes (Meta's Ads Guide, read 2026-12): 4:5 1440 x 1800 for the feeds, 9:16 1440 x 2560 for
+// Stories and Reels, 1:1 1080 x 1080 for a carousel's cards. On 9:16 everything stays inside the
+// safe zone (14% free at the top, 35% at the bottom, 6% on each side: Meta's buttons and captions
+// cover those). The 1.91:1 link picture is the site's own cover1200x630.jpg.
+import { chromium } from "@playwright/test"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs"
+import { tmpdir } from "os"
+import { dirname, join } from "path"
+import { fileURLToPath, pathToFileURL } from "url"
+
+const ASSETS = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "assets")
+const OUT = process.env.OUT || join(ASSETS, "ads")
+const ONLY = process.env.ONLY || ""
+const STAGE = process.env.STAGE || join(tmpdir(), "sheep-stage")
+const LANDING = process.env.OUT ? join(process.env.OUT, "landing") : join(ASSETS, "landing")
+
+// Where each picture's drawing is (measured once: the files are transparent around it)
+const LOCKUP = {
+  file: "logo-dreamingsheep-landing.png",
+  width: 2000,
+  x: 294,
+  y: 283,
+  w: 1411,
+  h: 434,
+}
+const SHEEP = { file: "logo-dreamingsheep.png", width: 900, x: 94, y: 106, w: 712, h: 688 }
+// The landing page's two frames at their own size (1600 x 1200), each screen where its screenshot
+// goes, and the part of the frame that is drawn (the rest is transparent)
+const FRAMES = { x: 33, y: 49, w: 1532, h: 1102 }
+const TABLET_SCREEN = { x: 228, y: 174 } // 1214 x 758
+const PHONE_SCREEN = { x: 54, y: 432 } // 356 x 632
+// The carousel's pairs, as SwiperScreenshots shows them
+const PAIRS = {
+  dreams: ["screenshot-dreams-tablet-01.png", "screenshot-dreams-mobile-01.png"],
+  "dreams-2": ["screenshot-dreams-tablet-02.png", "screenshot-dreams-mobile-02.png"],
+  symbols: ["screenshot-symbols-tablet.png", "screenshot-symbols-mobile.png"],
+  stats: ["screenshot-stats-tablet.png", "screenshot-stats-mobile.png"],
+  search: ["screenshot-search-tablet.png", "screenshot-search-mobile.png"],
+  settings: ["screenshot-settings-tablet-01.png", "screenshot-settings-mobile-01.png"],
+  "electric-sheep": [
+    "screenshot-electric-sheep-tablet.png",
+    "screenshot-electric-sheep-mobile.png",
+  ],
+}
+
+const FORMATS = {
+  "4x5": { width: 1440, height: 1800, safe: { top: 0.06, bottom: 0.06, side: 0.06 } },
+  "9x16": { width: 1440, height: 2560, safe: { top: 0.14, bottom: 0.35, side: 0.06 } },
+  "1x1": { width: 1080, height: 1080, safe: { top: 0.06, bottom: 0.06, side: 0.06 } },
+}
+const GAP = 0.04 // between the logo and the devices, of the picture's width
+
+const src = (file) => pathToFileURL(join(ASSETS, file)).href
+
+// a part of a picture, `width` wide
+const cut = (picture, width) => {
+  const scale = width / picture.w
+  return `<div style="position:relative;overflow:hidden;width:${width}px;height:${
+    picture.h * scale
+  }px">
+    <img src="${src(picture.file)}" style="position:absolute;left:${-picture.x * scale}px;top:${
+    -picture.y * scale
+  }px;width:${picture.width * scale}px"></div>`
+}
+
+// the tablet and the phone with one pair of screenshots, `width` wide
+const devices = ([tablet, phone], width) => {
+  const scale = width / FRAMES.w
+  const at = ({ x, y }) => `position:absolute;left:${x}px;top:${y}px`
+  return `<div style="position:relative;overflow:hidden;width:${width}px;height:${
+    FRAMES.h * scale
+  }px">
+    <div style="position:absolute;left:${-FRAMES.x * scale}px;top:${
+    -FRAMES.y * scale
+  }px;width:1600px;
+      height:1200px;transform:scale(${scale});transform-origin:0 0">
+      <img src="${src("nexus10.png")}" style="${at({ x: 0, y: 0 })}">
+      <img src="${src(tablet)}" style="${at(TABLET_SCREEN)}">
+      <img src="${src("nexus5.png")}" style="${at({ x: 0, y: 0 })}">
+      <img src="${src(phone)}" style="${at(PHONE_SCREEN)}">
+    </div></div>`
+}
+
+// a picture with nothing around it, on a transparent background
+const bare = (content) => `<!DOCTYPE html>
+<html><body style="margin:0;background:transparent">${content}</body></html>`
+
+const page = ({ width, height, safe }, content) => `<!DOCTYPE html>
+<html><head><style>
+  /* each part keeps its size: what does not fit runs out of the safe zone, where the check after
+     the layout sees it, instead of being squeezed and cut */
+  body > div > * { flex-shrink: 0; }
+</style></head><body style="margin:0;width:${width}px;height:${height}px;position:relative;overflow:hidden">
+  <img src="${src("background-canvas.jpg")}"
+    style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+  <div style="position:absolute;left:${safe.side * width}px;right:${safe.side * width}px;top:${
+  safe.top * height
+}px;bottom:${safe.bottom * height}px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:${GAP * width}px">${content}</div>
+</body></html>`
+
+// the room inside the safe zone
+const room = ({ width, height, safe }) => ({
+  w: width * (1 - 2 * safe.side),
+  h: height * (1 - safe.top - safe.bottom),
+})
+const gap = (format) => GAP * format.width
+
+// the logo above the devices, the logo three quarters as wide, both as large as the room allows
+const logoAndDevices = (format, pair) => {
+  const { w, h } = room(format)
+  const logoShare = 0.75
+  const perWidth = FRAMES.h / FRAMES.w + (logoShare * LOCKUP.h) / LOCKUP.w
+  const width = Math.min(w, (h - GAP * format.width) / perWidth)
+  return cut(LOCKUP, width * logoShare) + devices(PAIRS[pair], width)
+}
+
+// A scene of the app up close (a card, the sheep and its bubble: STAGE, above) under the logo
+// with its "Long time no sleep?", the logo this share of the room's width, the scene as large as
+// the rest of the room allows
+const LOGO_SHARE = 0.7
+const logoAndScene = (format, file) => {
+  const { w, h } = room(format)
+  const logo = w * LOGO_SHARE
+  const size = pngSize(file)
+  const scale = Math.min(w / size.w, (h - (logo * LOCKUP.h) / LOCKUP.w - gap(format)) / size.h)
+  return `${cut(LOCKUP, logo)}<img src="${pathToFileURL(file).href}"
+    style="width:${size.w * scale}px;height:${size.h * scale}px">`
+}
+
+// a PNG's size, from its header
+const pngSize = (path) => {
+  const head = readFileSync(path).subarray(16, 24)
+  return { w: head.readUInt32BE(0), h: head.readUInt32BE(4) }
+}
+
+const jobs = []
+for (const [ratio, format] of Object.entries(FORMATS)) {
+  jobs.push({ name: `brand-${ratio}`, format, content: () => cut(LOCKUP, room(format).w) })
+  for (const pair of ["electric-sheep", "dreams"])
+    jobs.push({
+      name: `devices-${pair}-${ratio}`,
+      format,
+      content: () => logoAndDevices(format, pair),
+    })
+}
+for (const pair of Object.keys(PAIRS)) {
+  const format = FORMATS["1x1"]
+  const { w, h } = room(format)
+  jobs.push({
+    name: `carousel-${pair}`,
+    format,
+    content: () => devices(PAIRS[pair], Math.min(w, (h * FRAMES.w) / FRAMES.h)),
+  })
+}
+// The scenes picked (2026-12-16): one for each page of the journal, for the feeds and a carousel's
+// cards (4:5), the symbol's card for Stories and Reels too (9:16: it is the shortest)
+const SCENES = {
+  dreams: "flying.png",
+  symbols: "aliens-symbol.png",
+  search: "search-zombie.png",
+  stats: "stats-custom.png",
+  settings: "settings-symbols.png",
+  "settings-alone": "settings-symbols-alone.png",
+  "your-data": "settings-export.png",
+  "electric-sheep": "electric-sheep.png",
+  // the tops of the landing page's carousel, several parts of a page together
+  "dreams-calendar": "calendar.png",
+  "dreams-edit": "dream-edit.png",
+  "symbols-list": "animals.png",
+  "search-results": "search-frog.png",
+}
+for (const [scene, stage] of Object.entries(SCENES))
+  for (const ratio of scene === "symbols" ? ["4x5", "9x16"] : ["4x5"]) {
+    const format = FORMATS[ratio]
+    const file = join(STAGE, stage)
+    jobs.push({
+      name: `float-${scene}-${ratio}`,
+      format,
+      stage: file,
+      content: () => logoAndScene(format, file),
+    })
+  }
+// The landing page's slides below 600px: the first pair in its devices, then a scene for each pair
+// of the carousel and two more charts of Stats (SwiperScreenshots says the order), nothing around
+// them
+const LANDING_WIDTH = 1080
+const heightAt = (width, size) => Math.round((size.h * width) / size.w)
+jobs.push({
+  name: "slide-devices-dreams",
+  bare: true,
+  format: { width: LANDING_WIDTH, height: heightAt(LANDING_WIDTH, FRAMES) },
+  content: () => devices(PAIRS.dreams, LANDING_WIDTH),
+})
+const SLIDES = {
+  "dreams-calendar": "calendar.png",
+  "dreams-edit": "dream-edit.png",
+  "symbols-list": "animals.png",
+  "stats-custom": "stats-custom.png",
+  "stats-type": "stats-type.png",
+  "stats-sleep": "stats-sleep.png",
+  "search-results": "search-frog.png",
+  "settings-symbols": "settings-symbols.png",
+  // kept, though the carousel no longer shows it (2026-12-17)
+  "electric-sheep": "electric-sheep.png",
+}
+for (const [slide, stage] of Object.entries(SLIDES)) {
+  const file = join(STAGE, stage)
+  jobs.push({
+    name: `slide-${slide}`,
+    bare: true,
+    stage: file,
+    get format() {
+      return { width: LANDING_WIDTH, height: heightAt(LANDING_WIDTH, pngSize(file)) }
+    },
+    content: () =>
+      `<img src="${pathToFileURL(file).href}" style="display:block;width:100%;height:100%">`,
+  })
+}
+// the Page's picture: Facebook and Instagram show it as a circle, so the whole sheep stays inside
+jobs.push({
+  name: "page-profile",
+  format: { width: 1080, height: 1080, safe: { top: 0, bottom: 0, side: 0 } },
+  content: () => cut(SHEEP, 1080 * 0.64),
+})
+// the Page's cover: twice Meta's 851 x 315. Phones and computers cut it differently (2.4:1, 16:9,
+// both from the left) and the Page's picture covers its bottom-left corner, so the logo stays in
+// the middle 55% of its width and 70% of its height
+const COVER = { width: 1702, height: 630, safe: { top: 0.15, bottom: 0.15, side: 0.225 } }
+jobs.push({ name: "page-cover", format: COVER, content: () => cut(LOCKUP, room(COVER).w) })
+
+const browser = await chromium.launch()
+try {
+  const context = await browser.newContext({ deviceScaleFactor: 1 })
+  const tab = await context.newPage()
+  mkdirSync(OUT, { recursive: true })
+  const html = join(tmpdir(), `ad-images-${process.pid}.html`)
+  for (const job of jobs.filter((job) => job.name.startsWith(ONLY))) {
+    if (job.stage && !existsSync(job.stage)) {
+      console.log(`skipped ${job.name}: no ${job.stage} (see the top of this file)`)
+      continue
+    }
+    const { width, height } = job.format
+    writeFileSync(html, job.bare ? bare(job.content()) : page(job.format, job.content()))
+    await tab.setViewportSize({ width, height })
+    await tab.goto(pathToFileURL(html).href)
+    await tab.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
+    if (job.bare) {
+      mkdirSync(LANDING, { recursive: true })
+      const path = join(LANDING, `${job.name}.png`)
+      await tab.screenshot({ path, type: "png", omitBackground: true })
+      console.log(`${path} ${width} x ${height}`)
+      continue
+    }
+    // whatever is drawn stays inside the safe zone (the box of everything after the background)
+    const outside = await tab.evaluate(() => {
+      const zone = document.body.lastElementChild.getBoundingClientRect()
+      return [...document.body.lastElementChild.children].some((part) => {
+        const box = part.getBoundingClientRect()
+        return (
+          box.left < zone.left - 0.5 ||
+          box.right > zone.right + 0.5 ||
+          box.top < zone.top - 0.5 ||
+          box.bottom > zone.bottom + 0.5
+        )
+      })
+    })
+    if (outside) throw new Error(`${job.name}: something runs out of its safe zone`)
+    const path = join(OUT, `${job.name}.jpg`)
+    await tab.screenshot({ path, type: "jpeg", quality: 90 })
+    console.log(`${path} ${width} x ${height}`)
+  }
+} finally {
+  await browser.close()
+}

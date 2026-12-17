@@ -16,7 +16,9 @@ export interface RelatedPostsProps {
 
 /**
  * "More from the blog" — the blog index's card with the excerpt taken out, so only the title,
- * the date and the image are left. Two per row from sm (600px) up, stacked below it.
+ * the date and the image are left. Two per row from sm (600px) up; below it one per row, and each
+ * card a row of its own: the image on the left third, the title and the date beside it
+ * (maintainer, 2026-12-17). Every class of that row is `max-sm:`, so 600px and up look as before.
  *
  * Which posts land here is decided server-side by `getRelatedBlogs`, from the `related:` list in
  * each article's `data.md`; this component only paints them and is safe to import anywhere (the
@@ -38,14 +40,18 @@ export const RelatedPosts = ({ blogs, sheep = true }: RelatedPostsProps) => {
         {blogs.map((blog) => (
           <Grid item xs={12} sm={6} key={blog.href}>
             {/* h-full so a one-line and a two-line title still produce two cards of equal height */}
-            <Card className="bg-mui-secondary-light h-full">
-              <CardHeader
-                title={<Link href={`/blog/${blog.href}`}>{blog.title}</Link>}
-                className="pb-0"
-                component="h3"
-              />
-              <CardHeader subheader={blog.date} className="py-0" />
-              <CardContent>
+            <Card className="bg-mui-secondary-light h-full max-sm:flex max-sm:items-center">
+              <div className="max-sm:w-2/3">
+                <CardHeader
+                  title={<Link href={`/blog/${blog.href}`}>{blog.title}</Link>}
+                  className="pb-0"
+                  component="h3"
+                />
+                <CardHeader subheader={blog.date} className="py-0 max-sm:pb-4" />
+              </div>
+              {/* below 600px the image comes first in the row, its padding on the outer sides
+                  only (the text beside it has its own) */}
+              <CardContent className="max-sm:order-first max-sm:w-1/3 max-sm:shrink-0 max-sm:p-4 max-sm:pr-0">
                 <Link href={`/blog/${blog.href}`}>
                   <Image
                     src={blog.imageUrl}
