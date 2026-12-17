@@ -33,6 +33,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight"
 import React, { useState } from "react"
 import { Navigation, Controller } from "swiper"
 import { Swiper, SwiperSlide } from "swiper/react"
+import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 // "swiper/css" is imported from src/styles/index.css so it lands in a cascade layer (issue #1)
 // import "swiper/css/navigation"
 
@@ -130,20 +131,20 @@ const SwiperSlides = () => (
         </SwiperSlide>
       ))}
     </Swiper>
-    <IconButton
-      aria-label="previous screenshot"
+    <LabeledIconButton
+      label="previous screenshot"
       color="primary"
       className="swiper-button-prev-slides absolute -left-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
     >
       <ChevronLeftIcon />
-    </IconButton>
-    <IconButton
-      aria-label="next screenshot"
+    </LabeledIconButton>
+    <LabeledIconButton
+      label="next screenshot"
       color="primary"
       className="swiper-button-next-slides absolute -right-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
     >
       <ChevronRightIcon />
-    </IconButton>
+    </LabeledIconButton>
   </Box>
 )
 
