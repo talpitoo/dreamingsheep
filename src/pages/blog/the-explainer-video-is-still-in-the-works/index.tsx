@@ -6,6 +6,7 @@ import sheepRecall from "public/assets/sheep-recall.png"
 import ogCoverImageBlog from "public/assets/cover1200x630-blog.jpg"
 import titleBlog from "public/assets/title-blog.png"
 import blogFayeWongDreams from "public/assets/FayeWong-Dreams-TheCranberriesCover.png"
+import fayeWongDreamsPoster from "public/assets/FayeWong-Dreams-poster.jpg"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { Routes } from "src/routes"
@@ -73,6 +74,7 @@ const ArticlePageTheExplainerVideoIsStillInTheWorks: BlitzPage<{
                 <YouTubeVideo
                   id="0HE04S0hykE"
                   title="Dreams – Faye Wong, the Cranberries cover"
+                  poster={fayeWongDreamsPoster}
                   options="controls=0"
                 />
                 <Typography variant="body1" className="mb-4 mt-4">
