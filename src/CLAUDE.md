@@ -145,6 +145,10 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   gets a `title` in its icon list (`MOOD_ICONS`), which `ToggleButtonField` turns into both.
   Lowercase labels ("edit dream", "delete symbol"). `test/e2e/accessible-names.e2e.test.ts`
   fails on any visible button or link without a name.
+- **A video from YouTube is a `YouTubeVideo`** (`src/core/components/`): a box with the video's
+  name and a play button, and only the press loads the privacy-enhanced player, which starts. The
+  Privacy Policy names no YouTube, so no page asks YouTube for anything on its own load: no plain
+  `<iframe>`, no thumbnail. `test/e2e/public.e2e.test.ts` ("videos from YouTube") checks both.
 - When replacing an `sx`, do not assume it was doing anything: `sx` lands in
   `@layer mui` where a more specific MUI rule can outrank it, and a utility never
   loses that contest. Two `sx` props in this codebase were dead and would have come

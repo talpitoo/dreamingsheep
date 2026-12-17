@@ -433,6 +433,47 @@ describe("what search engines read", () => {
   })
 })
 
+// The site's two videos (the FAQ's, a blog post's) ask YouTube for nothing until their play button
+// is pressed: the Privacy Policy names no YouTube, and the click is the visitor's own choice, like
+// following a link there. Then the privacy-enhanced player comes, and starts.
+describe("videos from YouTube", () => {
+  let browser: Browser
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+  })
+
+  afterAll(async () => {
+    await browser.close()
+  })
+
+  for (const path of ["/faq", "/blog/the-explainer-video-is-still-in-the-works"]) {
+    it(`${path} asks YouTube for nothing until play is pressed`, async () => {
+      const toYouTube: string[] = []
+      const listener = (request: HTTPRequest) => {
+        if (/youtube|ytimg|googlevideo/.test(new URL(request.url()).hostname)) {
+          toYouTube.push(request.url())
+        }
+      }
+      // a tab of its own: a player of the test before keeps sending as its page goes away
+      const page = await newPage(browser)
+      page.on("request", listener)
+      try {
+        await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" })
+        await sleep(1000)
+        expect(toYouTube).toEqual([])
+        await page.click("[data-youtube-video] button")
+        const frame = await page.waitForSelector("[data-youtube-video] iframe")
+        const src = await frame!.evaluate((element) => (element as HTMLIFrameElement).src)
+        expect(src).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}\?autoplay=1/)
+        expect(src).not.toContain("si=")
+      } finally {
+        await page.close()
+      }
+    })
+  }
+})
+
 describe("Google Analytics", () => {
   let browser: Browser
   let page: Page
