@@ -16,6 +16,7 @@ import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogElectric from "public/assets/screenshot-use-case-five-electric-sheep.png"
+import sheepElectricRobot from "public/assets/sheep-electric-robot.png"
 import Link from "next/link"
 import { LinkWhenLoggedIn } from "src/core/components/LinkWhenLoggedIn"
 
@@ -115,6 +116,13 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{
                   I&apos;ve seen things you people wouldn&apos;t believe. All those dreams will be
                   lost in time, like tears in rain¹… unless you write them down.
                 </Typography>
+                <Image
+                  src={sheepElectricRobot}
+                  alt="the electric sheep as a robot"
+                  width={368}
+                  height={368}
+                  className="block mx-auto w-full h-auto max-w-92"
+                />
                 <Typography variant="body1" className="mb-4">
                   Meh!
                 </Typography>
