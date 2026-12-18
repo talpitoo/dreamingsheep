@@ -81,7 +81,7 @@ export default function YouTubeVideo({
             component="span"
             className="relative text-xs text-neutral-300 text-shadow-md sm:text-sm"
           >
-            from YouTube: it loads only when you press play
+            plays from YouTube
           </Typography>
         </ButtonBase>
       )}
