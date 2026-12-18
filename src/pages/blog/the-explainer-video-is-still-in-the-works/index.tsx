@@ -1,16 +1,18 @@
 import { Fragment, Suspense } from "react"
 import PageTitle from "src/core/components/PageTitle"
 import Layout from "src/core/layouts/Layout"
-import { Box, Card, CardContent, CardHeader, Container, Grid, Typography } from "@mui/material"
+import { Card, CardContent, CardHeader, Container, Grid, Typography } from "@mui/material"
 import sheepRecall from "public/assets/sheep-recall.png"
 import ogCoverImageBlog from "public/assets/cover1200x630-blog.jpg"
 import titleBlog from "public/assets/title-blog.png"
 import blogFayeWongDreams from "public/assets/FayeWong-Dreams-TheCranberriesCover.png"
+import fayeWongDreamsPoster from "public/assets/FayeWong-Dreams-poster.jpg"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { Routes } from "src/routes"
 import { AppPage as BlitzPage } from "src/core/types"
 import RelatedPosts from "src/core/components/RelatedPosts"
+import YouTubeVideo from "src/core/components/YouTubeVideo"
 import { getArticle, getRelatedBlogs, type Blog } from "src/pages/api/blog/get-blogs"
 import ArticleHead from "src/core/components/ArticleHead"
 import type { Article } from "src/core/seo"
@@ -69,18 +71,12 @@ const ArticlePageTheExplainerVideoIsStillInTheWorks: BlitzPage<{
               <CardHeader subheader="Sun Aug 16 2026" className="py-0" />
               <CardContent>
                 {/* the very snippet that sat commented out on the landing page for years */}
-                <Box className="ratio ratio-16x9">
-                  <iframe
-                    width="560"
-                    height="315"
-                    src="https://www.youtube-nocookie.com/embed/0HE04S0hykE?si=tSgG3rIuNmFGnsW0&amp;controls=0"
-                    title="YouTube video player: Faye Wong - Dreams - The Cranberries Cover"
-                    frameBorder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                  ></iframe>
-                </Box>
+                <YouTubeVideo
+                  id="0HE04S0hykE"
+                  title="Dreams – Faye Wong, the Cranberries cover"
+                  poster={fayeWongDreamsPoster}
+                  options="controls=0"
+                />
                 <Typography variant="body1" className="mb-4 mt-4">
                   For years there was a footnote on the landing page saying{" "}
                   <em>obviously, the explainer video is in the works</em>, and for just as many
