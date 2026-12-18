@@ -12,6 +12,7 @@ import YouTubeVideo from "src/core/components/YouTubeVideo"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
+import twinPeaksJustYouAndIPoster from "public/assets/TwinPeaks-JustYouAndI-poster.jpg"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { FAQ_SHEEP } from "src/electricSheep/copy"
@@ -137,7 +138,11 @@ const FaqPage: BlitzPage = () => {
                   them). The full list is in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
-                <YouTubeVideo id="XEn-mmFiYDs" title="Just You and I – James' Song, Twin Peaks" />
+                <YouTubeVideo
+                  id="XEn-mmFiYDs"
+                  title="Just You and I – James' Song, Twin Peaks"
+                  poster={twinPeaksJustYouAndIPoster}
+                />
                 {/* NOTE: A/B video https://www.youtube-nocookie.com/embed/UwJvuo37dMw */}
                 <Typography variant="body1" className="mt-4">
                   Still don&apos;t believe us? Read more in the{" "}
