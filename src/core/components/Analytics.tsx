@@ -22,16 +22,18 @@ export default function Analytics() {
   // the maintainer's own visits are marked internal (`internalMark`): GA starts once the server
   // has said who is logged in on this load (the footer asks it on every page, so this asks nothing
   // more). Not on the answer the offline snapshot restores at boot, which may be from before the
-  // list named the account: that one keeps the time it was fetched on an earlier load, so an
-  // answer newer than this document is the server's. A login on a page GA already started on
-  // marks what follows. A logout on a page that stays (the home page, the blog index, the FAQ,
-  // the Privacy Policy) leaves the tab marked until the next full load: the same person, on the
-  // maintainer's own device
+  // list named the account: that one keeps the time it was fetched on an earlier load, so data
+  // newer than this document is the server's, and only that data marks a visit (after an error
+  // the restored data is still there: GA starts then, unmarked). A login on a page GA already
+  // started on marks what follows. A logout on a page that stays (the home page, the blog index,
+  // the FAQ, the Privacy Policy) leaves the tab marked until the next full load: the same person,
+  // on the maintainer's own device
   const [user, { dataUpdatedAt, errorUpdatedAt }] = useQuery(getCurrentUser, null, {
     suspense: false,
   })
-  const answered = Math.max(dataUpdatedAt, errorUpdatedAt) >= performance.timeOrigin
-  const internal = user?.internal
+  const current = dataUpdatedAt >= performance.timeOrigin
+  const answered = current || errorUpdatedAt >= performance.timeOrigin
+  const internal = current ? user?.internal : undefined
   useEffect(() => {
     if (allowed) markInternal(internal)
   }, [allowed, internal])
