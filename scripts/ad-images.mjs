@@ -232,7 +232,10 @@ for (const pair of Object.keys(PAIRS)) {
   })
 }
 // The scenes picked (2026-12-16): one for each page of the journal, for the feeds and a carousel's
-// cards (4:5), the symbol's card for Stories and Reels too (9:16: it is the shortest)
+// cards (4:5), the symbol's card for Stories and Reels too (9:16: it is the shortest), and the dream
+// being edited (2026-12-18): its open list of symbols would sit under a Story's caption and button
+// if its 4:5 were shown there
+const TALL = ["symbols", "dreams-edit"]
 const SCENES = {
   dreams: "flying.png",
   symbols: "aliens-symbol.png",
@@ -249,7 +252,7 @@ const SCENES = {
   "search-results": "search-frog.png",
 }
 for (const [scene, stage] of Object.entries(SCENES))
-  for (const ratio of scene === "symbols" ? ["4x5", "9x16"] : ["4x5"]) {
+  for (const ratio of TALL.includes(scene) ? ["4x5", "9x16"] : ["4x5"]) {
     const format = FORMATS[ratio]
     const file = join(STAGE, stage)
     jobs.push({
