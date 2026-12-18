@@ -20,9 +20,17 @@ export default function Analytics() {
   const [allowed, setAllowed] = useState(false)
   useEffect(() => setAllowed(analyticsAllowed(window.location.hostname)), [])
   // the maintainer's own visits are marked internal (`internalMark`): GA starts once the server
-  // has said who is logged in (the footer asks it on every page, so this asks nothing more), and
-  // a login on a page GA already started on marks what follows (a logout loads the next page anew)
-  const [user, { status }] = useQuery(getCurrentUser, null, { suspense: false })
+  // has said who is logged in on this load (the footer asks it on every page, so this asks nothing
+  // more). Not on the answer the offline snapshot restores at boot, which may be from before the
+  // list named the account: that one keeps the time it was fetched on an earlier load, so an
+  // answer newer than this document is the server's. A login on a page GA already started on
+  // marks what follows. A logout on a page that stays (the home page, the blog index, the FAQ,
+  // the Privacy Policy) leaves the tab marked until the next full load: the same person, on the
+  // maintainer's own device
+  const [user, { dataUpdatedAt, errorUpdatedAt }] = useQuery(getCurrentUser, null, {
+    suspense: false,
+  })
+  const answered = Math.max(dataUpdatedAt, errorUpdatedAt) >= performance.timeOrigin
   const internal = user?.internal
   useEffect(() => {
     if (allowed) markInternal(internal)
@@ -34,7 +42,7 @@ export default function Analytics() {
     window.addEventListener("appinstalled", installed)
     return () => window.removeEventListener("appinstalled", installed)
   }, [allowed])
-  if (!allowed || status === "loading") return null
+  if (!allowed || !answered) return null
   return (
     <>
       {/* loaded after the inline script below has defined gtag: the steps the page before left
