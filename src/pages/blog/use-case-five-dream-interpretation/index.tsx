@@ -16,7 +16,7 @@ import type { Article } from "src/core/seo"
 import type { GetStaticProps } from "next"
 import Image from "next/image"
 import blogElectric from "public/assets/screenshot-use-case-five-electric-sheep.png"
-import sheepElectricRobot from "public/assets/sheep-electric-robot.png"
+import sheepElectricRobot from "public/assets/sheep-electric-jetpack.png"
 import Link from "next/link"
 import { LinkWhenLoggedIn } from "src/core/components/LinkWhenLoggedIn"
 
