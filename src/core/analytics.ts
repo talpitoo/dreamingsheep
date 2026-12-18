@@ -33,6 +33,25 @@ export function track(step: Step): void {
   gtag("event", name, value)
 }
 
+/**
+ * The maintainer's own visits, marked so GA4's "Internal Traffic" data filter (it matches
+ * `traffic_type` "internal") can tell them apart. The server says which account is one
+ * (`getCurrentUser`'s `internal`, from GA_INTERNAL_ACCOUNTS: src/users/internalAccounts.ts);
+ * nobody else's hits carry anything new.
+ */
+export function internalMark(internal: boolean | undefined): { traffic_type?: "internal" } {
+  return internal === true ? { traffic_type: "internal" } : {}
+}
+
+/** Marks every hit that follows as internal, after a login on a page GA already started on. */
+export function markInternal(internal: boolean | undefined): void {
+  if (typeof window === "undefined" || !analyticsAllowed(window.location.hostname)) return
+  const gtag = (window as { gtag?: (...args: unknown[]) => void }).gtag
+  const mark = internalMark(internal)
+  if (typeof gtag !== "function" || !mark.traffic_type) return
+  gtag("set", mark)
+}
+
 // One value each step may carry, as `isStep` reads a stored one back
 const VALUES: Record<Step["name"], [string, readonly string[]] | null> = {
   sign_up: null,

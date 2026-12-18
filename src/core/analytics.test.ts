@@ -3,6 +3,8 @@ import {
   analyticsAllowed,
   featuresSwitchedOn,
   GA_MEASUREMENT_ID,
+  internalMark,
+  markInternal,
   PENDING_KEY,
   sendPending,
   track,
@@ -188,5 +190,55 @@ describe("the features a Settings save switched on", () => {
 
   it("counts a switch with no stored value yet as off", () => {
     expect(featuresSwitchedOn(null, { advancedCharting: true })).toEqual(["advanced_charting"])
+  })
+})
+
+// The maintainer uses the site every day, from phones on changing networks: no IP rule can tell
+// those visits apart, the account can (maintainer, 2026-12-17). The server names the account
+// internal (getCurrentUser's `internal`, from GA_INTERNAL_ACCOUNTS); GA4's "Internal Traffic"
+// data filter leaves out whatever carries traffic_type "internal".
+describe("the maintainer's own visits", () => {
+  it("are marked internal for an account the server names internal", () => {
+    expect(internalMark(true)).toEqual({ traffic_type: "internal" })
+  })
+
+  it.each([[false], [undefined]])("carry nothing new otherwise (%j)", (internal) => {
+    expect(internalMark(internal)).toEqual({})
+  })
+
+  describe("after a login on an open page", () => {
+    const original = globalThis.window
+    const gtag = vi.fn()
+    const at = (hostname: string, withGtag = true) => {
+      // @ts-expect-error a stand-in for the browser's window
+      globalThis.window = { location: { hostname }, ...(withGtag ? { gtag } : {}) }
+    }
+    beforeEach(() => gtag.mockClear())
+    afterEach(() => {
+      globalThis.window = original
+    })
+
+    it("mark every hit that follows on dreamingsheep.net", () => {
+      at("dreamingsheep.net")
+      markInternal(true)
+      expect(gtag.mock.calls).toEqual([["set", { traffic_type: "internal" }]])
+    })
+
+    it("are left alone for anyone else, and anywhere else", () => {
+      at("dreamingsheep.net")
+      markInternal(false)
+      markInternal(undefined)
+      at("localhost")
+      markInternal(true)
+      expect(gtag).not.toHaveBeenCalled()
+    })
+
+    it("do nothing while Google Analytics is not loaded, or on the server", () => {
+      at("dreamingsheep.net", false)
+      expect(() => markInternal(true)).not.toThrow()
+      // @ts-expect-error no window on the server
+      globalThis.window = undefined
+      expect(() => markInternal(true)).not.toThrow()
+    })
   })
 })
