@@ -65,15 +65,20 @@ export function setChartsData(
     }
     timeCount[dream.time] += 1
     typeCount[dream.type] += 1
+    // blurry or clear, 1; N/A, 0: how many of the day's dreams say how they were recalled (the
+    // calendar tells a day of blurry and clear dreams from one that says nothing: both average 0)
+    const says = Math.abs(recallMapping[dream.recall])
     if (dailyRecall[dreamKey]) {
       // update total recall and dream count for the day
       dailyRecall[dreamKey].totalRecall += recallMapping[dream.recall]
       dailyRecall[dreamKey].dreamCount += 1
+      dailyRecall[dreamKey].recalled += says
     } else {
       // initialize total recall and dream count for the day
       dailyRecall[dreamKey] = {
         totalRecall: recallMapping[dream.recall],
         dreamCount: 1,
+        recalled: says,
       }
     }
 
@@ -141,6 +146,7 @@ export function setChartsData(
         recall: dailyRecall[key]
           ? dailyRecall[key].totalRecall / dailyRecall[key].dreamCount
           : null,
+        recalled: dailyRecall[key]?.recalled ?? 0,
       })
       day.add(1, "days")
     }

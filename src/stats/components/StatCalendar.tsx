@@ -85,22 +85,20 @@ export function StatCalendar({ type, days }: StatCalendarProps) {
             scrolls; its squares shrink before it does */}
         <div
           className="mx-auto grid gap-[2px]"
-          // a week per column, as many as the range has: a number only known at runtime
+          // a week per column, as many as the range has: a number only known at runtime (like
+          // the column and row of a square below; what is fixed is a class)
           style={{ gridTemplateColumns: `max-content repeat(${weeks.columns}, ${SQUARE_PX})` }}
         >
-          {/* the white the scrolling weeks disappear behind */}
-          <span
-            className="sticky left-0 z-[1] bg-white"
-            style={{ gridColumn: 1, gridRow: "1 / span 8" }}
-          />
+          {/* the white the scrolling weeks disappear behind: the first column, top to bottom */}
+          <span className="sticky left-0 z-[1] bg-white col-start-1 row-start-1 row-span-8" />
           {weeks.months.map(({ column, label, year }) => (
             <span
               key={`${column}-${label}`}
               // the last columns have no room to the right: there the name ends at the edge
-              className={`${SMALL} pb-1 ${year ? "font-bold" : ""} ${
+              className={`${SMALL} row-start-1 pb-1 ${year ? "font-bold" : ""} ${
                 weeks.columns - column < 3 ? "justify-self-end" : ""
               }`}
-              style={{ gridColumn: column + 2, gridRow: 1 }}
+              style={{ gridColumn: column + 2 }}
             >
               {label}
             </span>
@@ -111,8 +109,8 @@ export function StatCalendar({ type, days }: StatCalendarProps) {
                 <span
                   key={name}
                   // no height of its own: a row is as tall as its squares
-                  className={`${SMALL} ${STAYS} h-0 self-center flex items-center pr-1`}
-                  style={{ gridColumn: 1, gridRow: row + 2 }}
+                  className={`${SMALL} ${STAYS} col-start-1 h-0 self-center flex items-center pr-1`}
+                  style={{ gridRow: row + 2 }}
                 >
                   {name}
                 </span>
@@ -122,8 +120,8 @@ export function StatCalendar({ type, days }: StatCalendarProps) {
           {ROWS.map((row) => (
             <span
               key={`row-${row}`}
-              className={`${SQUARE} invisible`}
-              style={{ gridColumn: 2, gridRow: row + 2 }}
+              className={`${SQUARE} invisible col-start-2`}
+              style={{ gridRow: row + 2 }}
             />
           ))}
           {weeks.cells.map(({ day, column, row }) => {

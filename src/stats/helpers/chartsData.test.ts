@@ -66,12 +66,19 @@ describe("setChartsData", () => {
       "2026-07-02",
     ])
     expect(charts.calendar.slice(-2)).toEqual([
-      { date: "2026-07-01", count: 2, mood: 2.5, recall: 0 },
-      { date: "2026-07-02", count: 1, mood: 5, recall: 1 },
+      // a blurry and a clear dream: the middle on average, and two dreams that say something
+      { date: "2026-07-01", count: 2, mood: 2.5, recall: 0, recalled: 2 },
+      { date: "2026-07-02", count: 1, mood: 5, recall: 1, recalled: 1 },
     ])
     // a day without a dream has no mood and no recall: the line charts fill it with the middle
     // value, the calendar leaves its square empty
-    expect(charts.calendar[0]).toEqual({ date: "2026-06-26", count: 0, mood: null, recall: null })
+    expect(charts.calendar[0]).toEqual({
+      date: "2026-06-26",
+      count: 0,
+      mood: null,
+      recall: null,
+      recalled: 0,
+    })
   })
 
   it("calendar: a dream dated after the range is on it, and no day in between is missing", () => {
@@ -86,9 +93,10 @@ describe("setChartsData", () => {
     ])
     expect(calendar).toHaveLength(10)
     expect(calendar.slice(-3)).toEqual([
-      { date: "2026-07-03", count: 0, mood: null, recall: null },
-      { date: "2026-07-04", count: 0, mood: null, recall: null },
-      { date: "2026-07-05", count: 1, mood: 4, recall: 0 },
+      { date: "2026-07-03", count: 0, mood: null, recall: null, recalled: 0 },
+      { date: "2026-07-04", count: 0, mood: null, recall: null, recalled: 0 },
+      // the middle because its one dream says N/A
+      { date: "2026-07-05", count: 1, mood: 4, recall: 0, recalled: 0 },
     ])
   })
 

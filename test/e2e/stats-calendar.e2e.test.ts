@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, Page } from "puppeteer"
-import { BASE, launchBrowser, login, newPage, setCheckboxSetting, sleep } from "./helpers"
+import { BASE, launchBrowser, login, newPage, rpc, setCheckboxSetting, sleep } from "./helpers"
 
 // The "calendar" checkbox of the dreams, mood and recall charts (advanced charting): the same
 // days as a calendar of squares. Whatever the local DB has switched on is put back afterwards.
@@ -233,7 +233,7 @@ describe("stats: a chart as a calendar", () => {
     for (const { title } of moods) expect(title).toMatch(/: (scared|sad|neutral|happy|laughing)$/)
     const recalls = (await squares("recall")).filter(({ strength }) => strength > 0)
     for (const { title } of recalls)
-      expect(title).toMatch(/: (blurry|mostly blurry|N\/A|mostly clear|clear)$/)
+      expect(title).toMatch(/: (blurry|mostly blurry|N\/A|mixed|mostly clear|clear)$/)
   })
 
   it("a calendar is one picture with a sentence for a name", async () => {
@@ -251,13 +251,12 @@ describe("stats: a chart as a calendar", () => {
   })
 
   it("a long range is still one row of weeks: it scrolls inside its card, newest day in view", async () => {
-    // two years and a month, on a phone and on a desktop: wider than the card on both
-    const to = await page.evaluate(() => {
-      const now = new Date()
-      const two = (n: number) => String(n).padStart(2, "0")
-      return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
-    })
-    const from = `${Number(to.slice(0, 4)) - 2}-11-15`
+    // Two years and a month, on a phone and on a desktop: wider than the card on both. Two days
+    // of the calendar, not "today" and a day counted back from it: the range was built from the
+    // day of the run at first, and was only this long in December (a November two years before
+    // the run's year is 60 weeks away in January, and the 100 columns below were not there)
+    const from = "2024-11-15"
+    const to = "2026-12-19"
     for (const width of [375, 1280]) {
       await openStats({ from, to }, width)
       const days = await squares("dream")
@@ -303,7 +302,60 @@ describe("stats: a chart as a calendar", () => {
       expect(state.weekdaysStay, `${width}`).toBe(true)
       expect(state.insideCard, `${width}`).toBe(true)
       expect(state.legendAtTheRight, `${width}`).toBe(true)
-      expect(state.years, `${width}`).toEqual([String(Number(to.slice(0, 4)) - 1), to.slice(0, 4)])
+      expect(state.years, `${width}`).toEqual(["2025", "2026"])
+    }
+  })
+
+  // A day's recall is an average with N/A as the middle, so a blurry dream and a clear one come
+  // to the middle too. Until the review of 2026-12-19 such a day's square said "N/A", which is
+  // what none of its dreams says. Three dreams of the test's own, in a week nobody dreamt in.
+  it("a day of a blurry and a clear dream says mixed; N/A is a day whose dreams say nothing", async () => {
+    const made: number[] = []
+    const dream = async (day: number, recall: "BLURRY" | "N_A" | "CLEAR") => {
+      // noon of that day on the browser's own clock, like a dream written for another day
+      const dreamAt = await page.evaluate(
+        (day) => new Date(2001, 1, day, 12, 0, 0).toISOString(),
+        day
+      )
+      const answer = await rpc(page, "createDream", {
+        dreamAt,
+        title: `e2e-calendar-recall-${recall}`,
+        description: "a dream for the recall calendar, gone after the test.",
+        type: "REGULAR",
+        time: "NIGHT",
+        recall,
+        mood: 3,
+        favorite: false,
+        symbols: [],
+      })
+      if (answer.status !== 200) throw new Error(`createDream: ${answer.status}`)
+      made.push(answer.result.id)
+    }
+    try {
+      await dream(3, "BLURRY")
+      await dream(3, "CLEAR")
+      await dream(5, "N_A")
+      await openStats({ from: "2001-02-01", to: "2001-02-07" })
+      if (!(await card("recall")).ticked) await tick("recall")
+      const week = await squares("recall")
+      expect(week.map(({ day }) => day)).toEqual([
+        "2001-02-01",
+        "2001-02-02",
+        "2001-02-03",
+        "2001-02-04",
+        "2001-02-05",
+        "2001-02-06",
+        "2001-02-07",
+      ])
+      const of = (day: string) => week.find((square) => square.day === day)!
+      expect(of("2001-02-03").title).toBe("Feb 3, 2001: mixed")
+      expect(of("2001-02-05").title).toBe("Feb 5, 2001: N/A")
+      // both are the middle square
+      expect(of("2001-02-03").strength).toBe(0.6)
+      expect(of("2001-02-05").strength).toBe(0.6)
+      expect(of("2001-02-04").title).toBe("Feb 4, 2001: no dream")
+    } finally {
+      for (const id of made) await rpc(page, "deleteDream", { id })
     }
   })
 

@@ -18,7 +18,10 @@ export interface CalendarDay {
   date: string // YYYY-MM-DD, the dreamer's own day
   count: number
   mood: number | null // 1 (scared) to 5 (laughing)
-  recall: number | null // -1 (blurry) to 1 (clear)
+  recall: number | null // -1 (blurry) to 1 (clear), N/A counting as the middle, 0
+  // how many of the day's dreams say blurry or clear. An average of 0 is "N/A" only when none
+  // does: a blurry dream and a clear one come to 0 too
+  recalled: number
 }
 
 export interface CalendarCell {
@@ -117,11 +120,11 @@ function moodWords(mood: number): string {
   return MOOD_ICONS.find(({ value }) => value === nearest)?.title ?? String(mood)
 }
 
-// the recall toggles' own words; a day of several dreams can be in between
-function recallWords(recall: number): string {
+// the recall toggles' own words; a day of several dreams can be in between, and in balance
+function recallWords(recall: number, recalled: number): string {
   if (recall >= 1) return "clear"
   if (recall > 0) return "mostly clear"
-  if (recall === 0) return "N/A"
+  if (recall === 0) return recalled > 0 ? "mixed" : "N/A"
   if (recall > -1) return "mostly blurry"
   return "blurry"
 }
@@ -131,7 +134,9 @@ export function squareTitle(type: CalendarType, day: CalendarDay): string {
   const when = dayWords(day.date)
   if (day.count < 1) return `${when}: no dream`
   if (type === "mood" && day.mood !== null) return `${when}: ${moodWords(day.mood)}`
-  if (type === "recall" && day.recall !== null) return `${when}: ${recallWords(day.recall)}`
+  if (type === "recall" && day.recall !== null) {
+    return `${when}: ${recallWords(day.recall, day.recalled)}`
+  }
   return `${when}: ${dreamWords(day.count)}`
 }
 

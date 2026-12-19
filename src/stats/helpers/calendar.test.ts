@@ -7,12 +7,14 @@ import {
   type CalendarDay,
 } from "./calendar"
 
+// `recalled`: how many of the day's dreams say blurry or clear; all of them unless said otherwise
 const day = (
   date: string,
   count = 0,
   mood: number | null = null,
-  recall: number | null = null
-): CalendarDay => ({ date, count, mood, recall })
+  recall: number | null = null,
+  recalled = recall ? count : 0
+): CalendarDay => ({ date, count, mood, recall, recalled })
 
 // every day from one to another, both included, without a dream
 function stretch(from: string, to: string): CalendarDay[] {
@@ -184,6 +186,16 @@ describe("squareTitle: what a square says when pointed at", () => {
     expect(squareTitle("recall", day("2026-12-19", 1, 3, 0))).toBe("Dec 19, 2026: N/A")
     expect(squareTitle("recall", day("2026-12-19", 2, 3, -0.5))).toBe("Dec 19, 2026: mostly blurry")
     expect(squareTitle("recall", day("2026-12-19", 1, 3, -1))).toBe("Dec 19, 2026: blurry")
+  })
+
+  // The day's recall is an average, N/A counting as the middle: a blurry dream and a clear one
+  // come to the middle too, and such a day is not one that says nothing
+  it("recall: a day of blurry and clear dreams in balance is mixed, N/A only when none says", () => {
+    expect(squareTitle("recall", day("2026-12-19", 2, 3, 0, 2))).toBe("Dec 19, 2026: mixed")
+    expect(squareTitle("recall", day("2026-12-19", 3, 3, 0, 2))).toBe("Dec 19, 2026: mixed")
+    expect(squareTitle("recall", day("2026-12-19", 2, 3, 0, 0))).toBe("Dec 19, 2026: N/A")
+    // its square is the middle one either way
+    expect(squareOpacity("recall", day("2026-12-19", 2, 3, 0, 2), 2)).toBe(0.6)
   })
 })
 
