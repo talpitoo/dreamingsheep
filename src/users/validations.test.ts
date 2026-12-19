@@ -4,15 +4,22 @@ import { UpdateUser, optInToStore } from "./validations"
 
 const VALID = {
   id: 2,
-  email: "zhuangzi@dreamingsheep.net",
   username: "zhuangzi",
 }
 
 describe("UpdateUser", () => {
-  it("defaults the two feature flags to false when omitted", () => {
+  // A Settings card sends its own fields only. Until 2026-12-19 the two switches defaulted to
+  // false here, so a card that did not name them (a symbols save, say) would have switched
+  // both off: every card had to send the whole row, and a card saved later undid the one before
+  it("a switch that is left out stays left out: updateUser then keeps what is stored", () => {
     const result = UpdateUser.parse(VALID)
-    expect(result.trackSleepingTime).toBe(false)
-    expect(result.advancedCharting).toBe(false)
+    expect("trackSleepingTime" in result).toBe(false)
+    expect("advancedCharting" in result).toBe(false)
+    expect("relatedSymbols" in result).toBe(false)
+    expect(UpdateUser.parse({ ...VALID, trackSleepingTime: true }).trackSleepingTime).toBe(true)
+    expect(UpdateUser.parse({ ...VALID, advancedCharting: false }).advancedCharting).toBe(false)
+    expect(UpdateUser.safeParse({ ...VALID, trackSleepingTime: null }).success).toBe(false)
+    expect(UpdateUser.safeParse({ ...VALID, advancedCharting: "on" }).success).toBe(false)
   })
 
   it("the electric sheep opt-in is consent: omitted stays omitted, it never defaults", () => {
@@ -43,9 +50,8 @@ describe("UpdateUser", () => {
     expect(optInToStore({})).toBeUndefined()
   })
 
-  it("rejects an empty username and malformed email", () => {
+  it("rejects an empty username", () => {
     expect(UpdateUser.safeParse({ ...VALID, username: "" }).success).toBe(false)
-    expect(UpdateUser.safeParse({ ...VALID, email: "not-an-email" }).success).toBe(false)
   })
 
   it("accepts relatedSymbols as bare {id} objects and strips unknown fields", () => {
@@ -58,9 +64,17 @@ describe("UpdateUser", () => {
     expect("role" in result).toBe(false)
   })
 
-  it("documents current behavior: the schema itself accepts an email change", () => {
-    // the Settings UI disables the email field, but the mutation schema does not:
-    // server-side that means an email update is schema-valid (no re-verification flow)
-    expect(UpdateUser.safeParse({ ...VALID, email: "other@dreamingsheep.net" }).success).toBe(true)
+  // The address is the account: confirmed by mail at signup, and shown in a disabled field in
+  // Settings. Until 2026-12-19 the schema took one all the same and `updateUser` stored it. Now
+  // there is none to take: an address in a request is dropped like any other unknown field
+  it("takes no email: an address in a request is dropped, so there is none to store", () => {
+    const result = UpdateUser.parse({ ...VALID, email: "other@dreamingsheep.net" })
+    expect("email" in result).toBe(false)
+    // a tab loaded before that day still sends its address with every save: still a request
+    // `updateUser` takes, and what the address looks like no longer matters
+    expect(UpdateUser.safeParse({ ...VALID, email: "zhuangzi@dreamingsheep.net" }).success).toBe(
+      true
+    )
+    expect(UpdateUser.safeParse({ ...VALID, email: "not-an-email" }).success).toBe(true)
   })
 })

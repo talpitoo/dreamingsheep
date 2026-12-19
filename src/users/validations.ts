@@ -11,14 +11,19 @@ const Symbol = z.object({
   // builtIn: z.boolean(),
 })
 
+// No email: the address is the account (confirmed by mail at signup, a disabled field in
+// Settings), and `updateUser` has none to write. One in a request is dropped like any other
+// unknown field: a tab loaded before 2026-12-19 still sends its address with every save.
 export const UpdateUser = z.object({
   id: z.number(),
-  email: z.string().email(),
   username: z.string().refine(Boolean, "Required"),
+  // A Settings card sends its own fields only (settingsPayload.ts): whatever a request leaves
+  // out, of the four below, keeps what is stored. The two switches defaulted to false until
+  // 2026-12-19, so a save that did not name them switched them off.
   relatedSymbols: z.array(Symbol).optional(),
-  trackSleepingTime: z.boolean().default(false),
-  advancedCharting: z.boolean().default(false),
-  // consent, so it never defaults: left out means "keep what is stored" (see updateUser)
+  trackSleepingTime: z.boolean().optional(),
+  advancedCharting: z.boolean().optional(),
+  // consent, so it never defaulted: left out means "keep what is stored" (see updateUser)
   electricSheep: z.boolean().optional(),
   // the wording a tick was given under (CONSENT_VERSION, as the tab that sends it knows it)
   electricSheepConsent: z.number().int().optional(),

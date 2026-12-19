@@ -174,8 +174,11 @@ export async function setCheckboxSetting(page: Page, formId: string, desired?: b
   if (desired === undefined || desired === before) return before
   await settingsPencil(page, formId).click()
   await checkbox.click()
-  await page.locator(`button[type="submit"][form="${formId}"]`).click()
-  // the settings page reloads on success (src/pages/settings/index.tsx)
+  const update = page.locator(`button[type="submit"][form="${formId}"]`)
+  await update.click()
+  // saved in place (no reload since 2026-12-19): the card is at rest again, and what the page
+  // asks the server anew after a save has been answered
+  await expect(update).toHaveCount(0, { timeout: 30_000 })
   await page.waitForLoadState("networkidle")
   const after = page.locator(`form#${formId} input[type="checkbox"]`)
   await expect(after).toBeAttached({ timeout: 30_000 })

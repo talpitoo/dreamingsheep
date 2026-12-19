@@ -4,10 +4,11 @@ import Image from "next/image"
 import { useSession } from "src/auth/client"
 import { AppPage as BlitzPage } from "src/core/types"
 import { Routes } from "src/routes"
-import { getQueryClient, queryKeyFor, useQuery } from "src/core/rpc-client"
+import { getQueryClient, queryKeyFor, rpcFetch, useQuery } from "src/core/rpc-client"
 import { useRouter } from "next/router"
-import React, { Fragment, Suspense, useEffect } from "react"
-import { linkedCardId } from "src/core/cardLink"
+import React, { Fragment, Suspense, useEffect, useState } from "react"
+import { refreshAfterSettingsSave } from "src/settings/afterSave"
+import { autocompleteSymbolsParams } from "src/dreams/components/SymbolsAutocomplete"
 import Layout from "src/core/layouts/Layout"
 import { getUser } from "src/users/client"
 import { UpdateUserForm } from "src/users/components/UpdateUserForm"
@@ -23,12 +24,13 @@ export const Settings = () => {
   const online = useOnlineStatus()
   const params = { id: session.userId! }
   const hasCached = !!getQueryClient().getQueryData(queryKeyFor(getUser, params))
-  const [user, { refetch }] = useQuery(getUser, params, {
-    // NOTE: `staleTime: Infinity` was a fix for https://gitlab.com/talpitoo/dreamingsheep/-/issues/110 —
-    // it ensured the query never refreshes and overwrites the form data while the user is editing
-    // staleTime: Infinity,
+  // A new answer (after a save, or when the window gets the focus back) reaches the cards as
+  // their `initialValues`, and never an edit in progress: a form reads them once, when it is made
+  const [user] = useQuery(getUser, params, {
     enabled: !!session.userId && (online || hasCached),
   })
+  // how many saves went through: the cards' forms are made anew after each one (UpdateUserForm)
+  const [saves, setSaves] = useState(0)
 
   useEffect(() => {
     if (!session.userId) router.push(Routes.Home())
@@ -64,20 +66,21 @@ export const Settings = () => {
             {/* offline the page is sheep + title + notice — nothing here can be changed without
                 the server, so nothing is shown (a settings save would only pause until reconnect) */}
             {online && user ? (
-              // NOTE: reload instead of refetch is a fix for https://gitlab.com/talpitoo/dreamingsheep/-/issues/110.
-              // TODO (future-feature): debug further and restore the refetch variant
-              // <UpdateUserForm initialValues={{ ...user }} onSuccess={refetch} />
+              // A save used to end in a full reload of the page (2023-11, the fix for
+              // https://gitlab.com/talpitoo/dreamingsheep/-/issues/110: with a refetch of this
+              // one query the rest of the app kept its old answers, and a card saved later undid
+              // the one before). Since 2026-12-19 it stays: a card sends its own fields only
+              // (settingsPayload.ts), the query cache is refreshed by name (afterSave.ts), and
+              // the cards are made anew from the row as the server has it (`saves`). The page
+              // stays as it is otherwise, like after Cancel: the card closes, the sheep stays.
               <UpdateUserForm
                 initialValues={{ ...user }}
-                // a card opened by a link (`?id=`) would open again after the reload: the
-                // address loses the link first. Still a full reload, see the note above
+                saves={saves}
                 onSuccess={async () => {
-                  if (linkedCardId(router.query))
-                    await router.replace(Routes.SettingsPage(), undefined, {
-                      shallow: true,
-                      scroll: false,
-                    })
-                  router.reload()
+                  await refreshAfterSettingsSave(getQueryClient(), () =>
+                    rpcFetch("getAutocompleteSymbols", autocompleteSymbolsParams(params.id))
+                  )
+                  setSaves((count) => count + 1)
                 }}
               />
             ) : (

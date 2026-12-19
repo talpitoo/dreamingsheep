@@ -25,9 +25,13 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     customOnly,
   }
   const hasCached = !!getQueryClient().getQueryData(queryKeyFor(getSymbolsWithUsage, params))
-  const [data, { refetch, isLoading }] = usePaginatedQuery(getSymbolsWithUsage, params, {
-    enabled: online || hasCached,
-  })
+  const [data, { refetch, isLoading, isFetching }] = usePaginatedQuery(
+    getSymbolsWithUsage,
+    params,
+    {
+      enabled: online || hasCached,
+    }
+  )
   const symbols: SymbolWithUsage[] = data?.symbols ?? []
   const count = data?.count ?? 0
   const symbolPosition = data?.symbolPosition
@@ -64,8 +68,16 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router])
 
+  // Only an answer that is not being asked again right now says where the symbol is
+  // (`isFetching`). A link followed a second time finds the first answer in the cache, shown
+  // while the server is asked again, and the list may have changed in between (a dream tagged, a
+  // symbol created or deleted, a built-in one switched on or off): the old position named the
+  // wrong page, and once the address had that page in it nothing asked for the position again.
+  // On a fast connection the new answer usually won that race, on a slow one it lost
+  // (2026-12-19; the "link from a dream to its symbol lands on the wrong page" of 2023).
+  // Offline nothing is asked (the request is paused, not fetching), so a cached answer is used.
   useEffect(() => {
-    if (!router.query.page && !isLoading && symbolPosition) {
+    if (!router.query.page && !isLoading && !isFetching && symbolPosition) {
       // scroll: false — the deep-linked SymbolCard smooth-scrolls itself into view;
       // the default scroll-to-top would cancel it when the card is already rendered
       router.replace(
@@ -77,7 +89,7 @@ export const SymbolsList = ({ customOnly }: { customOnly: boolean }) => {
       )
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoading, symbolPosition, router])
+  }, [isLoading, isFetching, symbolPosition, router])
 
   // offline, a page (or filter, or deep link) never fetched on this device has no data: `undefined`
   // (no suspense), or — after paging or filtering — the previous page's symbols, which

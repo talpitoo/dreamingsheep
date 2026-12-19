@@ -1147,11 +1147,20 @@ describe("card links on the hand-written pages", () => {
     // only that card is in edit mode (a card's Update names its form; the send button of the
     // sheep's chat box, there for those who opted in, is not one of them)
     expect(await countOf(page, UPDATES)).toBe(1)
+    await page.evaluate(() => ((window as any).sameDocument = true))
     await submitForm(page, "advanced-charting")
-    await page.waitForFunction(() => !window.location.search.includes("id="), { timeout: 30_000 })
-    await page.waitForSelector("form#advanced-charting", { timeout: 30_000 })
+    // saved in place (no reload since 2026-12-19): the card is at rest again, and stays so
+    await page.waitForFunction(
+      (update) => !document.querySelector(update),
+      { timeout: 30_000 },
+      update
+    )
     await sleep(1500)
     expect(await countOf(page, UPDATES)).toBe(0)
+    expect(await page.evaluate(() => (window as any).sameDocument)).toBe(true)
+    // like after Cancel, the address still names the card and the sheep stays under it
+    expect(new URL(page.url()).searchParams.get("id")).toBe("advanced-charting")
+    expect((await settingsCard("advanced-charting")).says).not.toBeNull()
   })
 
   /** One of the Settings forms: its card's look, and what the sheep under it says (if any). */
@@ -1280,9 +1289,11 @@ describe("card links on the hand-written pages", () => {
       })
       await sleep(500)
       await submitForm(page, "electric-sheep")
-      await page
-        .waitForNavigation({ waitUntil: "networkidle2", timeout: 60_000 })
-        .catch(() => undefined)
+      // saved in place: the card is at rest again
+      await page.waitForFunction(
+        () => !document.querySelector('button[type="submit"][form="electric-sheep"]'),
+        { timeout: 60_000 }
+      )
       await sleep(2000)
       expect(await setCheckboxSetting(page, "electric-sheep")).toBe(true)
     } finally {
