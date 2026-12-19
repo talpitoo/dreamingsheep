@@ -1,7 +1,9 @@
 import Head from "next/head"
 import { Fragment } from "react"
+import { Typography } from "@mui/material"
 import Layout from "src/core/layouts/Layout"
 import CustomErrorContainer from "src/core/components/CustomErrorContainer"
+import { WayBackSheep } from "src/electricSheep/components/WayBackSheep"
 
 function Error({ statusCode }) {
   return (
@@ -10,10 +12,16 @@ function Error({ statusCode }) {
         <title>{statusCode}: An error occurred | dreamingsheep</title>
       </Head>
 
-      <CustomErrorContainer>
-        <p>
-          {statusCode ? `An error ${statusCode} occurred on server` : "An error occurred on client"}
-        </p>
+      <CustomErrorContainer
+        statusCode={statusCode || "Error"}
+        title="Something went wrong"
+        sheep={<WayBackSheep kind="broken" />}
+      >
+        <Typography variant="body1">
+          {statusCode
+            ? "Our server tripped over this one. It is us, not you: give it a moment and try again."
+            : "This page tripped over something in your browser. Reloading it usually helps."}
+        </Typography>
       </CustomErrorContainer>
     </Fragment>
   )

@@ -6,6 +6,7 @@ import {
   BUTTON_LABELS,
   CARD_HINT,
   CHAT_LABELS,
+  ERROR_SHEEP,
   FAQ_SHEEP,
   LANDING_SHEEP_SIGNATURE,
   PARTIAL_COPY,
@@ -25,7 +26,7 @@ import {
   standalone,
   welcomeText,
 } from "./copy"
-import { TIP_GLYPHS, tipText, type Tip } from "./tips"
+import { TIP_GLYPHS, tipLinks, tipText, type Tip } from "./tips"
 
 // Whatever the sheep says is plain English (maintainer, 2026-12-11): a capital first letter, "I",
 // a full stop at the end, and a capital after every full stop
@@ -87,8 +88,23 @@ describe("every hardcoded line of the sheep's is plain English", () => {
       sentAlong({ dreams: 2, total: 5, symbols: 3, view: null, card: null }),
       welcomeText(),
       ...Object.values(STATS_COPY),
+      ...Object.values(ERROR_SHEEP).flatMap((line) => [
+        tipText(line.loggedOut),
+        tipText(line.loggedIn),
+      ]),
     ])
       expectSentences(line)
+  })
+
+  // The error pages' sheep shows the way back, with links (maintainer, 2026-12-19): the one
+  // hardcoded sheep of a public page that has any
+  it("an error page's sheep leads a logged-out visitor to public pages only, and never says AI", () => {
+    for (const line of Object.values(ERROR_SHEEP)) {
+      expect(tipLinks(line.loggedOut).map((href) => href.pathname)).toEqual(["/", "/faq", "/blog"])
+      expect(tipLinks(line.loggedIn).map((href) => href.pathname)).toEqual(["/dreams", "/search"])
+      expect(tipText(line.loggedOut)).not.toMatch(/\bAI\b/)
+      expect(tipText(line.loggedIn)).not.toMatch(/\bAI\b/)
+    }
   })
 
   it("the chat box invites with a capital letter", () => {

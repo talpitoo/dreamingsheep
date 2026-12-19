@@ -56,7 +56,7 @@ describe("public pages", () => {
     /18 or older[,(: ]+(because )?(its|our|the) AI provider's terms ask for extra safeguards for anyone younger/
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
   // the policy's date moves whenever its text does; the Terms keep theirs
-  const POLICY_UPDATED = "13 December 2026"
+  const POLICY_UPDATED = "19 December 2026"
   const TERMS_UPDATED = "13 December 2026"
 
   it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
@@ -428,8 +428,121 @@ describe("what search engines read", () => {
     const { status, text } = await html("/no-such-page-here")
     expect(status).toBe(404)
     expect(text).toMatch(/<title[^>]*>Page not found \| dreamingsheep<\/title>/)
-    expect(text).toContain(">page not found<")
-    expect(text).not.toContain("page not found | dreamingsheep<")
+    // the number is the page's heading, the words are its card's (2026-12-19: the layout of
+    // every other page, where "404 page not found" used to be one centered line)
+    expect(text).toMatch(/<h1[^>]*>(?:<[^>]*>)*404</)
+    // handwritten, like every other page's title (the words are still there, for a screen
+    // reader and for a picture that does not load)
+    expect(text).toMatch(/<h1[^>]*><img[^>]*alt="404"/)
+    // once, as the card's own title: without the site's name, which is for the tab
+    expect(text.split(">Page not found<")).toHaveLength(2)
+    // nothing a search engine should keep
+    expect(named(text, "robots")).toEqual(["noindex"])
+  })
+})
+
+// The error pages have the layout of every other page (maintainer, 2026-12-19): the sheep and
+// the site's name, the number as the page's title, a card, and a sheep under it that shows the
+// way back. It is the one hardcoded sheep that has links for a visitor who is not logged in: a
+// lost visitor has nowhere else to go (the top bar is for logged-in users).
+describe("the page that is not there", () => {
+  let browser: Browser
+  let page: Page
+  const lost = async (width = 1280, height = 900) => {
+    await page.setViewport({ width, height })
+    await page.goto(`${BASE}/no-such-page-here`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("[data-sheep-bubble]", { timeout: 30_000 })
+    await sleep(500)
+    return page.evaluate(() => {
+      const top = (selector: string) =>
+        Math.round(document.querySelector(selector)!.getBoundingClientRect().top)
+      const bubble = document.querySelector("[data-sheep-bubble]")!
+      const header = document.querySelector("header")
+      return {
+        heading: document.querySelector("h1")?.textContent,
+        card: document.querySelector(".MuiCardHeader-title")?.textContent,
+        says: bubble.textContent ?? "",
+        links: [...bubble.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+        // the room above the first thing on the page, under the top bar where there is one
+        above:
+          top('img[alt="error sheep"]') -
+          (header ? Math.round(header.getBoundingClientRect().bottom) : 0),
+        // and the room between the last thing and the footer's line
+        below: Math.round(
+          document.querySelector(".footer-stripe")!.getBoundingClientRect().top -
+            bubble.getBoundingClientRect().bottom
+        ),
+        order: [
+          top('img[alt="error sheep"]'),
+          top("h1"),
+          top(".MuiCard-root"),
+          top("[data-sheep-bubble]"),
+        ],
+      }
+    })
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+  })
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  it("logged out: 404, the card, and a sheep that links home, to the FAQ and to the blog", async () => {
+    const shown = await lost()
+    expect(shown.heading).toBe("404")
+    expect(shown.card).toBe("Page not found")
+    expect(shown.links).toEqual(["/", "/faq", "/blog"])
+    // ordinary English, like every line of the sheep, and no word of AI on a public page
+    expect(shown.says).toMatch(/^[A-Z].*\.$/)
+    expect(shown.says).not.toMatch(/\bAI\b/)
+    // top to bottom: sheep, number, card, the sheep's line
+    expect(shown.order).toEqual([...shown.order].sort((a, b) => a - b))
+    // there is no top bar for a visitor: the page brings its own room at the top
+    expect(shown.above).toBeGreaterThanOrEqual(40)
+    // and one of the links leads where it says, in the same tab
+    await page.evaluate(() =>
+      (document.querySelector('[data-sheep-bubble] a[href="/faq"]') as HTMLElement).click()
+    )
+    await page.waitForFunction(() => window.location.pathname === "/faq", { timeout: 15_000 })
+  })
+
+  it("is centered between the top and the footer when the window has room to spare", async () => {
+    const tall = await lost(1280, 1500)
+    expect(tall.above).toBeGreaterThan(150)
+    // the quote above the footer's line takes its share below: the two are of one order
+    expect(Math.abs(tall.above - tall.below)).toBeLessThan(160)
+    // and on a short window nothing is pushed off the top
+    const short = await lost(1280, 600)
+    expect(short.above).toBeGreaterThanOrEqual(40)
+  })
+
+  it("on a phone the card and the sheep's bubble stay inside the window", async () => {
+    await lost(320, 700)
+    const overflow = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      window: window.innerWidth,
+      bubbleRight: Math.round(
+        document.querySelector("[data-sheep-bubble]")!.getBoundingClientRect().right
+      ),
+    }))
+    expect(overflow.page).toBeLessThanOrEqual(overflow.window)
+    expect(overflow.bubbleRight).toBeLessThanOrEqual(overflow.window)
+  })
+
+  it("logged in: the same page under the top bar, and the way back is the journal or Search", async () => {
+    await page.setViewport({ width: 1280, height: 900 })
+    await login(page)
+    const shown = await lost()
+    expect(shown.heading).toBe("404")
+    expect(shown.card).toBe("Page not found")
+    expect(shown.links).toEqual(["/dreams", "/search"])
+    expect(shown.says).toMatch(/^[A-Z].*\.$/)
+    expect(shown.above).toBeGreaterThanOrEqual(40)
+    const tall = await lost(1280, 1500)
+    expect(tall.above).toBeGreaterThan(150)
   })
 })
 

@@ -143,6 +143,37 @@ export const PRIVACY_SHEEP =
 // The terms', under the last card
 export const TERMS_SHEEP =
   "And that's the end of the terms. I offered to write a fun version too, but the lawyers are still reading my essay."
+// The error pages' sheep, under the card that says what went wrong (the 404, Next's error page,
+// the app's error boundary): the way back. Hardcoded, in parts like a tip (tips.ts), and the one
+// line of a public page's sheep that has links, for a logged-out visitor too (maintainer,
+// 2026-12-19): whoever is lost needs a way out, and logged out the footer is the only other one.
+// Which of the two it says is all it knows of the visitor. No tips, no chat box: it is not on the
+// tour here.
+const wayBack = (lead: string): { loggedOut: Tip; loggedIn: Tip } => ({
+  loggedOut: [
+    `${lead} The way back: the `,
+    { link: "home page", href: Routes.Home() },
+    ", the ",
+    { link: "FAQ", href: Routes.FaqPage() },
+    " or the ",
+    { link: "Blog", href: Routes.BlogPage() },
+    ".",
+  ],
+  loggedIn: [
+    `${lead} The way back: `,
+    { link: "your dreams", href: Routes.DreamsPage() },
+    ", or let ",
+    { link: "Search", href: Routes.SearchPage() },
+    " look for what you had in mind.",
+  ],
+})
+export const ERROR_SHEEP = {
+  // a page that is not there
+  notFound: wayBack("I looked everywhere for this page, even under the wool."),
+  // anything else: something broke
+  broken: wayBack("Baa. That was not supposed to happen, and it is not your fault."),
+}
+
 // The Settings page's sheep, under the electric sheep card (hardcoded): what the box above
 // switches on. Off, it has no chat box; on, the box under this very line is the real one.
 export const SETTINGS_SHEEP = {

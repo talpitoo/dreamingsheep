@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from "react"
 import classnames from "src/utils/classnames"
 
 interface PageTitleProps {
-  image: StaticImageData
+  // the handwritten title and its size; a page without a picture (an error page other than the
+  // 404, whose status is whatever went wrong) leaves all three out and its title is the words
+  image?: StaticImageData
   text: string
-  width: number
-  height: number
+  width?: number
+  height?: number
   // the blog articles frame their "Blog" title in a div (their h1 is the article's own title)
   as?: "h1" | "div"
   className?: string
@@ -37,7 +39,7 @@ export default function PageTitle({
 
   return (
     <Tag ref={heading} className={classnames("heading", className)}>
-      {!failed && (
+      {image && !failed && (
         <Image
           src={image}
           alt={text}
@@ -47,7 +49,7 @@ export default function PageTitle({
           onError={() => setFailed(true)}
         />
       )}
-      <span className={failed ? undefined : "sr-only"}>{text}</span>
+      <span className={image && !failed ? "sr-only" : undefined}>{text}</span>
     </Tag>
   )
 }

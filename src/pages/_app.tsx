@@ -18,7 +18,7 @@ import { StyledEngineProvider, ThemeProvider } from "@mui/material/styles"
 import { LocalizationProvider } from "@mui/x-date-pickers"
 import { AdapterLuxon } from "@mui/x-date-pickers/AdapterLuxon"
 import Layout from "src/core/layouts/Layout"
-import { Alert, Button, Container, Grid, Box } from "@mui/material"
+import { Alert, Button, Container, Grid, Box, Typography } from "@mui/material"
 import sheepSignup from "public/assets/sheep-signup.png"
 import sheepOffline from "public/assets/sheep-offline.png"
 import titleDreamingsheep from "public/assets/title-dreamingsheep.png"
@@ -30,7 +30,7 @@ import Analytics from "src/core/components/Analytics"
 import ConversationPage from "src/electricSheep/components/ConversationPage"
 import { isBrowserOnline } from "src/core/offline/onlineStatus"
 import { readPublicDataFromCookie, useSession } from "src/auth/client"
-import { ErrorStatus } from "src/core/components/ErrorStatus"
+import { WayBackSheep } from "src/electricSheep/components/WayBackSheep"
 import type { AppPage } from "src/core/types"
 import { CacheProvider, EmotionCache } from "@emotion/react"
 import Head from "next/head"
@@ -202,11 +202,12 @@ function RootErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   if (error instanceof AuthorizationError) {
     return (
       <Layout>
-        <CustomErrorContainer>
-          <ErrorStatus
-            statusCode={error.statusCode}
-            title="Sorry, you are not authorized to access this"
-          />
+        <CustomErrorContainer
+          statusCode={error.statusCode}
+          title="Not authorized"
+          sheep={<WayBackSheep kind="broken" />}
+        >
+          <Typography variant="body1">Sorry, you are not authorized to access this.</Typography>
         </CustomErrorContainer>
       </Layout>
     )
@@ -257,11 +258,20 @@ function RootErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   // header/footer instead of rendering a bare page
   return (
     <Layout>
-      <CustomErrorContainer>
-        <ErrorStatus
-          statusCode={(error as { statusCode?: number }).statusCode || 400}
-          title={error.message || error.name}
-        />
+      <CustomErrorContainer
+        statusCode={(error as { statusCode?: number }).statusCode || 400}
+        title="Something went wrong"
+        sheep={<WayBackSheep kind="broken" />}
+      >
+        <Typography variant="body1" className="mb-4">
+          This page tripped over something. Reloading it usually helps; if it keeps happening, the
+          line below is what it said, and we would love to hear about it.
+        </Typography>
+        {/* what the error itself says, as it always showed here: the one thing to quote in a
+            report */}
+        <Typography variant="body1">
+          <code>{error.message || error.name}</code>
+        </Typography>
       </CustomErrorContainer>
     </Layout>
   )
