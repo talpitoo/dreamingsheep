@@ -28,7 +28,8 @@ export const TIP_GLYPHS = [
   "eye", // type
   "batteryfull", // recall
   "sun", // time of day
-  "starry-night", // bedtime
+  "sunset", // evening
+  "starry-night", // bedtime, and the night of a dream's time of day
   "pencil", // a card's edit button
   "trash", // a delete button
   // built-in symbols
@@ -168,6 +169,16 @@ const ALWAYS: Tip[] = [
   ],
 ]
 
+// A dream has one mood, one type, one time of day; a filter takes several of each (maintainer,
+// 2026-12-19: "the filters are multiple choice on the search and stats pages"). Search has those
+// filters for everyone, Stats only with advanced charting: the tip names the pages that have them
+const multipleChoice = (pages: string): Tip => [
+  `Did you know that the filters are multiple choice on the ${pages}? A dream has one time of day, but you can look for evening`,
+  glyph("sunset"),
+  " and night",
+  glyph("starry-night"),
+  " dreams at once.",
+]
 const ADVANCED_CHARTING_ON: Tip[] = [
   [
     "Did you know View as list, on the ",
@@ -175,6 +186,7 @@ const ADVANCED_CHARTING_ON: Tip[] = [
     ", shows the very dreams behind the charts?",
   ],
   ["Did you know a search can become charts? View stats, on the search page, keeps your filters."],
+  multipleChoice("search and stats pages"),
 ]
 const ADVANCED_CHARTING_OFF: Tip[] = [
   [
@@ -182,6 +194,7 @@ const ADVANCED_CHARTING_OFF: Tip[] = [
     settings("advanced-charting"),
     " to filter the charts and look for specific patterns.",
   ],
+  multipleChoice("search page"),
 ]
 const SLEEP_TRACKING_ON: Tip[] = [
   [

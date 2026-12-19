@@ -105,6 +105,34 @@ describe("the tips pool", () => {
     expect(says(tipPool({ ...all, trackSleepingTime: false }), "smooth checkbox")).toHaveLength(0)
   })
 
+  // maintainer, 2026-12-19: a dream has one mood, one type, one time of day, and a filter takes
+  // several of each. Search has those filters for everyone, Stats only with advanced charting
+  it("says the filters are multiple choice: on search for everyone, on stats too while its filters are there", () => {
+    const withCharts = says(tipPool(all), "filters are multiple choice")
+    const without = says(
+      tipPool({ ...all, advancedCharting: false }),
+      "filters are multiple choice"
+    )
+    expect(withCharts).toHaveLength(1)
+    expect(without).toHaveLength(1)
+    expect(tipText(withCharts[0]!)).toMatch(
+      /^Did you know that the filters are multiple choice on the search and stats pages\? /
+    )
+    expect(tipText(without[0]!)).toMatch(
+      /^Did you know that the filters are multiple choice on the search page\? /
+    )
+    expect(tipText(without[0]!)).not.toMatch(/stats/i)
+    // the two times of day it names as an example, each with the icon of its own toggle
+    const icon = (label: string) => TIME_ICONS.find((time) => time.label === label)!.icon
+    for (const tip of [...withCharts, ...without]) {
+      expect(tipText(tip)).toContain("evening and night")
+      expect(glyphsOf(tip).map((name) => `lucidicon-${name}`)).toEqual([
+        icon("evening"),
+        icon("night"),
+      ])
+    }
+  })
+
   // Round 1 of the persona run (2026-12-12): Robin tapped 19 times and never met the one
   // invitation among twenty tips. Like the home screen, it comes several ways now (maintainer,
   // 2026-12-12: "prioritize it with various permutations … but only while opted out")
