@@ -187,6 +187,10 @@ const ADVANCED_CHARTING_ON: Tip[] = [
   ],
   ["Did you know a search can become charts? View stats, on the search page, keeps your filters."],
   multipleChoice("search and stats pages"),
+  // the checkbox of the dreams, mood and recall cards (v6.4.0), there with advanced charting only
+  [
+    "Did you know the dreams, mood and recall charts have a calendar checkbox? Tick it and every day becomes a little square.",
+  ],
 ]
 const ADVANCED_CHARTING_OFF: Tip[] = [
   [

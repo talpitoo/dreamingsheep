@@ -103,6 +103,8 @@ describe("the tips pool", () => {
     expect(says(tipPool({ ...all, advancedCharting: false }), "View as list")).toHaveLength(0)
     expect(says(tipPool(all), "smooth checkbox")).toHaveLength(1)
     expect(says(tipPool({ ...all, trackSleepingTime: false }), "smooth checkbox")).toHaveLength(0)
+    expect(says(tipPool(all), "calendar checkbox")).toHaveLength(1)
+    expect(says(tipPool({ ...all, advancedCharting: false }), "calendar checkbox")).toHaveLength(0)
   })
 
   // maintainer, 2026-12-19: a dream has one mood, one type, one time of day, and a filter takes

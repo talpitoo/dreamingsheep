@@ -8,6 +8,16 @@ import { statCalendarStorageKey } from "src/stats/helpers/range"
 
 export type StatType = "dream" | "mood" | "time" | "type" | "recall"
 
+// what each card says in its top left corner: the count of dreams per day is "dreams"
+// (maintainer, 2026-12-19); `type` stays the chart's key (its storage key, `data-stat-calendar`)
+const title: Record<StatType, string> = {
+  dream: "dreams",
+  mood: "mood",
+  time: "time",
+  type: "type",
+  recall: "recall",
+}
+
 const chartType = {
   dream: "ColumnChart",
   mood: "LineChart",
@@ -132,7 +142,7 @@ export function StatGoogleChart({ type, data, isPdf = false, calendar }: StatGoo
       <CardContent>
         {calendarType ? (
           <Box className="flex justify-between items-center">
-            <Typography variant="subtitle1">{type}</Typography>
+            <Typography variant="subtitle1">{title[type]}</Typography>
             <FormControlLabel
               control={
                 <Checkbox
@@ -140,14 +150,14 @@ export function StatGoogleChart({ type, data, isPdf = false, calendar }: StatGoo
                   checked={asCalendar}
                   onChange={(_, checked) => changeAsCalendar(checked)}
                   // three boxes on the page say "calendar": each says whose it is
-                  inputProps={{ "aria-label": `${type} chart as a calendar` }}
+                  inputProps={{ "aria-label": `${title[type]} chart as a calendar` }}
                 />
               }
               label={<Typography variant="body2">calendar</Typography>}
             />
           </Box>
         ) : (
-          <Typography variant="subtitle1">{type}</Typography>
+          <Typography variant="subtitle1">{title[type]}</Typography>
         )}
         {calendarType && calendar && asCalendar ? (
           <StatCalendar type={calendarType} days={calendar} />
