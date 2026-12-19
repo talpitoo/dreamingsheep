@@ -94,10 +94,25 @@ export default function App({
   )
 }
 
+// The boundary keeps what it caught until it is told to let go, and a link is not a reload: a
+// click on one (the error sheep's way back, the top bar, the footer) changed the address and left
+// the error page standing. So the address is a reset key: another page is another try. What
+// failed is forgotten with it (`onReset`, for a reset by key too), or the way back to the page
+// that crashed would show its old error from the cache instead of asking again.
 function AppErrorBoundary({ children }: { children: React.ReactNode }) {
   const { reset } = useQueryErrorResetBoundary()
+  const { asPath } = useRouter()
   return (
-    <ErrorBoundary FallbackComponent={RootErrorFallback} onReset={reset}>
+    <ErrorBoundary
+      FallbackComponent={RootErrorFallback}
+      resetKeys={[asPath]}
+      onReset={() => {
+        reset()
+        void getQueryClient().resetQueries({
+          predicate: (query) => query.state.status === "error",
+        })
+      }}
+    >
       {children}
     </ErrorBoundary>
   )

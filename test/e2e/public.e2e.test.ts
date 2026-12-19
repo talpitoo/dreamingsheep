@@ -546,6 +546,129 @@ describe("the page that is not there", () => {
   })
 })
 
+// A page that crashed is shown by the app's error boundary, in the layout of the page that is
+// not there and with the same sheep. The boundary keeps what it caught until it is told to let
+// go, and a link is not a reload: until the review of 2026-12-19 a click on the sheep's way back
+// (or on the top bar, or the footer) changed the address and left the error page where it was.
+describe("a page that could not be shown", () => {
+  let browser: Browser
+  let page: Page
+  // while this is on, the journal cannot be asked for its dreams: the server "fails"
+  let failing = false
+  const shown = () =>
+    page.evaluate(() => ({
+      path: window.location.pathname,
+      heading: document.querySelector("h1")?.textContent ?? null,
+      card: document.querySelector(".MuiCardHeader-title")?.textContent ?? null,
+      errorSheep: !!document.querySelector('img[alt="error sheep"]'),
+      // the boundary's own login says so above its form (a public page has a login box too)
+      expired: document.body.innerText.includes("Your session expired"),
+      cards: document.querySelectorAll("[data-card-id]").length,
+      rangeButtons: !!document.querySelector("[data-range-toggle]"),
+      sheepLinks: [...document.querySelectorAll("[data-sheep-bubble] a")].map((link) =>
+        link.getAttribute("href")
+      ),
+      sameDocument: (window as unknown as { sameDocument?: boolean }).sameDocument === true,
+    }))
+  const click = (selector: string) =>
+    page.evaluate((selector) => {
+      const link = document.querySelector(selector) as HTMLElement | null
+      if (!link) throw new Error(`nothing to click at ${selector}`)
+      link.click()
+    }, selector)
+  // whatever replaces this document takes the mark with it
+  const mark = () =>
+    page.evaluate(() => {
+      ;(window as unknown as { sameDocument?: boolean }).sameDocument = true
+    })
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await page.setViewport({ width: 1280, height: 900 })
+    await page.setRequestInterception(true)
+    page.on("request", (request: HTTPRequest) => {
+      if (failing && request.url().endsWith("/api/rpc/getDreams")) {
+        void request.respond({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({
+            json: { error: { name: "Error", message: "staged by the test", statusCode: 500 } },
+          }),
+        })
+      } else void request.continue()
+    })
+  })
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  it("the login a private page shows a visitor lets go when a link is followed", async () => {
+    await page.goto(`${BASE}/dreams`, { waitUntil: "networkidle2" })
+    await page.waitForFunction(() => document.body.innerText.includes("Your session expired"), {
+      timeout: 30_000,
+    })
+    await mark()
+    await click('.footer-stripe a[href="/faq"]')
+    await page.waitForFunction(() => window.location.pathname === "/faq", { timeout: 15_000 })
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 15_000 }).catch(() => undefined)
+    await sleep(1000)
+    // the FAQ itself, not the "log in" of the page left behind under the FAQ's address
+    const faq = await shown()
+    expect(faq.expired).toBe(false)
+    expect(faq.heading).toBe("FAQ")
+    expect(faq.cards).toBeGreaterThan(5)
+    expect(faq.sameDocument).toBe(true)
+  })
+
+  it("the way back out of a crashed page leads somewhere, and the page can be tried again", async () => {
+    await login(page)
+    failing = true
+    await page.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
+    // the request is tried a few times before the page gives up
+    await page.waitForFunction(
+      () => document.querySelector(".MuiCardHeader-title")?.textContent === "Something went wrong",
+      { timeout: 60_000 }
+    )
+    await page.waitForSelector("[data-sheep-bubble] a", { timeout: 15_000 })
+    const crashed = await shown()
+    expect(crashed.heading).toBe("500")
+    expect(crashed.errorSheep).toBe(true)
+    expect(crashed.sheepLinks).toEqual(["/dreams", "/search"])
+    await mark()
+
+    // the server is well again; the sheep's link to the journal shows the journal
+    failing = false
+    await click('[data-sheep-bubble] a[href="/dreams"]')
+    await page.waitForFunction(() => window.location.pathname === "/dreams", { timeout: 15_000 })
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('img[alt="error sheep"]') &&
+        [...document.querySelectorAll("button")].some((button) =>
+          button.textContent?.includes("New dream")
+        ),
+      { timeout: 30_000 }
+    )
+
+    // and the top bar leads back to the page that crashed: asked again, it shows its charts,
+    // not the error it remembers
+    await click('header a[href="/stats"]')
+    await page.waitForFunction(() => window.location.pathname === "/stats", { timeout: 15_000 })
+    await page.waitForFunction(() => !!document.querySelector("[data-range-toggle]"), {
+      timeout: 30_000,
+    })
+    // the charts had their say by now: an error remembered from before would be back on the page
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 30_000 }).catch(() => undefined)
+    await sleep(1500)
+    const back = await shown()
+    expect(back.errorSheep).toBe(false)
+    expect(back.card).not.toBe("Something went wrong")
+    expect(back.rangeButtons).toBe(true)
+    // all of it without a reload
+    expect(back.sameDocument).toBe(true)
+  })
+})
+
 // The site's two videos (the FAQ's, a blog post's) ask YouTube for nothing until their play button
 // is pressed: the Privacy Policy names no YouTube, and the click is the visitor's own choice, like
 // following a link there. Then the privacy-enhanced player comes, and starts.
