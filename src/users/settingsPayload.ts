@@ -2,7 +2,8 @@ import { CONSENT_VERSION } from "src/electricSheep/copy"
 
 // What one card of the Settings page sends to `updateUser`: who the save is about, and that
 // card's own fields. Never the rest of the row, and never the email address: the Account card
-// shows it in a disabled field, and no save changes it.
+// shows it in a disabled field, and no save changes it. The username is the Account card's own
+// field: no other card sends one (a tab that still had an older name would put it back).
 //
 // Until 2026-12-19 every card sent the whole user row as its form had it since the page loaded,
 // which is why a save ended in a full reload: without one, a card saved later carried its old
@@ -20,9 +21,8 @@ export const SETTINGS_FORMS = [
 ] as const
 export type SettingsForm = typeof SETTINGS_FORMS[number]
 
-// the row as the server has it now (the page's latest `getUser` answer): the two fields
-// `updateUser` asks for with every save
-type Stored = { id: number; username: string | null }
+// the row as the server has it now (the page's latest `getUser` answer): who the save is about
+type Stored = { id: number }
 
 // what a card's form holds: the row it was filled from, with the card's own field as edited
 type Edited = {
@@ -35,7 +35,7 @@ type Edited = {
 
 export type SettingsPayload = {
   id: number
-  username: string
+  username?: string
   relatedSymbols?: { id: number }[]
   trackSleepingTime?: boolean
   advancedCharting?: boolean
@@ -55,7 +55,7 @@ export function settingsPayload(
   edited: Edited,
   consentClicked = false
 ): SettingsPayload {
-  const who = { id: stored.id, username: stored.username ?? "" }
+  const who = { id: stored.id }
   switch (form) {
     case "user":
       return { ...who, username: edited.username ?? "" }

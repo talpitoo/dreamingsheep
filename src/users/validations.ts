@@ -16,10 +16,11 @@ const Symbol = z.object({
 // unknown field: a tab loaded before 2026-12-19 still sends its address with every save.
 export const UpdateUser = z.object({
   id: z.number(),
-  username: z.string().refine(Boolean, "Required"),
   // A Settings card sends its own fields only (settingsPayload.ts): whatever a request leaves
-  // out, of the four below, keeps what is stored. The two switches defaulted to false until
-  // 2026-12-19, so a save that did not name them switched them off.
+  // out, of the five below, keeps what is stored. The two switches defaulted to false until
+  // 2026-12-19, so a save that did not name them switched them off; the username was asked of
+  // every save, so every card sent the one its tab knew. A name that is sent cannot be empty.
+  username: z.string().refine(Boolean, "Required").optional(),
   relatedSymbols: z.array(Symbol).optional(),
   trackSleepingTime: z.boolean().optional(),
   advancedCharting: z.boolean().optional(),

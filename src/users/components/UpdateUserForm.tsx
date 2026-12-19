@@ -77,8 +77,11 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   // a save is the request and the page's refresh after it: the buttons wait for both
   const [settling, setSettling] = useState(false)
   const isUpdateUserLoading = isUpdateUserSending || settling
-  const [changePasswordMutation, { isLoading: isChangePasswordLoading }] =
+  const [changePasswordMutation, { isLoading: isChangePasswordSending }] =
     useMutation(changePassword)
+  // the password card waits for the same two: once the change is answered its fields still hold
+  // the old current password, and a second Update would be refused as a wrong one
+  const isChangePasswordLoading = isChangePasswordSending || settling
   const [deleteUserMutation] = useMutation(deleteUser)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [editForm, setEditForm] = useState<FormType | null>(null)
@@ -100,7 +103,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     closeForm: () => void,
     withConsent = false
   ) {
-    const stored = props.initialValues as { id: number; username: string | null }
+    const stored = props.initialValues as { id: number }
     const payload = settingsPayload(form, stored, values, withConsent)
     setSettling(true)
     try {
@@ -294,6 +297,7 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         schema={ChangePassword}
         initialValues={{ currentPassword: "", password: "", passwordConfirmation: "" }}
         onSubmit={async (values) => {
+          setSettling(true)
           try {
             await changePasswordMutation(values)
             await onSuccess?.()
@@ -304,6 +308,8 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               return { currentPassword: "Wrong password" }
             }
             return { [FORM_ERROR]: error.toString() }
+          } finally {
+            setSettling(false)
           }
         }}
         onAfterReset={() => setEditForm(null)}

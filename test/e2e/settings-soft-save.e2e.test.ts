@@ -61,6 +61,8 @@ describe("a Settings save without a page reload", () => {
   }
   const sameDocument = () =>
     page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument === true)
+  const bodyHas = (text: string) =>
+    page.evaluate((text) => document.body.innerText.includes(text), text)
 
   async function openCard(formId: string) {
     await page.evaluate((formId) => {
@@ -740,6 +742,137 @@ describe("a Settings save without a page reload", () => {
       if ((await flags()).email !== before)
         await rpc(page, "updateUser", { id: me.id, username: me.username, email: before })
     }
+  })
+
+  // The username is the Account card's own field, like a switch is its card's. Until the review
+  // of 2026-12-19 every card sent the name its tab knew (the server asked for one with every
+  // save), so a tab that had not heard of a new name put the old one back with a bedtime save.
+  it("another card's save leaves the username alone: a name changed elsewhere stays", async () => {
+    const before = await flags()
+    const elsewhere = `${before.username}-elsewhere`
+    await openSettings()
+    try {
+      // as another tab would: the name changes on the server, and this page has not asked again
+      expect((await rpc(page, "updateUser", { id: me.id, username: elsewhere })).status).toBe(200)
+      const sent: string[] = []
+      const listen = (request: { url(): string; postData(): string | undefined }) => {
+        if (request.url().endsWith("/api/rpc/updateUser")) sent.push(request.postData() ?? "")
+      }
+      page.on("request", listen)
+      await flip("bedtime")
+      page.off("request", listen)
+      expect(sent).toHaveLength(1)
+      expect(Object.keys(JSON.parse(sent[0]!).json).sort()).toEqual(["id", "trackSleepingTime"])
+      const after = await flags()
+      expect(after.trackSleepingTime).toBe(!before.trackSleepingTime)
+      expect(after.username).toBe(elsewhere)
+      expect(await sameDocument()).toBe(true)
+    } finally {
+      await rpc(page, "updateUser", {
+        id: me.id,
+        username: before.username,
+        trackSleepingTime: before.trackSleepingTime,
+      })
+    }
+  })
+
+  // The password card closes when the page has caught up with the change, like every other card,
+  // and until then its buttons wait. They were enabled again as soon as the change itself was
+  // answered, with the old current password still in its field: a second Update was refused as
+  // "Wrong password" for a change that had gone through. Here the change is answered by the test
+  // (the demo user's password stays what it is) and the page's refresh after it is held back.
+  it("the password card's buttons wait until the page has caught up with the change", async () => {
+    await openSettings()
+    // this card's pencil has a name of its own
+    await page.evaluate(() =>
+      (
+        document.querySelector(
+          '#change-password button[aria-label="change password"]'
+        ) as HTMLElement
+      ).click()
+    )
+    await page.waitForSelector('#change-password input[name="currentPassword"]', {
+      timeout: 15_000,
+    })
+    await sleep(300)
+    await page.type('#change-password input[name="currentPassword"]', "the current one")
+    await page.type('#change-password input[name="password"]', "a new one of sixteen")
+    await page.type('#change-password input[name="passwordConfirmation"]', "a new one of sixteen")
+    await page.evaluate(() => {
+      const staged = window as unknown as {
+        realFetch?: typeof fetch
+        changes: number
+        asked: boolean
+        release?: () => void
+      }
+      staged.realFetch = window.fetch
+      staged.changes = 0
+      staged.asked = false
+      window.fetch = (input, init) => {
+        const url = String(input instanceof Request ? input.url : input)
+        if (url.endsWith("/api/rpc/changePassword")) {
+          staged.changes += 1
+          return Promise.resolve(
+            new Response(JSON.stringify({ json: { result: true } }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            })
+          )
+        }
+        if (url.endsWith("/api/rpc/getUser") && !staged.asked) {
+          staged.asked = true
+          return new Promise<Response>((resolve) => {
+            staged.release = () => resolve(staged.realFetch!(input, init))
+          })
+        }
+        return staged.realFetch!(input, init)
+      }
+    })
+    const staged = () =>
+      page.evaluate(() => {
+        const { changes, asked } = window as unknown as { changes: number; asked: boolean }
+        const button = (type: string) =>
+          document.querySelector(
+            `button[type="${type}"][form="change-password"]`
+          ) as HTMLButtonElement | null
+        return {
+          changes,
+          asked,
+          update: button("submit")?.disabled ?? null,
+          cancel: button("reset")?.disabled ?? null,
+        }
+      })
+    try {
+      await submitForm(page, "change-password")
+      // the change is answered, and the page asks for the row again: that answer is held back
+      await page.waitForFunction(() => (window as unknown as { asked: boolean }).asked, {
+        timeout: 15_000,
+      })
+      await sleep(500)
+      expect(await staged()).toEqual({ changes: 1, asked: true, update: true, cancel: true })
+      // a second press goes nowhere
+      await submitForm(page, "change-password")
+      await sleep(500)
+      expect((await staged()).changes).toBe(1)
+      expect(await bodyHas("Wrong password")).toBe(false)
+    } finally {
+      await page.evaluate(() => {
+        const staged = window as unknown as { release?: () => void }
+        staged.release?.()
+      })
+    }
+    // caught up: the card closes
+    await page.waitForFunction(
+      () => !document.querySelector('button[type="submit"][form="change-password"]'),
+      { timeout: 30_000 }
+    )
+    await page.evaluate(() => {
+      const staged = window as unknown as { realFetch?: typeof fetch }
+      if (staged.realFetch) window.fetch = staged.realFetch
+      delete staged.realFetch
+    })
+    expect((await staged()).changes).toBe(1)
+    expect(await sameDocument()).toBe(true)
   })
 
   it("the electric sheep is switched on and off where it stands, under its own card", async () => {

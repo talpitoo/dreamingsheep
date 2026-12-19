@@ -54,6 +54,15 @@ describe("UpdateUser", () => {
     expect(UpdateUser.safeParse({ ...VALID, username: "" }).success).toBe(false)
   })
 
+  // The username is the Account card's own field: the other cards send none (settingsPayload),
+  // and updateUser keeps the stored one. A name that is sent is still checked
+  it("a save that names no username is one: left out stays left out", () => {
+    const result = UpdateUser.safeParse({ id: 2, trackSleepingTime: true })
+    expect(result.success).toBe(true)
+    expect(result.success && "username" in result.data).toBe(false)
+    expect(UpdateUser.safeParse({ id: 2, username: null }).success).toBe(false)
+  })
+
   it("accepts relatedSymbols as bare {id} objects and strips unknown fields", () => {
     const result = UpdateUser.parse({
       ...VALID,

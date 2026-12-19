@@ -5,6 +5,8 @@ import { SETTINGS_FORMS, settingsPayload, type SettingsForm } from "./settingsPa
 
 // the row as the server has it now
 const STORED = { id: 2, username: "zhuangzi" }
+// who a save is about: all of that row a card sends besides its own field
+const WHO = { id: 2 }
 
 // A card's form as it is after a while on the page: filled from the row when the page loaded,
 // and every other card's field has changed on the server since (they were saved, here or in
@@ -25,7 +27,7 @@ const STALE_FORM = {
 }
 
 const OWN_FIELDS: Record<SettingsForm, string[]> = {
-  user: [],
+  user: ["username"],
   symbols: ["relatedSymbols"],
   bedtime: ["trackSleepingTime"],
   "advanced-charting": ["advancedCharting"],
@@ -38,18 +40,24 @@ describe("settingsPayload: what one Settings card sends", () => {
     (form) => {
       const payload = settingsPayload(form, STORED, STALE_FORM)
       // never the address: it is not Settings' to change (the form holds it, the field is disabled)
-      expect(Object.keys(payload).sort()).toEqual(["id", "username", ...OWN_FIELDS[form]].sort())
+      expect(Object.keys(payload).sort()).toEqual(["id", ...OWN_FIELDS[form]].sort())
       // and it is a request `updateUser` takes
       expect(UpdateUser.safeParse(payload).success).toBe(true)
     }
   )
 
-  it("the username is the stored one, except on the Account card, which sends its field", () => {
-    expect(settingsPayload("bedtime", STORED, STALE_FORM).username).toBe("zhuangzi")
-    expect(settingsPayload("symbols", STORED, STALE_FORM).username).toBe("zhuangzi")
-    expect(settingsPayload("user", STORED, { ...STALE_FORM, username: "butterfly" }).username).toBe(
-      "butterfly"
-    )
+  // The username is the Account card's own field, like a switch is its card's. Until the review
+  // of 2026-12-19 every card sent the stored one along (the schema asked for it), and a tab
+  // that still had an older name put it back with a bedtime save
+  it("only the Account card names a username; no other card sends one, stored or remembered", () => {
+    for (const form of ["symbols", "bedtime", "advanced-charting", "electric-sheep"] as const) {
+      expect("username" in settingsPayload(form, STORED, STALE_FORM), form).toBe(false)
+      expect("username" in settingsPayload(form, STORED, STALE_FORM, true), form).toBe(false)
+    }
+    expect(settingsPayload("user", STORED, { ...STALE_FORM, username: "butterfly" })).toEqual({
+      ...WHO,
+      username: "butterfly",
+    })
     // an emptied field is sent empty, for the server to refuse: never the old name instead
     expect(settingsPayload("user", STORED, { username: "" }).username).toBe("")
     expect(UpdateUser.safeParse(settingsPayload("user", STORED, { username: "" })).success).toBe(
@@ -72,23 +80,23 @@ describe("settingsPayload: what one Settings card sends", () => {
 
   it("a switch is sent as the box says, whatever else the form remembers", () => {
     expect(settingsPayload("bedtime", STORED, { ...STALE_FORM, trackSleepingTime: false })).toEqual(
-      { ...STORED, trackSleepingTime: false }
+      { ...WHO, trackSleepingTime: false }
     )
     expect(settingsPayload("bedtime", STORED, { trackSleepingTime: true }).trackSleepingTime).toBe(
       true
     )
     expect(
       settingsPayload("advanced-charting", STORED, { ...STALE_FORM, advancedCharting: false })
-    ).toEqual({ ...STORED, advancedCharting: false })
+    ).toEqual({ ...WHO, advancedCharting: false })
     // a box that was never rendered ticked is off, not "whatever"
     expect(settingsPayload("advanced-charting", STORED, {}).advancedCharting).toBe(false)
   })
 
   it("the opt-in is consent: sent only when its box was clicked in this edit, with the wording", () => {
     // an untouched Update, from a tab that still shows the box ticked: nothing of it
-    expect(settingsPayload("electric-sheep", STORED, STALE_FORM)).toEqual(STORED)
+    expect(settingsPayload("electric-sheep", STORED, STALE_FORM)).toEqual(WHO)
     expect(settingsPayload("electric-sheep", STORED, STALE_FORM, true)).toEqual({
-      ...STORED,
+      ...WHO,
       electricSheep: true,
       electricSheepConsent: CONSENT_VERSION,
     })

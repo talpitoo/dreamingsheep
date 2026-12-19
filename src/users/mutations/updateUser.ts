@@ -27,6 +27,8 @@ export default resolver.pipe(
       data: {
         // never the email: it was confirmed by mail at signup and is not Settings' to change
         // (the schema has none, so a request cannot name one)
+        // undefined for every card but Account, like the two switches for every card but their
+        // own: Prisma then leaves the stored value alone
         username,
         trackSleepingTime,
         advancedCharting,
