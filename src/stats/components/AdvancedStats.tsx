@@ -151,12 +151,13 @@ const AdvancedStatsQueryAndCharts = ({
         )}
       </Typography>
       <Grid container spacing={3}>
-        {/* facet layout mirrors the static stats grid */}
+        {/* facet layout mirrors the static stats grid; the three charts that draw a value per
+            day can show those days as a calendar instead (each card's "calendar" checkbox) */}
         <Grid item xs={12} sm={7}>
-          <StatGoogleChart data={facetsData.dream} type="dream" />
+          <StatGoogleChart data={facetsData.dream} type="dream" calendar={facetsData.calendar} />
         </Grid>
         <Grid item xs={12} sm={5}>
-          <StatGoogleChart data={facetsData.mood} type="mood" />
+          <StatGoogleChart data={facetsData.mood} type="mood" calendar={facetsData.calendar} />
         </Grid>
 
         <Grid item xs={12} sm={5}>
@@ -170,7 +171,7 @@ const AdvancedStatsQueryAndCharts = ({
           <StatSymbolChart data={facetsData.symbol} />
         </Grid>
         <Grid item xs={12} sm={5}>
-          <StatGoogleChart data={facetsData.recall} type="recall" />
+          <StatGoogleChart data={facetsData.recall} type="recall" calendar={facetsData.calendar} />
         </Grid>
 
         <StatsSheep {...inView.current} />

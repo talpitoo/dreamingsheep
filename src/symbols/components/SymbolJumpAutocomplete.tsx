@@ -70,10 +70,12 @@ export const SymbolJumpAutocomplete = ({
         getOptionLabel={(option: Symbol) => option.name}
         isOptionEqualToValue={(option: Symbol, value: Symbol) => option.id === value.id}
         renderOption={(props, option) => (
-          // props carries MUI's own option className — spread first, then merge
+          // props carries MUI's own option className — spread first, then merge. The key is the
+          // symbol's id, not MUI's (the label): two symbols can share a name (SymbolsAutocomplete)
           <Box
             component="li"
             {...props}
+            key={option.id}
             className={classnames("[&>span]:mr-4 [&>span]:shrink-0", props.className)}
           >
             {option.icon ? (

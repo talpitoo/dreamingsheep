@@ -42,6 +42,8 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   the server. A mutation that links rows by a client-supplied id (a dream's symbols) links only
   rows the user may use (`allowedSymbolIds`); `updateUser` relates only built-in or own symbols,
   and a mutation never returns `hashedPassword` (`updateUser` uses the `getCurrentUser` select).
+  `updateUser` writes no email: the address is confirmed by mail at signup and is a disabled
+  field in Settings, so the `UpdateUser` schema has none and a request cannot name one.
 - A resolver never passes a client-supplied `where` or `orderBy` to Prisma as it came. It goes
   through `src/core/clientFilter.ts` first (`dreamWhere`, `symbolWhere`, `sleepingTimeWhere`,
   `clientOrderBy`): a filter may name the model's own columns only, because a relation filter is
@@ -76,7 +78,37 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   (`src/core/components/PageTitle.tsx`): an `h1.heading` (or a `div` on blog
   articles) with the handwritten title PNG (`title-<page>.png`) + `sr-only` text,
   and the text shown instead whenever the image fails or arrives as the offline
-  worker's 1×1 stand-in — a title that cannot draw itself writes itself.
+  worker's 1×1 stand-in — a title that cannot draw itself writes itself. Without an image the
+  title is its text (an error page's status: only the 404 has a drawing, `title-404.png`).
+- **The error pages** (the 404, `_error`, and the two crash fallbacks in `_app`) share
+  `CustomErrorContainer` (`src/core/components/`): the error sheep and the site's name, the
+  status code as the `PageTitle` (handwritten on the 404, `titlePicture`; any other status is
+  its digits), a grey card (a title and whatever the page says) and, under
+  it, the `WayBackSheep` (`src/electricSheep/components/`): a hardcoded line with links back
+  (`ERROR_SHEEP` in `copy.ts`: the home page, the FAQ and the blog for a visitor; the journal
+  and Search for someone logged in, decided after mount). No query, no tips, no chat box, so it
+  also works on a page that crashed. **A link out of the app's error boundary leads somewhere**
+  (`AppErrorBoundary` in `_app`): the boundary keeps what it caught until it is told to let go,
+  so the address is its reset key (the sheep's links, the top bar and the footer changed the
+  address and left the error page standing, the login a private page shows a visitor too), and
+  a reset forgets the queries that failed (`resetQueries`), or the way back to the crashed page
+  would show its error from the cache. E2E: `test/e2e/public.e2e.test.ts` ("a page that could
+  not be shown"). The container is `my-auto` in Layout's column: the page is
+  centered between the top (bar) and the footer when the window has room, and keeps its own
+  padding at the top for a visitor, who has no top bar. `noindex` comes with the container.
+- **The footer's stripe says which page is shown** (maintainer, 2026-12-19: logged out it is all
+  the navigation there is): `activeFooterLink(pathname)` (`src/core/layouts/footerNav.ts`) names
+  the link, "Home" on `/` and on the journal, "Blog" on the index and on every post, none on a
+  page the stripe does not link to. That link has the colour of the stripe's own words instead
+  of a link's red (`text-inherit`, `data-here`), and nothing else marks it: a white card behind
+  it and bold were built first and taken out the same day. The separators are slashes.
+  `aria-current="page"` only where the link is this very address. **The stripe is a component
+  of its own (`FooterStripe`) and `Footer` has no state and reads no router**: the quote above
+  the stripe is a Suspense boundary that waits for who is logged in, and a `Footer` that renders
+  again while the page hydrates makes React throw that boundary's markup away ("This Suspense
+  boundary received an update before it finished hydrating": the first version kept a
+  measurement in `Footer`'s state and did that to every visitor's home page). E2E:
+  `test/e2e/footer.e2e.test.ts`, the hydration with a late answer among it.
 - Key pages: `dreams/` (journal + calendar), `search/` (advanced search),
   `stats/` (charts), `settings/`, `symbols/`, `blog/` + `faq/` (hardcoded TSX
   content, playful lowercase-"i" copy; the electric sheep's bubble is the exception, see below).
@@ -171,8 +203,37 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   card its own pencil opened alone, or a box ticked right after the click would not count),
   Cancel `reset()`s it. To add a
   setting: extend the `FormType` union, clone a card (the "bedtime" card is the
-  simplest checkbox example), add the field to `UpdateUser` zod schema +
-  `updateUser` mutation + `getCurrentUser` select if needed page-side.
+  simplest checkbox example), add the field to `UpdateUser` zod schema (optional: left out
+  means "keep what is stored") + `updateUser` mutation + `settingsPayload` (the card's own
+  field) + `getCurrentUser` select if needed page-side.
+- **A Settings save stays on the page** (since 2026-12-19; a full reload before, from 2023-11).
+  Three things replaced the reload. (1) A card sends its own fields only: its form holds the
+  whole row as it was when the form was made, `settingsPayload(form, stored, edited, consent)`
+  (`src/users/settingsPayload.ts`) picks `id` and the card's own field out of it (the
+  username is the Account card's, and no other card sends one: every card did at first, and a
+  tab that had not heard of a new name put the old one back; ids only for the symbols; the
+  opt-in only after a click on its box, with `CONSENT_VERSION`), and `updateUser` leaves alone
+  what a request does not name. (2)
+  `refreshAfterSettingsSave` (`src/settings/afterSave.ts`) does to the query cache what the reload
+  did: queries nothing reads and offline mode does not keep are removed, everything else is
+  invalidated (what is on screen refetches; the card waits only for `getUser`, `getCurrentUser`
+  and the picker's list, not for the export card's whole journal), and the dream form's picker
+  list (`[AUTOCOMPLETE_SYMBOLS_QUERY_KEY]`) is fetched again at once, after a request for it
+  that left before the save is cancelled. (3) The page counts its saves and hands the count to
+  `UpdateUserForm` (`saves`), which keys the five `updateUser` forms by it: a form reads
+  `initialValues` once, so after a save each is made anew from the row the server now has. A
+  refetch at any other time (the window's focus) reaches the forms as `initialValues` and never
+  an edit in progress. `SymbolsRadioList` shows the form's own value (`watch("relatedSymbols")`),
+  not a copy of it in state: Cancel used to leave a cancelled click showing, and the next Update
+  saved it. The Change password card has a mutation of its own and the same ending: its
+  buttons wait for the change and for the page's refresh after it (`settling`, shared with the
+  other cards), because until the card closes its fields hold the old current password. E2E:
+  `test/e2e/settings-soft-save.e2e.test.ts` (one document per test; the picker's request held
+  back where "at once" is the claim, and the refresh where the buttons have to wait).
+- **Symbol pickers key their options by id** (`SymbolsAutocomplete`, `SymbolJumpAutocomplete`:
+  `key` after the spread of MUI's props). MUI's own key is the label, and names are not unique: a
+  built-in symbol and one of the user's own by the same name, both switched on, were listed
+  several times over.
 - **Search pattern**: `src/pages/search/index.tsx` keeps all filters in URL query
   params (comma-joined, `encodeURI`d); `SearchList` translates them into a Prisma
   `where` with `AND`/`OR`/`in` clauses; `DreamSearchForm` is the collapsible
@@ -236,6 +297,35 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   fed by the _filtered_ subset (reusing `StatGoogleChart`/`StatSymbolChart` +
   `setChartsData`). Filter values persist in `sessionStorage`; "View as list"
   deep-links to Search via the shared URL param format.
+- **Calendar view** (maintainer, 2026-12-19: "like github's contribution chart"; advanced charting
+  only): the dreams, mood and recall cards each have a "calendar" checkbox (the header of the
+  symbols chart's "custom only"; `StatGoogleChart`'s `calendar` prop, which only `AdvancedStats`
+  passes: the static grid and the PDF have none). Ticked, the card shows `StatCalendar` instead of
+  the chart: the same days (`setChartsData`'s `calendar`, one `CalendarDay` per day of the
+  window), a square per day, a week per column, Monday on top, in the chart's own colour (`COLOR`:
+  the mood chart's, and Google's first series colour for the other two). The strength of a square
+  is its opacity (`squareOpacity`): dreams in four steps up to the range's busiest day, mood 1–5
+  as 0.2–1, recall blurry / N/A / clear as 0.2 / 0.6 / 1; **a day without a dream is an empty
+  square**, where the line charts draw the middle value. A day's recall is an average with N/A
+  as the middle, so a blurry dream and a clear one come to the middle too: its square says
+  "mixed", and "N/A" only when none of the day's dreams says (`CalendarDay.recalled`). Each box
+  is remembered on its own for
+  the tab (`statCalendarStorageKey`), and changes nothing but its own card: same query, same
+  range, same filters. **One row of weeks, however long the range** (maintainer, 2026-12-19: a
+  row per year was built first and taken out the same day): squares are 12 to 20px, as large as
+  fits, and a range too long for its card scrolls sideways inside it, starting at the newest day,
+  the weekday labels `sticky`, a slim scrollbar under the squares (`SCROLLBAR`: drawn by the page
+  where a browser allows it, so it is there before anyone scrolls). The legend is at the right
+  edge. `src/stats/helpers/calendar.ts` is the pure part (`calendarWeeks`: where each square
+  goes; a month's name above the first column that starts in it, a January named by its year,
+  a name left out where it would run into the next; `squareTitle` is a square's native tooltip,
+  `calendarSummary` the sentence that names the whole picture, `role="img"`). Layout is one CSS
+  grid; `style` holds only what is counted at runtime (the number of columns, the column and
+  row of a square or a label, a colour), what is fixed is a class. The square of a day is
+  `[data-day]` with `data-strength`, the newest one `[data-newest]`, the calendar
+  `[data-stat-calendar="dream"|"mood"|"recall"]`. Nothing of it is sent to the electric sheep
+  (`PAGE_NOTES` says what the checkbox is; the view block is as it was). E2E:
+  `test/e2e/stats-calendar.e2e.test.ts`.
 - **Sleep chart** (`SleepChart`, shown only when `User.trackSleepingTime` is on):
   full-width row in _both_ static and advanced views (below the filter panel in
   the advanced one); range-driven but independent of the dream filters. Two styles behind a "smooth" checkbox
@@ -609,7 +699,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   Opting out in Settings forgets the tab's conversation, and so does arriving on any other page
   than its own (by a link of the app, by a full load, by Back; the `arrived` event, which keeps
   only a followed answer): that is `ConversationPage`,
-  mounted once in `_app` and not with the sheep, so a page without one (the 404) counts too. After an answer
+  mounted once in `_app` and not with the sheep, so a page without a tour (the 404, whose sheep
+  only shows the way back) counts too. After an answer
   whose one link names a card of this page (`jumpTarget`: same pathname, an `id`), the hook moves
   the address there itself (`Router.replace`, shallow, no scroll, no step in the history, like a
   card's own "more…"): the linked card expands, the sheep stands under it and the conversation
@@ -726,7 +817,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   whichever page of the index it lands (`BLOG_PATREON_SHEEP`); on the privacy policy between
   "Contact" and "The Fun Stuff"; on the terms of service under the last card. Plain text, no
   link, nothing about the visitor, no word about AI (see the root rules); shown offline too, they
-  are page content. On Stats the line is about the charts in view (`statsSheepLines` in
+  are page content. The error pages' sheep (`WayBackSheep`, `ERROR_SHEEP`) is the one with
+  links, for a visitor too: the way back from a page that is not there. On Stats the line is about the charts in view (`statsSheepLines` in
   `statsLines.ts`, from the dream count, the range and the filters; the advanced view keeps the
   last ones while `isPreviousData`); with plenty of dreams in view (20 or more, or 5 to 19 in a
   narrower range or behind a filter) it has none and the sheep starts with a tip. On the dreams
@@ -767,6 +859,8 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   checkbox cards, pagination). Requires a running dev server + seeded DB;
   flows restore toggled settings and delete what they create. User-created
   symbols land on the LAST pagination page — use `gotoLastPaginationPage`.
+  `softNavigate` goes to another page the way a link does (the same document): for whatever
+  must not hide behind a fresh page load, as in `settings-soft-save.e2e.test.ts`.
 - **Visual** (`npm run test:visual`, Playwright, config
   `test/visual/playwright.config.ts`): full-page `toHaveScreenshot` of 30 page states at every
   breakpoint edge (320/321, 375, 599/600, 899/900, 1199/1200) plus computed-style contracts for
@@ -791,6 +885,17 @@ code names and comments `reading` still means an interpretation (the `"reading"`
 
 - `useCurrentUser` reads `getCurrentUser`, which `select`s an explicit field
   list — new User fields are invisible to the client until added there.
+- **Nothing above a Suspense boundary renders again while the page hydrates.** A boundary whose
+  child waits for a query (who is logged in, mostly) is still the server's markup then; state
+  set in an effect of its parent, or a hook of the parent that changes after mount, makes React
+  drop that markup and report a recoverable error. Keep such state in a sibling of the boundary
+  (the footer's stripe), or below it. A logged-in reload hides it (the user is restored from
+  the device before hydration): test logged out, with `getCurrentUser` answered late.
+- **A cached answer is shown first and asked for again behind it** (react-query, every
+  `useQuery` here): code that acts on an answer once, like the symbols list sending a `?id=`
+  link to the page its symbol is on, waits until the answer is not being fetched again
+  (`isFetching`). It went by the remembered position until 2026-12-19, and on a slow connection
+  a link followed twice ended on the wrong page whenever the list had changed in between.
 - Comments reference old GitLab issue URLs (the project migrated to GitHub).
 - `moment` is used in stats, `luxon` in date pickers, `date-fns` elsewhere —
   keep using whichever the file already imports.

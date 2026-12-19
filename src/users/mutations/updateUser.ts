@@ -8,7 +8,7 @@ export default resolver.pipe(
   resolver.zod(UpdateUser),
   resolver.authorize(),
   async ({ id: _clientSuppliedId, ...data }, ctx: Ctx) => {
-    const { email, username, trackSleepingTime, advancedCharting } = data
+    const { username, trackSleepingTime, advancedCharting } = data
     const userId = ctx.session.userId!
     // "related" symbols are the built-in ones a user keeps switched on; a foreign or missing id
     // is dropped silently, so another user's private symbol can never be related
@@ -25,7 +25,10 @@ export default resolver.pipe(
     const user = await db.user.update({
       where: { id: userId },
       data: {
-        email,
+        // never the email: it was confirmed by mail at signup and is not Settings' to change
+        // (the schema has none, so a request cannot name one)
+        // undefined for every card but Account, like the two switches for every card but their
+        // own: Prisma then leaves the stored value alone
         username,
         trackSleepingTime,
         advancedCharting,

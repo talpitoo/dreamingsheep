@@ -153,9 +153,10 @@ export async function setCheckboxSetting(page: Page, formId: string, desired?: b
 
 /**
  * Flip a Settings checkbox card on the page as it is loaded right now, without navigating first:
- * pencil -> toggle -> Update (the page reloads on success). On its own it is how a tab that was
- * opened a while ago saves a card. `clicks` is how often the box is clicked in between: 1 flips
- * it, 0 presses Update with the box untouched, 2 turns it off and on again.
+ * pencil -> toggle -> Update (saved in place: the card goes back to rest, the page does not
+ * reload). On its own it is how a tab that was opened a while ago saves a card. `clicks` is how
+ * often the box is clicked in between: 1 flips it, 0 presses Update with the box untouched, 2
+ * turns it off and on again.
  */
 export async function toggleCheckboxSetting(page: Page, formId: string, clicks = 1) {
   await page.evaluate((formId) => {
@@ -170,10 +171,32 @@ export async function toggleCheckboxSetting(page: Page, formId: string, clicks =
     await sleep(300)
   }
   await submitForm(page, formId)
-  await page
-    .waitForNavigation({ waitUntil: "networkidle2", timeout: 60_000 })
-    .catch(() => undefined)
-  await sleep(2000)
+  // saved: the card is at rest again (its Update button is gone), and what the page asks the
+  // server anew after a save has been answered
+  await page.waitForFunction(
+    (formId) => !document.querySelector(`button[type="submit"][form="${formId}"]`),
+    { timeout: 60_000 },
+    formId
+  )
+  await page.waitForNetworkIdle({ idleTime: 500, timeout: 30_000 }).catch(() => undefined)
+  await sleep(500)
+}
+
+/**
+ * Go to another page of the app as a click on one of its links does: Next's client-side router,
+ * the same document. What the tab has loaded so far stays loaded, which is the point: a test
+ * that must not hide behind a fresh page load (a Settings save and what follows it).
+ */
+export async function softNavigate(page: Page, url: string) {
+  await page.evaluate(
+    (url) =>
+      (
+        window as unknown as { next: { router: { push: (url: string) => Promise<boolean> } } }
+      ).next.router.push(url),
+    url
+  )
+  await page.waitForNetworkIdle({ idleTime: 500, timeout: 30_000 }).catch(() => undefined)
+  await sleep(1000)
 }
 
 export type RpcError = { name: string; message: string; statusCode: number }

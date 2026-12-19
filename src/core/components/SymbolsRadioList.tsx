@@ -11,7 +11,7 @@ import {
 } from "@mui/material"
 import classnames from "src/utils/classnames"
 import { Symbol } from "db"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo } from "react"
 import { useFormContext } from "react-hook-form"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
 import { getSymbols } from "src/symbols/client"
@@ -46,30 +46,23 @@ export const SymbolsRadioList = (props: SymbolsRadioListProps) => {
     ? errors.relatedSymbols.join(", ")
     : (errors.relatedSymbols?.message as string) || (errors.relatedSymbols as unknown as string)
 
-  const [selectedSymbols, setSelectedSymbols] = useState<Symbol[]>([])
-  const [selectAllChecked, setSelectAllChecked] = useState(false)
-  const symbolsRef = useRef<Symbol[] | null>(null)
-
   const [ToggleButtonGroupRef, { width, height }] = useElementSize()
-
-  symbolsRef.current = watch("relatedSymbols")
 
   useEffect(() => {
     register("relatedSymbols")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    // NOTE: this is ChatGPT's solution for https://gitlab.com/talpitoo/dreamingsheep/-/issues/110
-    if (symbolsRef.current) {
-      const syms = symbols.filter((sym) =>
-        symbolsRef.current?.some((symRef) => sym.id === symRef.id)
-      )
-      setSelectedSymbols(syms)
-      setSelectAllChecked(symbols.length === syms.length)
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }
-  }, [symbols])
+  // The toggles show the form's own value, and nothing else (2026-12-19). They used to be a copy
+  // of it in state of their own, filled once when the built-in symbols arrived (the 2023 fix for
+  // https://gitlab.com/talpitoo/dreamingsheep/-/issues/110): Cancel reset the form and left the
+  // copy as clicked, so a cancelled click still showed, and came back with the next Update.
+  const related: { id: number }[] | undefined = watch("relatedSymbols")
+  const selectedSymbols = useMemo<Symbol[]>(
+    () => symbols.filter((sym) => !!related?.some((one) => one.id === sym.id)),
+    [symbols, related]
+  )
+  const selectAllChecked = symbols.length === selectedSymbols.length
 
   return (
     <Fragment>
@@ -88,16 +81,7 @@ export const SymbolsRadioList = (props: SymbolsRadioListProps) => {
             <Checkbox
               disabled={isDisabled}
               checked={selectAllChecked}
-              onChange={(_, checked) => {
-                setSelectAllChecked(checked)
-                if (checked) {
-                  setSelectedSymbols(symbols)
-                  setValue("relatedSymbols", symbols)
-                } else {
-                  setSelectedSymbols([])
-                  setValue("relatedSymbols", [])
-                }
-              }}
+              onChange={(_, checked) => setValue("relatedSymbols", checked ? symbols : [])}
             />
           }
           label="Select all"
@@ -125,11 +109,7 @@ export const SymbolsRadioList = (props: SymbolsRadioListProps) => {
           value={selectedSymbols}
           exclusive={false}
           color="primary"
-          onChange={(_, value) => {
-            setSelectedSymbols(value)
-            setValue("relatedSymbols", value)
-            setSelectAllChecked(symbols.length === value?.length)
-          }}
+          onChange={(_, value) => setValue("relatedSymbols", value ?? [])}
           disabled={isDisabled}
         >
           {symbols.map((sym) => (

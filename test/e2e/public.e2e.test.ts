@@ -56,7 +56,7 @@ describe("public pages", () => {
     /18 or older[,(: ]+(because )?(its|our|the) AI provider's terms ask for extra safeguards for anyone younger/
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
   // the policy's date moves whenever its text does; the Terms keep theirs
-  const POLICY_UPDATED = "13 December 2026"
+  const POLICY_UPDATED = "19 December 2026"
   const TERMS_UPDATED = "13 December 2026"
 
   it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
@@ -428,8 +428,244 @@ describe("what search engines read", () => {
     const { status, text } = await html("/no-such-page-here")
     expect(status).toBe(404)
     expect(text).toMatch(/<title[^>]*>Page not found \| dreamingsheep<\/title>/)
-    expect(text).toContain(">page not found<")
-    expect(text).not.toContain("page not found | dreamingsheep<")
+    // the number is the page's heading, the words are its card's (2026-12-19: the layout of
+    // every other page, where "404 page not found" used to be one centered line)
+    expect(text).toMatch(/<h1[^>]*>(?:<[^>]*>)*404</)
+    // handwritten, like every other page's title (the words are still there, for a screen
+    // reader and for a picture that does not load)
+    expect(text).toMatch(/<h1[^>]*><img[^>]*alt="404"/)
+    // once, as the card's own title: without the site's name, which is for the tab
+    expect(text.split(">Page not found<")).toHaveLength(2)
+    // nothing a search engine should keep
+    expect(named(text, "robots")).toEqual(["noindex"])
+  })
+})
+
+// The error pages have the layout of every other page (maintainer, 2026-12-19): the sheep and
+// the site's name, the number as the page's title, a card, and a sheep under it that shows the
+// way back. It is the one hardcoded sheep that has links for a visitor who is not logged in: a
+// lost visitor has nowhere else to go (the top bar is for logged-in users).
+describe("the page that is not there", () => {
+  let browser: Browser
+  let page: Page
+  const lost = async (width = 1280, height = 900) => {
+    await page.setViewport({ width, height })
+    await page.goto(`${BASE}/no-such-page-here`, { waitUntil: "networkidle2" })
+    await page.waitForSelector("[data-sheep-bubble]", { timeout: 30_000 })
+    await sleep(500)
+    return page.evaluate(() => {
+      const top = (selector: string) =>
+        Math.round(document.querySelector(selector)!.getBoundingClientRect().top)
+      const bubble = document.querySelector("[data-sheep-bubble]")!
+      const header = document.querySelector("header")
+      return {
+        heading: document.querySelector("h1")?.textContent,
+        card: document.querySelector(".MuiCardHeader-title")?.textContent,
+        says: bubble.textContent ?? "",
+        links: [...bubble.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+        // the room above the first thing on the page, under the top bar where there is one
+        above:
+          top('img[alt="error sheep"]') -
+          (header ? Math.round(header.getBoundingClientRect().bottom) : 0),
+        // and the room between the last thing and the footer's line
+        below: Math.round(
+          document.querySelector(".footer-stripe")!.getBoundingClientRect().top -
+            bubble.getBoundingClientRect().bottom
+        ),
+        order: [
+          top('img[alt="error sheep"]'),
+          top("h1"),
+          top(".MuiCard-root"),
+          top("[data-sheep-bubble]"),
+        ],
+      }
+    })
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+  })
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  it("logged out: 404, the card, and a sheep that links home, to the FAQ and to the blog", async () => {
+    const shown = await lost()
+    expect(shown.heading).toBe("404")
+    expect(shown.card).toBe("Page not found")
+    expect(shown.links).toEqual(["/", "/faq", "/blog"])
+    // ordinary English, like every line of the sheep, and no word of AI on a public page
+    expect(shown.says).toMatch(/^[A-Z].*\.$/)
+    expect(shown.says).not.toMatch(/\bAI\b/)
+    // top to bottom: sheep, number, card, the sheep's line
+    expect(shown.order).toEqual([...shown.order].sort((a, b) => a - b))
+    // there is no top bar for a visitor: the page brings its own room at the top
+    expect(shown.above).toBeGreaterThanOrEqual(40)
+    // and one of the links leads where it says, in the same tab
+    await page.evaluate(() =>
+      (document.querySelector('[data-sheep-bubble] a[href="/faq"]') as HTMLElement).click()
+    )
+    await page.waitForFunction(() => window.location.pathname === "/faq", { timeout: 15_000 })
+  })
+
+  it("is centered between the top and the footer when the window has room to spare", async () => {
+    const tall = await lost(1280, 1500)
+    expect(tall.above).toBeGreaterThan(150)
+    // the quote above the footer's line takes its share below: the two are of one order
+    expect(Math.abs(tall.above - tall.below)).toBeLessThan(160)
+    // and on a short window nothing is pushed off the top
+    const short = await lost(1280, 600)
+    expect(short.above).toBeGreaterThanOrEqual(40)
+  })
+
+  it("on a phone the card and the sheep's bubble stay inside the window", async () => {
+    await lost(320, 700)
+    const overflow = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      window: window.innerWidth,
+      bubbleRight: Math.round(
+        document.querySelector("[data-sheep-bubble]")!.getBoundingClientRect().right
+      ),
+    }))
+    expect(overflow.page).toBeLessThanOrEqual(overflow.window)
+    expect(overflow.bubbleRight).toBeLessThanOrEqual(overflow.window)
+  })
+
+  it("logged in: the same page under the top bar, and the way back is the journal or Search", async () => {
+    await page.setViewport({ width: 1280, height: 900 })
+    await login(page)
+    const shown = await lost()
+    expect(shown.heading).toBe("404")
+    expect(shown.card).toBe("Page not found")
+    expect(shown.links).toEqual(["/dreams", "/search"])
+    expect(shown.says).toMatch(/^[A-Z].*\.$/)
+    expect(shown.above).toBeGreaterThanOrEqual(40)
+    const tall = await lost(1280, 1500)
+    expect(tall.above).toBeGreaterThan(150)
+  })
+})
+
+// A page that crashed is shown by the app's error boundary, in the layout of the page that is
+// not there and with the same sheep. The boundary keeps what it caught until it is told to let
+// go, and a link is not a reload: until the review of 2026-12-19 a click on the sheep's way back
+// (or on the top bar, or the footer) changed the address and left the error page where it was.
+describe("a page that could not be shown", () => {
+  let browser: Browser
+  let page: Page
+  // while this is on, the journal cannot be asked for its dreams: the server "fails"
+  let failing = false
+  const shown = () =>
+    page.evaluate(() => ({
+      path: window.location.pathname,
+      heading: document.querySelector("h1")?.textContent ?? null,
+      card: document.querySelector(".MuiCardHeader-title")?.textContent ?? null,
+      errorSheep: !!document.querySelector('img[alt="error sheep"]'),
+      // the boundary's own login says so above its form (a public page has a login box too)
+      expired: document.body.innerText.includes("Your session expired"),
+      cards: document.querySelectorAll("[data-card-id]").length,
+      rangeButtons: !!document.querySelector("[data-range-toggle]"),
+      sheepLinks: [...document.querySelectorAll("[data-sheep-bubble] a")].map((link) =>
+        link.getAttribute("href")
+      ),
+      sameDocument: (window as unknown as { sameDocument?: boolean }).sameDocument === true,
+    }))
+  const click = (selector: string) =>
+    page.evaluate((selector) => {
+      const link = document.querySelector(selector) as HTMLElement | null
+      if (!link) throw new Error(`nothing to click at ${selector}`)
+      link.click()
+    }, selector)
+  // whatever replaces this document takes the mark with it
+  const mark = () =>
+    page.evaluate(() => {
+      ;(window as unknown as { sameDocument?: boolean }).sameDocument = true
+    })
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await page.setViewport({ width: 1280, height: 900 })
+    await page.setRequestInterception(true)
+    page.on("request", (request: HTTPRequest) => {
+      if (failing && request.url().endsWith("/api/rpc/getDreams")) {
+        void request.respond({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({
+            json: { error: { name: "Error", message: "staged by the test", statusCode: 500 } },
+          }),
+        })
+      } else void request.continue()
+    })
+  })
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  it("the login a private page shows a visitor lets go when a link is followed", async () => {
+    await page.goto(`${BASE}/dreams`, { waitUntil: "networkidle2" })
+    await page.waitForFunction(() => document.body.innerText.includes("Your session expired"), {
+      timeout: 30_000,
+    })
+    await mark()
+    await click('.footer-stripe a[href="/faq"]')
+    await page.waitForFunction(() => window.location.pathname === "/faq", { timeout: 15_000 })
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 15_000 }).catch(() => undefined)
+    await sleep(1000)
+    // the FAQ itself, not the "log in" of the page left behind under the FAQ's address
+    const faq = await shown()
+    expect(faq.expired).toBe(false)
+    expect(faq.heading).toBe("FAQ")
+    expect(faq.cards).toBeGreaterThan(5)
+    expect(faq.sameDocument).toBe(true)
+  })
+
+  it("the way back out of a crashed page leads somewhere, and the page can be tried again", async () => {
+    await login(page)
+    failing = true
+    await page.goto(`${BASE}/stats`, { waitUntil: "networkidle2" })
+    // the request is tried a few times before the page gives up
+    await page.waitForFunction(
+      () => document.querySelector(".MuiCardHeader-title")?.textContent === "Something went wrong",
+      { timeout: 60_000 }
+    )
+    await page.waitForSelector("[data-sheep-bubble] a", { timeout: 15_000 })
+    const crashed = await shown()
+    expect(crashed.heading).toBe("500")
+    expect(crashed.errorSheep).toBe(true)
+    expect(crashed.sheepLinks).toEqual(["/dreams", "/search"])
+    await mark()
+
+    // the server is well again; the sheep's link to the journal shows the journal
+    failing = false
+    await click('[data-sheep-bubble] a[href="/dreams"]')
+    await page.waitForFunction(() => window.location.pathname === "/dreams", { timeout: 15_000 })
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('img[alt="error sheep"]') &&
+        [...document.querySelectorAll("button")].some((button) =>
+          button.textContent?.includes("New dream")
+        ),
+      { timeout: 30_000 }
+    )
+
+    // and the top bar leads back to the page that crashed: asked again, it shows its charts,
+    // not the error it remembers
+    await click('header a[href="/stats"]')
+    await page.waitForFunction(() => window.location.pathname === "/stats", { timeout: 15_000 })
+    await page.waitForFunction(() => !!document.querySelector("[data-range-toggle]"), {
+      timeout: 30_000,
+    })
+    // the charts had their say by now: an error remembered from before would be back on the page
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 30_000 }).catch(() => undefined)
+    await sleep(1500)
+    const back = await shown()
+    expect(back.errorSheep).toBe(false)
+    expect(back.card).not.toBe("Something went wrong")
+    expect(back.rangeButtons).toBe(true)
+    // all of it without a reload
+    expect(back.sameDocument).toBe(true)
   })
 })
 

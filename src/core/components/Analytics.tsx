@@ -5,7 +5,6 @@ import {
   GA_MEASUREMENT_ID,
   internalMark,
   markInternal,
-  sendPending,
   track,
 } from "src/core/analytics"
 import { useQuery } from "src/core/rpc-client"
@@ -47,12 +46,9 @@ export default function Analytics() {
   if (!allowed || !answered) return null
   return (
     <>
-      {/* loaded after the inline script below has defined gtag: the steps the page before left
-          for this one go out now (trackOnNextPage) */}
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
         strategy="afterInteractive"
-        onLoad={sendPending}
       />
       <Script
         id="google-analytics"

@@ -122,6 +122,12 @@ const ArticlePageUseCaseThreeOffTheCharts: BlitzPage<{
                   simply stay blank; the sheep doesn&apos;t judge².
                 </Typography>
                 <Typography variant="body1" className="mb-4">
+                  One more for the pattern hunters: the dreams, mood and recall charts each carry a
+                  little <em>calendar</em> checkbox. Tick it and the chart turns into a calendar of
+                  small squares, one per day: the more dreams, the better the mood or the clearer
+                  the recall, the deeper the color.
+                </Typography>
+                <Typography variant="body1" className="mb-4">
                   And in case you are wondering: no, we still won&apos;t tell you what any of it{" "}
                   <em>means</em>. As promised in{" "}
                   <Link href={Routes.ArticlePageBackstoryTheBeginnings()}>

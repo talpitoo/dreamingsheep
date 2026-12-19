@@ -29,7 +29,6 @@ import { UseFormProps } from "react-hook-form"
 import DeletionConfirmationDialog from "src/core/components/DeletionConfirmationDIalog"
 import { deleteFolder } from "src/core/components/FileUpload/hooks"
 import {
-  CONSENT_VERSION,
   SETTINGS_HELP,
   SETTINGS_LABEL,
   SETTINGS_SHEEP,
@@ -41,7 +40,8 @@ import { usePageView } from "src/electricSheep/pageView"
 import { findCard } from "src/core/cards"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import HourglassTopIcon from "@mui/icons-material/HourglassTop"
-import { featuresSwitchedOn, trackOnNextPage } from "src/core/analytics"
+import { featuresSwitchedOn, track } from "src/core/analytics"
+import { settingsPayload, type SettingsForm } from "src/users/settingsPayload"
 
 const FORM_TYPES = [
   "user",
@@ -54,19 +54,34 @@ const FORM_TYPES = [
 type FormType = typeof FORM_TYPES[number]
 
 export interface UpdateUserFormProps<S extends z.ZodType<any, any>> extends Partial<FormProps<S>> {
+  // the user's row as the server has it now: the page hands over every new answer
   initialValues: UseFormProps<z.infer<S>>["defaultValues"]
-  onSuccess?: () => void
+  // after a save went through: the page asks the server again for what the save changed, and
+  // the card closes once that is in
+  onSuccess?: () => void | Promise<void>
+  // how many saves the page has seen. A form reads its values once, when it mounts, so after a
+  // save every card's form is made anew from the row as the server now has it: what a full
+  // reload did until 2026-12-19 (a tick the server did not take shows unticked again, and a
+  // card changed in another tab shows what is stored)
+  saves?: number
 }
 
 export function UpdateUserForm<S extends z.ZodType<any, any>>({
   onSuccess,
+  saves = 0,
   ...props
 }: UpdateUserFormProps<S>) {
   const router = useRouter()
   const session = useSession()
-  const [updateUserMutation, { isLoading: isUpdateUserLoading }] = useMutation(updateUser)
-  const [changePasswordMutation, { isLoading: isChangePasswordLoading }] =
+  const [updateUserMutation, { isLoading: isUpdateUserSending }] = useMutation(updateUser)
+  // a save is the request and the page's refresh after it: the buttons wait for both
+  const [settling, setSettling] = useState(false)
+  const isUpdateUserLoading = isUpdateUserSending || settling
+  const [changePasswordMutation, { isLoading: isChangePasswordSending }] =
     useMutation(changePassword)
+  // the password card waits for the same two: once the change is answered its fields still hold
+  // the old current password, and a second Update would be refused as a wrong one
+  const isChangePasswordLoading = isChangePasswordSending || settling
   const [deleteUserMutation] = useMutation(deleteUser)
   const [deleteDialogVisibility, setDeleteDialogVisibility] = useState(false)
   const [editForm, setEditForm] = useState<FormType | null>(null)
@@ -74,28 +89,27 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
   // whether the electric sheep card's box was clicked since its pencil was (see onSubmit)
   const consentClicked = useRef(false)
 
-  // Every card submits the whole user row as this tab loaded it. The electric sheep opt-in is
-  // consent, so only its own card sends it, and only after a click on its box in that edit
-  // (`withConsent`): a tab opened before the box was unticked elsewhere still shows it ticked, and
-  // must not tick it again by saving another card or that card untouched (unticking and ticking it
-  // again is a click: that counts). updateUser keeps the stored value when the field is missing.
-  async function onSubmit(values: z.TypeOf<S>, closeForm: () => void, withConsent = false) {
-    const { electricSheep, ...rest } = values
+  // A card sends its own fields and nothing of another card's (`settingsPayload`): its form holds
+  // the whole row as it was when the form was made, and a card that sent all of that would put
+  // the other cards' fields back to what they were then. updateUser keeps what is stored for
+  // whatever is left out. The electric sheep opt-in is consent, so even its own card sends it
+  // only after a click on its box in that edit (`withConsent`): a tab opened before the box was
+  // unticked elsewhere still shows it ticked, and must not tick it again by an untouched Update
+  // (unticking and ticking it again is a click: that counts), and it goes with the wording the
+  // box was clicked under, the label this tab shows.
+  async function onSubmit(
+    form: SettingsForm,
+    values: z.TypeOf<S>,
+    closeForm: () => void,
+    withConsent = false
+  ) {
+    const stored = props.initialValues as { id: number }
+    const payload = settingsPayload(form, stored, values, withConsent)
+    setSettling(true)
     try {
-      await updateUserMutation(
-        // with the wording the box was clicked under: the label this tab shows
-        withConsent ? { ...rest, electricSheep, electricSheepConsent: CONSENT_VERSION } : rest
-      )
-      // a switch counts once it is saved on: the opt-in only with a click on its box. Counted by
-      // the next page: onSuccess reloads this one (trackOnNextPage)
-      for (const feature of featuresSwitchedOn(
-        user,
-        withConsent ? { ...rest, electricSheep } : rest
-      ))
-        trackOnNextPage({ name: "feature_on", feature })
-      onSuccess?.()
-      closeForm()
+      await updateUserMutation(payload)
     } catch (error: any) {
+      setSettling(false)
       if (error.code === "P2002" && error.meta?.target?.includes("username")) {
         // This error comes from Prisma
         return { username: "This username is already being used" }
@@ -103,6 +117,16 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         return { [FORM_ERROR]: error.toString() }
       }
     }
+    // a switch counts once it is saved on: the opt-in only with a click on its box
+    for (const feature of featuresSwitchedOn(user, payload)) track({ name: "feature_on", feature })
+    try {
+      // saved. The page takes it from here (the rest of the app learns of the change, and the
+      // cards are made anew from the stored row); the card closes on what the server has
+      await onSuccess?.()
+    } finally {
+      setSettling(false)
+    }
+    closeForm()
   }
 
   async function onDelete() {
@@ -186,8 +210,9 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
     <Fragment>
       <Form<S>
         id="user"
+        key={`user-${saves}`}
         {...props}
-        onSubmit={(values) => onSubmit(values, () => setEditForm(null))}
+        onSubmit={(values) => onSubmit("user", values, () => setEditForm(null))}
         onAfterReset={() => setEditForm(null)}
       >
         <Card
@@ -272,9 +297,10 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
         schema={ChangePassword}
         initialValues={{ currentPassword: "", password: "", passwordConfirmation: "" }}
         onSubmit={async (values) => {
+          setSettling(true)
           try {
             await changePasswordMutation(values)
-            onSuccess?.()
+            await onSuccess?.()
             setEditForm(null)
             return { [FORM_RESET]: true }
           } catch (error: any) {
@@ -282,6 +308,8 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
               return { currentPassword: "Wrong password" }
             }
             return { [FORM_ERROR]: error.toString() }
+          } finally {
+            setSettling(false)
           }
         }}
         onAfterReset={() => setEditForm(null)}
@@ -380,8 +408,9 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
 
       <Form<S>
         id="symbols"
+        key={`symbols-${saves}`}
         {...props}
-        onSubmit={(values) => onSubmit(values, () => setEditForm(null))}
+        onSubmit={(values) => onSubmit("symbols", values, () => setEditForm(null))}
         onAfterReset={() => setEditForm(null)}
       >
         <Card
@@ -480,8 +509,9 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
 
       <Form<S>
         id="bedtime"
+        key={`bedtime-${saves}`}
         {...props}
-        onSubmit={(values) => onSubmit(values, () => setEditForm(null))}
+        onSubmit={(values) => onSubmit("bedtime", values, () => setEditForm(null))}
         onAfterReset={() => setEditForm(null)}
       >
         <Card
@@ -541,8 +571,9 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
 
       <Form<S>
         id="advanced-charting"
+        key={`advanced-charting-${saves}`}
         {...props}
-        onSubmit={(values) => onSubmit(values, () => setEditForm(null))}
+        onSubmit={(values) => onSubmit("advanced-charting", values, () => setEditForm(null))}
         onAfterReset={() => setEditForm(null)}
       >
         <Card
@@ -602,12 +633,15 @@ export function UpdateUserForm<S extends z.ZodType<any, any>>({
 
       <Form<S>
         id="electric-sheep"
+        key={`electric-sheep-${saves}`}
         {...props}
         // a change bubbling up from the box, this card's only field (a reset fires none)
         onChange={() => {
           consentClicked.current = true
         }}
-        onSubmit={(values) => onSubmit(values, () => setEditForm(null), consentClicked.current)}
+        onSubmit={(values) =>
+          onSubmit("electric-sheep", values, () => setEditForm(null), consentClicked.current)
+        }
         onAfterReset={() => setEditForm(null)}
       >
         <Card

@@ -78,7 +78,7 @@ export function forgetOtherUsersSnapshots(
 // getDreams is also the stats and search query: without `take` it is a range of the whole
 // journal, never shown offline (both pages render a notice) — keeping it would only crowd out
 // cached days and cost a serialisation on every write. The paginated day lists are what is kept.
-function isAllowlisted(queryKey: readonly unknown[]): boolean {
+export function isAllowlisted(queryKey: readonly unknown[]): boolean {
   const [key, params] = queryKey
   if (typeof key !== "string" || !ALLOWLIST.includes(key)) return false
   if (key !== "getDreams") return true

@@ -5,10 +5,7 @@ import {
   GA_MEASUREMENT_ID,
   internalMark,
   markInternal,
-  PENDING_KEY,
-  sendPending,
   track,
-  trackOnNextPage,
 } from "./analytics"
 
 describe("Google Analytics runs on the live site only", () => {
@@ -76,96 +73,6 @@ describe("the steps counted in Google Analytics", () => {
     track({ name: "dream_add", title: "the flood" })
     // @ts-expect-error only the features Settings has
     track({ name: "feature_on", feature: "anything" })
-  })
-})
-
-// Settings reloads the page right after a save, and gtag holds a step about five seconds before
-// sending it: sent there, the step leaves while the page unloads, which Chrome lets through and
-// Firefox did not (2026-12-13, feature_on). So the next page counts it.
-describe("a step counted by the next page", () => {
-  const original = globalThis.window
-  const gtag = vi.fn()
-  let stored: Record<string, string>
-  const sessionStorage = {
-    getItem: (key: string) => stored[key] ?? null,
-    setItem: (key: string, value: string) => void (stored[key] = value),
-    removeItem: (key: string) => void delete stored[key],
-  }
-  const at = (hostname: string, withGtag = true) => {
-    // @ts-expect-error a stand-in for the browser's window
-    globalThis.window = { location: { hostname }, sessionStorage, ...(withGtag ? { gtag } : {}) }
-  }
-  beforeEach(() => {
-    gtag.mockClear()
-    stored = {}
-  })
-  afterEach(() => {
-    globalThis.window = original
-  })
-
-  it("is kept in the tab, not sent, on the page that goes away", () => {
-    at("dreamingsheep.net")
-    trackOnNextPage({ name: "feature_on", feature: "bedtimes" })
-    trackOnNextPage({ name: "feature_on", feature: "electric_sheep" })
-    expect(gtag).not.toHaveBeenCalled()
-    expect(JSON.parse(stored[PENDING_KEY]!)).toEqual([
-      { name: "feature_on", feature: "bedtimes" },
-      { name: "feature_on", feature: "electric_sheep" },
-    ])
-  })
-
-  it("is sent by the next page once Google Analytics is there, and only once", () => {
-    at("dreamingsheep.net")
-    trackOnNextPage({ name: "feature_on", feature: "advanced_charting" })
-    sendPending()
-    sendPending()
-    expect(gtag.mock.calls).toEqual([["event", "feature_on", { feature: "advanced_charting" }]])
-    expect(stored[PENDING_KEY]).toBeUndefined()
-  })
-
-  it("is not kept anywhere but the live site", () => {
-    at("localhost")
-    trackOnNextPage({ name: "feature_on", feature: "bedtimes" })
-    expect(stored).toEqual({})
-  })
-
-  it("waits for a page where Google Analytics is there (a blocker stops it on this one)", () => {
-    at("dreamingsheep.net", false)
-    trackOnNextPage({ name: "feature_on", feature: "bedtimes" })
-    sendPending()
-    expect(stored[PENDING_KEY]).toBeDefined()
-    at("dreamingsheep.net")
-    sendPending()
-    expect(gtag).toHaveBeenCalledTimes(1)
-  })
-
-  it("sends only well-formed steps of the list, and drops the rest", () => {
-    at("dreamingsheep.net")
-    stored[PENDING_KEY] = JSON.stringify([
-      { name: "feature_on", feature: "bedtimes" },
-      { name: "feature_on", feature: "anything" },
-      { name: "dream_add", title: "the flood" },
-      { name: "made_up" },
-      "feature_on",
-    ])
-    sendPending()
-    expect(gtag.mock.calls).toEqual([["event", "feature_on", { feature: "bedtimes" }]])
-    stored[PENDING_KEY] = "{not json"
-    expect(() => sendPending()).not.toThrow()
-    expect(stored[PENDING_KEY]).toBeUndefined()
-  })
-
-  it("never throws when the tab's storage does (a blocked storage throws on access)", () => {
-    // a stand-in for the browser's window
-    globalThis.window = {
-      location: { hostname: "dreamingsheep.net" },
-      gtag,
-      get sessionStorage(): never {
-        throw new Error("SecurityError")
-      },
-    } as unknown as Window & typeof globalThis
-    expect(() => trackOnNextPage({ name: "feature_on", feature: "bedtimes" })).not.toThrow()
-    expect(() => sendPending()).not.toThrow()
   })
 })
 

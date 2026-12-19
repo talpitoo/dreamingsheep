@@ -1,10 +1,12 @@
 import Link from "next/link"
-import { Routes } from "src/routes"
+import { useRouter } from "next/router"
+import { Routes, type RouteUrlObject } from "src/routes"
 import React, { Fragment, Suspense, useEffect, useState } from "react"
 import { Typography, Container, Box } from "@mui/material"
 import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { sheepQuotes } from "src/core/constants/quotes"
 import { copyrightLine, useCopyrightYear } from "src/core/copyright"
+import { activeFooterLink, type FooterLink } from "src/core/layouts/footerNav"
 
 // const Box = styled("footer")`
 //   box-decoration-break: clone;
@@ -56,8 +58,54 @@ const FooterTag = () => {
   )
 }
 
-export function Footer() {
+// the pages the stripe links to, in its order ("Contact" is a mail address, not a page)
+const LINKS: { link: FooterLink; href: RouteUrlObject; label: string }[] = [
+  { link: "home", href: Routes.Home(), label: "Home" },
+  { link: "blog", href: Routes.BlogPage(), label: "Blog" },
+  { link: "faq", href: Routes.FaqPage(), label: "FAQ" },
+  { link: "privacy", href: Routes.PrivacyPolicyPage(), label: "Privacy policy" },
+  { link: "terms", href: Routes.TermsOfServicePage(), label: "Terms of service" },
+]
+
+// The stripe: the site's pages with a slash between them, and the copyright line. The link of
+// the page being shown has the colour of the stripe's own words instead of a link's red
+// (maintainer, 2026-12-19: logged out, this stripe is all the navigation there is), and that is
+// all that marks it; `data-here` names it. Each link is one unbreakable piece, so a line wraps
+// between links.
+//
+// A component of its own on purpose: it reads the router and the year, and `Footer` must not
+// render again for either. The quote's Suspense boundary is Footer's child and is still waiting
+// for who is logged in while the page hydrates: when its parent renders again meanwhile, React
+// throws the boundary's server-rendered markup away and reports it ("This Suspense boundary
+// received an update before it finished hydrating").
+function FooterStripe() {
   const year = useCopyrightYear()
+  const router = useRouter()
+  const here = activeFooterLink(router.pathname)
+  return (
+    <Box className="footer-stripe">
+      {LINKS.map(({ link, href, label }) => (
+        <Fragment key={link}>
+          <span className="whitespace-nowrap">
+            <Link
+              href={href}
+              className={here === link ? "text-inherit" : undefined}
+              data-here={here === link ? "" : undefined}
+              aria-current={router.pathname === href.pathname ? "page" : undefined}
+            >
+              {label}
+            </Link>
+          </span>
+          {" / "}
+        </Fragment>
+      ))}
+      <Link href="mailto:meh@dreamingsheep.net">Contact</Link>{" "}
+      <span className="whitespace-nowrap">{copyrightLine(year)}</span>
+    </Box>
+  )
+}
+
+export function Footer() {
   return (
     <Container className="text-center relative">
       {/* <Box sx={{ position: "absolute", width: "5rem", margin: "1rem" }}>
@@ -79,30 +127,7 @@ export function Footer() {
         <FooterTag />
       </Suspense>
 
-      <Box className="footer-stripe">
-        <Link href="/">Home</Link> |{" "}
-        <Link href={Routes.BlogPage()} passHref={true}>
-          Blog
-        </Link>{" "}
-        |{" "}
-        <Link href={Routes.FaqPage()} passHref={true}>
-          FAQ
-        </Link>{" "}
-        |{" "}
-        <span className="whitespace-nowrap">
-          <Link href={Routes.PrivacyPolicyPage()} passHref={true}>
-            Privacy policy
-          </Link>
-        </span>{" "}
-        |{" "}
-        <span className="whitespace-nowrap">
-          <Link href={Routes.TermsOfServicePage()} passHref={true}>
-            Terms of service
-          </Link>
-        </span>{" "}
-        | <Link href="mailto:meh@dreamingsheep.net">Contact</Link>{" "}
-        <span className="whitespace-nowrap">{copyrightLine(year)}</span>
-      </Box>
+      <FooterStripe />
     </Container>
   )
 }

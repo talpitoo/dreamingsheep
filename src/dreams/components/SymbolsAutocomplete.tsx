@@ -79,9 +79,14 @@ export const SymbolsAutocomplete = ({ allowCreate = false }: { allowCreate?: boo
             // props carries MUI's own className for the option, so spread it FIRST and merge —
             // otherwise the spread silently overwrites ours (sx survived here only because props
             // has no sx to clobber it with)
+            // The key is the symbol's id, after the spread: MUI's own key is the option's label,
+            // and names are not unique (a built-in symbol and one of the user's own can share
+            // one). With both switched on, two options had one key and the list showed them
+            // several times over (2026-12-19).
             <Box
               component="li"
               {...props}
+              key={option.id ?? `add ${option.inputValue}`}
               className={classnames("[&>span]:mr-4 [&>span]:shrink-0", props.className)}
             >
               {option.icon ? (
