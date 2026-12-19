@@ -1,7 +1,10 @@
-import { Card, CardContent, Typography } from "@mui/material"
+import { Box, Card, CardContent, Checkbox, FormControlLabel, Typography } from "@mui/material"
 import React, { useEffect, useState } from "react"
 import { Chart, GoogleChartWrapperChartType } from "react-google-charts"
 import { useWindowSize } from "usehooks-ts"
+import { StatCalendar } from "src/stats/components/StatCalendar"
+import { CalendarDay, isCalendarType } from "src/stats/helpers/calendar"
+import { statCalendarStorageKey } from "src/stats/helpers/range"
 
 export type StatType = "dream" | "mood" | "time" | "type" | "recall"
 
@@ -85,15 +88,35 @@ export interface StatGoogleChartProps {
   type: StatType
   data: any[][]
   isPdf?: boolean
+  // The chart's days once more (`setChartsData`'s `calendar`). With them the dreams, mood and
+  // recall cards get a "calendar" checkbox, which shows the same days as a calendar of squares
+  // (`StatCalendar`) instead of the chart. Passed by the advanced view only: the static grid and
+  // the PDF have no checkbox
+  calendar?: CalendarDay[]
 }
 
-export function StatGoogleChart({ type, data, isPdf = false }: StatGoogleChartProps) {
+export function StatGoogleChart({ type, data, isPdf = false, calendar }: StatGoogleChartProps) {
   const [key, setkey] = useState(0)
   const size = useWindowSize()
+  const [asCalendar, setAsCalendar] = useState(false)
+  const calendarType = !isPdf && calendar && isCalendarType(type) ? type : null
 
   useEffect(() => {
     setkey(size.width)
   }, [size.width])
+
+  // restore the last checkbox state within this browser session (the symbols chart's pattern);
+  // each of the three charts has its own
+  useEffect(() => {
+    if (!calendarType) return
+    setAsCalendar(window.sessionStorage.getItem(statCalendarStorageKey(calendarType)) === "true")
+  }, [calendarType])
+
+  function changeAsCalendar(checked: boolean) {
+    if (!calendarType) return
+    setAsCalendar(checked)
+    window.sessionStorage.setItem(statCalendarStorageKey(calendarType), String(checked))
+  }
 
   if (isPdf) {
     return (
@@ -107,13 +130,35 @@ export function StatGoogleChart({ type, data, isPdf = false }: StatGoogleChartPr
   return (
     <Card className="bg-white translate-x-0 translate-y-0 transform-gpu">
       <CardContent>
-        <Typography variant="subtitle1">{type}</Typography>
-        <Chart
-          key={key}
-          chartType={chartType[type] as GoogleChartWrapperChartType}
-          data={data}
-          options={options[type]}
-        />
+        {calendarType ? (
+          <Box className="flex justify-between items-center">
+            <Typography variant="subtitle1">{type}</Typography>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={asCalendar}
+                  onChange={(_, checked) => changeAsCalendar(checked)}
+                  // three boxes on the page say "calendar": each says whose it is
+                  inputProps={{ "aria-label": `${type} chart as a calendar` }}
+                />
+              }
+              label={<Typography variant="body2">calendar</Typography>}
+            />
+          </Box>
+        ) : (
+          <Typography variant="subtitle1">{type}</Typography>
+        )}
+        {calendarType && calendar && asCalendar ? (
+          <StatCalendar type={calendarType} days={calendar} />
+        ) : (
+          <Chart
+            key={key}
+            chartType={chartType[type] as GoogleChartWrapperChartType}
+            data={data}
+            options={options[type]}
+          />
+        )}
       </CardContent>
     </Card>
   )

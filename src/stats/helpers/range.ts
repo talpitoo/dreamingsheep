@@ -16,6 +16,9 @@ export const ADVANCED_STATS_FILTERS_STORAGE_KEY = "dreamingsheep.stats.advancedF
 export const ADVANCED_STATS_PANEL_STORAGE_KEY = "dreamingsheep.stats.advancedPanel"
 export const SLEEP_CHART_STYLE_STORAGE_KEY = "dreamingsheep.stats.sleepChartStyle"
 export const SYMBOL_CHART_CUSTOM_ONLY_STORAGE_KEY = "dreamingsheep.stats.symbolChartCustomOnly"
+// the "calendar" checkbox of the dreams, mood and recall charts, each remembered on its own
+export const statCalendarStorageKey = (chart: "dream" | "mood" | "recall") =>
+  `dreamingsheep.stats.calendar.${chart}`
 
 export const DEFAULT_RANGE: Range = "month"
 

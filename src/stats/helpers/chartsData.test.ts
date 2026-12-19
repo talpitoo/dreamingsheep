@@ -48,6 +48,58 @@ describe("setChartsData", () => {
     expect(charts.recall.slice(1).find(([label]) => label === dayLabel)![1]).toBe(0) // (-1+1)/2
   })
 
+  it("calendar: every day of the range once, in order, with its count and its averages", () => {
+    const charts = setChartsData("week", [
+      dream(1, { mood: 1, recall: RecallTime.BLURRY }),
+      dream(1, { mood: 4, recall: RecallTime.CLEAR }),
+      dream(0, { mood: 5, recall: RecallTime.CLEAR }),
+    ])
+    // the same days the dreams chart draws (while no dream is dated outside the range)
+    expect(charts.calendar).toHaveLength(charts.dream.length - 1)
+    expect(charts.calendar.map(({ date }) => date)).toEqual([
+      "2026-06-26",
+      "2026-06-27",
+      "2026-06-28",
+      "2026-06-29",
+      "2026-06-30",
+      "2026-07-01",
+      "2026-07-02",
+    ])
+    expect(charts.calendar.slice(-2)).toEqual([
+      { date: "2026-07-01", count: 2, mood: 2.5, recall: 0 },
+      { date: "2026-07-02", count: 1, mood: 5, recall: 1 },
+    ])
+    // a day without a dream has no mood and no recall: the line charts fill it with the middle
+    // value, the calendar leaves its square empty
+    expect(charts.calendar[0]).toEqual({ date: "2026-06-26", count: 0, mood: null, recall: null })
+  })
+
+  it("calendar: a dream dated after the range is on it, and no day in between is missing", () => {
+    // the charts draw such a dream as one more point after today; a calendar has a square for
+    // every day up to it, or its weekdays would not line up
+    const { calendar } = setChartsData("week", [dream(0), dream(-3, { mood: 4 })])
+    expect(calendar.map(({ date }) => date).slice(-4)).toEqual([
+      "2026-07-02",
+      "2026-07-03",
+      "2026-07-04",
+      "2026-07-05",
+    ])
+    expect(calendar).toHaveLength(10)
+    expect(calendar.slice(-3)).toEqual([
+      { date: "2026-07-03", count: 0, mood: null, recall: null },
+      { date: "2026-07-04", count: 0, mood: null, recall: null },
+      { date: "2026-07-05", count: 1, mood: 4, recall: 0 },
+    ])
+  })
+
+  it("calendar: no dreams, a week of empty days", () => {
+    const { calendar } = setChartsData("week", [])
+    expect(calendar).toHaveLength(7)
+    expect(
+      calendar.every(({ count, mood, recall }) => !count && mood === null && recall === null)
+    ).toBe(true)
+  })
+
   it("counts every time and type bucket, including untouched enum values", () => {
     const charts = setChartsData("week", [
       dream(0, { time: DreamTime.MORNING, type: DreamType.LUCID }),

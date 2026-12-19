@@ -1,6 +1,7 @@
 import moment from "moment"
 import { Dream, DreamTime, DreamType, Symbol } from "db"
 import { CustomRange, Range, resolveChartWindow } from "src/stats/helpers/range"
+import type { CalendarDay } from "src/stats/helpers/calendar"
 
 // Aggregates a dreams array into the data shapes the stat charts consume.
 // Used by the static Stats grid, the advanced (filtered) facet charts and the PDF export.
@@ -121,7 +122,32 @@ export function setChartsData(
   averageMood.sort((a, b) => moment(a[0]).valueOf() - moment(b[0]).valueOf())
   averageRecall.sort((a, b) => moment(a[0]).valueOf() - moment(b[0]).valueOf())
 
+  // the same days once more, for the calendar view of the dreams, mood and recall charts: a day
+  // without a dream has no mood and no recall there (an empty square), not the middle value.
+  // Every day from the first to the last, also between the range's end and a dream dated after
+  // it (the charts draw such a dream as one more point; a calendar with a day missing would
+  // have its weekdays out of line)
+  const calendar: CalendarDay[] = []
+  const counted = Object.keys(dreamCount).sort()
+  if (counted.length > 0) {
+    const day = moment(counted[0])
+    const last = moment(counted[counted.length - 1])
+    while (day <= last) {
+      const key = day.format("YYYY-MM-DD")
+      calendar.push({
+        date: key,
+        count: dreamCount[key] ?? 0,
+        mood: dailyMood[key] ? dailyMood[key].totalMood / dailyMood[key].dreamCount : null,
+        recall: dailyRecall[key]
+          ? dailyRecall[key].totalRecall / dailyRecall[key].dreamCount
+          : null,
+      })
+      day.add(1, "days")
+    }
+  }
+
   return {
+    calendar,
     dream: [
       ["date", "count"],
       ...Object.keys(dreamCount).map((key) => [moment(key).format("LL"), dreamCount[key]]),
