@@ -87,7 +87,13 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   it, the `WayBackSheep` (`src/electricSheep/components/`): a hardcoded line with links back
   (`ERROR_SHEEP` in `copy.ts`: the home page, the FAQ and the blog for a visitor; the journal
   and Search for someone logged in, decided after mount). No query, no tips, no chat box, so it
-  also works on a page that crashed. The container is `my-auto` in Layout's column: the page is
+  also works on a page that crashed. **A link out of the app's error boundary leads somewhere**
+  (`AppErrorBoundary` in `_app`): the boundary keeps what it caught until it is told to let go,
+  so the address is its reset key (the sheep's links, the top bar and the footer changed the
+  address and left the error page standing, the login a private page shows a visitor too), and
+  a reset forgets the queries that failed (`resetQueries`), or the way back to the crashed page
+  would show its error from the cache. E2E: `test/e2e/public.e2e.test.ts` ("a page that could
+  not be shown"). The container is `my-auto` in Layout's column: the page is
   centered between the top (bar) and the footer when the window has room, and keeps its own
   padding at the top for a visitor, who has no top bar. `noindex` comes with the container.
 - **The footer's stripe says which page is shown** (maintainer, 2026-12-19: logged out it is all
@@ -203,9 +209,11 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
 - **A Settings save stays on the page** (since 2026-12-19; a full reload before, from 2023-11).
   Three things replaced the reload. (1) A card sends its own fields only: its form holds the
   whole row as it was when the form was made, `settingsPayload(form, stored, edited, consent)`
-  (`src/users/settingsPayload.ts`) picks `id`, the stored `username` and the card's own
-  field out of it (ids only for the symbols; the opt-in only after a click on its box, with
-  `CONSENT_VERSION`), and `updateUser` leaves alone what a request does not name. (2)
+  (`src/users/settingsPayload.ts`) picks `id` and the card's own field out of it (the
+  username is the Account card's, and no other card sends one: every card did at first, and a
+  tab that had not heard of a new name put the old one back; ids only for the symbols; the
+  opt-in only after a click on its box, with `CONSENT_VERSION`), and `updateUser` leaves alone
+  what a request does not name. (2)
   `refreshAfterSettingsSave` (`src/settings/afterSave.ts`) does to the query cache what the reload
   did: queries nothing reads and offline mode does not keep are removed, everything else is
   invalidated (what is on screen refetches; the card waits only for `getUser`, `getCurrentUser`
@@ -217,8 +225,11 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   refetch at any other time (the window's focus) reaches the forms as `initialValues` and never
   an edit in progress. `SymbolsRadioList` shows the form's own value (`watch("relatedSymbols")`),
   not a copy of it in state: Cancel used to leave a cancelled click showing, and the next Update
-  saved it. E2E: `test/e2e/settings-soft-save.e2e.test.ts` (one document per test; the picker's
-  request held back where "at once" is the claim).
+  saved it. The Change password card has a mutation of its own and the same ending: its
+  buttons wait for the change and for the page's refresh after it (`settling`, shared with the
+  other cards), because until the card closes its fields hold the old current password. E2E:
+  `test/e2e/settings-soft-save.e2e.test.ts` (one document per test; the picker's request held
+  back where "at once" is the claim, and the refresh where the buttons have to wait).
 - **Symbol pickers key their options by id** (`SymbolsAutocomplete`, `SymbolJumpAutocomplete`:
   `key` after the spread of MUI's props). MUI's own key is the label, and names are not unique: a
   built-in symbol and one of the user's own by the same name, both switched on, were listed
@@ -295,7 +306,10 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   the mood chart's, and Google's first series colour for the other two). The strength of a square
   is its opacity (`squareOpacity`): dreams in four steps up to the range's busiest day, mood 1–5
   as 0.2–1, recall blurry / N/A / clear as 0.2 / 0.6 / 1; **a day without a dream is an empty
-  square**, where the line charts draw the middle value. Each box is remembered on its own for
+  square**, where the line charts draw the middle value. A day's recall is an average with N/A
+  as the middle, so a blurry dream and a clear one come to the middle too: its square says
+  "mixed", and "N/A" only when none of the day's dreams says (`CalendarDay.recalled`). Each box
+  is remembered on its own for
   the tab (`statCalendarStorageKey`), and changes nothing but its own card: same query, same
   range, same filters. **One row of weeks, however long the range** (maintainer, 2026-12-19: a
   row per year was built first and taken out the same day): squares are 12 to 20px, as large as
@@ -306,8 +320,9 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   goes; a month's name above the first column that starts in it, a January named by its year,
   a name left out where it would run into the next; `squareTitle` is a square's native tooltip,
   `calendarSummary` the sentence that names the whole picture, `role="img"`). Layout is one CSS
-  grid, its number of columns the one `style` there is. The square of a day is `[data-day]` with
-  `data-strength`, the newest one `[data-newest]`, the calendar
+  grid; `style` holds only what is counted at runtime (the number of columns, the column and
+  row of a square or a label, a colour), what is fixed is a class. The square of a day is
+  `[data-day]` with `data-strength`, the newest one `[data-newest]`, the calendar
   `[data-stat-calendar="dream"|"mood"|"recall"]`. Nothing of it is sent to the electric sheep
   (`PAGE_NOTES` says what the checkbox is; the view block is as it was). E2E:
   `test/e2e/stats-calendar.e2e.test.ts`.

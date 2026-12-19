@@ -373,8 +373,10 @@ replaced the reload; how it is built: [src/CLAUDE.md](src/CLAUDE.md#forms-srccor
   the whole user row as it was when the form was made, and a card that sent all of it put the
   other cards' fields back (the built-in symbols switched off a moment ago were on again after a
   bedtime save). Never the email: `updateUser` has none to write (the address is confirmed by
-  mail at signup; the Account card shows it in a disabled field). `updateUser` keeps what is stored for whatever a request leaves out: the two
-  switches no longer default to `false` there, like the opt-in never did.
+  mail at signup; the Account card shows it in a disabled field). The username is the Account
+  card's own field: no other card sends one. `updateUser` keeps what is stored for whatever a
+  request leaves out: the two switches no longer default to `false` there, like the opt-in
+  never did, and the username is no longer asked of every save.
 - **The query cache is refreshed by name** (`refreshAfterSettingsSave`, `src/settings/afterSave.ts`,
   unit-tested): what nothing on the page reads and offline mode does not keep is dropped, the rest
   is marked old and what is on screen asked again, the symbol picker's list right away. Nothing of
