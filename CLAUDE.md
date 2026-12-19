@@ -159,9 +159,10 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   not only in the UI.
 - **The opt-in is consent and changes only from its own Settings card.** `UpdateUser.electricSheep`
   is optional and never defaults: `updateUser` keeps the stored value when the field is absent, and
-  every other Settings card strips it before submitting (each card sends the whole user row as its
-  tab loaded it, so a stale tab would otherwise tick the box again). Its own card sends it only when
-  its box was clicked in that edit: an untouched Update from such a tab would tick it again too.
+  no other Settings card sends it (a card sends its own fields only, `settingsPayload` in
+  `src/users/settingsPayload.ts`: a stale tab cannot tick the box again by saving another card).
+  Its own card sends it only when its box was clicked in that edit: an untouched Update from a tab
+  that still shows it ticked would tick it again too.
   And a tick counts only when the request names the wording it was given under (`CONSENT_VERSION`
   in `copy.ts`, sent by the card, checked by `optInToStore`): a Settings tab loaded before a
   release that changed what the consent covers shows the old label, and its tick is not taken
@@ -291,6 +292,10 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   with no link and nothing about the visitor; the home page's says the site's aggregate numbers
   (already public there), and none of them says AI, on purpose (maintainer: the AI is described
   where it is switched on, and in the FAQ card above the FAQ's sheep and the legal pages' own text).
+  One hardcoded sheep has links for a visitor too (maintainer, 2026-12-19): the one under the card
+  of an error page (the 404, a crash), which shows the way back: the home page, the FAQ and the
+  blog logged out, the journal and Search logged in (`ERROR_SHEEP`, `WayBackSheep`). Never to
+  Settings, and no word of AI either.
 - **A DEMO account gets the canned answer in production; without `ANTHROPIC_API_KEY` production
   answers "not available"** (development and `ELECTRIC_SHEEP_STUB=1` answer with a placeholder).
 - **Limits**: two budgets per user per UTC day, counted apart and kept in memory per process
@@ -357,6 +362,29 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   left to the Privacy Policy, which it links, so a change to what is sent does not touch it. Its
   "Settings" is a link for someone logged in only (`LinkWhenLoggedIn` in `src/core/components/`):
   a public page never links a visitor to Settings.
+
+## Settings saves stay on the page (since 2026-12-19)
+
+From 2023-11 until then every Settings save ended in a full page reload, because without one the
+rest of the app kept what it had loaded before (the old GitLab issue 110). What that was, and what
+replaced the reload; how it is built: [src/CLAUDE.md](src/CLAUDE.md#forms-srccorecomponents).
+
+- **A card sends its own fields only** (`settingsPayload`, unit-tested): each card's form holds
+  the whole user row as it was when the form was made, and a card that sent all of it put the
+  other cards' fields back (the built-in symbols switched off a moment ago were on again after a
+  bedtime save). Never the email: `updateUser` has none to write (the address is confirmed by
+  mail at signup; the Account card shows it in a disabled field). `updateUser` keeps what is stored for whatever a request leaves out: the two
+  switches no longer default to `false` there, like the opt-in never did.
+- **The query cache is refreshed by name** (`refreshAfterSettingsSave`, `src/settings/afterSave.ts`,
+  unit-tested): what nothing on the page reads and offline mode does not keep is dropped, the rest
+  is marked old and what is on screen asked again, the symbol picker's list right away. Nothing of
+  `PERSISTED_QUERY_KEYS` is ever dropped (a day of the journal has to be there offline).
+- **The cards are made anew from the stored row after each save** (`saves`), so a tick the server
+  did not take shows unticked, as after the reload. The address keeps its `?id=`: the card closes,
+  the sheep stays under it, like after Cancel.
+- **Regression tests**: `test/e2e/settings-soft-save.e2e.test.ts` never leaves its document after
+  the first load (a stale answer has nowhere to hide): run it for any change to Settings, to
+  `updateUser`, to the symbol pickers or to the symbols list.
 
 ## Commands
 

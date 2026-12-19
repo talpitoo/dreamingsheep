@@ -29,8 +29,10 @@ comment there before starting work (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - [ ] Small in-code `TODO (future-feature)` notes, roughly in priority order:
       absolute `og:image` URLs ([`Layout.tsx`](src/core/layouts/Layout.tsx)),
       base64-ify the PDF-export images ([`ExportDreams/helper.ts`](src/settings/components/ExportDreams/helper.ts)),
-      revisit the Settings refetch-vs-reload workaround ([`settings/index.tsx`](src/pages/settings/index.tsx)),
       the `suppressFirstRenderFlicker` experiment ([`pages/index.tsx`](src/pages/index.tsx))
+- [x] The Settings refetch-vs-reload workaround of 2023 is gone (2026-12): a save stays on the
+      page ([`settings/index.tsx`](src/pages/settings/index.tsx), and "Settings saves stay on the
+      page" in [CLAUDE.md](CLAUDE.md)).
 
 ## Phase 2: Framework migration (current)
 
