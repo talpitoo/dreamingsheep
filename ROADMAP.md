@@ -8,6 +8,7 @@ comment there before starting work (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - [x] Interactive charts: advanced stats dashboard with faceted breakdowns ([#6](https://github.com/talpitoo/dreamingsheep/issues/6)) _(maintainer-led)_
 - [x] Chart data range selector, default last 3 months ([#7](https://github.com/talpitoo/dreamingsheep/issues/7))
 - [x] Bedtime/wake-up sleep chart (the Settings "future-feature", delivered)
+- [x] Calendar view of the dreams, mood and recall charts: a square per day, behind a "calendar" checkbox on each card (advanced charting)
 - [x] Testing setup: Vitest unit tests + puppeteer E2E + CI ([#2](https://github.com/talpitoo/dreamingsheep/issues/2)) — **growing the coverage stays open to contributions!**
 - [x] Security: homepage stats aggregated in the DB, all queries/mutations scoped to their user ([#11](https://github.com/talpitoo/dreamingsheep/issues/11))
 - [x] Symbols page: pagination moved into the database ([#12](https://github.com/talpitoo/dreamingsheep/issues/12))

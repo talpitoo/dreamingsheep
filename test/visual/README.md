@@ -60,7 +60,7 @@ field is focused or which card is open, one of them is kept.
 | `dreams.visual`         | empty day, card edit with "More" expanded, delete dialog, symbols autocomplete, instant-symbol dialog, a day with dreams at rest (the electric sheep's chat box, the cards' speech bubble buttons)                                                                     |
 | `search-symbols.visual` | search results and filters panel, symbol card edit, new symbol form                                                                                                                                                                                                    |
 | `settings.visual`       | three cards in edit mode (text fields, the scaled symbols grid, a checkbox), export dialog, delete-account dialog                                                                                                                                                      |
-| `stats.visual`          | the chart grid with the custom from–to pickers, and with the filters panel open                                                                                                                                                                                        |
+| `stats.visual`          | the chart grid with the custom from–to pickers, with the filters panel open, and with the dreams, mood and recall cards as calendars                                                                                                                                   |
 | `header.visual`         | mobile menu open, account dropdown                                                                                                                                                                                                                                     |
 | `contracts.visual`      | computed styles: the background switch at 600, `xsmax` at 320/321, the header flip at 900, `Container` fluid→fixed at 1200, the card/button/toggle transitions, the toggle-button overrides, the stats range buttons, no `(hover: hover)` gate, the glued login fields |
 
@@ -70,7 +70,7 @@ create form are all inside their "More" shots; focused-field states repeat one `
 so signup's glued password pair stands for all of them; the create-dream form's "More" panel is the
 same panel the edit card shows; the symbols list is the same grid on every pagination page; the
 read-only settings page appears behind every `settings-edit-*` shot; `change-password` and `bedtime` repeat the `user` and
-`advanced-charting` card layouts; and the stats chart grid appears in both stats shots.
+`advanced-charting` card layouts; and the stats chart grid appears in every stats shot.
 
 Widths: **320, 321, 375, 599, 600, 899, 900, 1199, 1200**. Both sides of every breakpoint the code
 actually uses (`xsmax` ≤ 320 inclusive, `sm` 600, `md` 900, `lg` 1200 — identical in Tailwind and in

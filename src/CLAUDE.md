@@ -286,6 +286,31 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   fed by the _filtered_ subset (reusing `StatGoogleChart`/`StatSymbolChart` +
   `setChartsData`). Filter values persist in `sessionStorage`; "View as list"
   deep-links to Search via the shared URL param format.
+- **Calendar view** (maintainer, 2026-12-19: "like github's contribution chart"; advanced charting
+  only): the dreams, mood and recall cards each have a "calendar" checkbox (the header of the
+  symbols chart's "custom only"; `StatGoogleChart`'s `calendar` prop, which only `AdvancedStats`
+  passes: the static grid and the PDF have none). Ticked, the card shows `StatCalendar` instead of
+  the chart: the same days (`setChartsData`'s `calendar`, one `CalendarDay` per day of the
+  window), a square per day, a week per column, Monday on top, in the chart's own colour (`COLOR`:
+  the mood chart's, and Google's first series colour for the other two). The strength of a square
+  is its opacity (`squareOpacity`): dreams in four steps up to the range's busiest day, mood 1–5
+  as 0.2–1, recall blurry / N/A / clear as 0.2 / 0.6 / 1; **a day without a dream is an empty
+  square**, where the line charts draw the middle value. Each box is remembered on its own for
+  the tab (`statCalendarStorageKey`), and changes nothing but its own card: same query, same
+  range, same filters. **One row of weeks, however long the range** (maintainer, 2026-12-19: a
+  row per year was built first and taken out the same day): squares are 12 to 20px, as large as
+  fits, and a range too long for its card scrolls sideways inside it, starting at the newest day,
+  the weekday labels `sticky`, a slim scrollbar under the squares (`SCROLLBAR`: drawn by the page
+  where a browser allows it, so it is there before anyone scrolls). The legend is at the right
+  edge. `src/stats/helpers/calendar.ts` is the pure part (`calendarWeeks`: where each square
+  goes; a month's name above the first column that starts in it, a January named by its year,
+  a name left out where it would run into the next; `squareTitle` is a square's native tooltip,
+  `calendarSummary` the sentence that names the whole picture, `role="img"`). Layout is one CSS
+  grid, its number of columns the one `style` there is. The square of a day is `[data-day]` with
+  `data-strength`, the newest one `[data-newest]`, the calendar
+  `[data-stat-calendar="dream"|"mood"|"recall"]`. Nothing of it is sent to the electric sheep
+  (`PAGE_NOTES` says what the checkbox is; the view block is as it was). E2E:
+  `test/e2e/stats-calendar.e2e.test.ts`.
 - **Sleep chart** (`SleepChart`, shown only when `User.trackSleepingTime` is on):
   full-width row in _both_ static and advanced views (below the filter panel in
   the advanced one); range-driven but independent of the dream filters. Two styles behind a "smooth" checkbox
