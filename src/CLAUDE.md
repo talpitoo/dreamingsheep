@@ -300,7 +300,9 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
 - **Calendar view** (maintainer, 2026-12-19: "like github's contribution chart"; advanced charting
   only): the dreams, mood and recall cards each have a "calendar" checkbox (the header of the
   symbols chart's "custom only"; `StatGoogleChart`'s `calendar` prop, which only `AdvancedStats`
-  passes: the static grid and the PDF have none). Ticked, the card shows `StatCalendar` instead of
+  passes: the static grid and the PDF have none; a tip of the tour names it while advanced charting
+  is on). The count's card says "dreams" (`title` in `StatGoogleChart`; `dream` stays its key: the
+  storage key, `data-stat-calendar`). Ticked, the card shows `StatCalendar` instead of
   the chart: the same days (`setChartsData`'s `calendar`, one `CalendarDay` per day of the
   window), a square per day, a week per column, Monday on top, in the chart's own colour (`COLOR`:
   the mood chart's, and Google's first series colour for the other two). The strength of a square

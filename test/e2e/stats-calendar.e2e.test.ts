@@ -101,7 +101,7 @@ describe("stats: a chart as a calendar", () => {
     await openStats("week")
     const all = await cards()
     const boxes = Object.fromEntries(all.map(({ title, box }) => [title, box]))
-    expect(boxes.dream).toBe("calendar")
+    expect(boxes.dreams).toBe("calendar")
     expect(boxes.mood).toBe("calendar")
     expect(boxes.recall).toBe("calendar")
     expect(boxes.time).toBeNull()
@@ -114,11 +114,11 @@ describe("stats: a chart as a calendar", () => {
       )
     )
     expect(names).toEqual([
-      "dream chart as a calendar",
+      "dreams chart as a calendar",
       "mood chart as a calendar",
       "recall chart as a calendar",
     ])
-    for (const title of ["dream", "mood", "recall"]) {
+    for (const title of ["dreams", "mood", "recall"]) {
       const one = all.find((card) => card.title === title)!
       expect(one.ticked, title).toBe(false)
       expect(one.calendar, title).toBeUndefined()
@@ -127,8 +127,8 @@ describe("stats: a chart as a calendar", () => {
   })
 
   it("ticked, a card shows its days as squares instead of the chart, and only that card", async () => {
-    await tick("dream")
-    const dream = await card("dream")
+    await tick("dreams")
+    const dream = await card("dreams")
     expect(dream.calendar).toBe("dream")
     expect(dream.chart).toBe(false)
     // a week: seven days, the last one today
@@ -147,7 +147,7 @@ describe("stats: a chart as a calendar", () => {
   it("each box is remembered on its own for the tab, and the range still drives the days", async () => {
     await openStats("all")
     const all = await cards()
-    expect(all.find(({ title }) => title === "dream")!.ticked).toBe(true)
+    expect(all.find(({ title }) => title === "dreams")!.ticked).toBe(true)
     expect(all.find(({ title }) => title === "mood")!.ticked).toBe(false)
     expect(all.find(({ title }) => title === "recall")!.ticked).toBe(false)
 
@@ -361,8 +361,8 @@ describe("stats: a chart as a calendar", () => {
 
   it("unticked, the chart is back", async () => {
     await openStats("month")
-    for (const chart of ["dream", "mood", "recall"]) await tick(chart)
-    for (const chart of ["dream", "mood", "recall"]) {
+    for (const chart of ["dreams", "mood", "recall"]) await tick(chart)
+    for (const chart of ["dreams", "mood", "recall"]) {
       const one = await card(chart)
       expect(one.ticked, chart).toBe(false)
       expect(one.calendar, chart).toBeUndefined()
@@ -376,7 +376,7 @@ describe("stats: a chart as a calendar", () => {
     await page.waitForSelector(".MuiCard-root svg", { timeout: 60_000 })
     await sleep(1500)
     const boxes = (await cards()).map(({ title, box }) => [title, box])
-    expect(boxes).toContainEqual(["dream", null])
+    expect(boxes).toContainEqual(["dreams", null])
     expect(boxes).toContainEqual(["mood", null])
     expect(boxes).toContainEqual(["recall", null])
     expect(boxes).toContainEqual(["symbols", "custom only"])
