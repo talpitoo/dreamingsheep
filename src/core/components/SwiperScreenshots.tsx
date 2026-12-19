@@ -24,8 +24,9 @@ import slideDreamsCalendar from "public/assets/landing/slide-dreams-calendar.png
 import slideDreamsEdit from "public/assets/landing/slide-dreams-edit.png"
 import slideSymbolsList from "public/assets/landing/slide-symbols-list.png"
 import slideStatsCustom from "public/assets/landing/slide-stats-custom.png"
+import slideStatsCalendar from "public/assets/landing/slide-stats-calendar.png"
 import slideStatsType from "public/assets/landing/slide-stats-type.png"
-import slideStatsSleep from "public/assets/landing/slide-stats-sleep.png"
+import slideStatsSleepSmooth from "public/assets/landing/slide-stats-sleep-smooth.png"
 import slideSearchResults from "public/assets/landing/slide-search-results.png"
 import slideSettingsSymbols from "public/assets/landing/slide-settings-symbols.png"
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
@@ -78,15 +79,17 @@ export const SwiperDemoButton = () => (
   </Button>
 )
 
-// The scenes after the devices, in the order of the carousel's pairs, with three charts of Stats
-// (slide-electric-sheep.png is kept in the folder, unused: maintainer, 2026-12-17)
+// The scenes after the devices, in the order of the carousel's pairs, with four charts of Stats
+// (slide-electric-sheep.png is kept in the folder, unused: maintainer, 2026-12-17; so is
+// slide-stats-sleep.png, the sleep chart's bars, whose place its smooth line took: 2026-12-19)
 const SCENES = [
   { src: slideDreamsCalendar, alt: "dreams calendar screenshot" },
   { src: slideDreamsEdit, alt: "dream form screenshot" },
   { src: slideSymbolsList, alt: "symbols screenshot" },
   { src: slideStatsCustom, alt: "stats screenshot: symbols" },
+  { src: slideStatsCalendar, alt: "stats screenshot: dreams as a calendar" },
   { src: slideStatsType, alt: "stats screenshot: dream types" },
-  { src: slideStatsSleep, alt: "stats screenshot: sleep" },
+  { src: slideStatsSleepSmooth, alt: "stats screenshot: sleep" },
   { src: slideSearchResults, alt: "search screenshot" },
   { src: slideSettingsSymbols, alt: "settings screenshot" },
 ]
