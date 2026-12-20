@@ -131,6 +131,12 @@ const SymbolCard = (props: SymbolCardProps) => {
   const expanded = fold.shown && !isEdit
   // "less" where there is something to fold
   const less = expanded && hasMore
+  // an uploaded picture (the user's own symbols only) as a small square on the card's left, resting
+  // or expanded; edit mode shows it whole in the form, so the square goes away there. The card is
+  // then a grid: from sm up the square stands beside the name and the row under it (the note and
+  // the buttons resting, the whole note expanded), below sm beside the name only, so the buttons
+  // keep the card's width
+  const thumb = !!symbol.picture && !isEdit
 
   useEffect(() => {
     if (edit !== undefined) {
@@ -154,9 +160,23 @@ const SymbolCard = (props: SymbolCardProps) => {
             className={classnames(
               "transition-margin translate-x-0 translate-y-0 transform-gpu",
               !isEdit && "bg-mui-secondary-light",
-              (isEdit || wide) && EXPANDED
+              (isEdit || wide) && EXPANDED,
+              thumb && "grid grid-cols-[auto_minmax(0,1fr)]"
             )}
           >
+            {thumb && (
+              <Box className="col-start-1 row-start-1 sm:row-end-3 p-4 pr-0 pb-0 sm:pb-4">
+                <Image
+                  unoptimized
+                  src={`${Config.S3Bucket}/${symbol.picture}`}
+                  width={85}
+                  height={85}
+                  // the name next to it says what it is; the 🖼️ after the name marks it too
+                  alt=""
+                  className="block size-14 sm:size-[85px] object-cover"
+                />
+              </Box>
+            )}
             <CardHeader
               disableTypography={true}
               avatar={
@@ -172,7 +192,10 @@ const SymbolCard = (props: SymbolCardProps) => {
                 </Typography>
               }
               title={<SymbolName symbol={symbol} />}
-              className="text-2xl pb-0"
+              // beside a picture it keeps its own height at the top of the row: stretched to the
+              // picture's (below sm, where the picture is beside the name only), MUI's flex would
+              // center the name on it
+              className={classnames("text-2xl pb-0", thumb && "col-start-2 row-start-1 self-start")}
             />
             {isEdit && (
               <CardContent>
@@ -208,22 +231,31 @@ const SymbolCard = (props: SymbolCardProps) => {
                 the text "… more" brought, never the row of the buttons (maintainer, 2026-12-10):
                 after the note's last word, in the note's grey; without a note, after the last of
                 the dreams, in the grey its "… more" had */}
+            {/* The note and the dreams are two boxes: with a picture the note stands beside it
+                (from sm up) and the dreams take the card's width under both. Without one they
+                read as before: the note, 16px, the dreams */}
+            {expanded && symbol.description && (
+              <CardContent
+                className={
+                  thumb ? "col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-2" : "pb-0"
+                }
+              >
+                <Typography variant="body1" className="pre-wrap text-gray-400">
+                  {symbol.description}
+                  {less && (
+                    <>
+                      {" "}
+                      <MoreLess expanded onMore={fold.more} onLess={fold.less} />
+                    </>
+                  )}
+                </Typography>
+              </CardContent>
+            )}
             {expanded && (
-              <CardContent>
-                {symbol.description && (
-                  <Typography variant="body1" className="pre-wrap text-gray-400">
-                    {symbol.description}
-                    {less && (
-                      <>
-                        {" "}
-                        <MoreLess expanded onMore={fold.more} onLess={fold.less} />
-                      </>
-                    )}
-                  </Typography>
-                )}
+              // with a picture the gap above is the square's own padding, or the note's
+              <CardContent className={classnames(thumb && "col-span-2 pt-0")}>
                 <SymbolDreams
                   symbol={symbol}
-                  className={symbol.description ? "mt-4" : undefined}
                   end={
                     less &&
                     !symbol.description && (
@@ -234,7 +266,16 @@ const SymbolCard = (props: SymbolCardProps) => {
               </CardContent>
             )}
             <CardActions
-              className={classnames("p-4 flex-column", isEdit ? "pt-0 block sm:flex" : "flex")}
+              className={classnames(
+                "p-4 flex-column",
+                isEdit ? "pt-0 block sm:flex" : "flex",
+                // resting, the row of the note and the buttons is the one beside the picture
+                // (from sm up); expanded it is under everything
+                thumb &&
+                  (expanded
+                    ? "col-span-2"
+                    : "col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-2")
+              )}
             >
               {/* The note on one line, and "… more" as its end: in its grey, right after it (after
                   nothing, when there is no note: the symbol's dreams are the more). The note is

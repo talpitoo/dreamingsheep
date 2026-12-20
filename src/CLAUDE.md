@@ -152,6 +152,13 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   dreams to fold. Without a sheep (offline) "less" takes the card's name out of the address, as
   it always did. A slug is an address:
   once released it does not change. E2E: `test/e2e/card-links.e2e.test.ts`.
+- **A symbol's picture on its card** (maintainer, 2026-12-20; the user's own symbols, the only ones
+  with an upload): a small square at the card's left (`SymbolCard`'s `thumb`), resting and
+  expanded alike. From `sm` up it is 85px and stands beside the name and the row under it (the
+  note and the buttons resting, the whole note expanded; the dreams and the buttons then take the
+  card's width); below `sm` it is 56px beside the name only, the name at the top (`self-start`),
+  so the buttons keep the card's width. Edit mode shows the picture whole in the form instead, so
+  the square goes away there. A card without a picture is laid out as before.
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
   two white tabs glued outside its white box (square on that side, tucked 3px over its edge),
