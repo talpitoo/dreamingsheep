@@ -35,14 +35,14 @@
 //   export DROP="$C .MuiCardHeader-root, $C .MuiCardContent-root > p, $C .MuiFormLabel-root,
 //     $C .MuiFormControlLabel-root, $C .MuiCardActions-root,
 //     $C .MuiToggleButtonGroup-root > button:not(:has($KEEP))"
-//   shot "/settings?id=symbols" settings-symbols
-//   SHEEP=0 shot "/settings?id=symbols" settings-symbols-alone
-//   # the landing page's slide of it (2026-12-19): the card itself is framed, not its form (the
-//   # card the sheep stands under is 16px wider than its form on each side, so it reached the
-//   # window's edges and lost its corners and half its padding there), at its resting width
-//   # (NARROW), in a window 32px wider, so it keeps its width and the symbols their rows
-//   VIEWPORT=452 NARROW=1 CARD="form#symbols > .MuiCard-root" \
-//     shot "/settings?id=symbols" settings-symbols-card
+//   # the card itself is framed, not its form (the card the sheep stands under is 16px wider
+//   # than its form on each side, so it reached the window's edges and lost its corners and
+//   # half its padding there), at its resting width (NARROW), in a window 32px wider, so it
+//   # keeps its width and the symbols their rows: the landing page's slide (2026-12-19), the
+//   # ads' two scenes since 2026-12-20
+//   SC="form#symbols > .MuiCard-root"
+//   VIEWPORT=452 NARROW=1 CARD="$SC" shot "/settings?id=symbols" settings-symbols-card
+//   SHEEP=0 VIEWPORT=452 NARROW=1 CARD="$SC" shot "/settings?id=symbols" settings-symbols-card-alone
 //   unset DROP; export VIEWPORT=480
 //   FOLD=0 TIP="Did you know the dreams calendar has a tab" \
 //     ALSO=".MuiGrid-grid-md-5 > div.relative" \
@@ -84,6 +84,21 @@
 //     CARD='.MuiCard-root:has([data-stat-calendar="dream"])' \
 //     DROP="$G:not(:has([data-stat-calendar])):not(:has([data-electric-sheep]))" \
 //     shot "/stats?range=custom&from=2026-06-01&to=2026-12-19" stats-calendar
+//   # (2026-12-20) four of those Stats cards once more without the sheep, for the `scatter-`
+//   # pictures (below): a click on the card's title after its box, so no hover tint stays
+//   CC=".chart-card > .MuiCard-root" CAL='.MuiCard-root:has([data-stat-calendar="dream"])'
+//   export SHEEP=0 VIEWPORT=420
+//   CLICK="$CC input[type=\"checkbox\"]; $CC .MuiTypography-subtitle1" CARD="$CC" \
+//     DROP=".chart-card + .MuiGrid-item" shot "/stats?range=all" stats-custom-alone
+//   CLICK="$SL input[type=\"checkbox\"]; $SL .MuiTypography-subtitle1" CARD="$SL" \
+//     DROP="div.mb-6 + p.MuiTypography-h4, $G:has(> .MuiCard-root)" \
+//     shot "/stats?range=custom&from=2026-11-14&to=2026-12-13" stats-sleep-smooth-alone
+//   CLICK="input[aria-label=\"dreams chart as a calendar\"]; $CAL .MuiTypography-subtitle1" \
+//     CARD="$CAL" DROP="$G:not(:has([data-stat-calendar])):not(:has([data-electric-sheep]))" \
+//     shot "/stats?range=custom&from=2026-06-01&to=2026-12-19" stats-calendar-alone
+//   VIEWPORT=480 CARD="$G:has(+ .chart-card) > .MuiCard-root" \
+//     DROP=".chart-card, .chart-card + .MuiGrid-item" shot "/stats?range=all" stats-type-alone
+//   unset SHEEP
 //   node scripts/ad-images.mjs
 //
 // The `landing/slide-` pictures (2026-12-17) are the landing page's carousel below 600px
@@ -261,8 +276,8 @@ const SCENES = {
   symbols: "aliens-symbol.png",
   search: "search-zombie.png",
   stats: "stats-custom.png",
-  settings: "settings-symbols.png",
-  "settings-alone": "settings-symbols-alone.png",
+  settings: "settings-symbols-card.png",
+  "settings-alone": "settings-symbols-card-alone.png",
   "your-data": "settings-export.png",
   "electric-sheep": "electric-sheep.png",
   // the tops of the landing page's carousel, several parts of a page together
@@ -304,7 +319,7 @@ const SLIDES = {
   "stats-sleep": "stats-sleep.png",
   "stats-sleep-smooth": "stats-sleep-smooth.png",
   "search-results": "search-frog.png",
-  // the card framed whole (2026-12-19); the ads' scene, settings-symbols.png, stays as it was
+  // the card framed whole (2026-12-19), as the ads' Settings scenes are since 2026-12-20
   "settings-symbols": "settings-symbols-card.png",
   // kept, though the carousel no longer shows it (2026-12-17)
   "electric-sheep": "electric-sheep.png",
@@ -322,6 +337,156 @@ for (const [slide, stage] of Object.entries(SLIDES)) {
       `<img src="${pathToFileURL(file).href}" style="display:block;width:100%;height:100%">`,
   })
 }
+// The devices-dreams pictures with cards of the app dropped around them (2026-12-20, an
+// experiment): the landing page's slide scenes without the sheep and its bubble, but for the
+// symbols list, which keeps both. Each card gets a width and a slant of its own, and its place
+// comes from a seeded random search: off the middle of the two screens (over their frames and a
+// little into them is fine) and off the wordmark, over the logo's sheep a little, at most a fifth
+// of it out of the picture, as little as can be over the cards before it. Another SEED is another
+// throw of the same cards. On 9:16 they may lie in the bands Meta covers: they are decoration.
+//   ONLY=scatter node scripts/ad-images.mjs
+const SEED = Number(process.env.SEED || 1)
+const DROPS = [
+  join(ASSETS, "landing", "slide-symbols-list.png"), // whole: its sheep and bubble too
+  join(ASSETS, "landing", "slide-dreams-edit.png"), // staged without the sheep already
+  join(STAGE, "settings-symbols-card-alone.png"),
+  join(STAGE, "stats-calendar-alone.png"),
+  join(STAGE, "stats-custom-alone.png"),
+  join(STAGE, "stats-sleep-smooth-alone.png"),
+  join(STAGE, "stats-type-alone.png"),
+]
+// how many cards a picture gets, their widths as shares of its width, and their slant in degrees
+const SCATTER = {
+  "1x1": { count: 4, width: [0.16, 0.24] },
+  "4x5": { count: 7, width: [0.16, 0.28] },
+  "9x16": { count: 7, width: [0.2, 0.34] },
+}
+const SLANT = 5
+// the logo's wordmark (with "Long time no sleep?" under it): the left part of the lockup
+const WORDMARK = 0.66
+for (const [ratio, scatter] of Object.entries(SCATTER)) {
+  const format = FORMATS[ratio]
+  jobs.push({
+    name: `scatter-devices-dreams-${ratio}`,
+    format,
+    stages: DROPS,
+    scatter: { ...scatter, seed: SEED * 1000 + Object.keys(SCATTER).indexOf(ratio) },
+    content: () => logoAndDevices(format, "dreams"),
+  })
+}
+
+// mulberry32: the same throw for the same seed
+const seeded = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+const overlap = (a, b) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+// a box made smaller by these shares of its width (sides) and height (top, bottom)
+const inset = (box, side, top, bottom) => ({
+  x: box.x + box.w * side,
+  y: box.y + box.h * top,
+  w: box.w * (1 - 2 * side),
+  h: box.h * (1 - top - bottom),
+})
+
+// where the cards go, given where the logo and the devices are on the picture
+const throwCards = ({ width, height }, { count, width: [min, max], seed }, logo, devicesBox) => {
+  const random = seeded(seed)
+  const scale = devicesBox.w / FRAMES.w
+  const screen = ({ x, y }, w, h) => ({
+    x: devicesBox.x + (x - FRAMES.x) * scale,
+    y: devicesBox.y + (y - FRAMES.y) * scale,
+    w: w * scale,
+    h: h * scale,
+  })
+  // what a card keeps off, and how much it minds: the screens but their navbars and a strip of
+  // their sides (the dream card of each reaches down to its screen's bottom edge), the wordmark,
+  // the logo's sheep
+  const avoid = [
+    { box: inset(screen(TABLET_SCREEN, 1214, 758), 0.1, 0.12, 0.02), weight: 20 },
+    { box: inset(screen(PHONE_SCREEN, 356, 632), 0.12, 0.12, 0.02), weight: 20 },
+    { box: { ...logo, w: logo.w * WORDMARK }, weight: 20 },
+    { box: { ...logo, x: logo.x + logo.w * WORDMARK, w: logo.w * (1 - WORDMARK) }, weight: 8 },
+  ]
+  // how far apart the cards would rather be: a nearby card costs a little even when they do not
+  // touch, so they spread over the picture instead of piling up where the most room is
+  const apart = 0.25 * width
+  const picture = { x: 0, y: 0, w: width, h: height }
+  const cards = DROPS.map((file) => ({ file, order: random() }))
+    .sort((a, b) => a.order - b.order)
+    .slice(0, count)
+    .map(({ file }) => {
+      const size = pngSize(file)
+      const w = (min + (max - min) * random()) * width
+      return { file, w, h: (w * size.h) / size.w, turn: (random() * 2 - 1) * SLANT }
+    })
+    // the largest first, so the smaller ones lie on top
+    .sort((a, b) => b.w * b.h - a.w * a.h)
+  const placed = []
+  for (const card of cards) {
+    const area = card.w * card.h
+    let best
+    for (let i = 0; i < 4000; i++) {
+      const box = {
+        x: -0.2 * card.w + random() * (width - 0.6 * card.w),
+        y: -0.2 * card.h + random() * (height - 0.6 * card.h),
+        w: card.w,
+        h: card.h,
+      }
+      const near = placed.reduce(
+        (sum, other) =>
+          sum +
+          Math.exp(
+            -Math.hypot(
+              box.x + box.w / 2 - (other.x + other.w / 2),
+              box.y + box.h / 2 - (other.y + other.h / 2)
+            ) / apart
+          ),
+        0
+      )
+      const cost =
+        avoid.reduce((sum, { box: other, weight }) => sum + weight * overlap(box, other), 0) /
+          area +
+        (2 * placed.reduce((sum, other) => sum + overlap(box, other), 0)) / area +
+        3 * (1 - overlap(box, picture) / area) +
+        0.5 * near
+      if (!best || cost < best.cost) best = { ...box, cost }
+    }
+    placed.push({ ...card, x: best.x, y: best.y })
+  }
+  return placed
+}
+
+// the cards on the picture, each with a shadow under it
+const dropCards = async (tab, job) => {
+  const [logo, devicesBox] = await tab.evaluate(() =>
+    [...document.body.lastElementChild.children].map((part) => {
+      const { left, top, width, height } = part.getBoundingClientRect()
+      return { x: left, y: top, w: width, h: height }
+    })
+  )
+  const { width } = job.format
+  const cards = throwCards(job.format, job.scatter, logo, devicesBox).map((card) => ({
+    ...card,
+    src: pathToFileURL(card.file).href,
+    shadow: `drop-shadow(0 ${0.006 * width}px ${0.012 * width}px rgba(0, 0, 0, 0.4))`,
+  }))
+  await tab.evaluate((cards) => {
+    for (const { src, x, y, w, h, turn, shadow } of cards) {
+      const image = document.createElement("img")
+      image.src = src
+      image.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;
+        transform:rotate(${turn}deg);filter:${shadow}`
+      document.body.append(image)
+    }
+    return Promise.all([...document.images].map((image) => image.decode()))
+  }, cards)
+}
+
 // the Page's picture: Facebook and Instagram show it as a circle, so the whole sheep stays inside
 jobs.push({
   name: "page-profile",
@@ -341,8 +506,9 @@ try {
   mkdirSync(OUT, { recursive: true })
   const html = join(tmpdir(), `ad-images-${process.pid}.html`)
   for (const job of jobs.filter((job) => job.name.startsWith(ONLY))) {
-    if (job.stage && !existsSync(job.stage)) {
-      console.log(`skipped ${job.name}: no ${job.stage} (see the top of this file)`)
+    const missing = (job.stages ?? [job.stage]).find((stage) => stage && !existsSync(stage))
+    if (missing) {
+      console.log(`skipped ${job.name}: no ${missing} (see the top of this file)`)
       continue
     }
     const { width, height } = job.format
@@ -371,6 +537,8 @@ try {
       })
     })
     if (outside) throw new Error(`${job.name}: something runs out of its safe zone`)
+    // after the check: the cards may lie anywhere
+    if (job.scatter) await dropCards(tab, job)
     const path = join(OUT, `${job.name}.jpg`)
     await tab.screenshot({ path, type: "jpeg", quality: 90 })
     console.log(`${path} ${width} x ${height}`)
