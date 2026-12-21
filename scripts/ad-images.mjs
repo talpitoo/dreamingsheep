@@ -98,6 +98,17 @@
 //     shot "/stats?range=custom&from=2026-06-01&to=2026-12-19" stats-calendar-alone
 //   VIEWPORT=480 CARD="$G:has(+ .chart-card) > .MuiCard-root" \
 //     DROP=".chart-card, .chart-card + .MuiGrid-item" shot "/stats?range=all" stats-type-alone
+//   # (2026-12-21) the rest of the landing page's scenes without the sheep, for its `card-`
+//   # pictures (below): the dream of the electric sheep's slide, the sleep chart's bars, the
+//   # dreams calendar and the search
+//   shot "/search?q=&id=89" electric-sheep-alone
+//   CARD="$SL" DROP="div.mb-6 + p.MuiTypography-h4, $G:has(> .MuiCard-root)" \
+//     shot "/stats?range=custom&from=2026-11-14&to=2026-12-13" stats-sleep-alone
+//   export VIEWPORT=480
+//   FOLD=0 ALSO=".MuiGrid-grid-md-5 > div.relative" \
+//     DROP="h1.heading, .MuiGrid-container:has(> .MuiGrid-item > fieldset form#sleepingTime)" \
+//     shot "/dreams?date=2026-12-09&id=94" calendar-alone
+//   ALSO="$F, $F ~ p.MuiTypography-h4" shot "/search?q=frog&id=90" search-frog-alone
 //   unset SHEEP
 //   node scripts/ad-images.mjs
 //
@@ -107,6 +118,9 @@
 // (the page's own shows through), LANDING_WIDTH wide, into public/assets/landing/ (or
 // OUT/landing). Only them:
 //   ONLY=slide- node scripts/ad-images.mjs
+// The `landing/card-` pictures (2026-12-21) are those scenes without the electric sheep and its
+// bubble: the cards that float over the devices from 900px up (SwiperFloaters). Only them:
+//   ONLY=card- node scripts/ad-images.mjs
 //
 // No server needed: each picture is a page of its own, put together from the files in
 // public/assets and taken by Chromium (`npx playwright install chromium` once if it is missing).
@@ -324,10 +338,11 @@ const SLIDES = {
   // kept, though the carousel no longer shows it (2026-12-17)
   "electric-sheep": "electric-sheep.png",
 }
-for (const [slide, stage] of Object.entries(SLIDES)) {
+// a staged scene as a picture of the landing page, LANDING_WIDTH wide
+const landingPicture = (name, stage) => {
   const file = join(STAGE, stage)
   jobs.push({
-    name: `slide-${slide}`,
+    name,
     bare: true,
     stage: file,
     get format() {
@@ -337,6 +352,24 @@ for (const [slide, stage] of Object.entries(SLIDES)) {
       `<img src="${pathToFileURL(file).href}" style="display:block;width:100%;height:100%">`,
   })
 }
+for (const [slide, stage] of Object.entries(SLIDES)) landingPicture(`slide-${slide}`, stage)
+// The cards that float over the landing page's devices (SwiperFloaters, 2026-12-21): the slides'
+// scenes without the sheep and its bubble, each next to its slide by name, but for the dream of
+// the electric sheep's slide, which is a dream and nothing else now. Two slides float as they
+// are and have no card: the dream form (staged without the sheep) and the symbols list (whole,
+// its sheep and bubble too).
+const CARDS = {
+  "dreams-calendar": "calendar-alone.png",
+  dream: "electric-sheep-alone.png",
+  "stats-custom": "stats-custom-alone.png",
+  "stats-calendar": "stats-calendar-alone.png",
+  "stats-type": "stats-type-alone.png",
+  "stats-sleep": "stats-sleep-alone.png",
+  "stats-sleep-smooth": "stats-sleep-smooth-alone.png",
+  "search-results": "search-frog-alone.png",
+  "settings-symbols": "settings-symbols-card-alone.png",
+}
+for (const [card, stage] of Object.entries(CARDS)) landingPicture(`card-${card}`, stage)
 // The devices-dreams pictures with cards of the app dropped around them (2026-12-20, an
 // experiment): the landing page's slide scenes without the sheep and its bubble, but for the
 // symbols list, which keeps both. Each card gets a width and a slant of its own, and its place
