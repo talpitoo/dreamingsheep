@@ -98,6 +98,17 @@
 //     shot "/stats?range=custom&from=2026-06-01&to=2026-12-19" stats-calendar-alone
 //   VIEWPORT=480 CARD="$G:has(+ .chart-card) > .MuiCard-root" \
 //     DROP=".chart-card, .chart-card + .MuiGrid-item" shot "/stats?range=all" stats-type-alone
+//   # (2026-12-21) the rest of the landing page's scenes without the sheep, for its `card-`
+//   # pictures (below): the dream of the electric sheep's slide, the sleep chart's bars, the
+//   # dreams calendar and the search
+//   shot "/search?q=&id=89" electric-sheep-alone
+//   CARD="$SL" DROP="div.mb-6 + p.MuiTypography-h4, $G:has(> .MuiCard-root)" \
+//     shot "/stats?range=custom&from=2026-11-14&to=2026-12-13" stats-sleep-alone
+//   export VIEWPORT=480
+//   FOLD=0 ALSO=".MuiGrid-grid-md-5 > div.relative" \
+//     DROP="h1.heading, .MuiGrid-container:has(> .MuiGrid-item > fieldset form#sleepingTime)" \
+//     shot "/dreams?date=2026-12-09&id=94" calendar-alone
+//   ALSO="$F, $F ~ p.MuiTypography-h4" shot "/search?q=frog&id=90" search-frog-alone
 //   unset SHEEP
 //   node scripts/ad-images.mjs
 //
@@ -107,6 +118,13 @@
 // (the page's own shows through), LANDING_WIDTH wide, into public/assets/landing/ (or
 // OUT/landing). Only them:
 //   ONLY=slide- node scripts/ad-images.mjs
+// The `landing/card-` pictures (2026-12-21) are those scenes without the electric sheep and its
+// bubble: the cards that float over the devices from 900px up (SwiperFloaters). Only them:
+//   ONLY=card- node scripts/ad-images.mjs
+// The `landing/small-sheep-` pictures (2026-12-21) are the pages' sheep, smaller, for the same
+// layer: one for every `small-sheep-` file src/core/components/floaters.ts imports (a new one
+// is imported there first), made by sharp from public/assets/sheep-<name>.png. Only them:
+//   ONLY=small-sheep- node scripts/ad-images.mjs
 //
 // No server needed: each picture is a page of its own, put together from the files in
 // public/assets and taken by Chromium (`npx playwright install chromium` once if it is missing).
@@ -116,6 +134,7 @@
 // safe zone (14% free at the top, 35% at the bottom, 6% on each side: Meta's buttons and captions
 // cover those). The 1.91:1 link picture is the site's own cover1200x630.jpg.
 import { chromium } from "@playwright/test"
+import sharp from "sharp"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { dirname, join } from "path"
@@ -324,10 +343,11 @@ const SLIDES = {
   // kept, though the carousel no longer shows it (2026-12-17)
   "electric-sheep": "electric-sheep.png",
 }
-for (const [slide, stage] of Object.entries(SLIDES)) {
+// a staged scene as a picture of the landing page, LANDING_WIDTH wide
+const landingPicture = (name, stage) => {
   const file = join(STAGE, stage)
   jobs.push({
-    name: `slide-${slide}`,
+    name,
     bare: true,
     stage: file,
     get format() {
@@ -336,6 +356,43 @@ for (const [slide, stage] of Object.entries(SLIDES)) {
     content: () =>
       `<img src="${pathToFileURL(file).href}" style="display:block;width:100%;height:100%">`,
   })
+}
+for (const [slide, stage] of Object.entries(SLIDES)) landingPicture(`slide-${slide}`, stage)
+// The cards that float over the landing page's devices (SwiperFloaters, 2026-12-21): the slides'
+// scenes without the sheep and its bubble, each next to its slide by name, but for the dream of
+// the electric sheep's slide, which is a dream and nothing else now. Two slides float as they
+// are and have no card: the dream form (staged without the sheep) and the symbols list (whole,
+// its sheep and bubble too).
+const CARDS = {
+  "dreams-calendar": "calendar-alone.png",
+  dream: "electric-sheep-alone.png",
+  "stats-custom": "stats-custom-alone.png",
+  "stats-calendar": "stats-calendar-alone.png",
+  "stats-type": "stats-type-alone.png",
+  "stats-sleep": "stats-sleep-alone.png",
+  "stats-sleep-smooth": "stats-sleep-smooth-alone.png",
+  "search-results": "search-frog-alone.png",
+  "settings-symbols": "settings-symbols-card-alone.png",
+}
+for (const [card, stage] of Object.entries(CARDS)) landingPicture(`card-${card}`, stage)
+// The pages' sheep that float there too, smaller: their own files are 1300px wide, and a floating
+// sheep is at most 480px wide (zoom 2, blurred), a sharp one at zoom 1 240px, which a screen of
+// twice the density draws with 480 pixels. Palette PNGs like the originals, a sixth of their size.
+const SMALL_SHEEP_WIDTH = 480
+const smallSheep = [
+  ...readFileSync(
+    join(ASSETS, "..", "..", "src", "core", "components", "floaters.ts"),
+    "utf8"
+  ).matchAll(/"public\/assets\/landing\/small-sheep-([a-z-]+)\.png"/g),
+].map(([, name]) => name)
+for (const name of smallSheep.filter((name) => `small-sheep-${name}`.startsWith(ONLY))) {
+  mkdirSync(LANDING, { recursive: true })
+  const path = join(LANDING, `small-sheep-${name}.png`)
+  const { width, height } = await sharp(join(ASSETS, `sheep-${name}.png`))
+    .resize({ width: SMALL_SHEEP_WIDTH })
+    .png({ palette: true, quality: 100, effort: 10, compressionLevel: 9 })
+    .toFile(path)
+  console.log(`${path} ${width} x ${height}`)
 }
 // The devices-dreams pictures with cards of the app dropped around them (2026-12-20, an
 // experiment): the landing page's slide scenes without the sheep and its bubble, but for the

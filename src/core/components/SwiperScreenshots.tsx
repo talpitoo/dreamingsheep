@@ -35,6 +35,7 @@ import React, { useState } from "react"
 import { Navigation, Controller } from "swiper"
 import { Swiper, SwiperSlide } from "swiper/react"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
+import { SwiperFloaters } from "src/core/components/SwiperFloaters"
 // "swiper/css" is imported from src/styles/index.css so it lands in a cascade layer (issue #1)
 // import "swiper/css/navigation"
 
@@ -345,6 +346,9 @@ const SwiperDevices = () => {
           </SwiperSlide> */}
         </Swiper>
       </Box>
+      {/* from 900px up: cards and sheep floating over the devices, a band as wide as the window,
+          over the phone (z-10) and under the buttons (z-20). They follow the tablet's swiper */}
+      <SwiperFloaters swiper={firstSwiper} />
       {/* prev/next drive the tablet swiper (Navigation binds the two selector classes
           configured above); the phone follows via the Controller link */}
       <IconButton

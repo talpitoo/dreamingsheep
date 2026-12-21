@@ -38,6 +38,18 @@
 
   /* v4 moved the default palette to oklch; pin the v3 hex so text-gray-400 stays byte-identical */
   --color-gray-400: #9ca3af;
+
+  /* `animate-floating`: the landing page's floating pictures bob up and down while they rest
+     (SwiperFloaters); `--bob` is how far, each picture sets its own pace and moment */
+  --animate-floating: floating 7s ease-in-out infinite alternate;
+  @keyframes floating {
+    from {
+      transform: translateY(calc(var(--bob, 5px) * -1));
+    }
+    to {
+      transform: translateY(var(--bob, 5px));
+    }
+  }
 }
 
 /* v3's `xsmax: { max: "320px" }` was INCLUSIVE (≤ 320, the 320px-wide phones); v4's built-in max-*
@@ -301,6 +313,25 @@
 
 @utility pre-wrap {
   white-space: pre-wrap;
+}
+
+/* the band of the landing page's floating pictures ends softly at its top and bottom: what
+   crosses an edge fades out over 40px instead of being cut by a line (SwiperFloaters' EDGE) */
+@utility fade-y-edges {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
 }
 
 /* for the empty offset columns (<Grid item md={2} className="grid-spacer-md-2" />): MUI sizes grid
