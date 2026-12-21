@@ -45,6 +45,18 @@ describe("the landing page's floating pictures", () => {
       ),
     ])
 
+  // the groups whose pictures are in the page: a picture is fetched once it is there
+  const groupsFetched = (tab: Page) =>
+    tab.evaluate(() =>
+      [
+        ...new Set(
+          [...document.querySelectorAll<HTMLElement>("[data-floater]")]
+            .filter((frame) => frame.querySelector("img"))
+            .map((frame) => frame.dataset.floaterGroup)
+        ),
+      ].sort()
+    )
+
   beforeAll(async () => {
     browser = await launchBrowser()
     page = await newPage(browser) // 1280 x 900
@@ -79,6 +91,18 @@ describe("the landing page's floating pictures", () => {
   it("show the first group at rest, and only that one", async () => {
     expect((await atRest(page)).length).toBeGreaterThan(0)
     expect(await groupsOnScreen(page)).toEqual(["0"])
+  })
+
+  it("fetch only what is on screen: the first group's pictures, then the next one's on a click", async () => {
+    await atRest(page)
+    expect(await groupsFetched(page)).toEqual(["0"])
+    await page.click(".swiper-button-next-custom")
+    await atRest(page)
+    expect(await groupsFetched(page)).toEqual(["0", "1"])
+    // and they are kept: back to the first group, nothing new
+    await page.click(".swiper-button-prev-custom")
+    await atRest(page)
+    expect(await groupsFetched(page)).toEqual(["0", "1"])
   })
 
   it("are decoration: hidden from screen readers, and a click goes through them", async () => {

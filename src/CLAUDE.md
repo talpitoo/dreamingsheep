@@ -181,8 +181,12 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   cards are `public/assets/landing/card-*.png`, the slides' scenes without the sheep
   (`scripts/ad-images.mjs`, `ONLY=card-`; the dream form's slide and the symbols list's float as
   they are); the sheep are `landing/small-sheep-*.png`, 480px copies of the pages' own (the same
-  script, `ONLY=small-sheep-`, makes one for each that `floaters.ts` imports), so a desktop
-  visitor fetches about 2.4 MB for the layer, after the page has loaded. A group's pictures have
+  script, `ONLY=small-sheep-`, makes one for each that `floaters.ts` imports). **Lazy**
+  (maintainer, 2026-12-21): the pictures move from the start, and each is fetched only once the
+  band is near the window (half a window's height) and the picture is on screen, or its group is
+  the one a click is going to (all of that group at the click); it fades in when it has arrived
+  and stays. A visitor who never clicks fetches the first group's (about 0.9 MB), every group
+  2.45 MB. A group's pictures have
   nothing to do with its pair of screenshots (maintainer, 2026-12-21: no symbols sheep because
   the symbols page is in view). E2E: `test/e2e/landing-floaters.e2e.test.ts`
   (it names no picture: the list is free to change).

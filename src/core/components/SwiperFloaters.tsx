@@ -14,6 +14,11 @@ import { glide, slidesGone, stepsAway } from "src/core/helpers/parallax"
 // Decoration and nothing else: from 900px up only, made after the page has loaded (nothing of it
 // is in the page a server sends, and below 900px none of its pictures is fetched), hidden from
 // screen readers, and a click goes through it to the devices.
+//
+// Lazy (maintainer, 2026-12-21: "the images would appear while scrolling/swiping as they
+// download"): the pictures move from the start, and each is fetched only once the band is near
+// the window and the picture is on screen, or its group is the one a click is on its way to; it
+// fades in when it has arrived. A visitor who never clicks fetches the first group's only.
 
 // the list measures next to the large devices: 1200 x 900 from 1200px up, two thirds below
 const DEVICES_HEIGHT = 900
@@ -31,6 +36,12 @@ const PICTURES = FLOATERS.flatMap((group, index) =>
     ratio: floater.picture.height / floater.picture.width,
   }))
 )
+// the pictures of each group, by their index
+const GROUP_PICTURES = FLOATERS.map((_, group) =>
+  PICTURES.flatMap((picture, index) => (picture.group === group ? [index] : []))
+)
+// how near the window the band is when its pictures start to come: half a window's height
+const NEAR = "50% 0px"
 // a picture is never slower than this: at half the groups away, where it changes sides, it has
 // to be out of the window
 const SLOWEST = 2 / Math.max(1, FLOATERS.length)
@@ -49,6 +60,9 @@ const Floating = ({ swiper }: { swiper: any }) => {
   // where the pictures are, in steps of the carousel, how fast they move and where they are
   // going: kept across a new swiper and a resize
   const motion = useRef({ at: 0, speed: 0, to: 0, frame: 0, then: 0 })
+  // the pictures asked for so far, by index: once asked for, a picture stays
+  const wanted = useRef(new Set<number>())
+  const [asked, setAsked] = useState<ReadonlySet<number>>(() => new Set())
 
   useLayoutEffect(() => {
     const element = band.current
@@ -58,8 +72,19 @@ const Floating = ({ swiper }: { swiper: any }) => {
     let width = 0
     let height = 0
     let scale = 1
+    // the band is near the window: until then nothing is fetched
+    let near = typeof IntersectionObserver === "undefined"
+
+    const ask = (indexes: number[]) => {
+      if (!near) return
+      const fresh = indexes.filter((index) => !wanted.current.has(index))
+      if (!fresh.length) return
+      fresh.forEach((index) => wanted.current.add(index))
+      setAsked(new Set(wanted.current))
+    }
 
     const place = () => {
+      const onScreen: number[] = []
       PICTURES.forEach((picture, index) => {
         const frame = frames.current[index]
         if (!frame) return
@@ -73,9 +98,11 @@ const Floating = ({ swiper }: { swiper: any }) => {
         const reach = 0.25 * Math.max(w, h) + 3 * picture.blur
         const out = left > width + reach || left + w < -reach
         frame.style.visibility = out ? "hidden" : "visible"
-        if (!out)
-          frame.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`
+        if (out) return
+        frame.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`
+        onScreen.push(index)
       })
+      ask(onScreen)
     }
     const measure = () => {
       width = element.clientWidth
@@ -97,6 +124,8 @@ const Floating = ({ swiper }: { swiper: any }) => {
     const go = (by: number) => {
       if (!by) return
       state.to += by
+      // the group the click is on its way to: all of it at once, not as it comes in
+      ask(GROUP_PICTURES[((state.to % groups) + groups) % groups] ?? [])
       if (window.matchMedia(STILL).matches) {
         // no gliding for someone who asked for less motion: the next group is simply there
         state.at = state.to
@@ -126,8 +155,21 @@ const Floating = ({ swiper }: { swiper: any }) => {
     }
     measure()
     window.addEventListener("resize", measure)
+    const looking = near
+      ? undefined
+      : new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return
+            near = true
+            looking?.disconnect()
+            place()
+          },
+          { rootMargin: NEAR }
+        )
+    looking?.observe(element)
 
     return () => {
+      looking?.disconnect()
       window.removeEventListener("resize", measure)
       if (live && !swiper.destroyed) swiper.off("realIndexChange", moved)
       cancelAnimationFrame(state.frame)
@@ -166,15 +208,17 @@ const Floating = ({ swiper }: { swiper: any }) => {
               ...(blur ? { filter: `blur(calc(var(--floater-scale) * ${blur}px))` } : {}),
             }}
           >
-            <Image
-              src={picture}
-              alt=""
-              loading="eager"
-              draggable={false}
-              // a picture shows once it is there, and one that never arrives never shows
-              onLoad={(event) => event.currentTarget.setAttribute("data-loaded", "")}
-              className="block h-auto w-full opacity-0 transition-opacity duration-500 data-[loaded]:opacity-100"
-            />
+            {asked.has(index) && (
+              <Image
+                src={picture}
+                alt=""
+                loading="eager"
+                draggable={false}
+                // a picture shows once it is there, and one that never arrives never shows
+                onLoad={(event) => event.currentTarget.setAttribute("data-loaded", "")}
+                className="block h-auto w-full opacity-0 transition-opacity duration-500 data-[loaded]:opacity-100"
+              />
+            )}
           </div>
         </div>
       ))}
