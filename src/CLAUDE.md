@@ -159,6 +159,30 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   card's width); below `sm` it is 56px beside the name only, the name at the top (`self-start`),
   so the buttons keep the card's width. Edit mode shows the picture whole in the form instead, so
   the square goes away there. A card without a picture is laid out as before.
+- **The landing page's floating pictures** (maintainer, 2026-12-21: "a secondary parallax swiper
+  on top of the devices slider, same prev/next controlling it but moves faster"; `SwiperFloaters`,
+  from `md` up): cards of the app and the pages' sheep over the carousel's devices, in a band as
+  wide as the window, not the container (`w-screen`, centred on the devices, cut at its own
+  edges; its top and bottom 40px fade out, `fade-y-edges`). **The list is
+  `src/core/components/floaters.ts`, and it is the whole editing interface**: a line is a picture
+  with its place at rest (`x` in % of the window's width, so a wider window spreads them around
+  the devices; `y` in % of the devices' height), its `zoom`, `blur`, `speed` and `turn`; a group
+  of lines for each pair of the carousel; `WIDTH`, `PULL` (how quickly they follow a click) and
+  `BOB` (how far they bob at rest) above it. Close ones are large, blurred and fast, far ones
+  small and slow, and all of them are faster than the screenshots: at `speed` 1 a picture has
+  just left the window when the next group is at rest. How it moves: the tablet's swiper says
+  `realIndexChange`, `slidesGone` counts which way it went (the carousel loops: its last slide to
+  its first is one forward), one number, the position in steps, glides there (`glide`, a spring
+  that never swings past), and in each animation frame every picture is put where `stepsAway`
+  says its group is, by `transform` (`src/core/helpers/parallax.ts`, unit-tested). Decoration and
+  nothing else: made after mount and only from 900px up (not in the page a server sends, none of
+  its pictures fetched on a phone), `aria-hidden`, `pointer-events-none`, over the devices and
+  under the prev / next buttons, and with `prefers-reduced-motion` no gliding and no bobbing. The
+  cards are `public/assets/landing/card-*.png`, the slides' scenes without the sheep
+  (`scripts/ad-images.mjs`, `ONLY=card-`; the dream form's slide and the symbols list's float as
+  they are); the sheep are the pages' own files at full size, so a desktop visitor fetches about
+  7 MB for the layer, after the page has loaded. E2E: `test/e2e/landing-floaters.e2e.test.ts`
+  (it names no picture: the list is free to change).
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):
   two white tabs glued outside its white box (square on that side, tucked 3px over its edge),
