@@ -35,23 +35,24 @@ import cardStatsSleepSmooth from "public/assets/landing/card-stats-sleep-smooth.
 import cardStatsType from "public/assets/landing/card-stats-type.png"
 import cardDreamsEdit from "public/assets/landing/slide-dreams-edit.png"
 import cardSymbolsList from "public/assets/landing/slide-symbols-list.png"
-// the sheep of the site's pages
-import sheepDelete from "public/assets/sheep-delete.png"
-import sheepElectricJetpack from "public/assets/sheep-electric-jetpack.png"
-import sheepFalseAwakening from "public/assets/sheep-false-awakening.png"
-import sheepFaq from "public/assets/sheep-faq.png"
-import sheepForgotPassword from "public/assets/sheep-forgot-password.png"
-import sheepMail from "public/assets/sheep-mail.png"
-import sheepNewPassword from "public/assets/sheep-new-password.png"
-import sheepObe from "public/assets/sheep-obe.png"
-import sheepPrecognition from "public/assets/sheep-precognition.png"
-import sheepPrivacy from "public/assets/sheep-privacy.png"
-import sheepRecall from "public/assets/sheep-recall.png"
-import sheepSearch from "public/assets/sheep-search.png"
-import sheepSettings from "public/assets/sheep-settings.png"
-import sheepSignup from "public/assets/sheep-signup.png"
-import sheepStats from "public/assets/sheep-stats.png"
-import sheepSymbols from "public/assets/sheep-symbols.png"
+// the pages' sheep, 480px wide copies of their 1300px files (scripts/ad-images.mjs, `small-sheep-`,
+// which makes one for every sheep imported here: a new one is imported first, then made)
+import sheepDelete from "public/assets/landing/small-sheep-delete.png"
+import sheepElectricJetpack from "public/assets/landing/small-sheep-electric-jetpack.png"
+import sheepFalseAwakening from "public/assets/landing/small-sheep-false-awakening.png"
+import sheepFaq from "public/assets/landing/small-sheep-faq.png"
+import sheepForgotPassword from "public/assets/landing/small-sheep-forgot-password.png"
+import sheepMail from "public/assets/landing/small-sheep-mail.png"
+import sheepNewPassword from "public/assets/landing/small-sheep-new-password.png"
+import sheepObe from "public/assets/landing/small-sheep-obe.png"
+import sheepPrecognition from "public/assets/landing/small-sheep-precognition.png"
+import sheepPrivacy from "public/assets/landing/small-sheep-privacy.png"
+import sheepRecall from "public/assets/landing/small-sheep-recall.png"
+import sheepSearch from "public/assets/landing/small-sheep-search.png"
+import sheepSettings from "public/assets/landing/small-sheep-settings.png"
+import sheepSignup from "public/assets/landing/small-sheep-signup.png"
+import sheepStats from "public/assets/landing/small-sheep-stats.png"
+import sheepSymbols from "public/assets/landing/small-sheep-symbols.png"
 
 export type Floater = {
   picture: StaticImageData
@@ -77,82 +78,84 @@ export const BOB = 5
 // In each group the two close ones come first (large, blurred, fast: they lie over the window's
 // edges and the corners), then the ones in between, sharp, and the far ones last (small, slow).
 // No picture is in two groups next to each other: both are on screen while one makes way.
+// A group's pictures have nothing to do with its pair of screenshots (maintainer, 2026-12-21):
+// the comments only say which pair a group floats around.
 export const FLOATERS: Floater[][] = [
   // 0: dreams: the day
   [
-    { picture: sheepPrecognition, x: 93, y: 72, zoom: 1.8, blur: 7, speed: 2.9, turn: -7 },
-    { picture: cardSettingsSymbols, x: 3, y: 18, zoom: 1.55, blur: 3, speed: 2.9, turn: 5 },
-    { picture: cardDreamsCalendar, x: 91, y: 29, zoom: 0.95, blur: 0, speed: 1.6, turn: -1 },
-    { picture: sheepMail, x: 43, y: 85, zoom: 0.85, blur: 0, speed: 1.8, turn: 4 },
-    { picture: sheepRecall, x: 38, y: 11, zoom: 0.8, blur: 0, speed: 1.6, turn: -15 },
-    { picture: sheepObe, x: 5, y: 89, zoom: 0.45, blur: 0, speed: 1.1, turn: 5 },
-    { picture: sheepFaq, x: 76, y: 87, zoom: 0.4, blur: 0, speed: 1.2, turn: 10 },
+    { picture: sheepMail, x: 93, y: 72, zoom: 1.8, blur: 7, speed: 2.9, turn: -7 },
+    { picture: cardSearchResults, x: 3, y: 18, zoom: 1.55, blur: 3, speed: 2.9, turn: 5 },
+    { picture: cardSymbolsList, x: 91, y: 29, zoom: 0.95, blur: 0, speed: 1.6, turn: -1 },
+    { picture: sheepSettings, x: 43, y: 85, zoom: 0.85, blur: 0, speed: 1.8, turn: 4 },
+    { picture: sheepSearch, x: 38, y: 11, zoom: 0.8, blur: 0, speed: 1.6, turn: -15 },
+    { picture: sheepForgotPassword, x: 5, y: 89, zoom: 0.45, blur: 0, speed: 1.1, turn: 5 },
+    { picture: sheepNewPassword, x: 76, y: 87, zoom: 0.4, blur: 0, speed: 1.2, turn: 10 },
     { picture: cardStatsType, x: 88, y: 7, zoom: 0.5, blur: 0, speed: 1.2, turn: -4 },
   ],
   // 1: dreams: a dream being written
   [
-    { picture: sheepStats, x: 4, y: 20, zoom: 1.8, blur: 7, speed: 2.4, turn: -4 },
-    { picture: cardSearchResults, x: 95, y: 61, zoom: 1.55, blur: 3, speed: 2.5, turn: 3 },
-    { picture: cardDreamsEdit, x: 90, y: 42, zoom: 1.05, blur: 0, speed: 1.7, turn: -2 },
-    { picture: sheepPrivacy, x: 45, y: 87, zoom: 0.75, blur: 0, speed: 1.7, turn: 4 },
-    { picture: sheepFalseAwakening, x: 52, y: 10, zoom: 0.65, blur: 0, speed: 1.5, turn: 5 },
+    { picture: sheepPrecognition, x: 4, y: 20, zoom: 1.8, blur: 7, speed: 2.4, turn: -4 },
+    { picture: cardStatsCustom, x: 95, y: 61, zoom: 1.55, blur: 3, speed: 2.5, turn: 3 },
+    { picture: cardSettingsSymbols, x: 90, y: 42, zoom: 1.05, blur: 0, speed: 1.7, turn: -2 },
+    { picture: sheepStats, x: 45, y: 87, zoom: 0.75, blur: 0, speed: 1.7, turn: 4 },
+    { picture: sheepDelete, x: 52, y: 10, zoom: 0.65, blur: 0, speed: 1.5, turn: 5 },
     { picture: cardStatsSleepSmooth, x: 12, y: 93, zoom: 0.6, blur: 0, speed: 1, turn: -5 },
-    { picture: sheepSignup, x: 91, y: 6, zoom: 0.35, blur: 0, speed: 1, turn: 3 },
-    { picture: sheepSettings, x: 4, y: 58, zoom: 0.35, blur: 0, speed: 1.1, turn: -14 },
+    { picture: sheepObe, x: 91, y: 6, zoom: 0.35, blur: 0, speed: 1, turn: 3 },
+    { picture: sheepSymbols, x: 4, y: 58, zoom: 0.35, blur: 0, speed: 1.1, turn: -14 },
   ],
   // 2: symbols
   [
-    { picture: sheepSearch, x: 94, y: 60, zoom: 1.95, blur: 7, speed: 2.9, turn: 7 },
-    { picture: cardDream, x: 11, y: 16, zoom: 1.35, blur: 3, speed: 2.6, turn: 2 },
-    { picture: cardSymbolsList, x: 89, y: 27, zoom: 1, blur: 0, speed: 1.6, turn: -4 },
-    { picture: sheepSymbols, x: 31, y: 87, zoom: 0.85, blur: 0, speed: 1.5, turn: -1 },
-    { picture: sheepForgotPassword, x: 60, y: 91, zoom: 0.6, blur: 0, speed: 1.7, turn: -9 },
-    { picture: cardStatsCalendar, x: 50, y: 6, zoom: 0.6, blur: 0, speed: 1.2, turn: 3 },
-    { picture: sheepDelete, x: 95, y: 92, zoom: 0.4, blur: 0, speed: 1.1, turn: 0 },
-    { picture: sheepNewPassword, x: 5, y: 84, zoom: 0.35, blur: 0, speed: 1, turn: -13 },
+    { picture: sheepFaq, x: 94, y: 60, zoom: 1.95, blur: 7, speed: 2.9, turn: 7 },
+    { picture: cardStatsSleep, x: 11, y: 16, zoom: 1.35, blur: 3, speed: 2.6, turn: 2 },
+    { picture: cardDreamsCalendar, x: 89, y: 27, zoom: 1, blur: 0, speed: 1.6, turn: -4 },
+    { picture: sheepFalseAwakening, x: 31, y: 87, zoom: 0.85, blur: 0, speed: 1.5, turn: -1 },
+    { picture: sheepElectricJetpack, x: 60, y: 91, zoom: 0.6, blur: 0, speed: 1.7, turn: -9 },
+    { picture: cardStatsType, x: 50, y: 6, zoom: 0.6, blur: 0, speed: 1.2, turn: 3 },
+    { picture: sheepSearch, x: 95, y: 92, zoom: 0.4, blur: 0, speed: 1.1, turn: 0 },
+    { picture: sheepForgotPassword, x: 5, y: 84, zoom: 0.35, blur: 0, speed: 1, turn: -13 },
   ],
   // 3: stats
   [
-    { picture: sheepRecall, x: 97, y: 53, zoom: 1.8, blur: 8, speed: 2.7, turn: 10 },
-    { picture: cardSettingsSymbols, x: 3, y: 17, zoom: 1.4, blur: 3, speed: 2.7, turn: -3 },
-    { picture: cardStatsCustom, x: 55, y: 11, zoom: 1.05, blur: 0, speed: 1.8, turn: 7 },
-    { picture: sheepStats, x: 41, y: 90, zoom: 0.75, blur: 0, speed: 1.4, turn: 14 },
-    { picture: sheepObe, x: 84, y: 87, zoom: 0.7, blur: 0, speed: 1.5, turn: -5 },
-    { picture: sheepPrivacy, x: 16, y: 93, zoom: 0.45, blur: 0, speed: 1.2, turn: 16 },
-    { picture: cardStatsSleep, x: 90, y: 17, zoom: 0.5, blur: 0, speed: 1.2, turn: 7 },
-    { picture: sheepFaq, x: 6, y: 82, zoom: 0.35, blur: 0, speed: 1.2, turn: -1 },
+    { picture: sheepSettings, x: 97, y: 53, zoom: 1.8, blur: 8, speed: 2.7, turn: 10 },
+    { picture: cardSearchResults, x: 3, y: 17, zoom: 1.4, blur: 3, speed: 2.7, turn: -3 },
+    { picture: cardSettingsSymbols, x: 55, y: 11, zoom: 1.05, blur: 0, speed: 1.8, turn: 7 },
+    { picture: sheepSignup, x: 41, y: 90, zoom: 0.75, blur: 0, speed: 1.4, turn: 14 },
+    { picture: sheepDelete, x: 84, y: 87, zoom: 0.7, blur: 0, speed: 1.5, turn: -5 },
+    { picture: sheepRecall, x: 16, y: 93, zoom: 0.45, blur: 0, speed: 1.2, turn: 16 },
+    { picture: cardDream, x: 90, y: 17, zoom: 0.5, blur: 0, speed: 1.2, turn: 7 },
+    { picture: sheepMail, x: 6, y: 82, zoom: 0.35, blur: 0, speed: 1.2, turn: -1 },
   ],
   // 4: search
   [
-    { picture: sheepFalseAwakening, x: 3, y: 17, zoom: 1.8, blur: 9, speed: 2.8, turn: -5 },
+    { picture: sheepPrecognition, x: 3, y: 17, zoom: 1.8, blur: 9, speed: 2.8, turn: -5 },
     { picture: cardSymbolsList, x: 93, y: 45, zoom: 1.3, blur: 3, speed: 2.9, turn: 5 },
-    { picture: cardSearchResults, x: 39, y: 90, zoom: 0.9, blur: 0, speed: 1.5, turn: -8 },
-    { picture: sheepSearch, x: 73, y: 10, zoom: 0.75, blur: 0, speed: 1.6, turn: 3 },
-    { picture: sheepElectricJetpack, x: 84, y: 91, zoom: 0.7, blur: 0, speed: 1.5, turn: 9 },
+    { picture: cardStatsCalendar, x: 39, y: 90, zoom: 0.9, blur: 0, speed: 1.5, turn: -8 },
+    { picture: sheepSymbols, x: 73, y: 10, zoom: 0.75, blur: 0, speed: 1.6, turn: 3 },
+    { picture: sheepForgotPassword, x: 84, y: 91, zoom: 0.7, blur: 0, speed: 1.5, turn: 9 },
     { picture: cardDreamsCalendar, x: 15, y: 90, zoom: 0.5, blur: 0, speed: 1, turn: 7 },
-    { picture: sheepSignup, x: 30, y: 10, zoom: 0.35, blur: 0, speed: 1, turn: 12 },
-    { picture: sheepMail, x: 3, y: 95, zoom: 0.3, blur: 0, speed: 1, turn: -17 },
+    { picture: sheepObe, x: 30, y: 10, zoom: 0.35, blur: 0, speed: 1, turn: 12 },
+    { picture: sheepPrivacy, x: 3, y: 95, zoom: 0.3, blur: 0, speed: 1, turn: -17 },
   ],
   // 5: settings
   [
-    { picture: sheepSymbols, x: 98, y: 46, zoom: 2, blur: 7, speed: 2.5, turn: 11 },
-    { picture: cardStatsSleepSmooth, x: 11, y: 14, zoom: 1.45, blur: 4, speed: 2.5, turn: 5 },
-    { picture: cardSettingsSymbols, x: 57, y: 88, zoom: 1, blur: 0, speed: 1.5, turn: -3 },
-    { picture: sheepSettings, x: 39, y: 84, zoom: 0.85, blur: 0, speed: 1.7, turn: -4 },
-    { picture: sheepNewPassword, x: 83, y: 10, zoom: 0.7, blur: 0, speed: 1.5, turn: 3 },
-    { picture: cardStatsCalendar, x: 94, y: 89, zoom: 0.45, blur: 0, speed: 1.1, turn: -4 },
-    { picture: sheepDelete, x: 4, y: 35, zoom: 0.35, blur: 0, speed: 1.2, turn: 15 },
-    { picture: sheepForgotPassword, x: 6, y: 88, zoom: 0.3, blur: 0, speed: 1.1, turn: 6 },
+    { picture: sheepMail, x: 98, y: 46, zoom: 2, blur: 7, speed: 2.5, turn: 11 },
+    { picture: cardStatsSleep, x: 11, y: 14, zoom: 1.45, blur: 4, speed: 2.5, turn: 5 },
+    { picture: cardDream, x: 57, y: 88, zoom: 1, blur: 0, speed: 1.5, turn: -3 },
+    { picture: sheepSearch, x: 39, y: 84, zoom: 0.85, blur: 0, speed: 1.7, turn: -4 },
+    { picture: sheepFaq, x: 83, y: 10, zoom: 0.7, blur: 0, speed: 1.5, turn: 3 },
+    { picture: cardStatsSleepSmooth, x: 94, y: 89, zoom: 0.45, blur: 0, speed: 1.1, turn: -4 },
+    { picture: sheepStats, x: 4, y: 35, zoom: 0.35, blur: 0, speed: 1.2, turn: 15 },
+    { picture: sheepNewPassword, x: 6, y: 88, zoom: 0.3, blur: 0, speed: 1.1, turn: 6 },
   ],
   // 6: the electric sheep
   [
-    { picture: sheepSearch, x: 95, y: 72, zoom: 2, blur: 8, speed: 2.8, turn: -9 },
-    { picture: cardStatsCustom, x: 9, y: 20, zoom: 1.6, blur: 4, speed: 3, turn: -6 },
-    { picture: cardDream, x: 67, y: 87, zoom: 0.95, blur: 0, speed: 1.7, turn: -3 },
-    { picture: sheepFalseAwakening, x: 92, y: 12, zoom: 0.75, blur: 0, speed: 1.7, turn: 16 },
-    { picture: sheepElectricJetpack, x: 49, y: 10, zoom: 0.7, blur: 0, speed: 1.7, turn: -12 },
+    { picture: sheepSignup, x: 95, y: 72, zoom: 2, blur: 8, speed: 2.8, turn: -9 },
+    { picture: cardStatsCalendar, x: 9, y: 20, zoom: 1.6, blur: 4, speed: 3, turn: -6 },
+    { picture: cardStatsCustom, x: 67, y: 87, zoom: 0.95, blur: 0, speed: 1.7, turn: -3 },
+    { picture: sheepSymbols, x: 92, y: 12, zoom: 0.75, blur: 0, speed: 1.7, turn: 16 },
+    { picture: sheepRecall, x: 49, y: 10, zoom: 0.7, blur: 0, speed: 1.7, turn: -12 },
     { picture: cardDreamsEdit, x: 48, y: 88, zoom: 0.5, blur: 0, speed: 1.1, turn: -1 },
-    { picture: sheepSignup, x: 5, y: 94, zoom: 0.35, blur: 0, speed: 1, turn: 10 },
-    { picture: sheepPrivacy, x: 81, y: 8, zoom: 0.35, blur: 0, speed: 1, turn: -2 },
+    { picture: sheepPrivacy, x: 5, y: 94, zoom: 0.35, blur: 0, speed: 1, turn: 10 },
+    { picture: sheepDelete, x: 81, y: 8, zoom: 0.35, blur: 0, speed: 1, turn: -2 },
   ],
 ]

@@ -14,8 +14,9 @@ describe("the landing page's floating pictures", () => {
     tab.on("request", (request) => {
       if (request.resourceType() === "image") fetched.push(request.url())
     })
-  // the cards without the sheep are the floating pictures' own: no other part of the page has one
-  const cards = () => fetched.filter((url) => /\/card-[a-z-]+\.[^/]*png/.test(url))
+  // the cards without the sheep and the small sheep are the floating pictures' own: no other
+  // part of the page has one
+  const cards = () => fetched.filter((url) => /\/(card|small-sheep)-[a-z-]+\.[^/]*png/.test(url))
 
   // the pictures on screen, each with where it is
   const onScreen = (tab: Page) =>

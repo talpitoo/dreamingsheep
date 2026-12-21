@@ -180,8 +180,11 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   under the prev / next buttons, and with `prefers-reduced-motion` no gliding and no bobbing. The
   cards are `public/assets/landing/card-*.png`, the slides' scenes without the sheep
   (`scripts/ad-images.mjs`, `ONLY=card-`; the dream form's slide and the symbols list's float as
-  they are); the sheep are the pages' own files at full size, so a desktop visitor fetches about
-  7 MB for the layer, after the page has loaded. E2E: `test/e2e/landing-floaters.e2e.test.ts`
+  they are); the sheep are `landing/small-sheep-*.png`, 480px copies of the pages' own (the same
+  script, `ONLY=small-sheep-`, makes one for each that `floaters.ts` imports), so a desktop
+  visitor fetches about 2.4 MB for the layer, after the page has loaded. A group's pictures have
+  nothing to do with its pair of screenshots (maintainer, 2026-12-21: no symbols sheep because
+  the symbols page is in view). E2E: `test/e2e/landing-floaters.e2e.test.ts`
   (it names no picture: the list is free to change).
 - **Day jumps** on the dreams calendar (`src/dreams/components/DreamDayJumps.tsx`, design in
   [docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md](../docs/superpowers/specs/2026-12-06-dream-day-jumps-design.md)):

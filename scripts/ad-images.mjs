@@ -121,6 +121,10 @@
 // The `landing/card-` pictures (2026-12-21) are those scenes without the electric sheep and its
 // bubble: the cards that float over the devices from 900px up (SwiperFloaters). Only them:
 //   ONLY=card- node scripts/ad-images.mjs
+// The `landing/small-sheep-` pictures (2026-12-21) are the pages' sheep, smaller, for the same
+// layer: one for every `small-sheep-` file src/core/components/floaters.ts imports (a new one
+// is imported there first), made by sharp from public/assets/sheep-<name>.png. Only them:
+//   ONLY=small-sheep- node scripts/ad-images.mjs
 //
 // No server needed: each picture is a page of its own, put together from the files in
 // public/assets and taken by Chromium (`npx playwright install chromium` once if it is missing).
@@ -130,6 +134,7 @@
 // safe zone (14% free at the top, 35% at the bottom, 6% on each side: Meta's buttons and captions
 // cover those). The 1.91:1 link picture is the site's own cover1200x630.jpg.
 import { chromium } from "@playwright/test"
+import sharp from "sharp"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { dirname, join } from "path"
@@ -370,6 +375,25 @@ const CARDS = {
   "settings-symbols": "settings-symbols-card-alone.png",
 }
 for (const [card, stage] of Object.entries(CARDS)) landingPicture(`card-${card}`, stage)
+// The pages' sheep that float there too, smaller: their own files are 1300px wide, and a floating
+// sheep is at most 480px wide (zoom 2, blurred), a sharp one at zoom 1 240px, which a screen of
+// twice the density draws with 480 pixels. Palette PNGs like the originals, a sixth of their size.
+const SMALL_SHEEP_WIDTH = 480
+const smallSheep = [
+  ...readFileSync(
+    join(ASSETS, "..", "..", "src", "core", "components", "floaters.ts"),
+    "utf8"
+  ).matchAll(/"public\/assets\/landing\/small-sheep-([a-z-]+)\.png"/g),
+].map(([, name]) => name)
+for (const name of smallSheep.filter((name) => `small-sheep-${name}`.startsWith(ONLY))) {
+  mkdirSync(LANDING, { recursive: true })
+  const path = join(LANDING, `small-sheep-${name}.png`)
+  const { width, height } = await sharp(join(ASSETS, `sheep-${name}.png`))
+    .resize({ width: SMALL_SHEEP_WIDTH })
+    .png({ palette: true, quality: 100, effort: 10, compressionLevel: 9 })
+    .toFile(path)
+  console.log(`${path} ${width} x ${height}`)
+}
 // The devices-dreams pictures with cards of the app dropped around them (2026-12-20, an
 // experiment): the landing page's slide scenes without the sheep and its bubble, but for the
 // symbols list, which keeps both. Each card gets a width and a slant of its own, and its place
