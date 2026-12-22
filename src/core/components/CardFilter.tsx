@@ -10,7 +10,9 @@ import {
   type RefObject,
 } from "react"
 import { Card, CardContent, Paper, TextField, Typography } from "@mui/material"
+import { useRouter } from "next/router"
 import { cardMatches, filterWords, wordRanges } from "src/core/cardFilter"
+import { linkedCardId } from "src/core/cardLink"
 
 // A box over a hand-written page's cards that hides the cards without the words typed (the FAQ's,
 // "type to find a question..."; maintainer, 2026-12-22). It looks like the Symbols page's box, but
@@ -84,6 +86,18 @@ export function CardFilterProvider({ children }: { children: ReactNode }) {
   // box is empty: the page renders once on hydration, and a state change here then would render
   // the whole page again
   const [seen, setSeen] = useState<Record<string, boolean>>({})
+  // A link to a card the words hide empties the box (a link of the electric sheep's, mostly, on
+  // the page itself): the card the address comes to name is shown, expanded and scrolled to, with
+  // every other card back. While the address keeps naming a card, typing may hide it as any
+  // other. The box is emptied during the render that names the card, so the card is already shown
+  // when it scrolls into view (`useLinkedCard`); `useFilteredOut` follows the words at once
+  const router = useRouter()
+  const named = router.isReady ? linkedCardId(router.query) : null
+  const [lastNamed, setLastNamed] = useState(named)
+  if (named !== lastNamed) {
+    setLastNamed(named)
+    if (named !== null && words.length > 0 && seen[named] === false) setQuery("")
+  }
   const report = useCallback(
     (id: string, shown: boolean) =>
       setSeen((before) => (before[id] === shown ? before : { ...before, [id]: shown })),
@@ -140,7 +154,8 @@ export function useFilteredOut(id: string, ref: RefObject<HTMLElement>): boolean
   }, [id, ref, words, report, mark])
   // a card that goes takes its marks along
   useEffect(() => () => mark?.(id, []), [id, mark])
-  return out
+  // an empty box shows every card from its first render, not one effect later
+  return (words?.length ?? 0) > 0 && out
 }
 
 // the box: the Symbols page's look (its "custom only" corner says how many cards show instead)

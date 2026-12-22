@@ -260,6 +260,54 @@ describe("public pages", () => {
     expectMarked(now.marked, null)
   })
 
+  // a link to a card the words hide (the electric sheep's, on the page itself) empties the box:
+  // the card is shown, expanded and in view, every other card with it
+  it("the FAQ's box empties when a link names a card its words hide", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    await sleep(1000)
+    const box = 'input[aria-label="find a question"]'
+    const shownCards = () =>
+      page.$$eval("[data-card-id]", (cards) =>
+        cards
+          .filter((card) => card.getBoundingClientRect().height > 0)
+          .map((card) => (card as HTMLElement).dataset.cardId)
+      )
+    await page.type(box, "export")
+    await sleep(300)
+    expect(await shownCards()).toEqual(["export", "delete-account"])
+
+    // a card the words keep showing: they stay
+    await page.evaluate(
+      (url) =>
+        (window as any).next.router.replace(url, undefined, { shallow: true, scroll: false }),
+      "/faq?id=delete-account"
+    )
+    await page.waitForSelector('[data-card-id="delete-account"][data-card-expanded]', {
+      timeout: 10_000,
+    })
+    await sleep(300)
+    expect(await page.$eval(box, (input) => (input as HTMLInputElement).value)).toBe("export")
+    expect(await shownCards()).toEqual(["export", "delete-account"])
+
+    // a card they hide, at the far end of the page from where the reader is
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.evaluate(
+      (url) =>
+        (window as any).next.router.replace(url, undefined, { shallow: true, scroll: false }),
+      "/faq?id=use-cases"
+    )
+    const card = '[data-card-id="use-cases"][data-card-expanded]'
+    await page.waitForSelector(card, { timeout: 10_000 })
+    await sleep(1500) // the smooth scroll has arrived
+    expect(await page.$eval(box, (input) => (input as HTMLInputElement).value)).toBe("")
+    expect((await shownCards()).length).toBe(
+      await page.$$eval("[data-card-id]", (cards) => cards.length)
+    )
+    const top = await page.$eval(card, (element) => element.getBoundingClientRect().top)
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(top).toBeLessThan(await page.evaluate(() => window.innerHeight))
+  })
+
   // "Open source" is that post's title, a buzzword that stays; what it says below the title is
   // what is true: the code is public, under a source-available license (maintainer, 2026-12-11)
   it("the open source post keeps its title, and its text says the code is public, source available", async () => {

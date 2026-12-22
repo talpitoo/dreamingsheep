@@ -169,7 +169,9 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   `PAGE_NOTES` tells the sheep about the box. A card says whether it shows only while something is
   typed: a state change in the provider while the page hydrates would render the page again
   (Gotchas). The corner says "3 of 16" while filtering, and a card says so when nothing is left
-  (`CardFilterEmpty`); Escape empties the box. **The words typed are marked** in the cards left
+  (`CardFilterEmpty`); Escape empties the box, and so does a link to a card the words hide (the
+  electric sheep's, on the page itself: the card is shown, expanded and scrolled to; the box is
+  emptied in the render that names it, so it is shown when it scrolls). **The words typed are marked** in the cards left
   (maintainer, 2026-12-22: "primary bg and white text", so a word inside a link shows too) with
   the CSS Custom Highlight API: ranges registered as `card-filter` (`CSS.highlights`), drawn by
   `::highlight(card-filter)` in `index.css`, so the page's text and React's markup stay as they
