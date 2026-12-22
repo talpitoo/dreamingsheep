@@ -152,6 +152,18 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   dreams to fold. Without a sheep (offline) "less" takes the card's name out of the address, as
   it always did. A slug is an address:
   once released it does not change. E2E: `test/e2e/card-links.e2e.test.ts`.
+- **The FAQ's box** (maintainer, 2026-12-22: "type to find a question..."): the Symbols page's
+  box to look at, but a filter, not a jump: the cards without every word typed go as you type
+  (`CardFilter.tsx`; the rules, pure and unit-tested, in `src/core/cardFilter.ts`: any order, the
+  start of a word too, capitals, accents and curly quotes do not count). Every `LinkedCard` inside
+  `CardFilterProvider` reads its own text (`textContent`: question and answer as shown) and hides
+  itself, the sheep under it with it; outside a provider a card never hides, so the other
+  hand-written pages are as they were. The cards keep being written by hand inside their
+  `LinkedCard` (`siteText.ts` reads them from the source). Nothing in the address, nothing sent;
+  `PAGE_NOTES` tells the sheep about the box. A card says whether it shows only while something is
+  typed: a state change in the provider while the page hydrates would render the page again
+  (Gotchas). The corner says "3 of 16" while filtering, and a card says so when nothing is left
+  (`CardFilterEmpty`); Escape empties the box. E2E: `test/e2e/public.e2e.test.ts`.
 - **A symbol's picture on its card** (maintainer, 2026-12-20; the user's own symbols, the only ones
   with an upload): a small square at the card's left (`SymbolCard`'s `thumb`), resting and
   expanded alike. From `sm` up it is 85px and stands beside the name and the row under it (the

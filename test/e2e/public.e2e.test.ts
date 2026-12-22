@@ -151,6 +151,65 @@ describe("public pages", () => {
     expect(text).not.toContain("speech bubble button")
   })
 
+  // the FAQ's box hides the cards without the words typed (maintainer, 2026-12-22), and the
+  // sheep under its card goes with it
+  it("the FAQ's box hides the cards without every word typed", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    await sleep(1000)
+    const shown = () =>
+      page.evaluate(() => ({
+        cards: [...document.querySelectorAll<HTMLElement>("[data-card-id]")]
+          .filter((card) => card.getBoundingClientRect().height > 0)
+          .map((card) => card.dataset.cardId),
+        all: document.querySelectorAll("[data-card-id]").length,
+        count: document.querySelector("[data-card-filter] p")?.textContent ?? "",
+        empty: document.querySelector("[data-card-filter-empty]")?.textContent ?? null,
+        sheep: [...document.querySelectorAll("[data-electric-sheep]")].filter(
+          (sheep) => sheep.getBoundingClientRect().width > 0
+        ).length,
+      }))
+    const type = async (words: string) => {
+      await page.click('input[aria-label="find a question"]', { clickCount: 3 })
+      await page.keyboard.press("Backspace")
+      if (words) await page.type('input[aria-label="find a question"]', words)
+      await sleep(300)
+    }
+
+    const before = await shown()
+    expect(before.cards).toHaveLength(before.all)
+    expect(before.count).toBe("")
+    expect(before.sheep).toBe(1)
+
+    // the start of a word, any capitals: the card shows while its word is being typed
+    await type("EXPO")
+    let now = await shown()
+    expect(now.cards).toEqual(["export"])
+    expect(now.count).toBe(`1 of ${before.all}`)
+    expect(now.sheep).toBe(0)
+
+    // every word, in any order, accents or not
+    await type("deja vu")
+    expect((await shown()).cards).toEqual(["missing-symbol-or-type"])
+    await type("sheep journal")
+    now = await shown()
+    expect(now.cards).toContain("electric-sheep")
+    expect(now.cards).not.toContain("export")
+    expect(now.sheep).toBe(1)
+
+    await type("xyzzy")
+    now = await shown()
+    expect(now.cards).toEqual([])
+    expect(now.empty).toContain("“xyzzy”")
+
+    // Escape empties the box: every card is back, and the sheep with them
+    await page.keyboard.press("Escape")
+    await sleep(300)
+    now = await shown()
+    expect(now.cards).toHaveLength(before.all)
+    expect(now.empty).toBeNull()
+    expect(now.sheep).toBe(1)
+  })
+
   // "Open source" is that post's title, a buzzword that stays; what it says below the title is
   // what is true: the code is public, under a source-available license (maintainer, 2026-12-11)
   it("the open source post keeps its title, and its text says the code is public, source available", async () => {

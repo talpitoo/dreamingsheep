@@ -8,6 +8,7 @@ import Layout from "src/core/layouts/Layout"
 import { CardContent, CardHeader, Container, Grid, Typography, Button } from "@mui/material"
 import { isCardOf } from "src/core/cards"
 import { LinkedCard } from "src/core/components/LinkedCard"
+import { CardFilterBox, CardFilterEmpty, CardFilterProvider } from "src/core/components/CardFilter"
 import YouTubeVideo from "src/core/components/YouTubeVideo"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
@@ -20,7 +21,9 @@ import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIco
 
 const FaqPage: BlitzPage = () => {
   return (
-    <Fragment>
+    // the box under the title hides the cards without the words typed (CardFilter): every
+    // LinkedCard of the page reads its own text. The electric sheep's PAGE_NOTES names it
+    <CardFilterProvider>
       <Container>
         <Suspense
           fallback={
@@ -54,6 +57,7 @@ const FaqPage: BlitzPage = () => {
           <Grid item md={2} className="grid-spacer-md-2" />
           <Grid item md={8}>
             <PageTitle image={titleFaq} text="FAQ" width={68} height={55} />
+            <CardFilterBox placeholder="type to find a question..." label="find a question" />
 
             <LinkedCard id="who" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Who?" className="pb-0" component="h2" />
@@ -323,6 +327,15 @@ const FaqPage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
+            <CardFilterEmpty
+              says={(query) => (
+                <Fragment>
+                  Not a word about “{query}” here (yet). Ask us below, and it might become the next
+                  question.
+                </Fragment>
+              )}
+            />
+
             <p className="mt-4 text-right">
               <Link href="mailto:meh@dreamingsheep.net" passHref={true}>
                 <Button variant="contained">Ask</Button>
@@ -331,7 +344,7 @@ const FaqPage: BlitzPage = () => {
           </Grid>
         </Grid>
       </Container>
-    </Fragment>
+    </CardFilterProvider>
   )
 }
 

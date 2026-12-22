@@ -3,6 +3,7 @@ import { useRouter } from "next/router"
 import { Card } from "@mui/material"
 import { EXPANDED, linkedCardId } from "src/core/cardLink"
 import { useLinkedCard } from "src/core/hooks/useLinkedCard"
+import { useFilteredOut } from "src/core/components/CardFilter"
 import { TipSheep, useTour } from "src/electricSheep/components/TipSheep"
 import type { SheepGap } from "src/electricSheep/components/sheepLayout"
 import { cardSheep } from "src/electricSheep/sheepPlacement"
@@ -63,17 +64,26 @@ export function LinkedCard({
   // while the sheep is under it, and whether a link brought it. The page's own text, nothing of
   // the journal: the server knows the card's words already.
   usePageView("site", brought || resting ? { site: { id, linked: brought } } : null)
+  // the FAQ's box (CardFilter): a card without the words typed goes, and the sheep under it with
+  // it. Elsewhere there is no box and a card never goes
+  const filteredOut = useFilteredOut(id, link.ref)
   return (
     <Fragment>
       <Card
         ref={link.ref}
         data-card-id={id}
         data-card-expanded={wide ? "" : undefined}
-        className={classnames("transition-margin", wide && EXPANDED, className)}
+        data-filtered-out={filteredOut ? "" : undefined}
+        className={classnames(
+          "transition-margin",
+          wide && EXPANDED,
+          className,
+          filteredOut && "hidden"
+        )}
       >
         {children}
       </Card>
-      {brought && (
+      {brought && !filteredOut && (
         <TipSheep
           gap={sheep.gap}
           shifted
@@ -84,7 +94,9 @@ export function LinkedCard({
       )}
       {/* in its usual spot. A logged-out visitor's never leaves it: their page stays as the
           server renders it, a linked card or not */}
-      {resting && <TipSheep shifted className={rests?.className} first={rests?.first} />}
+      {resting && !filteredOut && (
+        <TipSheep shifted className={rests?.className} first={rests?.first} />
+      )}
     </Fragment>
   )
 }
