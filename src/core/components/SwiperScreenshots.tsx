@@ -18,7 +18,7 @@ import screenshotSearchMobile from "public/assets/screenshot-search-mobile.png"
 import screenshotSettingsMobile01 from "public/assets/screenshot-settings-mobile-01.png"
 import screenshotElectricSheepMobile from "public/assets/screenshot-electric-sheep-mobile.png"
 // import screenshotWelcomeMobile from "public/assets/screenshot-welcome-mobile.png"
-// below 600px: the first pair in its devices among cards of the app, then one scene of each pair
+// below 900px: the first pair in its devices among cards of the app, then one scene of each pair
 // (scripts/ad-images.mjs; slide-devices-dreams.png, the devices alone, is kept in the folder,
 // unused since 2026-12-22)
 import slideDevicesScatter from "public/assets/landing/slide-devices-scatter.png"
@@ -97,24 +97,28 @@ const SCENES = [
   { src: slideSettingsSymbols, alt: "settings screenshot" },
 ]
 
-// CSS shows one of the two swipers (sm: is 600px, src/styles/index.css). A hidden picture is not
+// CSS shows one of the two swipers (md: is 900px, src/styles/index.css). A hidden picture is not
 // fetched (next/image is lazy), but Swiper fetches every picture of its slides as it starts
 // (preloadImages), hidden or not: only the one on screen does, or a phone would download the
 // devices' screenshots it never shows. Null on the server, which fetches nothing.
-const smUp = () =>
-  typeof window === "undefined" ? null : window.matchMedia("(min-width: 600px)").matches
+const mdUp = () =>
+  typeof window === "undefined" ? null : window.matchMedia("(min-width: 900px)").matches
 
-// Below 600px the devices were too small to read: one picture at a time instead, as wide as the
+// Below 900px the devices are too small to read: one picture at a time instead, as wide as the
 // page (480px at most), the devices with the first page first, then the scenes up close (SCENES).
+// Below 600px since 2026-12-17, below 900px since 2026-12-22 (maintainer: "just mobile/desktop";
+// the devices at 320 x 240 between 600 and 899px are gone).
 // Buttons of its own, so the two swipers never drive each other (Navigation binds
 // every element its selector finds).
 const SwiperSlides = () => {
   const [swiper, setSwiper] = useState<any>(null)
 
   return (
-    <Box className="sm:hidden relative w-full max-w-[480px] mx-auto mb-8">
+    // the login card's column has its 32px under it below 600px only (AuthenticationContainer,
+    // `mb-8 sm:mb-0`): from there the carousel keeps that gap, as the small devices did
+    <Box className="md:hidden relative w-full max-w-[480px] mx-auto mb-8 sm:mt-8">
       <Swiper
-        preloadImages={smUp() === false}
+        preloadImages={mdUp() === false}
         onSwiper={setSwiper}
         modules={[Navigation]}
         navigation={{
@@ -167,7 +171,7 @@ const SwiperSlides = () => {
   )
 }
 
-// From 600px up: the tablet and the phone, their swipers moving together
+// From 900px up: the tablet and the phone, their swipers moving together
 const SwiperDevices = () => {
   const [firstSwiper, setFirstSwiper] = useState<any>(null)
   const [secondSwiper, setSecondSwiper] = useState<any>(null)
@@ -176,13 +180,13 @@ const SwiperDevices = () => {
   return (
     // lg breaks out of the 1152px Container content box (-mx-6 on both sides) so the
     // 1.5x-enlarged devices get their full 1200px
-    <Box className="hidden sm:block sm:mt-8 md:mt-0 relative w-[320px] h-[240px] md:w-[800px] md:h-[600px] lg:w-[1200px] lg:h-[900px] mx-auto lg:-mx-6 mb-8 md:mb-4">
-      <Box className="w-[320px] h-[240px] md:w-[800px] md:h-[600px] lg:w-[1200px] lg:h-[900px]">
+    <Box className="hidden md:block relative w-[800px] h-[600px] lg:w-[1200px] lg:h-[900px] mx-auto lg:-mx-6 mb-4">
+      <Box className="w-[800px] h-[600px] lg:w-[1200px] lg:h-[900px]">
         <Image src={nexus10} alt="nexus 10" width={1200} height={900} className="w-full h-full" />
       </Box>
-      <Box className="absolute top-[36px] left-[46px] md:top-[87px] md:left-[114px] lg:top-[130.5px] lg:left-[171px] w-[242px] h-[151px] md:w-[607px] md:h-[379px] lg:w-[910.5px] lg:h-[568.5px] overflow-hidden">
+      <Box className="absolute top-[87px] left-[114px] lg:top-[130.5px] lg:left-[171px] w-[607px] h-[379px] lg:w-[910.5px] lg:h-[568.5px] overflow-hidden">
         <Swiper
-          preloadImages={smUp() === true}
+          preloadImages={mdUp() === true}
           modules={[Navigation, Controller]}
           navigation={{
             prevEl: ".swiper-button-prev-custom",
@@ -268,12 +272,12 @@ const SwiperDevices = () => {
           </SwiperSlide> */}
         </Swiper>
       </Box>
-      <Box className="absolute top-0 w-[320px] h-[240px] md:w-[800px] md:h-[600px] lg:w-[1200px] lg:h-[900px] pointer-events-none z-10">
+      <Box className="absolute top-0 w-[800px] h-[600px] lg:w-[1200px] lg:h-[900px] pointer-events-none z-10">
         <Image src={nexus5} alt="nexus 5" width={1200} height={900} className="w-full h-full" />
       </Box>
-      <Box className="absolute top-[87px] left-[12px] md:top-[216px] md:left-[27px] lg:top-[324px] lg:left-[40.5px] w-[69px] h-[125px] md:w-[178px] md:h-[316px] lg:w-[267px] lg:h-[474px] overflow-hidden z-10">
+      <Box className="absolute top-[216px] left-[27px] lg:top-[324px] lg:left-[40.5px] w-[178px] h-[316px] lg:w-[267px] lg:h-[474px] overflow-hidden z-10">
         <Swiper
-          preloadImages={smUp() === true}
+          preloadImages={mdUp() === true}
           onSwiper={setSecondSwiper}
           controller={{ control: firstSwiper }}
           modules={[Navigation, Controller]}
@@ -382,7 +386,7 @@ const SwiperDevices = () => {
       </IconButton>
       {/* footnote 2's marker stays with the devices it describes (the demo button in the
           login card carries the other one) */}
-      <Box className="absolute bottom-0 right-0 z-10 mr-5 -mb-3 md:m-5">
+      <Box className="absolute bottom-0 right-0 z-10 m-5">
         <Typography variant="body1">²</Typography>
       </Box>
     </Box>
@@ -391,7 +395,7 @@ const SwiperDevices = () => {
 
 export const SwiperScreenshots = () => (
   // the demo button scrolls to whichever of the two shows
-  <Box id="demo" className="w-full sm:w-auto">
+  <Box id="demo" className="w-full md:w-auto">
     <SwiperSlides />
     <SwiperDevices />
   </Box>

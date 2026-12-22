@@ -112,7 +112,7 @@
 //   unset SHEEP
 //   node scripts/ad-images.mjs
 //
-// The `landing/slide-` pictures (2026-12-17) are the landing page's carousel below 600px
+// The `landing/slide-` pictures (2026-12-17) are the landing page's carousel below 900px
 // (SwiperScreenshots): the first pair of the carousel in its devices, then one of those scenes for
 // each of its pairs and more charts of Stats, without the logo, on a transparent background
 // (the page's own shows through), LANDING_WIDTH wide, into public/assets/landing/ (or
@@ -320,7 +320,7 @@ for (const [scene, stage] of Object.entries(SCENES))
       content: () => logoAndScene(format, file),
     })
   }
-// The landing page's slides below 600px: the first pair in its devices, then a scene for each pair
+// The landing page's slides below 900px: the first pair in its devices, then a scene for each pair
 // of the carousel and more charts of Stats (SwiperScreenshots says which and in what order; the
 // sleep chart's bars are kept, unused, since its smooth line took their place: 2026-12-19),
 // nothing around them
