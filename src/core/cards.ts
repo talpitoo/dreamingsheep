@@ -99,7 +99,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "patterns",
     "How do i analyze my dream patterns?",
-    "How to analyse dream patterns: the Stats page's charts over any range, use case three, and asking the electric sheep what recurs."
+    "How to analyse dream patterns: the Stats page's charts over any range (as calendars too, with advanced charting), use case three, and asking the electric sheep what recurs."
   ),
   faq(
     "advanced-charting",
