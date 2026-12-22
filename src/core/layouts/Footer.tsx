@@ -7,6 +7,7 @@ import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { sheepQuotes } from "src/core/constants/quotes"
 import { copyrightLine, useCopyrightYear } from "src/core/copyright"
 import { activeFooterLink, type FooterLink } from "src/core/layouts/footerNav"
+import { MONTHLY_COSTS_USD, MONTHLY_PATRONS_USD, sustainabilityLine } from "src/core/sustainability"
 
 // const Box = styled("footer")`
 //   box-decoration-break: clone;
@@ -105,6 +106,32 @@ function FooterStripe() {
   )
 }
 
+// Under the stripe, on every page and for everyone: how much of what the site costs a month its
+// patrons cover, as a plain progress bar, and the way to the Patreon post (maintainer,
+// 2026-12-22). The numbers: src/core/sustainability.ts. No state, like the stripe's neighbours.
+function SustainabilityBar() {
+  const line = sustainabilityLine(MONTHLY_PATRONS_USD, MONTHLY_COSTS_USD)
+  return (
+    <Box className="mx-auto mt-2 mb-4 max-w-2xl px-4" data-sustainability>
+      <progress
+        className="sustainability-bar"
+        value={Math.min(MONTHLY_PATRONS_USD, MONTHLY_COSTS_USD)}
+        max={MONTHLY_COSTS_USD}
+        aria-label={line}
+      />
+      <Typography variant="body2" color="white" className="mt-2">
+        {line}{" "}
+        <Link
+          href={Routes.ArticlePageSupportUsOnPatreon()}
+          className="text-white font-bold whitespace-nowrap"
+        >
+          Support us on Patreon
+        </Link>
+      </Typography>
+    </Box>
+  )
+}
+
 export function Footer() {
   return (
     <Container className="text-center relative">
@@ -128,6 +155,7 @@ export function Footer() {
       </Suspense>
 
       <FooterStripe />
+      <SustainabilityBar />
     </Container>
   )
 }

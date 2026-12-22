@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, Page } from "puppeteer"
 import { BASE, launchBrowser, login, newPage, sleep } from "./helpers"
+import { MONTHLY_COSTS_USD, MONTHLY_PATRONS_USD, sustainabilityLine } from "src/core/sustainability"
 
 // The footer's stripe says which page is being shown (maintainer, 2026-12-19): logged out it is
 // all the navigation there is. The link of that page has the colour of the stripe's other words
@@ -193,5 +194,73 @@ describe("the footer says which page is being shown", () => {
     expect(footer.here).toBe("FAQ")
     expect(footer.current).toBe("FAQ")
     expect(footer.hereColor).toBe(footer.textColor)
+  })
+})
+
+// Under the stripe, on every page, for a visitor and for someone logged in alike: how much of the
+// month's costs the patrons cover, a plain <progress>, and the way to the Patreon post (maintainer,
+// 2026-12-22). The numbers are src/core/sustainability.ts.
+describe("the sustainability bar under the footer", () => {
+  let browser: Browser
+  let page: Page
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+  })
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  async function bar() {
+    await page.waitForSelector("[data-sustainability]", { timeout: 30_000 })
+    return page.evaluate(() => {
+      const box = document.querySelector("[data-sustainability]") as HTMLElement
+      const progress = box.querySelector("progress") as HTMLProgressElement
+      const link = box.querySelector("a") as HTMLAnchorElement
+      const stripe = document.querySelector(".footer-stripe") as HTMLElement
+      const stripeRects = [...stripe.getClientRects()]
+      return {
+        value: progress.value,
+        max: progress.max,
+        label: progress.getAttribute("aria-label"),
+        text: box.textContent ?? "",
+        href: link.getAttribute("href"),
+        linkText: link.textContent,
+        below: box.getBoundingClientRect().top >= Math.max(...stripeRects.map((r) => r.bottom)) - 1,
+        shown: box.getBoundingClientRect().width > 0 && progress.getBoundingClientRect().height > 0,
+      }
+    })
+  }
+
+  function expectBar(found: Awaited<ReturnType<typeof bar>>) {
+    const line = sustainabilityLine(MONTHLY_PATRONS_USD, MONTHLY_COSTS_USD)
+    expect(found.value).toBe(Math.min(MONTHLY_PATRONS_USD, MONTHLY_COSTS_USD))
+    expect(found.max).toBe(MONTHLY_COSTS_USD)
+    expect(found.label).toBe(line)
+    expect(found.text).toBe(`${line} Support us on Patreon`)
+    expect(found.href).toBe("/blog/support-us-on-patreon")
+    expect(found.linkText).toBe("Support us on Patreon")
+    expect(found.below).toBe(true)
+    expect(found.shown).toBe(true)
+  }
+
+  it.each([
+    ["/", 1280],
+    ["/faq", 1280],
+    ["/blog", 375],
+    ["/no-such-page", 1280],
+  ])("logged out, on %s at %i", async (path, width) => {
+    await open(page, path, width as number)
+    expectBar(await bar())
+  })
+
+  it("logged in, on the journal and on Settings", async () => {
+    await page.setViewport({ width: 1280, height: 900 })
+    await login(page)
+    for (const path of ["/dreams", "/settings"]) {
+      await open(page, path)
+      expectBar(await bar())
+    }
   })
 })

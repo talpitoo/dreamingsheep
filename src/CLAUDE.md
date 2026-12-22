@@ -109,6 +109,12 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   boundary received an update before it finished hydrating": the first version kept a
   measurement in `Footer`'s state and did that to every visitor's home page). E2E:
   `test/e2e/footer.e2e.test.ts`, the hydration with a late answer among it.
+- **Under the stripe, the sustainability bar** (maintainer, 2026-12-22: "plain dollars, a plain
+  progress bar"): on every page, for everyone, how much of what the site costs a month its
+  patrons cover (a `<progress>`, `.sustainability-bar` in `index.css`), its sentence and a link
+  to the post "Support us on Patreon". `SustainabilityBar` in `Footer.tsx`, no state, like the
+  stripe. The two numbers, in whole dollars, are `src/core/sustainability.ts`: the whole editing
+  interface, and a release shows a change. E2E: the same file.
 - Key pages: `dreams/` (journal + calendar), `search/` (advanced search),
   `stats/` (charts), `settings/`, `symbols/`, `blog/` + `faq/` (hardcoded TSX
   content, playful lowercase-"i" copy; the electric sheep's bubble is the exception, see below).
