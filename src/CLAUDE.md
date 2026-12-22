@@ -163,7 +163,14 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   `PAGE_NOTES` tells the sheep about the box. A card says whether it shows only while something is
   typed: a state change in the provider while the page hydrates would render the page again
   (Gotchas). The corner says "3 of 16" while filtering, and a card says so when nothing is left
-  (`CardFilterEmpty`); Escape empties the box. E2E: `test/e2e/public.e2e.test.ts`.
+  (`CardFilterEmpty`); Escape empties the box. **The words typed are marked** in the cards left
+  (maintainer, 2026-12-22: "primary bg and white text", so a word inside a link shows too) with
+  the CSS Custom Highlight API: ranges registered as `card-filter` (`CSS.highlights`), drawn by
+  `::highlight(card-filter)` in `index.css`, so the page's text and React's markup stay as they
+  are. `wordRanges` (`cardFilter.ts`, unit-tested) finds them with the same folding as the
+  filter, accents and all. A browser without the API (the e2e suite's Chrome 105) filters
+  without marks. The FAQ's pictures: `scripts/faq-pictures.mjs`. E2E:
+  `test/e2e/public.e2e.test.ts`.
 - **A symbol's picture on its card** (maintainer, 2026-12-20; the user's own symbols, the only ones
   with an upload): a small square at the card's left (`SymbolCard`'s `thumb`), resting and
   expanded alike. From `sm` up it is 85px and stands beside the name and the row under it (the

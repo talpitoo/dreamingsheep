@@ -181,7 +181,8 @@ describe("public pages", () => {
   })
 
   // the FAQ's box hides the cards without the words typed (maintainer, 2026-12-22), and the
-  // sheep under its card goes with it
+  // sheep under its card goes with it; the words are marked where they stand in the cards left
+  // (the CSS Custom Highlight API: the marks are ranges, the page's text stays as it is)
   it("the FAQ's box hides the cards without every word typed", async () => {
     await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
     await sleep(1000)
@@ -196,7 +197,18 @@ describe("public pages", () => {
         sheep: [...document.querySelectorAll("[data-electric-sheep]")].filter(
           (sheep) => sheep.getBoundingClientRect().width > 0
         ).length,
+        // undefined where the browser has no such API (this suite's Chrome 105): no marks there
+        marked: (() => {
+          const registry = (CSS as unknown as { highlights?: Map<string, Iterable<Range>> })
+            .highlights
+          if (!registry) return undefined
+          const marks = registry.get("card-filter")
+          return marks ? [...marks].map((range) => range.toString()) : null
+        })(),
       }))
+    const expectMarked = (marked: string[] | null | undefined, words: string[] | null) => {
+      if (marked !== undefined) expect(marked).toEqual(words)
+    }
     const type = async (words: string) => {
       await page.click('input[aria-label="find a question"]', { clickCount: 3 })
       await page.keyboard.press("Backspace")
@@ -208,6 +220,7 @@ describe("public pages", () => {
     expect(before.cards).toHaveLength(before.all)
     expect(before.count).toBe("")
     expect(before.sheep).toBe(1)
+    expectMarked(before.marked, null)
 
     // the start of a word, any capitals: the card shows while its word is being typed
     await type("EXPO")
@@ -218,7 +231,13 @@ describe("public pages", () => {
 
     // every word, in any order, accents or not
     await type("deja vu")
-    expect((await shown()).cards).toEqual(["missing-symbol-or-type"])
+    now = await shown()
+    expect(now.cards).toEqual(["missing-symbol-or-type"])
+    // marked as written, accents and all
+    expectMarked(now.marked, ["déjà", "vu"])
+    // inside a link too
+    await type("patreon")
+    expectMarked((await shown()).marked, ["Patreon"])
     await type("sheep journal")
     now = await shown()
     expect(now.cards).toContain("electric-sheep")
@@ -229,6 +248,7 @@ describe("public pages", () => {
     now = await shown()
     expect(now.cards).toEqual([])
     expect(now.empty).toContain("“xyzzy”")
+    expectMarked(now.marked, null)
 
     // Escape empties the box: every card is back, and the sheep with them
     await page.keyboard.press("Escape")
@@ -237,6 +257,7 @@ describe("public pages", () => {
     expect(now.cards).toHaveLength(before.all)
     expect(now.empty).toBeNull()
     expect(now.sheep).toBe(1)
+    expectMarked(now.marked, null)
   })
 
   // "Open source" is that post's title, a buzzword that stays; what it says below the title is

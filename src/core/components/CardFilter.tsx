@@ -4,12 +4,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
   type RefObject,
 } from "react"
 import { Card, CardContent, Paper, TextField, Typography } from "@mui/material"
-import { cardMatches, filterWords } from "src/core/cardFilter"
+import { cardMatches, filterWords, wordRanges } from "src/core/cardFilter"
 
 // A box over a hand-written page's cards that hides the cards without the words typed (the FAQ's,
 // "type to find a question..."; maintainer, 2026-12-22). It looks like the Symbols page's box, but
@@ -17,11 +18,53 @@ import { cardMatches, filterWords } from "src/core/cardFilter"
 // the provider reads its own text (question and answer, as the reader sees them) and hides itself
 // when it does not have every word (`src/core/cardFilter.ts`); outside a provider a card never
 // hides. Nothing goes into the address, and nothing is sent anywhere: it is the page's own text.
+// The words typed are marked where they stand in the cards that show (maintainer, 2026-12-22): the
+// CSS Custom Highlight API, styled by `::highlight(card-filter)` in src/styles/index.css. It paints
+// ranges of the text and changes nothing in the page, so the cards' text (what the filter and the
+// electric sheep read) stays as it is; a browser without it shows no marks.
+
+// the name of the marks, in CSS too
+const MARKS = "card-filter"
+
+// the API, which TypeScript 5.1's DOM types do not have yet (Chrome 105, Safari 17.2, Firefox 140)
+interface HighlightRegistry {
+  set(name: string, highlight: object): void
+  delete(name: string): void
+}
+function highlights(): { registry: HighlightRegistry; make: (ranges: Range[]) => object } | null {
+  if (typeof window === "undefined") return null
+  const registry = (window.CSS as unknown as { highlights?: HighlightRegistry } | undefined)
+    ?.highlights
+  const Highlight = (window as unknown as { Highlight?: new (...ranges: Range[]) => object })
+    .Highlight
+  if (!registry || !Highlight) return null
+  return { registry, make: (ranges) => new Highlight(...ranges) }
+}
+
+// where the words stand in an element's text, a DOM Range each (the text inside an icon's svg,
+// its name for a screen reader, is not on the screen)
+function rangesIn(element: HTMLElement, words: readonly string[]): Range[] {
+  const ranges: Range[] = []
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node as Text
+    if (text.parentElement?.closest("svg")) continue
+    for (const [start, end] of wordRanges(text.data, words)) {
+      const range = document.createRange()
+      range.setStart(text, start)
+      range.setEnd(text, end)
+      ranges.push(range)
+    }
+  }
+  return ranges
+}
 
 interface Words {
   words: readonly string[]
   // a card says whether it shows, while something is typed
   report: (id: string, shown: boolean) => void
+  // and where the words stand in it (none: no marks)
+  mark: (id: string, ranges: Range[]) => void
 }
 interface Box {
   query: string
@@ -46,7 +89,19 @@ export function CardFilterProvider({ children }: { children: ReactNode }) {
       setSeen((before) => (before[id] === shown ? before : { ...before, [id]: shown })),
     []
   )
-  const forCards = useMemo(() => ({ words, report }), [words, report])
+  // every card's marks, one Highlight for all of them
+  const marks = useRef(new Map<string, Range[]>())
+  const mark = useCallback((id: string, ranges: Range[]) => {
+    const api = highlights()
+    if (!api) return
+    if (ranges.length > 0) marks.current.set(id, ranges)
+    else if (!marks.current.delete(id)) return
+    const all = [...marks.current.values()].flat()
+    if (all.length > 0) api.registry.set(MARKS, api.make(all))
+    else api.registry.delete(MARKS)
+  }, [])
+  useEffect(() => () => highlights()?.registry.delete(MARKS), [])
+  const forCards = useMemo(() => ({ words, report, mark }), [words, report, mark])
   const values = Object.values(seen)
   const forBox: Box = {
     query,
@@ -69,16 +124,22 @@ export function useFilteredOut(id: string, ref: RefObject<HTMLElement>): boolean
   const [out, setOut] = useState(false)
   const words = filter?.words
   const report = filter?.report
+  const mark = filter?.mark
   useEffect(() => {
-    if (!words || !report) return
+    if (!words || !report || !mark) return
     if (words.length === 0) {
       setOut(false)
+      mark(id, [])
       return
     }
-    const shown = cardMatches(ref.current?.textContent ?? "", words)
+    const card = ref.current
+    const shown = cardMatches(card?.textContent ?? "", words)
     setOut(!shown)
     report(id, shown)
-  }, [id, ref, words, report])
+    mark(id, shown && card ? rangesIn(card, words) : [])
+  }, [id, ref, words, report, mark])
+  // a card that goes takes its marks along
+  useEffect(() => () => mark?.(id, []), [id, mark])
   return out
 }
 

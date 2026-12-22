@@ -127,6 +127,13 @@
     }
   }
 
+  /* the words typed into the FAQ's box, where they stand in the cards that show (CardFilter.tsx:
+     the CSS Custom Highlight API, which changes nothing in the page); inside a link too */
+  ::highlight(card-filter) {
+    background-color: var(--color-mui-primary);
+    color: white;
+  }
+
   a {
     @apply text-mui-primary;
     @apply no-underline!;
