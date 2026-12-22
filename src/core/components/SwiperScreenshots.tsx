@@ -18,8 +18,10 @@ import screenshotSearchMobile from "public/assets/screenshot-search-mobile.png"
 import screenshotSettingsMobile01 from "public/assets/screenshot-settings-mobile-01.png"
 import screenshotElectricSheepMobile from "public/assets/screenshot-electric-sheep-mobile.png"
 // import screenshotWelcomeMobile from "public/assets/screenshot-welcome-mobile.png"
-// below 600px: the first pair in its devices, then one scene of each pair (scripts/ad-images.mjs)
-import slideDevicesDreams from "public/assets/landing/slide-devices-dreams.png"
+// below 600px: the first pair in its devices among cards of the app, then one scene of each pair
+// (scripts/ad-images.mjs; slide-devices-dreams.png, the devices alone, is kept in the folder,
+// unused since 2026-12-22)
+import slideDevicesScatter from "public/assets/landing/slide-devices-scatter.png"
 import slideDreamsCalendar from "public/assets/landing/slide-dreams-calendar.png"
 import slideDreamsEdit from "public/assets/landing/slide-dreams-edit.png"
 import slideSymbolsList from "public/assets/landing/slide-symbols-list.png"
@@ -35,7 +37,7 @@ import React, { useState } from "react"
 import { Navigation, Controller } from "swiper"
 import { Swiper, SwiperSlide } from "swiper/react"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
-import { SwiperFloaters } from "src/core/components/SwiperFloaters"
+import { DEVICES_LAYER, SLIDES_LAYER, SwiperFloaters } from "src/core/components/SwiperFloaters"
 // "swiper/css" is imported from src/styles/index.css so it lands in a cascade layer (issue #1)
 // import "swiper/css/navigation"
 
@@ -106,51 +108,64 @@ const smUp = () =>
 // page (480px at most), the devices with the first page first, then the scenes up close (SCENES).
 // Buttons of its own, so the two swipers never drive each other (Navigation binds
 // every element its selector finds).
-const SwiperSlides = () => (
-  <Box className="sm:hidden relative w-full max-w-[480px] mx-auto mb-8">
-    <Swiper
-      preloadImages={smUp() === false}
-      modules={[Navigation]}
-      navigation={{
-        prevEl: ".swiper-button-prev-slides",
-        nextEl: ".swiper-button-next-slides",
-      }}
-      loop={true}
-      spaceBetween={16}
-      className="aspect-[5/7]"
-    >
-      <SwiperSlide className="flex items-center">
-        <Box className="relative w-full">
-          <Image src={slideDevicesDreams} alt="dreams screenshot" className="block w-full h-auto" />
-          {/* footnote 2's marker stays with the devices it describes (the demo button in the
-              login card carries the other one) */}
-          <Typography variant="body1" className="absolute bottom-0 right-0">
-            ²
-          </Typography>
-        </Box>
-      </SwiperSlide>
-      {SCENES.map(({ src, alt }) => (
-        <SwiperSlide key={alt}>
-          <Image src={src} alt={alt} className="w-full h-full object-contain" />
+const SwiperSlides = () => {
+  const [swiper, setSwiper] = useState<any>(null)
+
+  return (
+    <Box className="sm:hidden relative w-full max-w-[480px] mx-auto mb-8">
+      <Swiper
+        preloadImages={smUp() === false}
+        onSwiper={setSwiper}
+        modules={[Navigation]}
+        navigation={{
+          prevEl: ".swiper-button-prev-slides",
+          nextEl: ".swiper-button-next-slides",
+        }}
+        loop={true}
+        spaceBetween={16}
+        className="aspect-[5/7]"
+      >
+        <SwiperSlide className="flex items-center">
+          <Box className="relative w-full">
+            <Image
+              src={slideDevicesScatter}
+              alt="dreams screenshot"
+              className="block w-full h-auto"
+            />
+            {/* footnote 2's marker stays with the devices it describes (the demo button in the
+              login card carries the other one): at their bottom-right corner, the devices
+              being the middle 777px of the picture's 1512 (367.5px under them: 24.3%) */}
+            <Typography variant="body1" className="absolute bottom-[24.3%] right-0">
+              ²
+            </Typography>
+          </Box>
         </SwiperSlide>
-      ))}
-    </Swiper>
-    <LabeledIconButton
-      label="previous screenshot"
-      color="primary"
-      className="swiper-button-prev-slides absolute -left-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
-    >
-      <ChevronLeftIcon />
-    </LabeledIconButton>
-    <LabeledIconButton
-      label="next screenshot"
-      color="primary"
-      className="swiper-button-next-slides absolute -right-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
-    >
-      <ChevronRightIcon />
-    </LabeledIconButton>
-  </Box>
-)
+        {SCENES.map(({ src, alt }) => (
+          <SwiperSlide key={alt}>
+            <Image src={src} alt={alt} className="w-full h-full object-contain" />
+          </SwiperSlide>
+        ))}
+      </Swiper>
+      {/* the pages' sheep floating along the carousel's top and bottom, a band as wide as the
+        window, over the slides and under the buttons (z-20) */}
+      <SwiperFloaters swiper={swiper} layer={SLIDES_LAYER} />
+      <LabeledIconButton
+        label="previous screenshot"
+        color="primary"
+        className="swiper-button-prev-slides absolute -left-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
+      >
+        <ChevronLeftIcon />
+      </LabeledIconButton>
+      <LabeledIconButton
+        label="next screenshot"
+        color="primary"
+        className="swiper-button-next-slides absolute -right-2 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-md"
+      >
+        <ChevronRightIcon />
+      </LabeledIconButton>
+    </Box>
+  )
+}
 
 // From 600px up: the tablet and the phone, their swipers moving together
 const SwiperDevices = () => {
@@ -348,7 +363,7 @@ const SwiperDevices = () => {
       </Box>
       {/* from 900px up: cards and sheep floating over the devices, a band as wide as the window,
           over the phone (z-10) and under the buttons (z-20). They follow the tablet's swiper */}
-      <SwiperFloaters swiper={firstSwiper} />
+      <SwiperFloaters swiper={firstSwiper} layer={DEVICES_LAYER} />
       {/* prev/next drive the tablet swiper (Navigation binds the two selector classes
           configured above); the phone follows via the Controller link */}
       <IconButton

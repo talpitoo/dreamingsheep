@@ -1,6 +1,15 @@
 import Image from "next/image"
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { BOB, DEFAULTS, FLOATERS, PULL, WIDTH } from "src/core/components/floaters"
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import {
+  BOB,
+  DEFAULTS,
+  FLOATERS,
+  Floater,
+  PHONE_FLOATERS,
+  PHONE_WIDTH,
+  PULL,
+  WIDTH,
+} from "src/core/components/floaters"
 import { glide, slidesGone, stepsAway } from "src/core/helpers/parallax"
 
 // The pictures that float over the landing page's devices (maintainer, 2026-12-21: "a secondary
@@ -10,41 +19,64 @@ import { glide, slidesGone, stepsAway } from "src/core/helpers/parallax"
 // carousel's prev / next (or a swipe: whatever changes its slide) sends the group off and brings
 // the next one in, each picture at its own speed, all of them faster than the screenshots.
 // Which pictures, where, how large, how blurred, how fast: src/core/components/floaters.ts.
+// A light version floats over the phone's carousel below 600px (maintainer, 2026-12-22): the
+// pages' sheep only, along its top and bottom edges. Between 600 and 899px there is none.
 //
-// Decoration and nothing else: from 900px up only, made after the page has loaded (nothing of it
-// is in the page a server sends, and below 900px none of its pictures is fetched), hidden from
-// screen readers, and a click goes through it to the devices.
+// Decoration and nothing else: made after the page has loaded and only in the windows of its
+// layer (nothing of it is in the page a server sends, and elsewhere none of its pictures is
+// fetched), hidden from screen readers, and a click or a swipe goes through it to the carousel.
 //
 // Lazy (maintainer, 2026-12-21: "the images would appear while scrolling/swiping as they
 // download"): the pictures move from the start, and each is fetched only once the band is near
 // the window and the picture is on screen, or its group is the one a click is on its way to; it
 // fades in when it has arrived. A visitor who never clicks fetches the first group's only.
 
-// the list measures next to the large devices: 1200 x 900 from 1200px up, two thirds below
-const DEVICES_HEIGHT = 900
-// The band reaches this far past the devices' top and bottom, and fades out over that stretch
+// One layer of floating pictures: its list, a picture's width at zoom 1 next to the carousel at
+// the height the list was made for, that height, and the windows the layer is in
+type Layer = { name: string; groups: Floater[][]; width: number; height: number; media: string }
+// over the devices: 1200 x 900 from 1200px up, two thirds of that from 900px
+export const DEVICES_LAYER: Layer = {
+  name: "devices",
+  groups: FLOATERS,
+  width: WIDTH,
+  height: 900,
+  media: "(min-width: 900px)",
+}
+// over the phone's carousel of slides: 5:7 and as wide as the page, 480 x 672 at most
+export const SLIDES_LAYER: Layer = {
+  name: "slides",
+  groups: PHONE_FLOATERS,
+  width: PHONE_WIDTH,
+  height: 672,
+  media: "not all and (min-width: 600px)",
+}
+// The band reaches this far past the carousel's top and bottom, and fades out over that stretch
 // (px: `-inset-y-10`, and the 40px of `fade-y-edges` in index.css)
 const EDGE = 40
-const DESKTOP = "(min-width: 900px)"
 const STILL = "(prefers-reduced-motion: reduce)"
-
-const PICTURES = FLOATERS.flatMap((group, index) =>
-  group.map((floater) => ({
-    ...DEFAULTS,
-    ...floater,
-    group: index,
-    ratio: floater.picture.height / floater.picture.width,
-  }))
-)
-// the pictures of each group, by their index
-const GROUP_PICTURES = FLOATERS.map((_, group) =>
-  PICTURES.flatMap((picture, index) => (picture.group === group ? [index] : []))
-)
 // how near the window the band is when its pictures start to come: half a window's height
 const NEAR = "50% 0px"
-// a picture is never slower than this: at half the groups away, where it changes sides, it has
-// to be out of the window
-const SLOWEST = 2 / Math.max(1, FLOATERS.length)
+
+// a layer's pictures in one row, each with its group, and the pictures of each group
+const prepare = ({ groups }: Layer) => {
+  const pictures = groups.flatMap((group, index) =>
+    group.map((floater) => ({
+      ...DEFAULTS,
+      ...floater,
+      group: index,
+      ratio: floater.picture.height / floater.picture.width,
+    }))
+  )
+  return {
+    pictures,
+    byGroup: groups.map((_, group) =>
+      pictures.flatMap((picture, index) => (picture.group === group ? [index] : []))
+    ),
+    // a picture is never slower than this: at half the groups away, where it changes sides, it
+    // has to be out of the window
+    slowest: 2 / Math.max(1, groups.length),
+  }
+}
 
 // no two pictures bob alike: each has its own pace and its own moment
 const bobbing = (index: number, zoom: number) =>
@@ -54,7 +86,8 @@ const bobbing = (index: number, zoom: number) =>
     animationDelay: `${-((index * 53) % 90) / 10}s`,
   } as React.CSSProperties)
 
-const Floating = ({ swiper }: { swiper: any }) => {
+const Floating = ({ swiper, layer }: { swiper: any; layer: Layer }) => {
+  const { pictures, byGroup, slowest } = useMemo(() => prepare(layer), [layer])
   const band = useRef<HTMLDivElement>(null)
   const frames = useRef<(HTMLDivElement | null)[]>([])
   // where the pictures are, in steps of the carousel, how fast they move and where they are
@@ -68,7 +101,7 @@ const Floating = ({ swiper }: { swiper: any }) => {
     const element = band.current
     if (!element) return
     const state = motion.current
-    const groups = FLOATERS.length
+    const groups = layer.groups.length
     let width = 0
     let height = 0
     let scale = 1
@@ -85,14 +118,14 @@ const Floating = ({ swiper }: { swiper: any }) => {
 
     const place = () => {
       const onScreen: number[] = []
-      PICTURES.forEach((picture, index) => {
+      pictures.forEach((picture, index) => {
         const frame = frames.current[index]
         if (!frame) return
-        const w = WIDTH * picture.zoom * scale
+        const w = layer.width * picture.zoom * scale
         const h = w * picture.ratio
         const away = stepsAway(state.at, picture.group, groups)
         const left =
-          (picture.x / 100) * width - w / 2 - away * Math.max(picture.speed, SLOWEST) * (width + w)
+          (picture.x / 100) * width - w / 2 - away * Math.max(picture.speed, slowest) * (width + w)
         const top = EDGE + (picture.y / 100) * height - h / 2
         // a turned or blurred picture reaches a little past its box
         const reach = 0.25 * Math.max(w, h) + 3 * picture.blur
@@ -107,7 +140,7 @@ const Floating = ({ swiper }: { swiper: any }) => {
     const measure = () => {
       width = element.clientWidth
       height = element.clientHeight - 2 * EDGE
-      scale = height / DEVICES_HEIGHT
+      scale = height / layer.height
       element.style.setProperty("--floater-scale", String(scale))
       place()
     }
@@ -125,7 +158,7 @@ const Floating = ({ swiper }: { swiper: any }) => {
       if (!by) return
       state.to += by
       // the group the click is on its way to: all of it at once, not as it comes in
-      ask(GROUP_PICTURES[((state.to % groups) + groups) % groups] ?? [])
+      ask(byGroup[((state.to % groups) + groups) % groups] ?? [])
       if (window.matchMedia(STILL).matches) {
         // no gliding for someone who asked for less motion: the next group is simply there
         state.at = state.to
@@ -175,16 +208,16 @@ const Floating = ({ swiper }: { swiper: any }) => {
       cancelAnimationFrame(state.frame)
       state.frame = 0
     }
-  }, [swiper])
+  }, [swiper, layer, pictures, byGroup, slowest])
 
   return (
     <div
       ref={band}
       aria-hidden
-      data-floaters
+      data-floaters={layer.name}
       className="pointer-events-none absolute -inset-y-10 left-1/2 z-[15] w-screen -translate-x-1/2 overflow-hidden fade-y-edges [--floater-scale:1]"
     >
-      {PICTURES.map(({ picture, zoom, blur, turn, group }, index) => (
+      {pictures.map(({ picture, zoom, blur, turn, group }, index) => (
         <div
           key={index}
           ref={(frame) => {
@@ -194,7 +227,7 @@ const Floating = ({ swiper }: { swiper: any }) => {
           data-floater-group={group}
           className="invisible absolute left-0 top-0 will-change-transform"
           // counted from the list: a picture's own size, turn and blur
-          style={{ width: `calc(var(--floater-scale) * ${WIDTH * zoom}px)` }}
+          style={{ width: `calc(var(--floater-scale) * ${layer.width * zoom}px)` }}
         >
           <div
             className={
@@ -226,19 +259,20 @@ const Floating = ({ swiper }: { swiper: any }) => {
   )
 }
 
-// `swiper`: the carousel the pictures follow (the tablet's; the phone's moves with it)
-export const SwiperFloaters = ({ swiper }: { swiper: any }) => {
-  const [desktop, setDesktop] = useState(false)
+// `swiper`: the carousel the pictures follow (over the devices the tablet's, the phone's moves
+// with it); `layer`: DEVICES_LAYER or SLIDES_LAYER
+export const SwiperFloaters = ({ swiper, layer }: { swiper: any; layer: Layer }) => {
+  const [shown, setShown] = useState(false)
 
   useEffect(() => {
-    const query = window.matchMedia(DESKTOP)
-    const read = () => setDesktop(query.matches)
+    const query = window.matchMedia(layer.media)
+    const read = () => setShown(query.matches)
     read()
     query.addEventListener("change", read)
     return () => query.removeEventListener("change", read)
-  }, [])
+  }, [layer])
 
-  return desktop ? <Floating swiper={swiper} /> : null
+  return shown ? <Floating swiper={swiper} layer={layer} /> : null
 }
 
 export default SwiperFloaters

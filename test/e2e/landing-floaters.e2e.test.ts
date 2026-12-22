@@ -2,9 +2,50 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Browser, Page } from "puppeteer"
 import { BASE, launchBrowser, newPage, sleep } from "./helpers"
 
-// The pictures that float over the landing page's devices (SwiperFloaters): decoration, from
-// 900px up, that follows the carousel's prev / next. The list itself (which pictures, where, how
-// large) is src/core/components/floaters.ts and is free to change: nothing here names a picture.
+// The pictures that float over the landing page's carousel (SwiperFloaters): decoration that
+// follows its prev / next, over the devices from 900px up and over the phone's slides below 600px.
+// The lists themselves (which pictures, where, how large) are src/core/components/floaters.ts and
+// are free to change: nothing here names a picture.
+
+// the pictures on screen, each with where it is
+const onScreen = (tab: Page) =>
+  tab.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-floater]")]
+      .filter((frame) => getComputedStyle(frame).visibility === "visible")
+      .map((frame) => `${frame.dataset.floater}@${frame.style.transform}`)
+  )
+// once they have come to rest: two looks, a moment apart, that see the same
+const atRest = async (tab: Page) => {
+  let before = await onScreen(tab)
+  for (let attempt = 0; attempt < 40; attempt++) {
+    await sleep(250)
+    const now = await onScreen(tab)
+    if (now.join() === before.join()) return now
+    before = now
+  }
+  throw new Error("the floating pictures never came to rest")
+}
+const groupsOnScreen = (tab: Page) =>
+  tab.evaluate(() => [
+    ...new Set(
+      [...document.querySelectorAll<HTMLElement>("[data-floater]")]
+        .filter((frame) => getComputedStyle(frame).visibility === "visible")
+        .map((frame) => frame.dataset.floaterGroup)
+    ),
+  ])
+
+// the groups whose pictures are in the page: a picture is fetched once it is there
+const groupsFetched = (tab: Page) =>
+  tab.evaluate(() =>
+    [
+      ...new Set(
+        [...document.querySelectorAll<HTMLElement>("[data-floater]")]
+          .filter((frame) => frame.querySelector("img"))
+          .map((frame) => frame.dataset.floaterGroup)
+      ),
+    ].sort()
+  )
+
 describe("the landing page's floating pictures", () => {
   let browser: Browser
   let page: Page
@@ -17,45 +58,6 @@ describe("the landing page's floating pictures", () => {
   // the cards without the sheep and the small sheep are the floating pictures' own: no other
   // part of the page has one
   const cards = () => fetched.filter((url) => /\/(card|small-sheep)-[a-z-]+\.[^/]*png/.test(url))
-
-  // the pictures on screen, each with where it is
-  const onScreen = (tab: Page) =>
-    tab.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("[data-floater]")]
-        .filter((frame) => getComputedStyle(frame).visibility === "visible")
-        .map((frame) => `${frame.dataset.floater}@${frame.style.transform}`)
-    )
-  // once they have come to rest: two looks, a moment apart, that see the same
-  const atRest = async (tab: Page) => {
-    let before = await onScreen(tab)
-    for (let attempt = 0; attempt < 40; attempt++) {
-      await sleep(250)
-      const now = await onScreen(tab)
-      if (now.join() === before.join()) return now
-      before = now
-    }
-    throw new Error("the floating pictures never came to rest")
-  }
-  const groupsOnScreen = (tab: Page) =>
-    tab.evaluate(() => [
-      ...new Set(
-        [...document.querySelectorAll<HTMLElement>("[data-floater]")]
-          .filter((frame) => getComputedStyle(frame).visibility === "visible")
-          .map((frame) => frame.dataset.floaterGroup)
-      ),
-    ])
-
-  // the groups whose pictures are in the page: a picture is fetched once it is there
-  const groupsFetched = (tab: Page) =>
-    tab.evaluate(() =>
-      [
-        ...new Set(
-          [...document.querySelectorAll<HTMLElement>("[data-floater]")]
-            .filter((frame) => frame.querySelector("img"))
-            .map((frame) => frame.dataset.floaterGroup)
-        ),
-      ].sort()
-    )
 
   beforeAll(async () => {
     browser = await launchBrowser()
@@ -167,13 +169,14 @@ describe("the landing page's floating pictures", () => {
     }
   })
 
-  it("are not in the page below 900px, and none of their pictures is fetched there", async () => {
+  it("are not in the page between 600 and 899px, and none of their pictures is fetched there", async () => {
     const narrow = await browser.newPage()
     await narrow.setViewport({ width: 899, height: 900 })
     const before = cards().length
     watch(narrow)
     await narrow.goto(BASE, { waitUntil: "networkidle2" })
     await sleep(1500)
+    // neither layer: the devices' starts at 900px, the phone carousel's ends at 599
     expect(await narrow.$("[data-floaters]")).toBeNull()
     expect(cards().length).toBe(before)
 
@@ -181,5 +184,63 @@ describe("the landing page's floating pictures", () => {
     await narrow.setViewport({ width: 900, height: 900 })
     await narrow.waitForSelector("[data-floaters]", { timeout: 10_000 })
     await narrow.close()
+  })
+})
+
+describe("the sheep floating over the phone's carousel", () => {
+  let browser: Browser
+  let page: Page
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await newPage(browser)
+    await page.setViewport({ width: 375, height: 812 })
+    await page.goto(BASE, { waitUntil: "networkidle2" })
+    await page.waitForSelector('[data-floaters="slides"]', { timeout: 30_000 })
+    // the carousel near the middle of the window: the band is looked at from there
+    await page.evaluate(() =>
+      document.querySelector('[data-floaters="slides"]')!.scrollIntoView({ block: "center" })
+    )
+  })
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  it("float in a band as wide as the window, and the page does not scroll sideways", async () => {
+    const measured = await page.evaluate(() => {
+      const band = document.querySelector('[data-floaters="slides"]')!.getBoundingClientRect()
+      return {
+        left: band.left,
+        right: band.right,
+        window: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+        devices: document.querySelectorAll('[data-floaters="devices"]').length,
+      }
+    })
+    expect(measured.left).toBeLessThanOrEqual(0.5)
+    expect(measured.right).toBeGreaterThanOrEqual(measured.window - 0.5)
+    expect(measured.scroll).toBeLessThanOrEqual(measured.window)
+    // the devices' layer is not there on a phone
+    expect(measured.devices).toBe(0)
+  })
+
+  it("show the first group at rest, only that one, and fetch only its pictures", async () => {
+    expect((await atRest(page)).length).toBeGreaterThan(0)
+    expect(await groupsOnScreen(page)).toEqual(["0"])
+    expect(await groupsFetched(page)).toEqual(["0"])
+  })
+
+  it("follow the carousel: next brings the next group in, prev the first one back", async () => {
+    const first = await atRest(page)
+    await page.click(".swiper-button-next-slides")
+    await sleep(150)
+    expect((await onScreen(page)).join()).not.toBe(first.join())
+    await atRest(page)
+    expect(await groupsOnScreen(page)).toEqual(["1"])
+    expect(await groupsFetched(page)).toEqual(["0", "1"])
+
+    await page.click(".swiper-button-prev-slides")
+    expect((await atRest(page)).join()).toBe(first.join())
+    expect(await groupsOnScreen(page)).toEqual(["0"])
   })
 })

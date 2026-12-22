@@ -161,7 +161,7 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   the square goes away there. A card without a picture is laid out as before.
 - **The landing page's floating pictures** (maintainer, 2026-12-21: "a secondary parallax swiper
   on top of the devices slider, same prev/next controlling it but moves faster"; `SwiperFloaters`,
-  from `md` up): cards of the app and the pages' sheep over the carousel's devices, in a band as
+  `DEVICES_LAYER` from `md` up): cards of the app and the pages' sheep over the carousel's devices, in a band as
   wide as the window, not the container (`w-screen`, centred on the devices, cut at its own
   edges; its top and bottom 40px fade out, `fade-y-edges`). **The list is
   `src/core/components/floaters.ts`, and it is the whole editing interface**: a line is a picture
@@ -175,9 +175,16 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   its first is one forward), one number, the position in steps, glides there (`glide`, a spring
   that never swings past), and in each animation frame every picture is put where `stepsAway`
   says its group is, by `transform` (`src/core/helpers/parallax.ts`, unit-tested). Decoration and
-  nothing else: made after mount and only from 900px up (not in the page a server sends, none of
-  its pictures fetched on a phone), `aria-hidden`, `pointer-events-none`, over the devices and
-  under the prev / next buttons, and with `prefers-reduced-motion` no gliding and no bobbing. The
+  nothing else: made after mount and only in its layer's windows (not in the page a server sends,
+  none of its pictures fetched elsewhere), `aria-hidden`, `pointer-events-none`, over the carousel
+  and under the prev / next buttons, and with `prefers-reduced-motion` no gliding and no bobbing.
+  **A light version below `sm`** (maintainer, 2026-12-22; `SLIDES_LAYER`): the pages' sheep only,
+  over the phone's carousel of slides, along its top and bottom and mostly off its middle, a group
+  per slide (`PHONE_FLOATERS`, `PHONE_WIDTH` in the same file; `y` there is in % of the
+  carousel's 5:7 box). Between `sm` and `md` (the small devices) there is none. The phone
+  carousel's first slide is `landing/slide-devices-scatter.png` (2026-12-22): the devices in the
+  middle of a 5:7 picture, the charts and three more cards scattered around them, no sheep but the
+  symbols list's (`ONLY=slide-devices-scatter`, `PHONE_SEED` picks the throw). The
   cards are `public/assets/landing/card-*.png`, the slides' scenes without the sheep
   (`scripts/ad-images.mjs`, `ONLY=card-`; the dream form's slide and the symbols list's float as
   they are); the sheep are `landing/small-sheep-*.png`, 480px copies of the pages' own (the same

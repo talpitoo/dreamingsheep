@@ -1,20 +1,25 @@
-// The pictures that float over the landing page's devices from 900px up (SwiperFloaters), and
-// every knob of theirs: this file is the whole list. A line is one picture: comment it out and
-// it is gone, copy it and there is one more.
+// The pictures that float over the landing page's carousel (SwiperFloaters), and every knob of
+// theirs: this file is the whole list. A line is one picture: comment it out and it is gone, copy
+// it and there is one more. Two lists: FLOATERS over the devices from 900px up, PHONE_FLOATERS
+// over the phone's carousel below 600px (the sheep only, along its top and bottom: maintainer,
+// 2026-12-22). Between 600 and 899px there is none.
 //
-// They come in groups, one for each pair of screenshots in the devices, in the carousel's order.
-// A group is at rest around its pair; prev / next send it off to one side while the next group
-// comes in from the other, each picture at its own speed. With another number of groups than
-// pairs they still go round, only out of step with the devices.
+// They come in groups, one for each slide of their carousel (a pair of screenshots in the
+// devices), in its order. A group is at rest around its slide; prev / next (or a swipe) send it
+// off to one side while the next group comes in from the other, each picture at its own speed.
+// With another number of groups than slides they still go round, only out of step with them.
 //
 //   picture  one of the imports below (a new file: import it there first)
 //   x, y     where its middle is at rest. x: from the window's left edge (0) to its right edge
 //            (100), so a wider window spreads the pictures and the devices stay as they are.
-//            y: from the top of the devices (0) to their bottom (100). Past those is fine: part
-//            of it is then out of the window, or fades out over the band's top or bottom
+//            y: from the top of the carousel (0: the devices, the phone's slide) to its bottom
+//            (100). Past those is fine: part of it is then out of the window, or fades out over
+//            the 40px of the band past the carousel's top and bottom
 //   zoom     its size, how close it is: 1 is WIDTH px wide next to the large devices (from
-//            1200px up; two thirds of it next to the smaller ones)
-//   blur     in px (next to the large devices); 0 is sharp, and only a sharp one has a shadow
+//            1200px up; two thirds of it next to the smaller ones), PHONE_WIDTH next to a phone
+//            carousel 480px wide (smaller on a narrower phone)
+//   blur     in px (next to the large devices or the widest phone carousel); 0 is sharp, and only
+//            a sharp one has a shadow
 //   speed    how far one click takes it, in window widths: at 1 it has just left when the next
 //            group is at rest, at 3 it is out after a third of the way. Below 1 it is still on
 //            screen a click later, among the next group (never slower than 2 / the number of
@@ -68,6 +73,8 @@ export type Floater = {
 export const DEFAULTS = { zoom: 1, blur: 0, speed: 1.5, turn: 0 }
 // a picture's width at zoom 1, in px, next to the large devices
 export const WIDTH = 240
+// and next to the phone's carousel at its widest (480 x 672)
+export const PHONE_WIDTH = 120
 // how eagerly the pictures follow a click: higher is quicker (about 4.7 / PULL seconds until
 // they are at rest), lower is a longer glide
 export const PULL = 5
@@ -157,5 +164,94 @@ export const FLOATERS: Floater[][] = [
     { picture: cardDreamsEdit, x: 48, y: 88, zoom: 0.5, blur: 0, speed: 1.1, turn: -1 },
     { picture: sheepPrivacy, x: 5, y: 94, zoom: 0.35, blur: 0, speed: 1, turn: 10 },
     { picture: sheepDelete, x: 81, y: 8, zoom: 0.35, blur: 0, speed: 1, turn: -2 },
+  ],
+]
+
+// The phone's carousel (below 600px): the pages' sheep only, five a slide, each with its middle
+// on the carousel's top or bottom edge (y about 0 or 100), so it hangs half into the band's fade
+// and only a little over the slide: a close one at a corner (large, blurred, fast), one sharp on
+// the top edge and one on the bottom, two far ones (small, slow), no two crowded on one edge.
+// The same rules as above: no sheep in two groups next to each other, and none of a slide's own
+// page.
+export const PHONE_FLOATERS: Floater[][] = [
+  // 0: the devices
+  [
+    { picture: sheepForgotPassword, x: 96, y: 99, zoom: 1.75, blur: 7, speed: 2.6, turn: 10 },
+    { picture: sheepSearch, x: 78, y: -1, zoom: 0.85, blur: 0, speed: 1.8, turn: -6 },
+    { picture: sheepSettings, x: 54, y: 99, zoom: 0.75, blur: 0, speed: 1.8, turn: -8 },
+    { picture: sheepMail, x: 44, y: 0, zoom: 0.6, blur: 0, speed: 1, turn: -13 },
+    { picture: sheepStats, x: 12, y: 99, zoom: 0.6, blur: 0, speed: 1.1, turn: -4 },
+  ],
+  // 1: the dreams calendar
+  [
+    { picture: sheepPrivacy, x: 97, y: -1, zoom: 1.8, blur: 7, speed: 2.4, turn: 3 },
+    { picture: sheepPrecognition, x: 42, y: 2, zoom: 0.85, blur: 0, speed: 1.6, turn: 10 },
+    { picture: sheepFalseAwakening, x: 80, y: 102, zoom: 0.8, blur: 0, speed: 1.9, turn: -14 },
+    { picture: sheepFaq, x: 19, y: 0, zoom: 0.55, blur: 0, speed: 1, turn: -13 },
+    { picture: sheepSignup, x: 50, y: 98, zoom: 0.6, blur: 0, speed: 1, turn: 8 },
+  ],
+  // 2: a dream being written
+  [
+    { picture: sheepObe, x: 7, y: 103, zoom: 1.75, blur: 8, speed: 2.7, turn: 1 },
+    { picture: sheepDelete, x: 46, y: 1, zoom: 0.8, blur: 0, speed: 1.4, turn: -5 },
+    { picture: sheepSymbols, x: 87, y: 100, zoom: 0.75, blur: 0, speed: 1.5, turn: 13 },
+    { picture: sheepElectricJetpack, x: 88, y: 2, zoom: 0.45, blur: 0, speed: 1.2, turn: 14 },
+    { picture: sheepRecall, x: 44, y: 99, zoom: 0.5, blur: 0, speed: 1, turn: -3 },
+  ],
+  // 3: the symbols list
+  [
+    { picture: sheepNewPassword, x: 2, y: 103, zoom: 1.55, blur: 7, speed: 2.8, turn: -7 },
+    { picture: sheepSearch, x: 12, y: 0, zoom: 0.8, blur: 0, speed: 1.5, turn: 14 },
+    { picture: sheepPrivacy, x: 49, y: 102, zoom: 0.75, blur: 0, speed: 1.7, turn: 4 },
+    { picture: sheepFalseAwakening, x: 44, y: 0, zoom: 0.5, blur: 0, speed: 1.1, turn: 14 },
+    { picture: sheepSettings, x: 90, y: 101, zoom: 0.5, blur: 0, speed: 1, turn: -11 },
+  ],
+  // 4: Stats: symbols
+  [
+    { picture: sheepSignup, x: 5, y: -4, zoom: 1.8, blur: 7, speed: 2.5, turn: 9 },
+    { picture: sheepFaq, x: 89, y: -2, zoom: 0.8, blur: 0, speed: 1.8, turn: -14 },
+    { picture: sheepPrecognition, x: 15, y: 99, zoom: 0.8, blur: 0, speed: 1.7, turn: 9 },
+    { picture: sheepMail, x: 52, y: 1, zoom: 0.5, blur: 0, speed: 1.1, turn: -10 },
+    { picture: sheepDelete, x: 48, y: 99, zoom: 0.45, blur: 0, speed: 1.1, turn: -1 },
+  ],
+  // 5: Stats: the dreams calendar
+  [
+    { picture: sheepObe, x: 4, y: -2, zoom: 1.65, blur: 7, speed: 2.7, turn: -3 },
+    { picture: sheepForgotPassword, x: 53, y: -2, zoom: 0.8, blur: 0, speed: 1.9, turn: -12 },
+    { picture: sheepRecall, x: 13, y: 99, zoom: 0.8, blur: 0, speed: 1.9, turn: -3 },
+    { picture: sheepElectricJetpack, x: 87, y: 1, zoom: 0.55, blur: 0, speed: 1.1, turn: -9 },
+    { picture: sheepNewPassword, x: 56, y: 102, zoom: 0.55, blur: 0, speed: 1, turn: 6 },
+  ],
+  // 6: Stats: dream types
+  [
+    { picture: sheepSymbols, x: 5, y: 2, zoom: 1.7, blur: 6, speed: 2.4, turn: 11 },
+    { picture: sheepPrivacy, x: 42, y: -1, zoom: 1, blur: 0, speed: 1.4, turn: 7 },
+    { picture: sheepMail, x: 51, y: 100, zoom: 0.85, blur: 0, speed: 1.7, turn: 10 },
+    { picture: sheepFalseAwakening, x: 83, y: -2, zoom: 0.5, blur: 0, speed: 1.2, turn: 0 },
+    { picture: sheepSignup, x: 22, y: 100, zoom: 0.55, blur: 0, speed: 1, turn: -13 },
+  ],
+  // 7: Stats: sleep
+  [
+    { picture: sheepObe, x: 96, y: 101, zoom: 1.5, blur: 7, speed: 2.9, turn: -9 },
+    { picture: sheepSettings, x: 56, y: -1, zoom: 0.75, blur: 0, speed: 1.8, turn: -5 },
+    { picture: sheepRecall, x: 53, y: 98, zoom: 0.9, blur: 0, speed: 1.8, turn: 13 },
+    { picture: sheepForgotPassword, x: 79, y: 1, zoom: 0.55, blur: 0, speed: 1.2, turn: -9 },
+    { picture: sheepNewPassword, x: 13, y: 100, zoom: 0.55, blur: 0, speed: 1.1, turn: -11 },
+  ],
+  // 8: Search
+  [
+    { picture: sheepStats, x: 4, y: -2, zoom: 1.8, blur: 6, speed: 2.4, turn: -6 },
+    { picture: sheepFaq, x: 80, y: 0, zoom: 0.95, blur: 0, speed: 1.5, turn: 6 },
+    { picture: sheepPrecognition, x: 88, y: 101, zoom: 0.85, blur: 0, speed: 1.8, turn: 0 },
+    { picture: sheepDelete, x: 44, y: -2, zoom: 0.5, blur: 0, speed: 1.2, turn: -3 },
+    { picture: sheepSymbols, x: 43, y: 101, zoom: 0.45, blur: 0, speed: 1.1, turn: 1 },
+  ],
+  // 9: Settings: built-in symbols
+  [
+    { picture: sheepElectricJetpack, x: 6, y: -2, zoom: 1.75, blur: 6, speed: 2.5, turn: -6 },
+    { picture: sheepObe, x: 52, y: 1, zoom: 0.8, blur: 0, speed: 1.6, turn: 2 },
+    { picture: sheepFalseAwakening, x: 51, y: 98, zoom: 0.75, blur: 0, speed: 1.8, turn: 12 },
+    { picture: sheepPrivacy, x: 85, y: 2, zoom: 0.5, blur: 0, speed: 1, turn: 4 },
+    { picture: sheepNewPassword, x: 18, y: 99, zoom: 0.45, blur: 0, speed: 1.2, turn: 5 },
   ],
 ]
