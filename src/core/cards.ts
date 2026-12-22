@@ -169,7 +169,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "use-cases",
     "Where can i learn more about various use cases?",
-    "Where the use cases are explained: on the blog."
+    "Where the use cases are explained: on the blog, and in the electric sheep's tips once logged in (a click on the sheep: the next tip)."
   ),
 
   privacy(

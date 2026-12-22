@@ -616,7 +616,8 @@ const FaqPage: BlitzPage = () => {
                   <Link href={Routes.BlogPage()} passHref={true}>
                     Blog
                   </Link>
-                  .
+                  , or from the electric sheep&apos;s tips once you are logged in (clicking the
+                  sheep cycles the tips).
                 </Typography>
               </CardContent>
             </LinkedCard>
