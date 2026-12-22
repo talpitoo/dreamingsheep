@@ -19,8 +19,8 @@ import { glide, slidesGone, stepsAway } from "src/core/helpers/parallax"
 // carousel's prev / next (or a swipe: whatever changes its slide) sends the group off and brings
 // the next one in, each picture at its own speed, all of them faster than the screenshots.
 // Which pictures, where, how large, how blurred, how fast: src/core/components/floaters.ts.
-// A light version floats over the phone's carousel below 600px (maintainer, 2026-12-22): the
-// pages' sheep only, along its top and bottom edges. Between 600 and 899px there is none.
+// A light version floats over the phone's carousel below 900px (maintainer, 2026-12-22): the
+// pages' sheep only, along its top and bottom edges. So there are two: phone and desktop.
 //
 // Decoration and nothing else: made after the page has loaded and only in the windows of its
 // layer (nothing of it is in the page a server sends, and elsewhere none of its pictures is
@@ -48,7 +48,7 @@ export const SLIDES_LAYER: Layer = {
   groups: PHONE_FLOATERS,
   width: PHONE_WIDTH,
   height: 672,
-  media: "not all and (min-width: 600px)",
+  media: "not all and (min-width: 900px)",
 }
 // The band reaches this far past the carousel's top and bottom, and fades out over that stretch
 // (px: `-inset-y-10`, and the 40px of `fade-y-edges` in index.css)

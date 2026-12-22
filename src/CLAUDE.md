@@ -178,10 +178,12 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   nothing else: made after mount and only in its layer's windows (not in the page a server sends,
   none of its pictures fetched elsewhere), `aria-hidden`, `pointer-events-none`, over the carousel
   and under the prev / next buttons, and with `prefers-reduced-motion` no gliding and no bobbing.
-  **A light version below `sm`** (maintainer, 2026-12-22; `SLIDES_LAYER`): the pages' sheep only,
+  **A light version below `md`** (maintainer, 2026-12-22; `SLIDES_LAYER`): the pages' sheep only,
   over the phone's carousel of slides, along its top and bottom and mostly off its middle, a group
   per slide (`PHONE_FLOATERS`, `PHONE_WIDTH` in the same file; `y` there is in % of the
-  carousel's 5:7 box). Between `sm` and `md` (the small devices) there is none. The phone
+  carousel's 5:7 box). **Two versions of the carousel, phone and desktop** (maintainer,
+  2026-12-22: "just mobile/desktop"): the phone's slides, 480 x 672 at most, below `md`, the
+  devices from `md` up; the small devices (320 x 240) between `sm` and `md` are gone. The phone
   carousel's first slide is `landing/slide-devices-scatter.png` (2026-12-22): the devices in the
   middle of a 5:7 picture, the charts and three more cards scattered around them, no sheep but the
   symbols list's (`ONLY=slide-devices-scatter`, `PHONE_SEED` picks the throw). The

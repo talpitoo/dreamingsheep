@@ -1,8 +1,8 @@
 // The pictures that float over the landing page's carousel (SwiperFloaters), and every knob of
 // theirs: this file is the whole list. A line is one picture: comment it out and it is gone, copy
 // it and there is one more. Two lists: FLOATERS over the devices from 900px up, PHONE_FLOATERS
-// over the phone's carousel below 600px (the sheep only, along its top and bottom: maintainer,
-// 2026-12-22). Between 600 and 899px there is none.
+// over the phone's carousel below 900px (the sheep only, along its top and bottom: maintainer,
+// 2026-12-22).
 //
 // They come in groups, one for each slide of their carousel (a pair of screenshots in the
 // devices), in its order. A group is at rest around its slide; prev / next (or a swipe) send it
@@ -167,7 +167,7 @@ export const FLOATERS: Floater[][] = [
   ],
 ]
 
-// The phone's carousel (below 600px): the pages' sheep only, five a slide, each with its middle
+// The phone's carousel (below 900px): the pages' sheep only, five a slide, each with its middle
 // on the carousel's top or bottom edge (y about 0 or 100), so it hangs half into the band's fade
 // and only a little over the slide: a close one at a corner (large, blurred, fast), one sharp on
 // the top edge and one on the bottom, two far ones (small, slow), no two crowded on one edge.

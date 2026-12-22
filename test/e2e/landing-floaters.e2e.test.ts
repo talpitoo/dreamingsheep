@@ -3,7 +3,7 @@ import { Browser, Page } from "puppeteer"
 import { BASE, launchBrowser, newPage, sleep } from "./helpers"
 
 // The pictures that float over the landing page's carousel (SwiperFloaters): decoration that
-// follows its prev / next, over the devices from 900px up and over the phone's slides below 600px.
+// follows its prev / next, over the devices from 900px up and over the phone's slides below 900px.
 // The lists themselves (which pictures, where, how large) are src/core/components/floaters.ts and
 // are free to change: nothing here names a picture.
 
@@ -169,32 +169,42 @@ describe("the landing page's floating pictures", () => {
     }
   })
 
-  it("are not in the page between 600 and 899px, and none of their pictures is fetched there", async () => {
+  it("give way to the phone carousel's sheep at 899px, and none of the cards is fetched there", async () => {
+    // the cards float over the devices only (the small sheep over both)
+    const devicesCards = () => fetched.filter((url) => /\/card-[a-z-]+\.[^/]*png/.test(url))
     const narrow = await browser.newPage()
     await narrow.setViewport({ width: 899, height: 900 })
-    const before = cards().length
+    const before = devicesCards().length
     watch(narrow)
     await narrow.goto(BASE, { waitUntil: "networkidle2" })
+    await narrow.waitForSelector('[data-floaters="slides"]', { timeout: 10_000 })
     await sleep(1500)
-    // neither layer: the devices' starts at 900px, the phone carousel's ends at 599
-    expect(await narrow.$("[data-floaters]")).toBeNull()
-    expect(cards().length).toBe(before)
+    // two versions of the carousel, split at 900px: below it the phone's, with its own layer
+    expect(await narrow.$('[data-floaters="devices"]')).toBeNull()
+    expect(devicesCards().length).toBe(before)
 
-    // and they come when the window grows
+    // and the devices' layer comes when the window grows, the phone's goes
     await narrow.setViewport({ width: 900, height: 900 })
-    await narrow.waitForSelector("[data-floaters]", { timeout: 10_000 })
+    await narrow.waitForSelector('[data-floaters="devices"]', { timeout: 10_000 })
+    await narrow.waitForFunction(() => !document.querySelector('[data-floaters="slides"]'), {
+      timeout: 10_000,
+    })
     await narrow.close()
   })
 })
 
-describe("the sheep floating over the phone's carousel", () => {
+// a phone, and a tablet held upright: below 900px both have the phone's carousel
+describe.each([
+  { width: 375, height: 812 },
+  { width: 768, height: 1024 },
+])("the sheep floating over the phone's carousel at $width px", ({ width, height }) => {
   let browser: Browser
   let page: Page
 
   beforeAll(async () => {
     browser = await launchBrowser()
     page = await newPage(browser)
-    await page.setViewport({ width: 375, height: 812 })
+    await page.setViewport({ width, height })
     await page.goto(BASE, { waitUntil: "networkidle2" })
     await page.waitForSelector('[data-floaters="slides"]', { timeout: 30_000 })
     // the carousel near the middle of the window: the band is looked at from there
@@ -220,7 +230,7 @@ describe("the sheep floating over the phone's carousel", () => {
     expect(measured.left).toBeLessThanOrEqual(0.5)
     expect(measured.right).toBeGreaterThanOrEqual(measured.window - 0.5)
     expect(measured.scroll).toBeLessThanOrEqual(measured.window)
-    // the devices' layer is not there on a phone
+    // the devices' layer is not there below 900px
     expect(measured.devices).toBe(0)
   })
 
