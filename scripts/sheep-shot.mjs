@@ -40,6 +40,38 @@
 //     DEVICE=mobile BUBBLE_AT=620 OUT=public/assets/screenshot-welcome-mobile.png \
 //       node scripts/sheep-shot.mjs
 //
+// The FAQ's pictures (public/assets/faq/, 2026-12-22, the local demo data: the ids are its rows),
+// each on the blurred canvas, made with these in common:
+//     export BACKDROP=public/assets/background-canvas-blur.jpg SIZE=fit SHEEP=0 QUALITY=86
+//   faq-new-dream: a dream's form with More open
+//     PEN='[data-card-expanded] button[aria-label="edit dream"]:visible'
+//     ZOOM=1.25 VIEWPORT=600 NARROW=1 VIEWPORT_HEIGHT=2600 PAGE="/dreams?date=2026-12-05&id=92"
+//     CARD=".MuiCard-root:has(input#tags-filled)" CLICK="$PEN; form button:has-text('More')"
+//   faq-built-in-symbols: Settings' card with a dozen of its symbols
+//     C='[data-stage="card"]' KEEP=".lucidicon-scream, .lucidicon-superhero, ..." (twelve)
+//     ZOOM=1.6 VIEWPORT=452 NARROW=1 PAGE="/settings?id=symbols"
+//     CARD="form#symbols > .MuiCard-root"
+//     DROP="$C .MuiCardContent-root > p, $C .MuiToggleButtonGroup-root > button:not(:has($KEEP))"
+//   faq-images: a symbol in edit mode, its picture a public-domain engraving of dragons
+//     PEN='[data-card-expanded] button[aria-label="edit symbol"]:visible'
+//     PICTURE="<a part of the upload's address>=/tmp/dragons.png" ZOOM=1.25 VIEWPORT=600 NARROW=1
+//     VIEWPORT_HEIGHT=2600 CLICK="$PEN" CARD=".MuiCard-root:has(form)" PAGE="/symbols?id=63"
+//     DROP="$C .MuiTypography-body1:has(+ ul.MuiList-root), $C ul.MuiList-root"
+//   faq-search: Search's form with its filters open and the count under it
+//     F="form#search-dream" ZOOM=1.25 VIEWPORT=600 VIEWPORT_HEIGHT=2600 CARD="$F"
+//     CLICK="$F button[aria-label=\"filters\"]" ALSO="$F ~ p.MuiTypography-h4"
+//     PAGE="/search?q=snow&type=LUCID&mood=4,5"
+//   faq-advanced-charting: the dreams chart as a calendar
+//     CB='input[aria-label="dreams chart as a calendar"]' ZOOM=1.85 VIEWPORT=420
+//     CARD=".MuiCard-root:has($CB)" CLICK="$CB"
+//     PAGE="/stats?range=custom&from=2026-08-01&to=2026-12-13"
+//   faq-sleep: the sleep chart, smooth
+//     SL="div.mb-6 > .MuiCard-root" ZOOM=1.85 VIEWPORT=420 CARD="$SL"
+//     CLICK="$SL input[type=\"checkbox\"]; $SL .MuiTypography-subtitle1"
+//     PAGE="/stats?range=custom&from=2026-11-14&to=2026-12-13"
+//   faq-electric-sheep-ask: a dream with the sheep and its offer (SHEEP=1)
+//     ZOOM=1.8 VIEWPORT=420 NARROW=1 BUBBLE_WIDTH=0 PAGE="/search?q=Zhuang%20Zhou%20dreams&id=89"
+//
 // Every knob is an environment variable:
 //   BASE          the site (default http://localhost:3000)
 //   PAGE          an address on it; the sheep stands on the card it names (`?id=`) or on the
@@ -72,6 +104,11 @@
 //                 picture's top (default 24 above its bottom); the navbar covers the top 80
 //   HIDE          with DEVICE: what is left out of the picture, a CSS selector (default the page's
 //                 own sheep picture, `img[alt$=" sheep"]`); its room stays
+//   PICTURE       "<part of an address>=<a file>": every request whose address has that part is
+//                 answered with the file, nothing else is asked. A symbol's picture from the
+//                 bucket in the picture without an upload: PICTURE="<its file's name>=/tmp/x.png"
+//                 (a part without a slash: next/image asks for the picture with its address
+//                 encoded)
 //   TIP           the first words of a tip of the tour: the sheep is clicked until it says that
 //                 tip (the site's own, with its icons)
 //   OFFER         "1": with TIP on a card the sheep was brought to (`?id=` in PAGE), the offer to
@@ -90,6 +127,11 @@
 //   BACKGROUND    the plain colour around the card (default #0097a7); "transparent": none, for a
 //                 picture to be laid over another (scripts/ad-images.mjs does); Chromium takes
 //                 it, Firefox cannot
+//   BACKDROP      a picture laid behind the finished shot instead, cut to cover it: the blurred
+//                 canvas of the blog's and the FAQ's pictures (public/assets/
+//                 background-canvas-blur.jpg), so the page's own canvas is not drawn twice. The
+//                 shot is taken on a transparent background (BACKGROUND has no say, Chromium);
+//                 an OUT ending in .jpg is written as a JPEG (QUALITY, default 88)
 //   SIZE          "800": 800 x 800 pixels; "1200x630": that wide and that high; "fit": as large
 //                 as the card, the sheep and the bubble, PAD around them (CARD_AT has no say then)
 //   PAD           with SIZE=fit: the room around them, in picture pixels (default 24)
@@ -141,7 +183,10 @@ const TIP = env("TIP", "")
 const OFFER = env("OFFER", "0") === "1"
 const CAPTION = env("CAPTION", "0") === "1"
 const OUT = env("OUT", join(tmpdir(), "sheep-shot.png"))
-const BACKGROUND = env("BACKGROUND", "#0097a7")
+const PICTURE = env("PICTURE", "")
+const BACKDROP = DEVICE ? "" : env("BACKDROP", "")
+const BACKGROUND = BACKDROP ? "transparent" : env("BACKGROUND", "#0097a7")
+const QUALITY = Number(env("QUALITY", 88))
 const FIT = !DEVICE && env("SIZE", "") === "fit"
 const PAD = Number(env("PAD", 24))
 const [WIDTH, HEIGHT = WIDTH] =
@@ -191,6 +236,15 @@ try {
     // the device frames are touch screens: there the time pickers are their mobile kind
     hasTouch: !!DEVICE,
   })
+  if (PICTURE) {
+    const at = PICTURE.lastIndexOf("=")
+    const [part, file] = [PICTURE.slice(0, at), PICTURE.slice(at + 1)]
+    if (at < 1 || !file) throw new Error('PICTURE is "<part of an address>=<a file>"')
+    await context.route(
+      (url) => url.href.includes(part),
+      (route) => route.fulfill({ path: file })
+    )
+  }
   const page = await context.newPage()
   if (LOGIN) {
     await page.goto(BASE, { waitUntil: "networkidle" })
@@ -562,11 +616,44 @@ try {
           height: HEIGHT / ZOOM,
         }
     const omitBackground = BACKGROUND === "transparent"
-    await page.screenshot({ path: OUT, clip, fullPage: true, omitBackground })
+    const shot = await page.screenshot({
+      path: BACKDROP ? undefined : OUT,
+      clip,
+      fullPage: true,
+      omitBackground,
+    })
+    if (BACKDROP) await layOver(shot, BACKDROP)
     const size = `${Math.round(clip.width * ZOOM)}x${Math.round(clip.height * ZOOM)}`
     console.log(`written: ${OUT} (${size})`)
     console.log(JSON.stringify({ ...frame, was }))
   }
 } finally {
   await browser.close()
+}
+
+// BACKDROP: the transparent shot over the picture, which covers it (centred, cut where it is
+// larger), in a page of the shot's own size at 1x, so the pixels stay the shot's
+async function layOver(shot, file) {
+  const width = shot.readUInt32BE(16) // a PNG's IHDR: its width, then its height
+  const height = shot.readUInt32BE(20)
+  const type = /\.png$/i.test(file) ? "png" : "jpeg"
+  const behind = readFileSync(file).toString("base64")
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
+    await page.setContent(
+      `<style>html, body { margin: 0 } body { width: ${width}px; height: ${height}px;
+        background: url(data:image/${type};base64,${behind}) center / cover no-repeat }</style>
+      <img src="data:image/png;base64,${shot.toString("base64")}" style="display: block">`
+    )
+    await page.evaluate(() => document.querySelector("img").decode())
+    const jpeg = /\.jpe?g$/i.test(OUT)
+    await page.screenshot({
+      path: OUT,
+      type: jpeg ? "jpeg" : "png",
+      quality: jpeg ? QUALITY : undefined,
+    })
+  } finally {
+    await browser.close()
+  }
 }
