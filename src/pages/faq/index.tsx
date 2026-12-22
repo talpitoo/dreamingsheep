@@ -13,19 +13,23 @@ import YouTubeVideo from "src/core/components/YouTubeVideo"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
-import faqWho from "public/assets/faq/faq-who.png"
+import logoLanding from "public/assets/logo-dreamingsheep-landing.png"
 import faqWhat from "public/assets/faq/faq-what.png"
+import slideDevicesScatter from "public/assets/landing/slide-devices-scatter.png"
+import slideDevicesDreams from "public/assets/landing/slide-devices-dreams.png"
 import sheepFalseAwakening from "public/assets/sheep-false-awakening.png"
 import faqNewDream from "public/assets/faq/faq-new-dream.jpg"
+import faqSymbols from "public/assets/faq/faq-symbols.png"
 import faqBuiltInSymbols from "public/assets/faq/faq-built-in-symbols.jpg"
 import faqImages from "public/assets/faq/faq-images.jpg"
+import faqMissingSymbol from "public/assets/faq/faq-missing-symbol.jpg"
 import faqSearch from "public/assets/faq/faq-search.jpg"
-import faqSymbolsChart from "public/assets/faq/faq-symbols-chart.jpg"
-import faqCalendar from "public/assets/faq/faq-calendar.jpg"
+import faqPatterns from "public/assets/faq/faq-patterns.jpg"
 import faqAdvancedCharting from "public/assets/faq/faq-advanced-charting.jpg"
 import faqSleep from "public/assets/faq/faq-sleep.jpg"
 import faqOffline from "public/assets/screenshot-use-case-four-dreaming-offline.png"
 import faqExport from "public/assets/faq/faq-export.jpg"
+import faqDeleteAccount from "public/assets/faq/faq-delete-account.jpg"
 import faqElectricSheepAsk from "public/assets/faq/faq-electric-sheep-ask.jpg"
 import sheepPrivacy from "public/assets/sheep-privacy.png"
 import twinPeaksJustYouAndIPoster from "public/assets/TwinPeaks-JustYouAndI-poster.jpg"
@@ -87,11 +91,11 @@ const FaqPage: BlitzPage = () => {
                   <span className="lucidicon-mushroom"></span>.
                 </Typography>
                 <Image
-                  src={faqWho}
-                  alt="the types of a dream: regular, lucid, sleep paralysis, hypnosis, daydream, psychedelic, meditation"
-                  width={705}
-                  height={123}
-                  className="block mx-auto mt-4 max-w-full h-auto"
+                  src={logoLanding}
+                  alt="dreamingsheep: the name in a hand-drawn line and a blue sheep"
+                  width={736}
+                  height={368}
+                  className="block mt-4 w-full h-auto"
                 />
               </CardContent>
             </LinkedCard>
@@ -110,10 +114,17 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
                 <Image
                   src={faqWhat}
-                  alt="a dream's time of dreaming, mood and recall, from morning to night, scared to laughing, blurry to clear"
-                  width={474}
-                  height={308}
+                  alt="a dream's time of dreaming, mood, recall and type: a night's dream, happy, clear and lucid"
+                  width={705}
+                  height={399}
                   className="block mx-auto mt-4 max-w-full h-auto"
+                />
+                <Image
+                  src={slideDevicesScatter}
+                  alt="the journal on a tablet and a phone, cards of the app around them: charts, symbols and a dream"
+                  width={736}
+                  height={1030}
+                  className="block mt-4 w-full h-auto"
                 />
               </CardContent>
             </LinkedCard>
@@ -122,6 +133,13 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="Where?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">In your web browser on any of your devices.</Typography>
+                <Image
+                  src={slideDevicesDreams}
+                  alt="the Dreams page on a tablet and on a phone"
+                  width={736}
+                  height={530}
+                  className="block mt-4 w-full h-auto"
+                />
               </CardContent>
             </LinkedCard>
 
@@ -198,7 +216,7 @@ const FaqPage: BlitzPage = () => {
                 </Typography>
                 <Image
                   src={faqNewDream}
-                  alt="a dream's form with More open: title, text, time of dreaming, mood, recall, type and symbols"
+                  alt="a dream's form with More open: title, text, time of dreaming, mood, recall, type and symbols, the New dream button under it"
                   width={736}
                   height={735}
                   className="block mt-4 w-full h-auto"
@@ -216,6 +234,13 @@ const FaqPage: BlitzPage = () => {
                   you make yourself on the Symbols page. Tag your dreams with them, and they become
                   the threads Search and Stats pull on.
                 </Typography>
+                <Image
+                  src={faqSymbols}
+                  alt="twelve of the built-in symbols: nightmare, falling, flying, music, zombies, unicorn, dracula, mermaid, dragon, self-transforming machine elves, aliens and love"
+                  width={527}
+                  height={273}
+                  className="block mx-auto mt-4 max-w-full h-auto"
+                />
               </CardContent>
             </LinkedCard>
 
@@ -274,6 +299,13 @@ const FaqPage: BlitzPage = () => {
                   type (or really any other category): tag your déjà vu, float-tank or insomnia
                   experiences with a custom symbol and filter by them in Search and Stats.
                 </Typography>
+                <Image
+                  src={faqMissingSymbol}
+                  alt="Create a new symbol? over a new dream's form: float-tank, typed into its symbols box"
+                  width={736}
+                  height={653}
+                  className="block mt-4 w-full h-auto"
+                />
               </CardContent>
             </LinkedCard>
 
@@ -312,17 +344,10 @@ const FaqPage: BlitzPage = () => {
                   recurs).
                 </Typography>
                 <Image
-                  src={faqSymbolsChart}
-                  alt="the symbols chart of Stats, a bubble for each symbol, the larger the more dreams it is on"
+                  src={faqPatterns}
+                  alt="four charts of Stats around the precognition sheep: the symbols, the dreams as a calendar, the types and the sleep"
                   width={736}
-                  height={484}
-                  className="block mt-4 w-full h-auto"
-                />
-                <Image
-                  src={faqCalendar}
-                  alt="the dreams chart of Stats as a calendar, a square for each day"
-                  width={736}
-                  height={484}
+                  height={552}
                   className="block mt-4 w-full h-auto"
                 />
               </CardContent>
@@ -497,6 +522,13 @@ const FaqPage: BlitzPage = () => {
                   device too, and the backups overwrite it within 90 days. Export your dreams first
                   if you would like to keep them.
                 </Typography>
+                <Image
+                  src={faqDeleteAccount}
+                  alt="the Account card of Settings in edit mode, its Delete account button"
+                  width={736}
+                  height={296}
+                  className="block mt-4 w-full h-auto"
+                />
               </CardContent>
             </LinkedCard>
 
