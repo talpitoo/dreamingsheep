@@ -40,37 +40,8 @@
 //     DEVICE=mobile BUBBLE_AT=620 OUT=public/assets/screenshot-welcome-mobile.png \
 //       node scripts/sheep-shot.mjs
 //
-// The FAQ's pictures (public/assets/faq/, 2026-12-22, the local demo data: the ids are its rows),
-// each on the blurred canvas, made with these in common:
-//     export BACKDROP=public/assets/background-canvas-blur.jpg SIZE=fit SHEEP=0 QUALITY=86
-//   faq-new-dream: a dream's form with More open
-//     PEN='[data-card-expanded] button[aria-label="edit dream"]:visible'
-//     ZOOM=1.25 VIEWPORT=600 NARROW=1 VIEWPORT_HEIGHT=2600 PAGE="/dreams?date=2026-12-05&id=92"
-//     CARD=".MuiCard-root:has(input#tags-filled)" CLICK="$PEN; form button:has-text('More')"
-//   faq-built-in-symbols: Settings' card with a dozen of its symbols
-//     C='[data-stage="card"]' KEEP=".lucidicon-scream, .lucidicon-superhero, ..." (twelve)
-//     ZOOM=1.6 VIEWPORT=452 NARROW=1 PAGE="/settings?id=symbols"
-//     CARD="form#symbols > .MuiCard-root"
-//     DROP="$C .MuiCardContent-root > p, $C .MuiToggleButtonGroup-root > button:not(:has($KEEP))"
-//   faq-images: a symbol in edit mode, its picture a public-domain engraving of dragons
-//     PEN='[data-card-expanded] button[aria-label="edit symbol"]:visible'
-//     PICTURE="<a part of the upload's address>=/tmp/dragons.png" ZOOM=1.25 VIEWPORT=600 NARROW=1
-//     VIEWPORT_HEIGHT=2600 CLICK="$PEN" CARD=".MuiCard-root:has(form)" PAGE="/symbols?id=63"
-//     DROP="$C .MuiTypography-body1:has(+ ul.MuiList-root), $C ul.MuiList-root"
-//   faq-search: Search's form with its filters open and the count under it
-//     F="form#search-dream" ZOOM=1.25 VIEWPORT=600 VIEWPORT_HEIGHT=2600 CARD="$F"
-//     CLICK="$F button[aria-label=\"filters\"]" ALSO="$F ~ p.MuiTypography-h4"
-//     PAGE="/search?q=snow&type=LUCID&mood=4,5"
-//   faq-advanced-charting: the dreams chart as a calendar
-//     CB='input[aria-label="dreams chart as a calendar"]' ZOOM=1.85 VIEWPORT=420
-//     CARD=".MuiCard-root:has($CB)" CLICK="$CB"
-//     PAGE="/stats?range=custom&from=2026-08-01&to=2026-12-13"
-//   faq-sleep: the sleep chart, smooth
-//     SL="div.mb-6 > .MuiCard-root" ZOOM=1.85 VIEWPORT=420 CARD="$SL"
-//     CLICK="$SL input[type=\"checkbox\"]; $SL .MuiTypography-subtitle1"
-//     PAGE="/stats?range=custom&from=2026-11-14&to=2026-12-13"
-//   faq-electric-sheep-ask: a dream with the sheep and its offer (SHEEP=1)
-//     ZOOM=1.8 VIEWPORT=420 NARROW=1 BUBBLE_WIDTH=0 PAGE="/search?q=Zhuang%20Zhou%20dreams&id=89"
+// The FAQ's pictures (public/assets/faq/) are made by scripts/faq-pictures.mjs, which runs this
+// one twice a picture: once to measure the card, once at the zoom that makes it 1472 wide.
 //
 // Every knob is an environment variable:
 //   BASE          the site (default http://localhost:3000)
@@ -94,6 +65,14 @@
 //                 its symbols box (its list opens)
 //   TYPE          what is typed after the clicks, into what has the focus: a letter in the
 //                 symbols box narrows its list
+//   FILL          "<a CSS selector>=<words>", several separated by ";": after the clicks, a field
+//                 gets the words as if typed (nothing is saved: no Update is pressed), anything
+//                 else in place of its own first words (the icons next to them stay). A symbol
+//                 renamed for the picture, for example:
+//                 FILL='input[name="name"]=nessie; .MuiCardHeader-content=nessie'
+//                 (the words have no "=" and no ";")
+//   CSS           CSS rules added to the page for the picture: '[data-stage="card"] { background:
+//                 white }' keeps the white of a form behind its toggle buttons, cut out of it
 //   FIND          words that find the dream on Search (default "Joy of Fish"), when PAGE is unset
 //   LOGIN         "1" (default): logged in as the demo account; "0": a logged-out visitor
 //   EMAIL         who logs in (default the demo account, zhuangzi@dreamingsheep.net)
@@ -135,6 +114,11 @@
 //   SIZE          "800": 800 x 800 pixels; "1200x630": that wide and that high; "fit": as large
 //                 as the card, the sheep and the bubble, PAD around them (CARD_AT has no say then)
 //   PAD           with SIZE=fit: the room around them, in picture pixels (default 24)
+//   WIDE          with BACKDROP: the picture is that wide (the FAQ's are 1472: twice the 736px of
+//                 a card's content on a desktop), the shot in its middle, the backdrop at its
+//                 sides. ZOOM then makes the shot that wide, or as tall as it is wide, PAD
+//                 included: run it once at ZOOM=1 and take the card's size from what it prints
+//                 (scripts/faq-pictures.mjs does)
 //   ZOOM          how much larger than on a desktop screen (default 1.57)
 //   CARD_AT       "x,y": where the card's top left corner lands in the picture, in picture
 //                 pixels (default 230,125): the padding. The card runs out of the picture on the
@@ -174,6 +158,12 @@ const CLICKS = env("CLICK", "")
   .filter(Boolean)
 const ALSO = env("ALSO", "")
 const TYPE = env("TYPE", "")
+const FILLS = env("FILL", "")
+  .split(";")
+  .map((step) => step.trim())
+  .filter(Boolean)
+  .map((step) => [step.slice(0, step.lastIndexOf("=")), step.slice(step.lastIndexOf("=") + 1)])
+const CSS = env("CSS", "")
 const LOGIN = env("LOGIN", "1") === "1"
 const EMAIL = env("EMAIL", "zhuangzi@dreamingsheep.net")
 const PASSWORD = env("PASSWORD", "zhuangzi")
@@ -189,6 +179,7 @@ const BACKGROUND = BACKDROP ? "transparent" : env("BACKGROUND", "#0097a7")
 const QUALITY = Number(env("QUALITY", 88))
 const FIT = !DEVICE && env("SIZE", "") === "fit"
 const PAD = Number(env("PAD", 24))
+const WIDE = BACKDROP ? Number(env("WIDE", 0)) : 0
 const [WIDTH, HEIGHT = WIDTH] =
   DEVICES[DEVICE] ?? (FIT ? [0, 0] : env("SIZE", "800").split("x").map(Number))
 const ZOOM = DEVICE ? 1 : Number(env("ZOOM", 1.57))
@@ -218,15 +209,17 @@ if (BROWSER_TYPE === firefox && BACKGROUND === "transparent")
   throw new Error("a transparent BACKGROUND needs BROWSER_TYPE=chromium")
 if (DEVICE && !DEVICES[DEVICE]) throw new Error('DEVICE is "tablet" or "mobile"')
 if (
-  [WIDTH, HEIGHT, ZOOM, BUBBLE_AT, PAD, VIEWPORT_HEIGHT, ...CARD_AT].some(
+  [WIDTH, HEIGHT, ZOOM, BUBBLE_AT, PAD, WIDE, VIEWPORT_HEIGHT, ...CARD_AT].some(
     (number) => !Number.isFinite(number)
   )
 ) {
   throw new Error(
-    'SIZE is "800", "1200x630" or "fit", ZOOM, BUBBLE_AT, PAD, VIEWPORT_HEIGHT numbers, CARD_AT "x,y"'
+    'SIZE is "800", "1200x630" or "fit"; ZOOM, BUBBLE_AT, PAD, WIDE, VIEWPORT_HEIGHT numbers; ' +
+      'CARD_AT "x,y"'
   )
 }
 if (CAPTION && !CAPTION_TEXT) throw new Error("BUBBLE_CAPTION is not in copy.ts any more")
+if (FILLS.some(([selector]) => !selector)) throw new Error('FILL is "<a CSS selector>=<words>"')
 
 const browser = await BROWSER_TYPE.launch()
 try {
@@ -340,6 +333,27 @@ try {
     { fold: FOLD, pose: POSE, device: !!DEVICE, cardAt: CARD, drop: DROP, also: ALSO }
   )
   if (found) throw new Error(`${found}: ${BASE}${PAGE}`)
+  for (const [selector, words] of FILLS) {
+    const targets = page.locator(selector)
+    const count = await targets.count()
+    if (!count) throw new Error(`FILL: nothing is "${selector}"`)
+    for (let one = 0; one < count; one++) {
+      const target = targets.nth(one)
+      const field = await target.evaluate((element) => element.matches("input, textarea"))
+      if (field) await target.fill(words)
+      else
+        await target.evaluate((element, words) => {
+          const own = [...element.childNodes].find(
+            (node) => node.nodeType === Node.TEXT_NODE && node.data.trim()
+          )
+          if (own) own.data = words
+          else element.textContent = words
+        }, words)
+    }
+  }
+  // a field filled keeps the focus, and its focus ring would be in the picture
+  if (FILLS.length) await page.evaluate(() => document.activeElement?.blur())
+  if (CSS) await page.addStyleTag({ content: CSS })
   // the sheep's drawing loads lazily: far down a page (the FAQ's) it is not there until the
   // window comes near it. A landing page screenshot shows the page around it: all of its pictures
   await page.evaluate(async (device) => {
@@ -623,7 +637,7 @@ try {
       omitBackground,
     })
     if (BACKDROP) await layOver(shot, BACKDROP)
-    const size = `${Math.round(clip.width * ZOOM)}x${Math.round(clip.height * ZOOM)}`
+    const size = `${WIDE || Math.round(clip.width * ZOOM)}x${Math.round(clip.height * ZOOM)}`
     console.log(`written: ${OUT} (${size})`)
     console.log(JSON.stringify({ ...frame, was }))
   }
@@ -632,9 +646,9 @@ try {
 }
 
 // BACKDROP: the transparent shot over the picture, which covers it (centred, cut where it is
-// larger), in a page of the shot's own size at 1x, so the pixels stay the shot's
+// larger), in a page of the shot's own size at 1x (WIDE: that wide), so the pixels stay the shot's
 async function layOver(shot, file) {
-  const width = shot.readUInt32BE(16) // a PNG's IHDR: its width, then its height
+  const width = WIDE || shot.readUInt32BE(16) // a PNG's IHDR: its width, then its height
   const height = shot.readUInt32BE(20)
   const type = /\.png$/i.test(file) ? "png" : "jpeg"
   const behind = readFileSync(file).toString("base64")
@@ -643,8 +657,9 @@ async function layOver(shot, file) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
     await page.setContent(
       `<style>html, body { margin: 0 } body { width: ${width}px; height: ${height}px;
+        display: flex; justify-content: center; overflow: hidden;
         background: url(data:image/${type};base64,${behind}) center / cover no-repeat }</style>
-      <img src="data:image/png;base64,${shot.toString("base64")}" style="display: block">`
+      <img src="data:image/png;base64,${shot.toString("base64")}" style="flex: none">`
     )
     await page.evaluate(() => document.querySelector("img").decode())
     const jpeg = /\.jpe?g$/i.test(OUT)
