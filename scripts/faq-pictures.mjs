@@ -343,11 +343,14 @@ async function tilted(name, recipe, { width }) {
     middle = [room - Math.min(...xs), room - Math.min(...ys)]
   } else {
     // the room above: the sheep's head 40px from the top, or 64 without a sheep; below the card
-    // 56px, unless the picture would be taller than wide: then the card runs out at the bottom
+    // 56px, unless the picture would be taller than wide: then the card runs out at the bottom.
+    // An even height: the page shows it at half its size, and a half pixel between the size it
+    // says and the picture's own moves every card below by that much once the picture arrives
+    // (a lazy one, after a link to a card has scrolled there)
     const top = seated ? 40 : 64
     middle = [FULL / 2, top - Math.min(...ys)]
     const bottom = middle[1] + Math.max(...corners.map(([, y]) => y)) + 56
-    size = { w: FULL, h: Math.min(FULL, Math.ceil(bottom)) }
+    size = { w: FULL, h: Math.min(FULL, 2 * Math.ceil(bottom / 2)) }
   }
   const shadow = cut
     ? "none"
