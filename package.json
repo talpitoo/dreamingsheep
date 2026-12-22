@@ -12,7 +12,7 @@
     "Prisma",
     "Postgres"
   ],
-  "description": "The frontend of dreamingsheep",
+  "description": "Dreamingsheep is an online journal for your dreams and beyond",
   "private": true,
   "repository": {
     "type": "git",
