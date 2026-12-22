@@ -952,7 +952,9 @@ function linkedCard(page: Page, id: string) {
     return {
       expanded: card.hasAttribute("data-card-expanded"),
       wide: card.className.includes("-mx-4"),
-      inView: box.top >= 0 && box.top < window.innerHeight,
+      // a pixel of slack: pictures scaled to the column have fractional heights, and the
+      // scroll ends on a whole pixel, a fraction past the card's top (the FAQ's export card)
+      inView: box.top >= -1 && box.top < window.innerHeight,
       text: card.textContent ?? "",
     }
   }, id)

@@ -57,6 +57,71 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq("why", "Why?", "Why keep a dream journal: that is left to you."),
   faq("how", "How?", "How to start: sign up."),
   faq(
+    "free",
+    "Is it really free?",
+    "That it is free forever: no ads, no paid tiers, no paid AI; hosting paid by the maintainer, Patreon for whoever wants to chip in."
+  ),
+  faq(
+    "source-code",
+    "Can i see the source code?",
+    "That the source code is public on GitHub, source available: anyone can read it and send a pull request, only dreamingsheep.net runs it publicly."
+  ),
+  faq(
+    "new-dream",
+    "How do i write down a dream?",
+    "How to write a dream down: New dream on the Dreams page, More for time, mood, recall, type and symbols, the star for a favorite."
+  ),
+  faq(
+    "symbols",
+    "What are symbols?",
+    "What symbols are: tags with icons for what recurs in dreams, built-in or made on the Symbols page, which Search and Stats filter by."
+  ),
+  faq(
+    "built-in-symbols",
+    "Can i hide the built-in symbols i never use?",
+    "How to hide built-in symbols: untick them in Settings, Predefined symbols."
+  ),
+  faq(
+    "images",
+    "Can i attach images to dreams?",
+    "How to attach a picture: make a custom symbol and give it your own drawing or image."
+  ),
+  faq(
+    "missing-symbol-or-type",
+    "What if a symbol or dream type is missing?",
+    "What to do when a symbol or a dream type is missing: make a custom symbol and filter by it in Search and Stats."
+  ),
+  faq(
+    "search",
+    "How do i find an old dream?",
+    "How to find a dream: Search by words, and its Filters for symbol, favorite, time, mood, recall, type and range."
+  ),
+  faq(
+    "patterns",
+    "How do i analyze my dream patterns?",
+    "How to analyse dream patterns: the Stats page's charts over any range (as calendars too, with advanced charting), use case three, and asking the electric sheep what recurs."
+  ),
+  faq(
+    "advanced-charting",
+    "What is advanced charting?",
+    "What advanced charting is: a Settings switch that gives Stats the filters of Search and calendar views of the dreams, mood and recall charts."
+  ),
+  faq(
+    "sleep",
+    "Can i track my sleep?",
+    "How to track sleep: switch on Bedtime/Wake-up time in Settings, fill them in on the Dreams page, see the sleep chart on Stats."
+  ),
+  faq(
+    "phone",
+    "How can i use dreamingsheep on my phone?",
+    "How to use it on a phone: there is no app, add it to your home screen."
+  ),
+  faq(
+    "offline",
+    "Does it work offline?",
+    "How it works offline: after one online login on the device, read the days opened before and write new dreams that sync later; the rest needs a connection."
+  ),
+  faq(
     "who-can-read-my-dreams",
     "Who can read my dreams?",
     "Who can read your dreams: only you; the opt-in exception is the electric sheep's AI, sent anything in the journal when asked, never the email or username: it has no idea whose they are."
@@ -72,39 +137,39 @@ export const SITE_CARDS: readonly SiteCard[] = [
     "What the home page's public numbers are: anonymous totals and the most used built-in symbols, never your own."
   ),
   faq(
-    "use-cases",
-    "Where can i learn more about various use cases?",
-    "Where the use cases are explained: on the blog."
+    "export",
+    "Can i export my dream journal?",
+    "How to export the journal: download your dreams, symbols and stats as a PDF from Settings."
   ),
   faq(
-    "images",
-    "Can i attach images to dreams?",
-    "How to attach a picture: make a custom symbol and give it your own drawing or image."
-  ),
-  faq(
-    "missing-symbol-or-type",
-    "What if a symbol or dream type is missing?",
-    "What to do when a symbol or a dream type is missing: make a custom symbol and filter by it in Search and Stats."
-  ),
-  faq(
-    "phone",
-    "How can i use dreamingsheep on my phone?",
-    "How to use it on a phone: there is no app, add it to your home screen."
-  ),
-  faq(
-    "patterns",
-    "How do i analyze my dream patterns?",
-    "How to analyse dream patterns: the Stats page, advanced charting in Settings for charts that follow your filters, and asking the electric sheep what recurs."
+    "delete-account",
+    "How do i delete my account?",
+    "How to delete the account: Settings, Account; data removed at once, from the device too, backups overwritten within 90 days."
   ),
   faq(
     "electric-sheep",
     "What is the electric sheep?",
-    "The electric sheep: an opt-in AI dream copilot for dreams, symbols and questions; the journal sent when asked, with no idea whose it is; why 18 or older (its AI provider's safeguards); nothing stored."
+    "The electric sheep: an opt-in AI dream copilot for dreams, symbols and questions; why 18 or older (its AI provider's safeguards); tips for everyone logged in."
   ),
   faq(
-    "export",
-    "Can i export my dream journal?",
-    "How to export the journal: download your dreams, symbols and stats as a PDF from Settings."
+    "electric-sheep-ask",
+    "How do i ask the electric sheep about a dream?",
+    "How to ask the electric sheep: a card's speech bubble button brings it, then its interpret link or a typed question; the only two that send, each with a daily limit."
+  ),
+  faq(
+    "electric-sheep-sends",
+    "What does the electric sheep send, and to whom?",
+    "What the electric sheep sends: anything in the journal to the AI provider when asked, never the email or username, so it has no idea whose it is; details in the Privacy Policy."
+  ),
+  faq(
+    "electric-sheep-memory",
+    "Does the electric sheep remember our chats?",
+    "That nothing of a conversation is stored on the server: it lives in the browser tab, forgotten on another page, a closed tab or logout."
+  ),
+  faq(
+    "use-cases",
+    "Where can i learn more about various use cases?",
+    "Where the use cases are explained: on the blog, and in the electric sheep's tips once logged in (a click on the sheep: the next tip)."
   ),
 
   privacy(

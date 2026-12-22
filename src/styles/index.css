@@ -127,6 +127,13 @@
     }
   }
 
+  /* the words typed into the FAQ's box, where they stand in the cards that show (CardFilter.tsx:
+     the CSS Custom Highlight API, which changes nothing in the page); inside a link too */
+  ::highlight(card-filter) {
+    background-color: var(--color-mui-primary);
+    color: white;
+  }
+
   a {
     @apply text-mui-primary;
     @apply no-underline!;
@@ -228,6 +235,31 @@
     width: 100%;
     display: inline;
     margin-bottom: 1rem;
+  }
+
+  /* the sustainability bar under the stripe (Footer.tsx): a plain <progress>, the patrons' share
+     in the links' red on a track of translucent white, the canvas showing through */
+  .sustainability-bar {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 0.5rem;
+    border: 0;
+    border-radius: 9999px;
+    overflow: hidden;
+    background-color: rgb(255 255 255 / 0.4);
+    color: var(--color-mui-primary);
+  }
+  .sustainability-bar::-webkit-progress-bar {
+    background-color: rgb(255 255 255 / 0.4);
+  }
+  .sustainability-bar::-webkit-progress-value {
+    background-color: var(--color-mui-primary);
+    border-radius: 9999px;
+  }
+  .sustainability-bar::-moz-progress-bar {
+    background-color: var(--color-mui-primary);
+    border-radius: 9999px;
   }
 
   .title {

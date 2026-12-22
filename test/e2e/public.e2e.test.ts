@@ -115,26 +115,57 @@ describe("public pages", () => {
     expect(text).not.toContain("answers what you type to it")
   })
 
+  // since 2026-12-22 four cards say it, each short: what it is, how to ask it, what it sends,
+  // whether it remembers
   it("the FAQ says what the electric sheep is now: a copilot that stores nothing", async () => {
     await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
-    const card = await page.$eval('[data-card-id="electric-sheep"]', (card) => ({
-      text: card.textContent ?? "",
-      links: [...card.querySelectorAll("a")].map((a) => a.getAttribute("href")),
-    }))
-    expect(card.text).toContain("Your dream copilot, not an oracle")
-    expect(card.text).toMatch(/\bAI\b/)
-    expect(card.text).toContain("and answers your questions")
-    expect(card.text).toMatch(WHY_18)
-    expect(card.text).toContain("Nothing of the conversation is stored on our server")
-    expect(card.text).not.toContain("saved next to")
+    const cards = await page.evaluate(() =>
+      Object.fromEntries(
+        [
+          "electric-sheep",
+          "electric-sheep-ask",
+          "electric-sheep-sends",
+          "electric-sheep-memory",
+        ].map((id) => {
+          const card = document.querySelector(`[data-card-id="${id}"]`)
+          return [
+            id,
+            {
+              text: card?.textContent ?? "",
+              links: [...(card?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href")),
+            },
+          ]
+        })
+      )
+    )
+    const what = cards["electric-sheep"]!
+    expect(what.text).toContain("Your dream copilot, not an oracle")
+    expect(what.text).toMatch(/\bAI\b/)
+    expect(what.text).toContain("and answers your questions")
+    expect(what.text).toMatch(WHY_18)
+    expect(cards["electric-sheep-memory"]!.text).toContain(
+      "Nothing of the conversation is stored on our server"
+    )
+    const all = Object.values(cards)
+      .map((card) => card.text)
+      .join(" ")
+    expect(all).not.toContain("saved next to")
     // a public page names Settings in plain text
-    expect(card.links).toEqual(["/privacy-policy", "/blog/use-case-five-dream-interpretation"])
+    expect(Object.values(cards).flatMap((card) => card.links)).toEqual([
+      "/blog/use-case-five-dream-interpretation",
+      "/privacy-policy",
+    ])
     // the FAQ says it short, like the Settings label (maintainer, 2026-12-12): the whole journal
-    // when you ask the sheep something, never the email or username; which click sends what is
-    // in the Privacy Policy
-    expect(card.text).toContain(
+    // when you ask the sheep something, never the email or username; the details of which click
+    // sends what are in the Privacy Policy
+    const sends = cards["electric-sheep-sends"]!.text
+    expect(sends).toContain(
       "When you ask it something, anything in your dream journal can be sent to our AI provider"
     )
+    expect(sends).toContain("so it has no idea whose journal it is reading")
+    // the two things that send: the bubble's interpret link and a typed question (2026-12-22)
+    expect(cards["electric-sheep-ask"]!.text).toContain("“interpret this dream”")
+    expect(cards["electric-sheep-ask"]!.text).toContain("the only things that send anything")
     const text = await bodyText(page)
     expect(text).toContain(
       "you agree that anything in your dream journal can be sent to our AI provider when you ask the sheep something"
@@ -145,10 +176,136 @@ describe("public pages", () => {
     // what goes to the AI goes without a name (maintainer, 2026-12-13: blunt, funny, short)
     expect(text).toContain("no one, plus an AI that has no idea whose dreams it is reading")
     expect(text).toContain("The AI reads them, and has no idea whose they are.")
-    expect(card.text).toContain("so it has no idea whose journal it is reading")
-    expect(text).not.toContain("interpret this dream")
     expect(text).not.toContain("Type to the sheep")
     expect(text).not.toContain("speech bubble button")
+  })
+
+  // the FAQ's box hides the cards without the words typed (maintainer, 2026-12-22), and the
+  // sheep under its card goes with it; the words are marked where they stand in the cards left
+  // (the CSS Custom Highlight API: the marks are ranges, the page's text stays as it is)
+  it("the FAQ's box hides the cards without every word typed", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    await sleep(1000)
+    const shown = () =>
+      page.evaluate(() => ({
+        cards: [...document.querySelectorAll<HTMLElement>("[data-card-id]")]
+          .filter((card) => card.getBoundingClientRect().height > 0)
+          .map((card) => card.dataset.cardId),
+        all: document.querySelectorAll("[data-card-id]").length,
+        count: document.querySelector("[data-card-filter] p")?.textContent ?? "",
+        empty: document.querySelector("[data-card-filter-empty]")?.textContent ?? null,
+        sheep: [...document.querySelectorAll("[data-electric-sheep]")].filter(
+          (sheep) => sheep.getBoundingClientRect().width > 0
+        ).length,
+        // undefined where the browser has no such API (this suite's Chrome 105): no marks there
+        marked: (() => {
+          const registry = (CSS as unknown as { highlights?: Map<string, Iterable<Range>> })
+            .highlights
+          if (!registry) return undefined
+          const marks = registry.get("card-filter")
+          return marks ? [...marks].map((range) => range.toString()) : null
+        })(),
+      }))
+    const expectMarked = (marked: string[] | null | undefined, words: string[] | null) => {
+      if (marked !== undefined) expect(marked).toEqual(words)
+    }
+    const type = async (words: string) => {
+      await page.click('input[aria-label="find a question"]', { clickCount: 3 })
+      await page.keyboard.press("Backspace")
+      if (words) await page.type('input[aria-label="find a question"]', words)
+      await sleep(300)
+    }
+
+    const before = await shown()
+    expect(before.cards).toHaveLength(before.all)
+    expect(before.count).toBe("")
+    expect(before.sheep).toBe(1)
+    expectMarked(before.marked, null)
+
+    // the start of a word, any capitals: the card shows while its word is being typed
+    await type("EXPO")
+    let now = await shown()
+    expect(now.cards).toEqual(["export", "delete-account"])
+    expect(now.count).toBe(`2 of ${before.all}`)
+    expect(now.sheep).toBe(0)
+
+    // every word, in any order, accents or not
+    await type("deja vu")
+    now = await shown()
+    expect(now.cards).toEqual(["missing-symbol-or-type"])
+    // marked as written, accents and all
+    expectMarked(now.marked, ["déjà", "vu"])
+    // inside a link too
+    await type("patreon")
+    expectMarked((await shown()).marked, ["Patreon"])
+    await type("sheep journal")
+    now = await shown()
+    expect(now.cards).toContain("electric-sheep")
+    expect(now.cards).not.toContain("export")
+    expect(now.sheep).toBe(1)
+
+    await type("xyzzy")
+    now = await shown()
+    expect(now.cards).toEqual([])
+    expect(now.empty).toContain("“xyzzy”")
+    expectMarked(now.marked, null)
+
+    // Escape empties the box: every card is back, and the sheep with them
+    await page.keyboard.press("Escape")
+    await sleep(300)
+    now = await shown()
+    expect(now.cards).toHaveLength(before.all)
+    expect(now.empty).toBeNull()
+    expect(now.sheep).toBe(1)
+    expectMarked(now.marked, null)
+  })
+
+  // a link to a card the words hide (the electric sheep's, on the page itself) empties the box:
+  // the card is shown, expanded and in view, every other card with it
+  it("the FAQ's box empties when a link names a card its words hide", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    await sleep(1000)
+    const box = 'input[aria-label="find a question"]'
+    const shownCards = () =>
+      page.$$eval("[data-card-id]", (cards) =>
+        cards
+          .filter((card) => card.getBoundingClientRect().height > 0)
+          .map((card) => (card as HTMLElement).dataset.cardId)
+      )
+    await page.type(box, "export")
+    await sleep(300)
+    expect(await shownCards()).toEqual(["export", "delete-account"])
+
+    // a card the words keep showing: they stay
+    await page.evaluate(
+      (url) =>
+        (window as any).next.router.replace(url, undefined, { shallow: true, scroll: false }),
+      "/faq?id=delete-account"
+    )
+    await page.waitForSelector('[data-card-id="delete-account"][data-card-expanded]', {
+      timeout: 10_000,
+    })
+    await sleep(300)
+    expect(await page.$eval(box, (input) => (input as HTMLInputElement).value)).toBe("export")
+    expect(await shownCards()).toEqual(["export", "delete-account"])
+
+    // a card they hide, at the far end of the page from where the reader is
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.evaluate(
+      (url) =>
+        (window as any).next.router.replace(url, undefined, { shallow: true, scroll: false }),
+      "/faq?id=use-cases"
+    )
+    const card = '[data-card-id="use-cases"][data-card-expanded]'
+    await page.waitForSelector(card, { timeout: 10_000 })
+    await sleep(1500) // the smooth scroll has arrived
+    expect(await page.$eval(box, (input) => (input as HTMLInputElement).value)).toBe("")
+    expect((await shownCards()).length).toBe(
+      await page.$$eval("[data-card-id]", (cards) => cards.length)
+    )
+    const top = await page.$eval(card, (element) => element.getBoundingClientRect().top)
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(top).toBeLessThan(await page.evaluate(() => window.innerHeight))
   })
 
   // "Open source" is that post's title, a buzzword that stays; what it says below the title is

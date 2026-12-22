@@ -339,7 +339,8 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   `buildChatPrompt`, `buildJournal` or `buildView` start sending something else, those two
   change in the same commit, with their "Last updated" date. The **Settings label**
   (`SETTINGS_LABEL` in `src/electricSheep/copy.ts`) and the **FAQ** ("Who can read my dreams?"
-  and the electric sheep card) say it **short** (maintainer, 2026-12-12: "No one would check it
+  and the electric sheep's four cards since 2026-12-22: what it is, how to ask it, what it sends,
+  whether it remembers) say it **short** (maintainer, 2026-12-12: "No one would check it
   if they have to read an essay beforehand"): anything in the journal can be sent to our AI
   provider when you ask the sheep something, never the email or username, nothing of the
   conversation stored on our server (it stays in the tab), 18+, untick at any time (the label),

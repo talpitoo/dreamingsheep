@@ -109,6 +109,12 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   boundary received an update before it finished hydrating": the first version kept a
   measurement in `Footer`'s state and did that to every visitor's home page). E2E:
   `test/e2e/footer.e2e.test.ts`, the hydration with a late answer among it.
+- **Under the stripe, the sustainability bar** (maintainer, 2026-12-22: "plain dollars, a plain
+  progress bar"): on every page, for everyone, how much of what the site costs a month its
+  patrons cover (a `<progress>`, `.sustainability-bar` in `index.css`), its sentence and a link
+  to the post "Support us on Patreon". `SustainabilityBar` in `Footer.tsx`, no state, like the
+  stripe. The two numbers, in whole dollars, are `src/core/sustainability.ts`: the whole editing
+  interface, and a release shows a change. E2E: the same file.
 - Key pages: `dreams/` (journal + calendar), `search/` (advanced search),
   `stats/` (charts), `settings/`, `symbols/`, `blog/` + `faq/` (hardcoded TSX
   content, playful lowercase-"i" copy; the electric sheep's bubble is the exception, see below).
@@ -152,6 +158,27 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   dreams to fold. Without a sheep (offline) "less" takes the card's name out of the address, as
   it always did. A slug is an address:
   once released it does not change. E2E: `test/e2e/card-links.e2e.test.ts`.
+- **The FAQ's box** (maintainer, 2026-12-22: "type to find a question..."): the Symbols page's
+  box to look at, but a filter, not a jump: the cards without every word typed go as you type
+  (`CardFilter.tsx`; the rules, pure and unit-tested, in `src/core/cardFilter.ts`: any order, the
+  start of a word too, capitals, accents and curly quotes do not count). Every `LinkedCard` inside
+  `CardFilterProvider` reads its own text (`textContent`: question and answer as shown) and hides
+  itself, the sheep under it with it; outside a provider a card never hides, so the other
+  hand-written pages are as they were. The cards keep being written by hand inside their
+  `LinkedCard` (`siteText.ts` reads them from the source). Nothing in the address, nothing sent;
+  `PAGE_NOTES` tells the sheep about the box. A card says whether it shows only while something is
+  typed: a state change in the provider while the page hydrates would render the page again
+  (Gotchas). The corner says "3 of 16" while filtering, and a card says so when nothing is left
+  (`CardFilterEmpty`); Escape empties the box, and so does a link to a card the words hide (the
+  electric sheep's, on the page itself: the card is shown, expanded and scrolled to; the box is
+  emptied in the render that names it, so it is shown when it scrolls). **The words typed are marked** in the cards left
+  (maintainer, 2026-12-22: "primary bg and white text", so a word inside a link shows too) with
+  the CSS Custom Highlight API: ranges registered as `card-filter` (`CSS.highlights`), drawn by
+  `::highlight(card-filter)` in `index.css`, so the page's text and React's markup stay as they
+  are. `wordRanges` (`cardFilter.ts`, unit-tested) finds them with the same folding as the
+  filter, accents and all. A browser without the API (the e2e suite's Chrome 105) filters
+  without marks. The FAQ's pictures: `scripts/faq-pictures.mjs`. E2E:
+  `test/e2e/public.e2e.test.ts`.
 - **A symbol's picture on its card** (maintainer, 2026-12-20; the user's own symbols, the only ones
   with an upload): a small square at the card's left (`SymbolCard`'s `thumb`), resting and
   expanded alike. From `sm` up it is 85px and stands beside the name and the row under it (the
