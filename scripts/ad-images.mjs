@@ -118,6 +118,10 @@
 // (the page's own shows through), LANDING_WIDTH wide, into public/assets/landing/ (or
 // OUT/landing). Only them:
 //   ONLY=slide- node scripts/ad-images.mjs
+// Its first slide since 2026-12-22 is `slide-devices-scatter` (`slide-devices-dreams`, the devices
+// alone, is still made, and unused): the devices among cards of the app, drawn from the `card-`
+// pictures and two slides, so it comes after them (it says which file it is missing). Only it:
+//   ONLY=slide-devices-scatter node scripts/ad-images.mjs
 // The `landing/card-` pictures (2026-12-21) are those scenes without the electric sheep and its
 // bubble: the cards that float over the devices from 900px up (SwiperFloaters). Only them:
 //   ONLY=card- node scripts/ad-images.mjs
@@ -432,6 +436,53 @@ for (const [ratio, scatter] of Object.entries(SCATTER)) {
   })
 }
 
+// The phone carousel's first slide (2026-12-22): the devices in the middle of a picture of the
+// carousel's own shape (5:7), the cards of the app scattered over the room above and below them
+// and a little over their frames, every one whole inside the picture (its edge is the page's
+// background in the carousel). The charts are the larger ones; the symbols list keeps its sheep
+// and bubble, and no other sheep is drawn: those float over the carousel (SwiperFloaters).
+// PHONE_SEED 3 was picked out of nine throws; another one is another throw of the same cards.
+//   ONLY=slide-devices-scatter node scripts/ad-images.mjs
+const PHONE_SEED = Number(process.env.PHONE_SEED || 3)
+const PHONE_SLIDE = { width: LANDING_WIDTH, height: Math.round((LANDING_WIDTH * 7) / 5) }
+const PHONE_DEVICES = (() => {
+  const w = PHONE_SLIDE.width
+  const h = (w * FRAMES.h) / FRAMES.w
+  return { x: (PHONE_SLIDE.width - w) / 2, y: (PHONE_SLIDE.height - h) / 2, w, h }
+})()
+const landingCard = (name, width) => ({ file: join(ASSETS, "landing", `${name}.png`), width })
+const PHONE_DROPS = [
+  landingCard("card-stats-calendar", [0.3, 0.38]),
+  landingCard("card-stats-custom", [0.3, 0.38]),
+  landingCard("card-stats-sleep-smooth", [0.3, 0.38]),
+  landingCard("card-stats-type", [0.26, 0.32]),
+  landingCard("slide-dreams-edit", [0.2, 0.25]),
+  landingCard("card-settings-symbols", [0.24, 0.3]),
+  landingCard("slide-symbols-list", [0.2, 0.25]),
+]
+jobs.push({
+  name: "slide-devices-scatter",
+  bare: true,
+  // the first picture a phone shows: 308 KB as a palette PNG instead of 966 KB
+  palette: true,
+  format: PHONE_SLIDE,
+  stages: PHONE_DROPS.map(({ file }) => file),
+  scatter: {
+    count: PHONE_DROPS.length,
+    seed: PHONE_SEED * 1000 + 100,
+    files: PHONE_DROPS,
+    inside: true,
+  },
+  // no logo on this one: an empty box
+  boxes: [{ x: 0, y: 0, w: 0, h: 0 }, PHONE_DEVICES],
+  content: () =>
+    `<div style="position:relative;width:${PHONE_SLIDE.width}px;height:${
+      PHONE_SLIDE.height
+    }px"><div style="position:absolute;left:${PHONE_DEVICES.x}px;top:${
+      PHONE_DEVICES.y
+    }px">${devices(PAIRS.dreams, PHONE_DEVICES.w)}</div></div>`,
+})
+
 // mulberry32: the same throw for the same seed
 const seeded = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0
@@ -451,7 +502,15 @@ const inset = (box, side, top, bottom) => ({
 })
 
 // where the cards go, given where the logo and the devices are on the picture
-const throwCards = ({ width, height }, { count, width: [min, max], seed }, logo, devicesBox) => {
+// `files`: the cards to pick from (DROPS by default), each a file or { file, width: [min, max] }
+// with a width range of its own; `inside`: every card whole inside the picture, a little in from
+// its edges (the ads let a card run out of the picture by up to a fifth)
+const throwCards = (
+  { width, height },
+  { count, width: [min, max] = [0, 0], seed, files = DROPS, inside = false },
+  logo,
+  devicesBox
+) => {
   const random = seeded(seed)
   const scale = devicesBox.w / FRAMES.w
   const screen = ({ x, y }, w, h) => ({
@@ -473,24 +532,29 @@ const throwCards = ({ width, height }, { count, width: [min, max], seed }, logo,
   // touch, so they spread over the picture instead of piling up where the most room is
   const apart = 0.25 * width
   const picture = { x: 0, y: 0, w: width, h: height }
-  const cards = DROPS.map((file) => ({ file, order: random() }))
+  const cards = files
+    .map((drop) => ({ drop, order: random() }))
     .sort((a, b) => a.order - b.order)
     .slice(0, count)
-    .map(({ file }) => {
+    .map(({ drop }) => {
+      const { file, width: [low, high] = [min, max] } =
+        typeof drop === "string" ? { file: drop } : drop
       const size = pngSize(file)
-      const w = (min + (max - min) * random()) * width
+      const w = (low + (high - low) * random()) * width
       return { file, w, h: (w * size.h) / size.w, turn: (random() * 2 - 1) * SLANT }
     })
     // the largest first, so the smaller ones lie on top
     .sort((a, b) => b.w * b.h - a.w * a.h)
+  // how far a card may run out of the picture, a share of its size (below 0: how far in it stays)
+  const out = inside ? -0.04 : 0.2
   const placed = []
   for (const card of cards) {
     const area = card.w * card.h
     let best
     for (let i = 0; i < 4000; i++) {
       const box = {
-        x: -0.2 * card.w + random() * (width - 0.6 * card.w),
-        y: -0.2 * card.h + random() * (height - 0.6 * card.h),
+        x: -out * card.w + random() * (width - (1 - 2 * out) * card.w),
+        y: -out * card.h + random() * (height - (1 - 2 * out) * card.h),
         w: card.w,
         h: card.h,
       }
@@ -520,12 +584,14 @@ const throwCards = ({ width, height }, { count, width: [min, max], seed }, logo,
 
 // the cards on the picture, each with a shadow under it
 const dropCards = async (tab, job) => {
-  const [logo, devicesBox] = await tab.evaluate(() =>
-    [...document.body.lastElementChild.children].map((part) => {
-      const { left, top, width, height } = part.getBoundingClientRect()
-      return { x: left, y: top, w: width, h: height }
-    })
-  )
+  const [logo, devicesBox] =
+    job.boxes ??
+    (await tab.evaluate(() =>
+      [...document.body.lastElementChild.children].map((part) => {
+        const { left, top, width, height } = part.getBoundingClientRect()
+        return { x: left, y: top, w: width, h: height }
+      })
+    ))
   const { width } = job.format
   const cards = throwCards(job.format, job.scatter, logo, devicesBox).map((card) => ({
     ...card,
@@ -574,9 +640,16 @@ try {
     await tab.goto(pathToFileURL(html).href)
     await tab.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
     if (job.bare) {
+      if (job.scatter) await dropCards(tab, job)
       mkdirSync(LANDING, { recursive: true })
       const path = join(LANDING, `${job.name}.png`)
-      await tab.screenshot({ path, type: "png", omitBackground: true })
+      if (job.palette) {
+        // a palette PNG, as the small sheep: a third of the bytes, nothing to see at its size
+        const shot = await tab.screenshot({ type: "png", omitBackground: true })
+        await sharp(shot)
+          .png({ palette: true, quality: 100, effort: 10, compressionLevel: 9 })
+          .toFile(path)
+      } else await tab.screenshot({ path, type: "png", omitBackground: true })
       console.log(`${path} ${width} x ${height}`)
       continue
     }
