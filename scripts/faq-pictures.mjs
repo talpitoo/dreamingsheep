@@ -7,6 +7,7 @@
 //
 //   node scripts/faq-pictures.mjs                     every picture
 //   ONLY=faq-sleep,faq-export node scripts/faq-pictures.mjs
+//   STRAIGHT=1 node scripts/faq-pictures.mjs          the straight ones of the tilted ones too
 //
 // Three kinds:
 //   a card on the blurred canvas (most of them): 1472 wide, at most as tall, the card at least
@@ -20,6 +21,14 @@
 //   a scatter ("scatter"): pictures of public/assets laid over the blurred canvas where the recipe
 //     puts them, a little turned, a sheep in the middle; no site needed
 //
+// Most of them are tilted ("tilt", maintainer 2026-12-22: a straight card with the same room all
+// around it looked like a card inside the FAQ's card): the card a few degrees turned, the page's
+// own sheep sitting on its top edge, towards the right, a fifth of the card wide (half of it over
+// the card, half over the room left above it); the card runs out of the picture at the bottom
+// when it is taller than the picture is wide, and the canvas fills the rest. A cut-out is tilted
+// on nothing, at its own zoom. The straight picture of each, before the tilt, is kept as
+// <name>-straight for use elsewhere, and made again only with STRAIGHT=1.
+//
 // Some of the FAQ's pictures are no recipe of this file: the logo, two slides of the landing
 // page's phone carousel (public/assets/landing/) and the pages' sheep are shown as they are.
 //
@@ -29,7 +38,10 @@
 // that picture is skipped.
 import { execFileSync } from "child_process"
 import { readFileSync } from "fs"
+import { tmpdir } from "os"
+import { join } from "path"
 import { chromium } from "@playwright/test"
+import sharp from "sharp"
 
 const FULL = 1472
 const PAD = 48
@@ -37,6 +49,7 @@ const COMMON = { VIEWPORT: "1200", SIZE: "fit", SHEEP: "0" }
 const OUT = "public/assets/faq"
 const CANVAS = "public/assets/background-canvas-blur.jpg"
 const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null
+const STRAIGHT = process.env.STRAIGHT === "1"
 
 const NEW_DREAM = "button:has-text('New dream'); form#create-dream button:has-text('More')"
 const CUT_OUT = "{ background: white; width: fit-content !important }"
@@ -88,6 +101,8 @@ const PICTURES = {
       "form button:has-text('More')",
     ALSO: "p.mt-4.text-right:has(> button.MuiButton-contained)",
     DROP: '[data-stage="sheep"], [data-stage="bubble"]',
+    // narrower than the others: the button stays in the picture
+    tilt: { turn: -2, sheep: "dreamingsheep", share: 0.76 },
   },
   // What are symbols?: the twelve of faq-built-in-symbols, the buttons alone and as large as the
   // dream form's (their row's own scale, which makes up for the card's margins, left out)
@@ -100,12 +115,14 @@ const PICTURES = {
     CSS:
       `${C} { transform: none !important; margin-bottom: 0 !important; width: 480px; ` +
       "box-shadow: none !important }",
+    tilt: { turn: -3, sheep: "symbols" },
   },
   "faq-built-in-symbols": {
     PAGE: "/settings?id=symbols",
     NARROW: "1",
     CARD: "form#symbols > .MuiCard-root",
     DROP: TWELVE,
+    tilt: { turn: 2, sheep: "settings" },
   },
   // a symbol of the demo account renamed for the picture (nothing is saved), its picture NESSIE
   "faq-images": {
@@ -121,6 +138,8 @@ const PICTURES = {
       `${C} input[name="name"]=loch ness monster; ` +
       `${C} [name="description"]=only ever seen at the edge of sleep, and never when anyone ` +
       `has a camera; ${C} .MuiCardHeader-content=loch ness monster`,
+    // no sheep: the symbols sheep sits on faq-symbols two cards above
+    tilt: { turn: -2 },
   },
   // What if a symbol or dream type is missing?: one made on the fly from a new dream's symbols
   // box, "Create a new symbol?" over the form (nothing is saved: its Add is not pressed). A tall
@@ -135,6 +154,8 @@ const PICTURES = {
     // its field has the focus, and its focus ring would be in the picture
     FILL: ".MuiDialog-paper input=float-tank",
     CSS: OVER_CARD,
+    // no sheep: the dialog has the symbols sheep. The darkened page fills the card's corners too
+    tilt: { turn: 2, radius: 4 },
   },
   "faq-search": {
     PAGE: "/search?q=snow&type=LUCID&mood=4,5",
@@ -142,6 +163,8 @@ const PICTURES = {
     CARD: "form#search-dream",
     CLICK: 'form#search-dream button[aria-label="filters"]',
     ALSO: "form#search-dream ~ p.MuiTypography-h4",
+    // the sheep on the empty end of the search box, not on the "symbols" select
+    tilt: { turn: -2.5, sheep: "search", share: 0.8, at: 0.6 },
   },
   // How do i analyze my dream patterns?: four of the landing page's Stats cards around the
   // precognition sheep (its 1300px drawing: the landing page's small one is 480)
@@ -162,23 +185,28 @@ const PICTURES = {
     PAGE: "/settings?id=advanced-charting",
     NARROW: "1",
     CARD: "form#advanced-charting > .MuiCard-root",
+    tilt: { turn: 2.5, sheep: "settings" },
   },
   // smooth, and a month without a missing night
   "faq-sleep": {
     PAGE: "/stats?range=custom&from=2026-11-02&to=2026-11-30",
     CARD: SLEEP,
     CLICK: `${SLEEP} input[type="checkbox"]; ${SLEEP} .MuiTypography-subtitle1`,
+    tilt: { turn: -2, sheep: "stats" },
   },
   "faq-export": {
     PAGE: "/settings?id=your-data",
     NARROW: "1",
     CARD: '[data-card-id="your-data"]',
+    tilt: { turn: 2, sheep: "settings" },
   },
-  // the Account card, linked, in edit mode: Delete account can be pressed
+  // the Account card, linked, in edit mode: Delete account can be pressed. Its sheep is the one
+  // of the dialog that button opens, the broom's
   "faq-delete-account": {
     PAGE: "/settings?id=user",
     NARROW: "1",
     CARD: "form#user > .MuiCard-root",
+    tilt: { turn: -2.5, sheep: "delete" },
   },
   // the sheep and its offer, on a server started with ELECTRIC_SHEEP_STUB=1
   "faq-electric-sheep-ask": {
@@ -186,6 +214,8 @@ const PICTURES = {
     SHEEP: "1",
     NARROW: "1",
     BUBBLE_WIDTH: "0",
+    // no other sheep: the electric one is on the card
+    tilt: { turn: 1.5, share: 0.9 },
   },
 }
 
@@ -200,7 +230,7 @@ const shoot = (env) =>
 const measured = {}
 const measure = (name) => {
   if (!measured[name]) {
-    const { cut, needs, zoomOf, ...env } = PICTURES[name]
+    const { cut, needs, zoomOf, tilt, ...env } = PICTURES[name]
     const said = shoot({ ...env, ZOOM: "1", PAD: "0", BROWSER_TYPE: "chromium" })
     const [width, height] = /written: .* \((\d+)x(\d+)\)/.exec(said).slice(1).map(Number)
     measured[name] = { width, height }
@@ -244,7 +274,123 @@ async function scatter(name, { height, cards, middle }) {
   console.log(`${name}: ${FULL}x${height}, ${cards.length} cards`)
 }
 
-for (const [name, { cut, needs, zoomOf, scatter: scattered, ...env }] of Object.entries(PICTURES)) {
+// a page's sheep, its drawing alone (the file's transparent margins cut off), so wide
+async function drawing(sheep, width) {
+  const file = `public/assets/sheep-${sheep}.png`
+  const { data, info } = await sharp(file)
+    .ensureAlpha()
+    .extractChannel(3)
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  let [left, top, right, bottom] = [info.width, info.height, 0, 0]
+  for (let y = 0; y < info.height; y++)
+    for (let x = 0; x < info.width; x++)
+      if (data[y * info.width + x] > 64) {
+        left = Math.min(left, x)
+        right = Math.max(right, x)
+        top = Math.min(top, y)
+        bottom = Math.max(bottom, y)
+      }
+  const box = { left, top, width: right - left + 1, height: bottom - top + 1 }
+  const png = await sharp(file).extract(box).png().toBuffer()
+  return {
+    url: `data:image/png;base64,${png.toString("base64")}`,
+    w: width,
+    h: (width * box.height) / box.width,
+  }
+}
+
+// a tilted picture: the card alone, on nothing, as wide as it is going to be, then turned on the
+// blurred canvas (a cut-out: on nothing, at its own zoom) with the page's sheep on its top edge
+async function tilted(name, recipe, { width }) {
+  const { cut, needs, zoomOf, tilt, ...env } = recipe
+  const { turn, sheep, share = 0.86, at = 0.75, radius = 0 } = tilt
+  const zoom = cut ? (FULL - 2 * PAD) / measure(zoomOf ?? name).width : (share * FULL) / width
+  const file = join(tmpdir(), `faq-pictures-${name}.png`)
+  shoot({ ...env, ZOOM: String(zoom), PAD: "0", BACKGROUND: "transparent", OUT: file })
+  const shot = readFileSync(file)
+  const card = { w: shot.readUInt32BE(16), h: shot.readUInt32BE(20) }
+  const seated = sheep && (await drawing(sheep, card.w / 5))
+  // where things are around the card's centre, once turned
+  const angle = (turn * Math.PI) / 180
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  const turned = (x, y) => [x * cos - y * sin, x * sin + y * cos]
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([x, y]) => turned((x * card.w) / 2, (y * card.h) / 2))
+  // the sheep's middle on the card's top edge
+  const seat = turned((at - 0.5) * card.w, -card.h / 2)
+  const half = seated && [
+    (seated.w * Math.abs(cos) + seated.h * Math.abs(sin)) / 2,
+    (seated.w * Math.abs(sin) + seated.h * Math.abs(cos)) / 2,
+  ]
+  const all = seated
+    ? [...corners, [seat[0] - half[0], seat[1] - half[1]], [seat[0] + half[0], seat[1] + half[1]]]
+    : corners
+  const xs = all.map(([x]) => x)
+  const ys = all.map(([, y]) => y)
+  let size, middle
+  if (cut) {
+    // a cut-out: everything with 24px (on a desktop) of nothing around it
+    const room = Math.round(24 * zoom)
+    size = {
+      w: Math.ceil(Math.max(...xs) - Math.min(...xs) + 2 * room),
+      h: Math.ceil(Math.max(...ys) - Math.min(...ys) + 2 * room),
+    }
+    middle = [room - Math.min(...xs), room - Math.min(...ys)]
+  } else {
+    // the room above: the sheep's head 40px from the top, or 64 without a sheep; below the card
+    // 56px, unless the picture would be taller than wide: then the card runs out at the bottom
+    const top = seated ? 40 : 64
+    middle = [FULL / 2, top - Math.min(...ys)]
+    const bottom = middle[1] + Math.max(...corners.map(([, y]) => y)) + 56
+    size = { w: FULL, h: Math.min(FULL, Math.ceil(bottom)) }
+  }
+  const shadow = cut
+    ? "none"
+    : `drop-shadow(0 ${0.006 * FULL}px ${0.012 * FULL}px rgba(0, 0, 0, 0.4))`
+  const html = `<style>html, body { margin: 0 } body { width: ${size.w}px; height: ${size.h}px;
+    position: relative; overflow: hidden;
+    background: ${cut ? "transparent" : `url(${dataUrl(CANVAS)}) center / cover`} }
+    img { position: absolute; display: block }</style>
+    <img src="data:image/png;base64,${shot.toString("base64")}" style="width: ${card.w}px;
+      height: ${card.h}px; left: ${middle[0] - card.w / 2}px; top: ${middle[1] - card.h / 2}px;
+      transform: rotate(${turn}deg); filter: ${shadow}; border-radius: ${radius * zoom}px">
+    ${
+      seated
+        ? `<img src="${seated.url}" style="width: ${seated.w}px; height: ${seated.h}px;
+          left: ${middle[0] + seat[0] - seated.w / 2}px; top: ${
+            middle[1] + seat[1] - seated.h / 2
+          }px;
+          transform: rotate(${turn}deg)">`
+        : ""
+    }`
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({
+      viewport: { width: size.w, height: size.h },
+      deviceScaleFactor: 1,
+    })
+    await page.setContent(html)
+    await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
+    await page.screenshot(
+      cut
+        ? { path: `${OUT}/${name}.png`, type: "png", omitBackground: true }
+        : { path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 86 }
+    )
+  } finally {
+    await browser.close()
+  }
+  const shown = cut ? `, display ${Math.round(size.w / zoom)}x${Math.round(size.h / zoom)}` : ""
+  console.log(`${name}: tilted ${turn}deg, ${size.w}x${size.h}${shown}`)
+}
+
+for (const [name, { cut, needs, zoomOf, scatter: scattered, tilt, ...env }] of Object.entries(
+  PICTURES
+)) {
   if (ONLY && !ONLY.includes(name)) continue
   if (needs && !process.env[needs]) {
     console.log(`${name}: skipped, ${needs} is not set`)
@@ -255,16 +401,20 @@ for (const [name, { cut, needs, zoomOf, scatter: scattered, ...env }] of Object.
     continue
   }
   const { width, height } = measure(name)
-  if (cut) {
+  // a tilted picture's straight one is <name>-straight, made only when asked for
+  const straight = tilt ? `${name}-straight` : name
+  if (tilt && !STRAIGHT) {
+    // nothing straight to make
+  } else if (cut) {
     const zoom = (FULL - 2 * PAD) / measure(zoomOf ?? name).width
     shoot({
       ...env,
       ZOOM: String(zoom),
       PAD: String(Math.round(24 * zoom)),
       BACKGROUND: "transparent",
-      OUT: `${OUT}/${name}.png`,
+      OUT: `${OUT}/${straight}.png`,
     })
-    console.log(`${name}: ${width}x${height}, zoom ${zoom.toFixed(3)}, display ${width + 48}`)
+    console.log(`${straight}: ${width}x${height}, zoom ${zoom.toFixed(3)}, display ${width + 48}`)
   } else {
     const zoom = Math.min((FULL - 2 * PAD) / width, (FULL - 2 * PAD) / height)
     shoot({
@@ -274,8 +424,9 @@ for (const [name, { cut, needs, zoomOf, scatter: scattered, ...env }] of Object.
       WIDE: String(FULL),
       QUALITY: "86",
       BACKDROP: CANVAS,
-      OUT: `${OUT}/${name}.jpg`,
+      OUT: `${OUT}/${straight}.jpg`,
     })
-    console.log(`${name}: ${width}x${height}, zoom ${zoom.toFixed(3)}`)
+    console.log(`${straight}: ${width}x${height}, zoom ${zoom.toFixed(3)}`)
   }
+  if (tilt) await tilted(name, PICTURES[name], { width })
 }
