@@ -93,6 +93,7 @@ const NOT_CODE: Record<string, string> = {
   "90": "days a backup is kept (and the Fun Stuff's 90 dream-days)",
   "2": "years before an inactive account may be deleted; a footnote",
   "1": "a footnote",
+  "3": "3 a.m., the FAQ's hour for a bedtime",
   "100": "no system is 100% secure",
   "24": "24/7 uptime",
   "7": "24/7 uptime",

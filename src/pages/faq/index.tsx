@@ -13,11 +13,19 @@ import YouTubeVideo from "src/core/components/YouTubeVideo"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
+import faqNewDream from "public/assets/faq/faq-new-dream.jpg"
+import faqBuiltInSymbols from "public/assets/faq/faq-built-in-symbols.jpg"
+import faqSearch from "public/assets/faq/faq-search.jpg"
+import faqAdvancedCharting from "public/assets/faq/faq-advanced-charting.jpg"
+import faqSleep from "public/assets/faq/faq-sleep.jpg"
+import faqOffline from "public/assets/screenshot-use-case-four-dreaming-offline.png"
+import faqImages from "public/assets/faq/faq-images.jpg"
+import faqElectricSheepAsk from "public/assets/faq/faq-electric-sheep-ask.jpg"
 import twinPeaksJustYouAndIPoster from "public/assets/TwinPeaks-JustYouAndI-poster.jpg"
 import AuthenticationContainer from "src/core/components/AuthenticationContainer"
 import SheepGridContainer from "src/core/components/SheepGridContainer"
 import { FAQ_SHEEP } from "src/electricSheep/copy"
-import { AroundSpeechBubble } from "src/electricSheep/components/SpeechBubbleIcon"
+import { AroundSpeechBubble, SpeechBubbleIcon } from "src/electricSheep/components/SpeechBubbleIcon"
 
 const FaqPage: BlitzPage = () => {
   return (
@@ -125,6 +133,239 @@ const FaqPage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
+            <LinkedCard id="free" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="Is it really free?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  Yes, and forever: no ads, no paid tiers, no premium sheep. The hosting is paid
+                  from my own pocket, and anyone who feels like it can chip in. More in{" "}
+                  <Link href={Routes.ArticlePageSupportUsOnPatreon()}>Support us on Patreon</Link>.
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="source-code" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="Can i see the source code?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  Yes, it is public on{" "}
+                  <Link href="https://github.com/talpitoo/dreamingsheep">GitHub</Link>: read it,
+                  learn from it, send a pull request. Its license is source available, so
+                  dreamingsheep.net is the only place it runs publicly. The story is in{" "}
+                  <Link href={Routes.ArticlePageDreamingsheepIsNowOpenSource()}>
+                    the post that made it public
+                  </Link>
+                  .
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="new-dream" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="How do i write down a dream?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  On the Dreams page press New dream, give it a title and a few words, and Add. More
+                  opens the rest: the time of dreaming, mood, recall, type and its symbols. The star
+                  in the title marks a favorite.
+                </Typography>
+                <Image
+                  src={faqNewDream}
+                  alt="a dream's form with More open: title, text, time of dreaming, mood, recall, type and symbols"
+                  width={368}
+                  height={576}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="symbols" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="What are symbols?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  Tags for what keeps showing up in your dreams, each with its little icon: flying{" "}
+                  <span className="lucidicon-superhero"></span>, unicorns{" "}
+                  <span className="lucidicon-unicorn"></span>, your ex. Some come built in, the rest
+                  you make yourself on the Symbols page. Tag your dreams with them, and they become
+                  the threads Search and Stats pull on.
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="built-in-symbols" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="Can i hide the built-in symbols i never use?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  Yes: Settings, Predefined symbols. Untick the ones you never dream of, and they
+                  leave your symbol pickers and the Symbols page.
+                </Typography>
+                <Image
+                  src={faqBuiltInSymbols}
+                  alt="the Predefined symbols card of Settings, some symbols switched on, some off"
+                  width={368}
+                  height={557}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="images" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="Can i attach images to dreams?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  Yes. Create a custom symbol <span className="lucidicon-tag"></span> and attach
+                  your own drawing or image to capture the essence precisely. More in{" "}
+                  <Link href={Routes.ArticlePageUseCaseOneCustomDrawing()}>
+                    Use case one: Custom drawing
+                  </Link>
+                  .
+                </Typography>
+                <Image
+                  src={faqImages}
+                  alt="a custom symbol in edit mode with its own picture, an engraving of dragons"
+                  width={368}
+                  height={498}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="missing-symbol-or-type" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="What if a symbol or dream type is missing?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  Make your own. Missing the five (or six) senses among the built-in symbols? Create
+                  a custom symbol for each, and you are all set. The same goes for a missing dream
+                  type (or really any other category): tag your déjà vu, float-tank or insomnia
+                  experiences with a custom symbol and filter by them in Search and Stats.
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="search" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="How do i find an old dream?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  Search finds your dreams by any word in them. Its Filters button narrows them down
+                  by symbol, favorite, time of dreaming, mood, recall, type and time range, each
+                  filter applied as you click it.
+                </Typography>
+                <Image
+                  src={faqSearch}
+                  alt="Search with its filters open: range, favorite, time of dreaming, mood, recall, type and symbols"
+                  width={368}
+                  height={543}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="patterns" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="How do i analyze my dream patterns?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  The Stats page charts your dreams, moods, types, recall and symbols over any time
+                  range, out of the box. Walkthrough in{" "}
+                  <Link href={Routes.ArticlePageUseCaseThreeOffTheCharts()}>
+                    Use case three: Off the charts
+                  </Link>
+                  . What it all means is left to your intuition (or ask the electric sheep what
+                  recurs).
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="advanced-charting" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="What is advanced charting?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  A switch in Settings for criss-cross questions: Stats gets the filters of Search,
+                  and every chart redraws around them. The dreams, mood and recall charts can also
+                  turn into calendars, a little square for each day.
+                </Typography>
+                <Image
+                  src={faqAdvancedCharting}
+                  alt="the dreams chart of Stats as a calendar, a square for each day"
+                  width={368}
+                  height={270}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="sleep" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="Can i track my sleep?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  Yes: switch on Bedtime/Wake-up time in Settings, and each day of the Dreams page
+                  gets a field for both (its now button saves you the typing at 3 a.m.). Stats then
+                  draws your nights as a sleep chart.
+                </Typography>
+                <Image
+                  src={faqSleep}
+                  alt="the sleep chart of Stats, its smooth line between bedtime and wake-up time"
+                  width={368}
+                  height={270}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="phone" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="How can i use dreamingsheep on my phone?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  There is no app to download (and that is a feature). Add <em>dreamingsheep</em> to
+                  your home screen <span className="lucidicon-device"></span> and it behaves just
+                  like one, minus the tracking that comes with the app ecosystem. Keep your phone by
+                  the pillow and record a few keywords right away while your memories are fresh.
+                  Step-by-step instructions in{" "}
+                  <Link href={Routes.ArticlePageUseCaseTwoAddToHomeScreen()}>
+                    Use case two: Add to home screen
+                  </Link>
+                  .
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="offline" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="Does it work offline?" className="pb-0" component="h2" />
+              <CardContent>
+                <Typography variant="body1">
+                  Yes, once you have logged in on that device with a connection. Without one you can
+                  read the days you opened before and write new dreams, which wait on the device and
+                  sync when you are back; editing, Search, Stats and Settings need the real
+                  database. More in{" "}
+                  <Link href={Routes.ArticlePageUseCaseFourDreamingOffline()}>
+                    Use case four: Dreaming offline
+                  </Link>
+                  .
+                </Typography>
+                <Image
+                  src={faqOffline}
+                  alt="the journal offline: the notice that dreams you add are saved on this device"
+                  width={368}
+                  height={368}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
             <LinkedCard id="who-can-read-my-dreams" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Who can read my dreams?" className="pb-0" component="h2" />
               <CardContent>
@@ -189,90 +430,23 @@ const FaqPage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
-            <LinkedCard id="use-cases" className="bg-mui-secondary-light mb-4">
-              <CardHeader
-                title="Where can i learn more about various use cases?"
-                className="pb-0"
-                component="h2"
-              />
+            <LinkedCard id="export" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  On the{" "}
-                  <Link href={Routes.BlogPage()} passHref={true}>
-                    Blog
-                  </Link>
-                  .
+                  Of course, your dreams are yours. Head to the Settings page and download your
+                  dreams, symbols and stats as a PDF, ready to print.
                 </Typography>
               </CardContent>
             </LinkedCard>
 
-            <LinkedCard id="images" className="bg-mui-secondary-light mb-4">
-              <CardHeader title="Can i attach images to dreams?" className="pb-0" component="h2" />
+            <LinkedCard id="delete-account" className="bg-mui-secondary-light mb-4">
+              <CardHeader title="How do i delete my account?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  Yes. Create a custom symbol <span className="lucidicon-tag"></span> and attach
-                  your own drawing or image to capture the essence precisely. More in{" "}
-                  <Link href={Routes.ArticlePageUseCaseOneCustomDrawing()}>
-                    Use case one: Custom drawing
-                  </Link>
-                  .
-                </Typography>
-              </CardContent>
-            </LinkedCard>
-
-            <LinkedCard id="missing-symbol-or-type" className="bg-mui-secondary-light mb-4">
-              <CardHeader
-                title="What if a symbol or dream type is missing?"
-                className="pb-0"
-                component="h2"
-              />
-              <CardContent>
-                <Typography variant="body1">
-                  Make your own. Missing the five (or six) senses among the built-in symbols? Create
-                  a custom symbol for each, and you are all set. The same goes for a missing dream
-                  type (or really any other category): tag your déjà vu, float-tank or insomnia
-                  experiences with a custom symbol and filter by them in Search and Stats.
-                </Typography>
-              </CardContent>
-            </LinkedCard>
-
-            <LinkedCard id="phone" className="bg-mui-secondary-light mb-4">
-              <CardHeader
-                title="How can i use dreamingsheep on my phone?"
-                className="pb-0"
-                component="h2"
-              />
-              <CardContent>
-                <Typography variant="body1">
-                  There is no app to download (and that is a feature). Add <em>dreamingsheep</em> to
-                  your home screen <span className="lucidicon-device"></span> and it behaves just
-                  like one, minus the tracking that comes with the app ecosystem. Keep your phone by
-                  the pillow and record a few keywords right away while your memories are fresh.
-                  Step-by-step instructions in{" "}
-                  <Link href={Routes.ArticlePageUseCaseTwoAddToHomeScreen()}>
-                    Use case two: Add to home screen
-                  </Link>
-                  .
-                </Typography>
-              </CardContent>
-            </LinkedCard>
-
-            <LinkedCard id="patterns" className="bg-mui-secondary-light mb-4">
-              <CardHeader
-                title="How do i analyze my dream patterns?"
-                className="pb-0"
-                component="h2"
-              />
-              <CardContent>
-                <Typography variant="body1">
-                  The Stats page charts your moods, themes, recall and sleep out of the box. For
-                  criss-cross questions flip the Advanced charting switch in Settings and every
-                  chart redraws around your filters. Walkthrough in{" "}
-                  <Link href={Routes.ArticlePageUseCaseThreeOffTheCharts()}>
-                    Use case three: Off the charts
-                  </Link>
-                  . Switch on the electric sheep and you can ask it what recurs, too. What it all
-                  means is left to your intuition.
+                  Settings, Account, Delete account. Your data is removed at once, the copy on this
+                  device too, and the backups overwrite it within 90 days. Export your dreams first
+                  if you would like to keep them.
                 </Typography>
               </CardContent>
             </LinkedCard>
@@ -297,14 +471,9 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1" className="mb-4">
                   Your dream copilot, not an oracle: an AI that interprets your dreams and symbols
-                  and answers your questions. When you ask it something, anything in your dream
-                  journal can be sent to our AI provider; your email and username never are, so it
-                  has no idea whose journal it is reading. It is off until you opt in on the
-                  Settings page, and it is for dreamers aged 18 or older: our AI provider&apos;s
-                  terms ask for extra safeguards for anyone younger. What is sent, and to whom, is
-                  in the <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>. Nothing of
-                  the conversation is stored on our server: it lives in your browser tab and is
-                  forgotten when you go to another page or log out. More in{" "}
+                  and answers your questions. It is off until you opt in on the Settings page, and
+                  it is for dreamers aged 18 or older: our AI provider&apos;s terms ask for extra
+                  safeguards for anyone younger. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation
                   </Link>
@@ -317,12 +486,73 @@ const FaqPage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
-            <LinkedCard id="export" className="bg-mui-secondary-light mb-4">
-              <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />
+            <LinkedCard id="electric-sheep-ask" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="How do i ask the electric sheep about a dream?"
+                className="pb-0"
+                component="h2"
+              />
               <CardContent>
                 <Typography variant="body1">
-                  Of course, your dreams are yours. Head to the Settings page and download your
-                  dreams, symbols and stats as a PDF, ready to print.
+                  Click the <SpeechBubbleIcon />
+                  &#32;button on a dream or symbol card, and the sheep comes over to it. In its
+                  bubble, &ldquo;interpret this dream&rdquo; asks for an interpretation, or type
+                  your own question into its box: those two are the only things that send anything,
+                  and each has a daily limit.
+                </Typography>
+                <Image
+                  src={faqElectricSheepAsk}
+                  alt="a dream card with the electric sheep under it, offering to interpret this dream"
+                  width={368}
+                  height={524}
+                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                />
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="electric-sheep-sends" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="What does the electric sheep send, and to whom?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  When you ask it something, anything in your dream journal can be sent to our AI
+                  provider; your email and username never are, so it has no idea whose journal it is
+                  reading. What is sent, and to whom, is in the{" "}
+                  <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="electric-sheep-memory" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="Does the electric sheep remember our chats?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  Nothing of the conversation is stored on our server: it lives in your browser tab
+                  and is forgotten when you go to another page, close the tab or log out.
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
+            <LinkedCard id="use-cases" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="Where can i learn more about various use cases?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  On the{" "}
+                  <Link href={Routes.BlogPage()} passHref={true}>
+                    Blog
+                  </Link>
+                  .
                 </Typography>
               </CardContent>
             </LinkedCard>
