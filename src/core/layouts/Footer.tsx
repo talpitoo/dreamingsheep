@@ -112,7 +112,7 @@ function FooterStripe() {
 function SustainabilityBar() {
   const line = sustainabilityLine(MONTHLY_PATRONS_USD, MONTHLY_COSTS_USD)
   return (
-    <Box className="mx-auto mt-2 mb-4 max-w-2xl px-4" data-sustainability>
+    <Box className="mx-auto mt-8 mb-4 max-w-2xl px-4" data-sustainability>
       <progress
         className="sustainability-bar"
         value={Math.min(MONTHLY_PATRONS_USD, MONTHLY_COSTS_USD)}
