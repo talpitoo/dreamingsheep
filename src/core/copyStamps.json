@@ -29,7 +29,7 @@
     "faq/electric-sheep-sends": "ddc0c8002114",
     "faq/electric-sheep-memory": "d88685db9da5",
     "faq/use-cases": "86aedb9a76b2",
-    "privacy-policy/data-we-collect": "0cd77ca0901a",
+    "privacy-policy/data-we-collect": "98f6243a5d45",
     "privacy-policy/why-we-collect-it": "0f26d799fd28",
     "privacy-policy/legal-basis": "d5c5d42d4786",
     "privacy-policy/data-retention": "f868ead5f6bf",
@@ -53,8 +53,8 @@
   },
   "pages": {
     "privacy-policy": {
-      "text": "ae455709fb51",
-      "updated": "19 December 2026"
+      "text": "bb373ae2009a",
+      "updated": "24 December 2026"
     },
     "terms-of-service": {
       "text": "c5cea963d860",

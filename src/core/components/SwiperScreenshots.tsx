@@ -36,6 +36,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight"
 import React, { useState } from "react"
 import { Navigation, Controller } from "swiper"
 import { Swiper, SwiperSlide } from "swiper/react"
+import { demoLooks, DemoVia } from "src/core/analytics"
 import { LabeledIconButton } from "src/core/components/LabeledIconButton"
 import { DEVICES_LAYER, SLIDES_LAYER, SwiperFloaters } from "src/core/components/SwiperFloaters"
 // "swiper/css" is imported from src/styles/index.css so it lands in a cascade layer (issue #1)
@@ -47,40 +48,45 @@ import { DEVICES_LAYER, SLIDES_LAYER, SwiperFloaters } from "src/core/components
 // with JS disabled — no coupling to the swiper. The ² is the literal U+00B2 glyph,
 // superscript by its own shape, so the button's uppercase/font styles can't flatten
 // it; it anchors footnote 2 (the Nexus note) to the label.
-export const SwiperDemoButton = () => (
-  <Button
-    variant="outlined"
-    fullWidth
-    href="#demo"
-    onClick={(event) => {
-      // Without JS, or before hydration, the href does the work: the anchor jumps and the URL
-      // keeps its #demo, which is the correct fallback. With JS we scroll to the collage
-      // ourselves and never let the hash be written, so a URL copied from the address bar after
-      // pressing demo is the plain landing page rather than one that scrolls a stranger straight
-      // past the sign-up form.
-      //
-      // Scrolling instead of letting the anchor jump and then calling
-      // `history.replaceState` is what makes this work in every browser: Firefox commits the
-      // fragment AFTER a setTimeout(0) callback runs, so stripping the hash on a timer put it
-      // straight back (Chrome's ordering happened to be the other way round). Nothing to strip
-      // now, so nothing to race.
-      //
-      // Modified clicks are left to the browser — ctrl/cmd-click still opens #demo in a new tab.
-      if (event.defaultPrevented || event.button !== 0) return
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+export const SwiperDemoButton = () => {
+  // a press counts as a look at the demo, once per page view (`demoLooks`), modified clicks too
+  const [look] = useState(demoLooks)
+  return (
+    <Button
+      variant="outlined"
+      fullWidth
+      href="#demo"
+      onClick={(event) => {
+        look("button")
+        // Without JS, or before hydration, the href does the work: the anchor jumps and the URL
+        // keeps its #demo, which is the correct fallback. With JS we scroll to the collage
+        // ourselves and never let the hash be written, so a URL copied from the address bar after
+        // pressing demo is the plain landing page rather than one that scrolls a stranger straight
+        // past the sign-up form.
+        //
+        // Scrolling instead of letting the anchor jump and then calling
+        // `history.replaceState` is what makes this work in every browser: Firefox commits the
+        // fragment AFTER a setTimeout(0) callback runs, so stripping the hash on a timer put it
+        // straight back (Chrome's ordering happened to be the other way round). Nothing to strip
+        // now, so nothing to race.
+        //
+        // Modified clicks are left to the browser — ctrl/cmd-click still opens #demo in a new tab.
+        if (event.defaultPrevented || event.button !== 0) return
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
-      const demo = document.getElementById("demo")
-      if (!demo) return
+        const demo = document.getElementById("demo")
+        if (!demo) return
 
-      event.preventDefault()
-      // no `behavior` option on purpose: that honours `html { scroll-behavior: smooth }` from
-      // index.css, and any reduced-motion guard the CSS may grow, instead of forcing smooth
-      demo.scrollIntoView()
-    }}
-  >
-    demo²
-  </Button>
-)
+        event.preventDefault()
+        // no `behavior` option on purpose: that honours `html { scroll-behavior: smooth }` from
+        // index.css, and any reduced-motion guard the CSS may grow, instead of forcing smooth
+        demo.scrollIntoView()
+      }}
+    >
+      demo²
+    </Button>
+  )
+}
 
 // The scenes after the devices, in the order of the carousel's pairs, with four charts of Stats
 // (slide-electric-sheep.png is kept in the folder, unused: maintainer, 2026-12-17; so is
@@ -110,7 +116,7 @@ const mdUp = () =>
 // the devices at 320 x 240 between 600 and 899px are gone).
 // Buttons of its own, so the two swipers never drive each other (Navigation binds
 // every element its selector finds).
-const SwiperSlides = () => {
+const SwiperSlides = ({ looked }: Looked) => {
   const [swiper, setSwiper] = useState<any>(null)
 
   return (
@@ -120,6 +126,7 @@ const SwiperSlides = () => {
       <Swiper
         preloadImages={mdUp() === false}
         onSwiper={setSwiper}
+        {...looked}
         modules={[Navigation]}
         navigation={{
           prevEl: ".swiper-button-prev-slides",
@@ -172,7 +179,7 @@ const SwiperSlides = () => {
 }
 
 // From 900px up: the tablet and the phone, their swipers moving together
-const SwiperDevices = () => {
+const SwiperDevices = ({ looked }: Looked) => {
   const [firstSwiper, setFirstSwiper] = useState<any>(null)
   const [secondSwiper, setSecondSwiper] = useState<any>(null)
   // NOTE https://github.com/nolimits4web/swiper/issues/5500, useState(null); useState<Swiper | null>(null);
@@ -193,6 +200,7 @@ const SwiperDevices = () => {
             nextEl: ".swiper-button-next-custom",
           }}
           onSwiper={setFirstSwiper}
+          {...looked}
           controller={{ control: secondSwiper }}
           loop={true}
           // onSlideChange={() => console.log("slide change")}
@@ -279,6 +287,7 @@ const SwiperDevices = () => {
         <Swiper
           preloadImages={mdUp() === true}
           onSwiper={setSecondSwiper}
+          {...looked}
           controller={{ control: firstSwiper }}
           modules={[Navigation, Controller]}
           // navigation={{
@@ -393,12 +402,32 @@ const SwiperDevices = () => {
   )
 }
 
-export const SwiperScreenshots = () => (
-  // the demo button scrolls to whichever of the two shows
-  <Box id="demo" className="w-full md:w-auto">
-    <SwiperSlides />
-    <SwiperDevices />
-  </Box>
-)
+// The carousel moved by hand counts as a look at the demo (`demoLooks`, once per page view): an
+// arrow, or a drag that moves the slides. Swiper says neither when it moves by itself (its loop at
+// start, one device following the other), and a drag that turns into scrolling the page is no
+// `sliderFirstMove`.
+type Looked = {
+  looked: {
+    onNavigationNext: () => void
+    onNavigationPrev: () => void
+    onSliderFirstMove: () => void
+  }
+}
+const lookedBy = (look: (via: DemoVia) => void): Looked["looked"] => ({
+  onNavigationNext: () => look("slides"),
+  onNavigationPrev: () => look("slides"),
+  onSliderFirstMove: () => look("slides"),
+})
+
+export const SwiperScreenshots = () => {
+  const [looked] = useState(() => lookedBy(demoLooks()))
+  return (
+    // the demo button scrolls to whichever of the two shows
+    <Box id="demo" className="w-full md:w-auto">
+      <SwiperSlides looked={looked} />
+      <SwiperDevices looked={looked} />
+    </Box>
+  )
+}
 
 export default SwiperScreenshots

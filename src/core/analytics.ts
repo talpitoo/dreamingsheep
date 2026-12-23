@@ -11,12 +11,15 @@ export function analyticsAllowed(hostname: string): boolean {
 }
 
 /**
- * The steps counted in Google Analytics, and all a step may carry: its name and, for two of them,
+ * The steps counted in Google Analytics, and all a step may carry: its name and, for three of them,
  * one fixed value. Never what someone wrote, never who they are (maintainer, 2026-12-13; the
  * Privacy Policy's "Usage analytics" says so): a new step or value goes here and into that sentence.
  */
 export type Feature = "bedtimes" | "advanced_charting" | "electric_sheep"
+/** How a visitor came to the landing page's demo: its button, or the carousel moved by hand. */
+export type DemoVia = "button" | "slides"
 export type Step =
+  | { name: "demo_look"; via: DemoVia }
   | { name: "sign_up" }
   | { name: "dream_add" }
   | { name: "symbol_add" }
@@ -31,6 +34,21 @@ export function track(step: Step): void {
   if (typeof gtag !== "function") return
   const { name, ...value } = step
   gtag("event", name, value)
+}
+
+/**
+ * A look at the landing page's demo (maintainer, 2026-12-24: whether a visitor looked at it says
+ * more than sign-ups, which are rare), counted once for each way in for as long as the
+ * returned function lives: one per page view, made when the page's component mounts. Ten slides
+ * are one look.
+ */
+export function demoLooks(): (via: DemoVia) => void {
+  const counted = new Set<DemoVia>()
+  return (via) => {
+    if (counted.has(via)) return
+    counted.add(via)
+    track({ name: "demo_look", via })
+  }
 }
 
 /**

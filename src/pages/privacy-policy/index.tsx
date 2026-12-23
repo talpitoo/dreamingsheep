@@ -56,7 +56,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
             <PageTitle image={titlePrivacyPolicy} text="Privacy policy" width={195} height={55} />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 19 December 2026, <strong> Data Controller:</strong>{" "}
+              <strong>Last updated:</strong> 24 December 2026, <strong> Data Controller:</strong>{" "}
               Tóth Tamás, Serbia
             </Alert>
 
@@ -93,9 +93,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       <strong>Usage analytics</strong> — Anonymous data via Google Analytics: which
-                      pages are visited, and a few steps counted as they happen (signing up, adding
-                      a dream or a symbol, switching a feature on, asking the electric sheep, adding
-                      the app to your home screen), never what was written or asked
+                      pages are visited, and a few steps counted as they happen (looking at the demo
+                      on the home page, signing up, adding a dream or a symbol, switching a feature
+                      on, asking the electric sheep, adding the app to your home screen), never what
+                      was written or asked
                     </li>
                   </ul>
                 </Typography>
