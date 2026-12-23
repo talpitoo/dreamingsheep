@@ -74,7 +74,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   faq(
     "symbols",
     "What are symbols?",
-    "What symbols are: tags with icons for what recurs in dreams, built-in or made on the Symbols page, which Search and Stats filter by."
+    "What symbols are: tags with icons for what recurs in dreams, built-in or made on the Symbols page."
   ),
   faq(
     "built-in-symbols",

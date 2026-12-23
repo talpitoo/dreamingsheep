@@ -10,6 +10,7 @@ import { isCardOf } from "src/core/cards"
 import { LinkedCard } from "src/core/components/LinkedCard"
 import { CardFilterBox, CardFilterEmpty, CardFilterProvider } from "src/core/components/CardFilter"
 import YouTubeVideo from "src/core/components/YouTubeVideo"
+import { LinkWhenLoggedIn } from "src/core/components/LinkWhenLoggedIn"
 import sheepFaq from "public/assets/sheep-faq.png"
 import ogCoverImageFaq from "public/assets/cover1200x630-faq.jpg"
 import titleFaq from "public/assets/title-faq.png"
@@ -92,7 +93,7 @@ const FaqPage: BlitzPage = () => {
                   alt="dreamingsheep: the name in a hand-drawn line and a blue sheep"
                   width={736}
                   height={368}
-                  className="block mt-4 w-full h-auto"
+                  className="block w-full h-auto sm:-my-10"
                 />
               </CardContent>
             </LinkedCard>
@@ -121,7 +122,7 @@ const FaqPage: BlitzPage = () => {
                   alt="the journal on a tablet and a phone, cards of the app around them: charts, symbols and a dream"
                   width={736}
                   height={1030}
-                  className="block mt-4 w-full h-auto"
+                  className="block mt-8 sm:mx-8 w-full sm:w-[calc(100%-4rem)] h-auto"
                 />
               </CardContent>
             </LinkedCard>
@@ -137,7 +138,7 @@ const FaqPage: BlitzPage = () => {
                   alt="the sheep of a false awakening"
                   width={368}
                   height={368}
-                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                  className="block mx-auto w-full h-auto max-w-92 sm:-my-10"
                 />
               </CardContent>
             </LinkedCard>
@@ -166,8 +167,9 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="Is it really free?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  Yes, and forever: no ads, no paid tiers, no premium sheep. The hosting is paid
-                  from my own pocket, and anyone who feels like it can chip in. More in{" "}
+                  Yes, and forever: no ads, no paid tiers, no premium sheep. The hosting is paid for
+                  out of my own pocket &ldquo;for the greater good,&rdquo; and anyone who feels like
+                  it can chip in. More in{" "}
                   <Link href={Routes.ArticlePageSupportUsOnPatreon()}>Support us on Patreon</Link>.
                 </Typography>
               </CardContent>
@@ -178,9 +180,9 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1">
                   Yes, it is public on{" "}
-                  <Link href="https://github.com/talpitoo/dreamingsheep">GitHub</Link>: read it,
-                  learn from it, send a pull request. Its license is source available, so
-                  dreamingsheep.net is the only place it runs publicly. More in{" "}
+                  <Link href="https://github.com/talpitoo/dreamingsheep">GitHub</Link>. Issues and
+                  pull requests are welcome. Under its source-available license, anyone can read the
+                  code, but only dreamingsheep.net may run it publicly. More in{" "}
                   <Link href={Routes.ArticlePageDreamingsheepIsNowOpenSource()}>
                     dreamingsheep is now open source
                   </Link>
@@ -193,9 +195,11 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="How do i write down a dream?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  On the Dreams page press New dream, give it a title and a few words, and Add. More
-                  opens the rest: the time of dreaming, mood, recall, type and its symbols. The star
-                  in the title marks a favorite.
+                  On the <LinkWhenLoggedIn href={Routes.DreamsPage()}>Dreams</LinkWhenLoggedIn> page
+                  press <b>New dream</b>, give it a title and a few words, and <b>Add</b>.{" "}
+                  <b>More</b> opens the rest: the time of dreaming, mood, recall, type and its
+                  symbols. The star <span className="lucidicon-star-full"></span> in the title marks
+                  a favorite.
                 </Typography>
                 <Image
                   src={faqNewDream}
@@ -214,8 +218,8 @@ const FaqPage: BlitzPage = () => {
                   Tags for what keeps showing up in your dreams, each with its little icon: flying{" "}
                   <span className="lucidicon-superhero"></span>, unicorns{" "}
                   <span className="lucidicon-unicorn"></span>, your ex. Some come built in, the rest
-                  you make yourself on the Symbols page. Tag your dreams with them, and they become
-                  the threads Search and Stats pull on.
+                  you make yourself on the{" "}
+                  <LinkWhenLoggedIn href={Routes.SymbolsPage()}>Symbols</LinkWhenLoggedIn> page.
                 </Typography>
                 <Image
                   src={faqSymbols}
@@ -235,8 +239,13 @@ const FaqPage: BlitzPage = () => {
               />
               <CardContent>
                 <Typography variant="body1">
-                  Yes: Settings, Predefined symbols. Untick the ones you never dream of, and they
-                  leave your symbol pickers and the Symbols page.
+                  Yes:{" "}
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "symbols" })}>
+                    Settings
+                  </LinkWhenLoggedIn>
+                  , <b>Predefined symbols</b>. Untick the ones you never dream of, and they leave
+                  your symbol pickers and the{" "}
+                  <LinkWhenLoggedIn href={Routes.SymbolsPage()}>Symbols</LinkWhenLoggedIn> page.
                 </Typography>
                 <Image
                   src={faqBuiltInSymbols}
@@ -280,7 +289,9 @@ const FaqPage: BlitzPage = () => {
                   Make your own. Missing the five (or six) senses among the built-in symbols? Create
                   a custom symbol for each, and you are all set. The same goes for a missing dream
                   type (or really any other category): tag your déjà vu, float-tank or insomnia
-                  experiences with a custom symbol and filter by them in Search and Stats.
+                  experiences with a custom symbol and filter by them in{" "}
+                  <LinkWhenLoggedIn href={Routes.SearchPage()}>Search</LinkWhenLoggedIn> and{" "}
+                  <LinkWhenLoggedIn href={Routes.StatsPage()}>Stats</LinkWhenLoggedIn>.
                 </Typography>
                 <Image
                   src={faqMissingSymbol}
@@ -296,9 +307,10 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="How do i find an old dream?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  Search finds your dreams by any word in them. Its Filters button narrows them down
-                  by symbol, favorite, time of dreaming, mood, recall, type and time range, each
-                  filter applied as you click it.
+                  <LinkWhenLoggedIn href={Routes.SearchPage()}>Search</LinkWhenLoggedIn> finds your
+                  dreams by any word in them. Its <b>Filters</b> button narrows them down by symbol,
+                  favorite, time of dreaming, mood, recall, type and time range, each filter applied
+                  as you click it.
                 </Typography>
                 <Image
                   src={faqSearch}
@@ -318,8 +330,9 @@ const FaqPage: BlitzPage = () => {
               />
               <CardContent>
                 <Typography variant="body1">
-                  The Stats page charts your dreams, moods, types, recall and symbols over any time
-                  range, out of the box, and with advanced charting as calendars too. Walkthrough in{" "}
+                  The <LinkWhenLoggedIn href={Routes.StatsPage()}>Stats</LinkWhenLoggedIn> page
+                  charts your dreams, moods, types, recall and symbols over any time range, out of
+                  the box, and with advanced charting as calendars too. Walkthrough in{" "}
                   <Link href={Routes.ArticlePageUseCaseThreeOffTheCharts()}>
                     Use case three: Off the charts
                   </Link>
@@ -340,7 +353,13 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="What is advanced charting?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  A switch in Settings for criss-cross questions: Stats gets the filters of Search,
+                  A switch in{" "}
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "advanced-charting" })}>
+                    Settings
+                  </LinkWhenLoggedIn>{" "}
+                  for criss-cross questions:{" "}
+                  <LinkWhenLoggedIn href={Routes.StatsPage()}>Stats</LinkWhenLoggedIn> gets the
+                  filters of <LinkWhenLoggedIn href={Routes.SearchPage()}>Search</LinkWhenLoggedIn>,
                   and every chart redraws around them. The dreams, mood and recall charts can also
                   turn into calendars, a little square for each day.
                 </Typography>
@@ -358,9 +377,15 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="Can i track my sleep?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  Yes: switch on Bedtime/Wake-up time in Settings, and each day of the Dreams page
-                  gets a field for both (its now button saves you the typing at 3 a.m.). Stats then
-                  draws your nights as a sleep chart.
+                  Yes: switch on <b>Bedtime/Wake-up time</b> in{" "}
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "bedtime" })}>
+                    Settings
+                  </LinkWhenLoggedIn>
+                  , and each day of the{" "}
+                  <LinkWhenLoggedIn href={Routes.DreamsPage()}>Dreams</LinkWhenLoggedIn> page gets a
+                  field for both (its <b>now</b> button saves you the typing at 3 a.m.).{" "}
+                  <LinkWhenLoggedIn href={Routes.StatsPage()}>Stats</LinkWhenLoggedIn> then draws
+                  your nights as a sleep chart.
                 </Typography>
                 <Image
                   src={faqSleep}
@@ -419,11 +444,14 @@ const FaqPage: BlitzPage = () => {
                   no one has access to your dream garden. Just you.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
-                  One footnote, and it is opt-in: if you switch on the electric sheep in Settings,
-                  you agree that anything in your dream journal can be sent to our AI provider when
-                  you ask the sheep something. So: no one, plus an AI that has no idea whose dreams
-                  it is reading. Never your email or username (unless you sign your dreams with
-                  them). The full list is in the{" "}
+                  One footnote, and it is opt-in: if you switch on the electric sheep in{" "}
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "electric-sheep" })}>
+                    Settings
+                  </LinkWhenLoggedIn>
+                  , you agree that anything in your dream journal can be sent to our AI provider
+                  when you ask the sheep something. So: no one, plus an AI that has no idea whose
+                  dreams it is reading. Never your email or username (unless you sign your dreams
+                  with them). The full list is in the{" "}
                   <Link href={Routes.PrivacyPolicyPage()}>Privacy policy</Link>.
                 </Typography>
                 <YouTubeVideo
@@ -477,8 +505,11 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="Can i export my dream journal?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  Of course, your dreams are yours. Head to the Settings page and download your
-                  dreams, symbols and stats as a PDF, ready to print.
+                  Of course, your dreams are yours. Head to the{" "}
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "your-data" })}>
+                    Settings
+                  </LinkWhenLoggedIn>{" "}
+                  page and download your dreams, symbols and stats as a PDF, ready to print.
                 </Typography>
                 <Image
                   src={faqExport}
@@ -494,9 +525,12 @@ const FaqPage: BlitzPage = () => {
               <CardHeader title="How do i delete my account?" className="pb-0" component="h2" />
               <CardContent>
                 <Typography variant="body1">
-                  Settings, Account, Delete account. Your data is removed at once, the copy on this
-                  device too, and the backups overwrite it within 90 days. Export your dreams first
-                  if you would like to keep them.
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "user" })}>
+                    Settings
+                  </LinkWhenLoggedIn>
+                  , <b>Account</b>, <b>Delete account</b>. Your data is removed at once, the copy on
+                  this device too, and the backups overwrite it within 90 days. Export your dreams
+                  first if you would like to keep them.
                 </Typography>
                 <Image
                   src={faqDeleteAccount}
@@ -528,9 +562,12 @@ const FaqPage: BlitzPage = () => {
               <CardContent>
                 <Typography variant="body1" className="mb-4">
                   Your dream copilot, not an oracle: an AI that interprets your dreams and symbols
-                  and answers your questions. It is off until you opt in on the Settings page, and
-                  it is for dreamers aged 18 or older: our AI provider&apos;s terms ask for extra
-                  safeguards for anyone younger. More in{" "}
+                  and answers your questions. It is off until you opt in on the{" "}
+                  <LinkWhenLoggedIn href={Routes.SettingsPage({ id: "electric-sheep" })}>
+                    Settings
+                  </LinkWhenLoggedIn>{" "}
+                  page, and it is for dreamers aged 18 or older: our AI provider&apos;s terms ask
+                  for extra safeguards for anyone younger. More in{" "}
                   <Link href={Routes.ArticlePageUseCaseFiveDreamInterpretation()}>
                     Use case five: Dream interpretation
                   </Link>
@@ -553,9 +590,9 @@ const FaqPage: BlitzPage = () => {
                 <Typography variant="body1">
                   Click the <SpeechBubbleIcon />
                   &#32;button on a dream or symbol card, and the sheep comes over to it. In its
-                  bubble, &ldquo;interpret this dream&rdquo; asks for an interpretation, or type
-                  your own question into its box: those two are the only things that send anything,
-                  and each has a daily limit.
+                  bubble, <b>interpret this dream</b> asks for an interpretation, or type your own
+                  question into its box: those two are the only things that send anything, and each
+                  has a daily limit.
                 </Typography>
                 <Image
                   src={faqElectricSheepAsk}
@@ -585,7 +622,7 @@ const FaqPage: BlitzPage = () => {
                   alt="the privacy sheep"
                   width={368}
                   height={368}
-                  className="block mx-auto mt-4 w-full h-auto max-w-92"
+                  className="block mx-auto w-full h-auto max-w-92 sm:-my-10"
                 />
               </CardContent>
             </LinkedCard>
