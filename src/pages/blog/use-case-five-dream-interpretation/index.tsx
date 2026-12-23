@@ -121,7 +121,7 @@ const ArticlePageUseCaseFiveDreamInterpretation: BlitzPage<{
                   alt="the electric sheep as a robot"
                   width={368}
                   height={368}
-                  className="block mx-auto w-full h-auto max-w-92"
+                  className="block mx-auto w-full h-auto max-w-92 sm:-mb-10"
                 />
                 <Typography variant="body1" className="mb-4">
                   Meh!

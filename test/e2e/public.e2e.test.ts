@@ -163,8 +163,12 @@ describe("public pages", () => {
       "When you ask it something, anything in your dream journal can be sent to our AI provider"
     )
     expect(sends).toContain("so it has no idea whose journal it is reading")
-    // the two things that send: the bubble's interpret link and a typed question (2026-12-22)
-    expect(cards["electric-sheep-ask"]!.text).toContain("“interpret this dream”")
+    // the two things that send: the bubble's interpret link and a typed question (2026-12-22),
+    // the link's words in bold like every control the FAQ names (2026-12-23)
+    expect(cards["electric-sheep-ask"]!.text).toContain("interpret this dream asks")
+    expect(await page.$eval('[data-card-id="electric-sheep-ask"] b', (b) => b.textContent)).toBe(
+      "interpret this dream"
+    )
     expect(cards["electric-sheep-ask"]!.text).toContain("the only things that send anything")
     const text = await bodyText(page)
     expect(text).toContain(
@@ -258,6 +262,51 @@ describe("public pages", () => {
     expect(now.empty).toBeNull()
     expect(now.sheep).toBe(1)
     expectMarked(now.marked, null)
+  })
+
+  // The FAQ names the journal's pages (maintainer, 2026-12-23): plain words for a visitor, since a
+  // public page never links a visitor into the app (Settings least of all), and the same words as
+  // links for someone logged in, Settings to the card the answer is about (`LinkWhenLoggedIn`).
+  // The controls it names are bold
+  const APP_PAGES = ["/dreams", "/symbols", "/search", "/stats", "/settings"]
+  const faqLinks = (on: Page) =>
+    on.$$eval("[data-card-id] .MuiCardContent-root a", (as) =>
+      as.map((a) => ({ href: a.getAttribute("href") ?? "", words: a.textContent ?? "" }))
+    )
+  it("the FAQ names the journal's pages as words for a visitor", async () => {
+    await page.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+    await sleep(1000)
+    const links = await faqLinks(page)
+    expect(
+      links.filter(({ href }) => APP_PAGES.some((path) => href.split("?")[0] === path))
+    ).toEqual([])
+    const newDream = await page.$eval('[data-card-id="new-dream"]', (card) => ({
+      text: card.textContent ?? "",
+      bold: [...card.querySelectorAll("b")].map((b) => b.textContent),
+    }))
+    expect(newDream.text).toContain("On the Dreams page press New dream")
+    expect(newDream.bold).toEqual(["New dream", "Add", "More"])
+  })
+  it("the FAQ links the journal's pages for someone logged in", async () => {
+    const context = await browser.createIncognitoBrowserContext()
+    try {
+      const own = await newPage(context as unknown as Browser)
+      await login(own)
+      await own.goto(`${BASE}/faq`, { waitUntil: "networkidle2" })
+      await own.waitForSelector('[data-card-id="new-dream"] a[href="/dreams"]', {
+        timeout: 10_000,
+      })
+      const links = await faqLinks(own)
+      expect(links).toContainEqual({ href: "/dreams", words: "Dreams" })
+      expect(links).toContainEqual({ href: "/settings?id=user", words: "Settings" })
+      expect(links).toContainEqual({ href: "/settings?id=electric-sheep", words: "Settings" })
+      // the same words, one of them a link
+      expect(
+        await own.$eval('[data-card-id="delete-account"]', (card) => card.textContent ?? "")
+      ).toContain("Settings, Account, Delete account.")
+    } finally {
+      await context.close()
+    }
   })
 
   // a link to a card the words hide (the electric sheep's, on the page itself) empties the box:
