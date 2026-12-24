@@ -51,6 +51,9 @@ const CHARTS: StatType[] = ["dream", "mood", "time", "type", "recall"]
 // how long they get (a slow connection has to fetch Google's script first): after that the
 // journal is sent as it is, since a journal without its charts is still a journal
 const CHARTS_WAIT_MS = 20_000
+// how long the server gets to answer with the PDF (a few seconds for a long journal): a request
+// that never ends would leave the link waiting for good, and there is no Cancel
+const PDF_WAIT_MS = 120_000
 const SORRY = "Sorry, the PDF could not be generated. Please try again."
 
 // One making of the PDF, from the click to the download: the charts that are drawn, and whether
@@ -75,21 +78,31 @@ export const ExportDreams = () => {
 
   async function download(html: string) {
     const csrf = getAntiCSRFToken()
-    const res = await fetch("/api/settings/html-to-image", {
-      method: "POST",
-      headers: {
-        "anti-csrf": csrf,
-      },
-      body: JSON.stringify({ html }),
-    })
-    if (!res.ok) {
-      // e.g. a 413 when the journal outgrows the API body limit — don't save the
-      // error message as a broken "PDF"
-      console.error("PDF generation failed:", res.status, await res.text())
-      window.alert(SORRY)
-      return
+    // the deadline covers the answer and the reading of it: past it the request is given up,
+    // which throws like a connection that went (`send` says sorry and frees the link)
+    const answer = new AbortController()
+    const tooLong = window.setTimeout(() => answer.abort(), PDF_WAIT_MS)
+    let data: ArrayBuffer
+    try {
+      const res = await fetch("/api/settings/html-to-image", {
+        method: "POST",
+        headers: {
+          "anti-csrf": csrf,
+        },
+        body: JSON.stringify({ html }),
+        signal: answer.signal,
+      })
+      if (!res.ok) {
+        // e.g. a 413 when the journal outgrows the API body limit — don't save the
+        // error message as a broken "PDF"
+        console.error("PDF generation failed:", res.status, await res.text())
+        window.alert(SORRY)
+        return
+      }
+      data = await res.arrayBuffer()
+    } finally {
+      window.clearTimeout(tooLong)
     }
-    const data = await res.arrayBuffer()
     const blob = new Blob([data], { type: "application/pdf" })
     const link = document.createElement("a")
     link.href = window.URL.createObjectURL(blob)
@@ -104,7 +117,7 @@ export const ExportDreams = () => {
     try {
       if (pages.current) await download(pages.current.innerHTML)
     } catch (error) {
-      // the request never got an answer (the connection went)
+      // the request never got an answer (the connection went, or the deadline passed)
       console.error("PDF generation failed:", error instanceof Error ? error.name : "error")
       window.alert(SORRY)
     } finally {

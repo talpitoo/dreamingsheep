@@ -313,7 +313,9 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   while a PDF is being made, always 1152px wide (the dialog's width in a wide desktop window:
   the PDF is the one a desktop always got), and sent when Google's five charts have each said
   `ready` (`onDrawn`), or after twenty seconds as they are. The link is disabled with an hourglass
-  meanwhile, and an alert says so when no PDF came back. Styles in the pages are inline
+  meanwhile, and an alert says so when no PDF came back: the server said no, the connection went,
+  or two minutes passed without an answer (`PDF_WAIT_MS`: the link has no Cancel, so a request
+  that never ends must not hold it). Styles in the pages are inline
   (`helper.ts`): the server gets no stylesheet. E2E: `test/e2e/export-pdf.e2e.test.ts` (the
   first test lets the real endpoint print).
 - **Symbol pickers key their options by id** (`SymbolsAutocomplete`, `SymbolJumpAutocomplete`:

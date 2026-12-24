@@ -13,6 +13,8 @@ import { BASE, clickButtonWithText, launchBrowser, login, newPage, sleep } from 
 // answer for it.
 const ENDPOINT = "/api/settings/html-to-image"
 const SORRY = "Sorry, the PDF could not be generated. Please try again."
+// how long the page waits for the PDF before it gives up (`PDF_WAIT_MS` in ExportDreams)
+const PDF_WAIT_MS = 120_000
 
 describe("the journal as a PDF (Settings, Your data)", () => {
   let browser: Browser
@@ -20,8 +22,6 @@ describe("the journal as a PDF (Settings, Your data)", () => {
   // what the page sent to the endpoint, and the request itself, held until a test lets it go
   let held: HTTPRequest | undefined
   let alerts: string[] = []
-  // the chart sizes of the desktop's PDF, for the phone's to be compared with
-  let desktopCharts: string[] = []
 
   const sent = () => JSON.parse(held!.postData()!).html as string
   // the width and height each chart was drawn with, in the order of the page
@@ -66,12 +66,12 @@ describe("the journal as a PDF (Settings, Your data)", () => {
     throw new Error(`Timed out waiting for ${what}`)
   }
 
-  beforeAll(async () => {
-    browser = await launchBrowser()
-    page = await newPage(browser)
+  // a tab the tests can read: its downloads and alerts are noted, its request for the PDF held
+  async function watched(): Promise<Page> {
+    const tab = await newPage(browser)
     // a download is a click on a link with a file name: kept as a note instead, so a headless
     // browser has nothing to save
-    await page.evaluateOnNewDocument(() => {
+    await tab.evaluateOnNewDocument(() => {
       const notes: string[] = []
       ;(window as unknown as { downloads: string[] }).downloads = notes
       const click = HTMLAnchorElement.prototype.click
@@ -80,16 +80,37 @@ describe("the journal as a PDF (Settings, Your data)", () => {
         else click.call(this)
       }
     })
-    page.on("dialog", (dialog) => {
+    tab.on("dialog", (dialog) => {
       alerts.push(dialog.message())
       void dialog.accept()
     })
-    await login(page)
-    await page.setRequestInterception(true)
-    page.on("request", (request) => {
+    await tab.setRequestInterception(true)
+    tab.on("request", (request) => {
       if (request.url().includes(ENDPOINT)) held = request
       else void request.continue().catch(() => undefined)
     })
+    return tab
+  }
+
+  // the charts of the PDF a window of this width asks for (the answer is a stand-in)
+  async function chartsFrom(width: number) {
+    await page.setViewport({ width, height: 900 })
+    await openSettings()
+    await clickButtonWithText(page, "dreamjournal.pdf")
+    await until("the journal to be sent", () => !!held)
+    const drawn = charts(sent())
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    )
+    await held!.respond({ status: 200, contentType: "application/pdf", body: "%PDF-1.4" })
+    await until("the link to be free again", async () => !(await link()).disabled)
+    return { drawn, sideways }
+  }
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+    page = await watched()
+    await login(page)
   })
 
   afterAll(async () => {
@@ -121,9 +142,9 @@ describe("the journal as a PDF (Settings, Your data)", () => {
     const html = sent()
     expect(html).toContain("zhuangzi's dream journal")
     expect(html).toContain("The Butterfly Dream")
-    desktopCharts = charts(html)
-    expect(desktopCharts).toHaveLength(6)
-    expect(Number(desktopCharts[0]!.split("x")[0])).toBeGreaterThan(400)
+    const drawnCharts = charts(html)
+    expect(drawnCharts).toHaveLength(6)
+    expect(Number(drawnCharts[0]!.split("x")[0])).toBeGreaterThan(400)
 
     // let the server print it
     const answer = page.waitForResponse((response) => response.url().includes(ENDPOINT), {
@@ -142,19 +163,12 @@ describe("the journal as a PDF (Settings, Your data)", () => {
   })
 
   it("is the same PDF from a phone: drawn for the page, not for the window", async () => {
-    await page.setViewport({ width: 375, height: 800 })
     try {
-      await openSettings()
-      await clickButtonWithText(page, "dreamjournal.pdf")
-      await until("the journal to be sent", () => !!held)
-
-      expect(charts(sent())).toEqual(desktopCharts)
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
-      ).toBe(false)
-
-      await held!.respond({ status: 200, contentType: "application/pdf", body: "%PDF-1.4" })
-      await until("the link to be free again", async () => !(await link()).disabled)
+      const desktop = await chartsFrom(1280)
+      const phone = await chartsFrom(375)
+      expect(desktop.drawn).toHaveLength(6)
+      expect(phone.drawn).toEqual(desktop.drawn)
+      expect(phone.sideways).toBe(false)
       expect(await downloads()).toEqual(["dreamjournal.pdf"])
     } finally {
       await page.setViewport({ width: 1280, height: 900 })
@@ -180,6 +194,31 @@ describe("the journal as a PDF (Settings, Your data)", () => {
     await until("the link to be free again", async () => !(await link()).disabled)
     expect(await downloads()).toEqual(["dreamjournal.pdf"])
     expect(alerts).toEqual([SORRY])
+  })
+
+  it("gives up on a PDF that never comes: the link is free again, and says so", async () => {
+    const first = page
+    // a tab whose two minutes pass in a third of a second
+    page = await watched()
+    try {
+      await page.evaluateOnNewDocument((wait: number) => {
+        const real = window.setTimeout
+        window.setTimeout = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) =>
+          real(handler, ms === wait ? 300 : ms, ...rest)) as typeof window.setTimeout
+      }, PDF_WAIT_MS)
+      await openSettings()
+      await clickButtonWithText(page, "dreamjournal.pdf")
+      await until("the journal to be sent", () => !!held)
+      // and no answer, ever
+
+      await until("the link to be free again", async () => !(await link()).disabled, 10_000)
+      expect(alerts).toEqual([SORRY])
+      expect(await downloads()).toEqual([])
+      expect(await link()).toEqual({ there: true, disabled: false, hourglass: false })
+    } finally {
+      await page.close()
+      page = first
+    }
   })
 
   it("says so when the connection is gone, too", async () => {
