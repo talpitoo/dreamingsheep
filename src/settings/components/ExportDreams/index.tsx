@@ -1,11 +1,12 @@
 import Image from "next/image"
 import { useQuery } from "src/core/rpc-client"
-import { Button, Dialog, DialogActions, DialogContent } from "@mui/material"
+import { Button } from "@mui/material"
+import HourglassTopIcon from "@mui/icons-material/HourglassTop"
 
-import { Fragment, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { getDreams } from "src/dreams/client"
 import { getSymbolsWithUsage } from "src/symbols/client"
-import { StatGoogleChart } from "src/stats/components/StatGoogleChart"
+import { StatGoogleChart, StatType } from "src/stats/components/StatGoogleChart"
 import { setChartsData } from "src/stats/helpers/chartsData"
 import { StatSymbolChart } from "src/stats/components/StatSymbolChart"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
@@ -38,6 +39,25 @@ import { getAntiCSRFToken } from "src/auth/client"
 import { Config } from "src/config"
 import { copyrightLine, useCopyrightYear } from "src/core/copyright"
 
+// The PDF is the markup of the journal's pages, printed by the server as it is sent: the charts
+// are drawn here, in the browser, as wide as what holds them. So the pages are drawn at one
+// width whatever the window (the width of the dialog that showed them, in a wide desktop window,
+// until 2026-12-24: the server shrinks the pages onto A4 as it did then), off the screen, and
+// only while a PDF is being made
+const PAGES = "w-[1152px]"
+// the charts Google draws, each of which says when it is drawn (the symbols chart, d3's, is
+// drawn as it mounts)
+const CHARTS: StatType[] = ["dream", "mood", "time", "type", "recall"]
+// how long they get (a slow connection has to fetch Google's script first): after that the
+// journal is sent as it is, since a journal without its charts is still a journal
+const CHARTS_WAIT_MS = 20_000
+const SORRY = "Sorry, the PDF could not be generated. Please try again."
+
+// One making of the PDF, from the click to the download: the charts that are drawn, and whether
+// the pages were sent. Its own object, filled in as things happen (nothing is rendered from what
+// is in it), so a chart that reports late reports to the making it was drawn for
+type Making = { drawn: Set<StatType>; sent: boolean }
+
 export const ExportDreams = () => {
   const year = useCopyrightYear()
   const [{ dreams }, { isLoading }] = useQuery(
@@ -48,50 +68,85 @@ export const ExportDreams = () => {
     { refetchOnWindowFocus: false }
   )
   const [{ symbols }] = useQuery(getSymbolsWithUsage, {}, { refetchOnWindowFocus: false })
-  const [downloadModalVisibility, setDownloadModalVisibility] = useState(false)
+  const [making, setMaking] = useState<Making | null>(null)
+  const pages = useRef<HTMLDivElement>(null)
   const chartsData = useMemo(() => setChartsData("all", dreams), [dreams])
   const user = useCurrentUser()
 
-  async function download() {
-    const element = document.getElementById("pdf")
-    if (element) {
-      const csrf = getAntiCSRFToken()
-      const res = await fetch("/api/settings/html-to-image", {
-        method: "POST",
-        headers: {
-          "anti-csrf": csrf,
-        },
-        body: JSON.stringify({ html: element.innerHTML }),
-      })
-      if (!res.ok) {
-        // e.g. a 413 when the journal outgrows the API body limit — don't save the
-        // error message as a broken "PDF"
-        console.error("PDF generation failed:", res.status, await res.text())
-        window.alert("Sorry, the PDF could not be generated. Please try again.")
-        return
-      }
-      const data = await res.arrayBuffer()
-      const blob = new Blob([data], { type: "application/pdf" })
-      const link = document.createElement("a")
-      link.href = window.URL.createObjectURL(blob)
-      link.download = "dreamjournal.pdf"
-      link.click()
+  async function download(html: string) {
+    const csrf = getAntiCSRFToken()
+    const res = await fetch("/api/settings/html-to-image", {
+      method: "POST",
+      headers: {
+        "anti-csrf": csrf,
+      },
+      body: JSON.stringify({ html }),
+    })
+    if (!res.ok) {
+      // e.g. a 413 when the journal outgrows the API body limit — don't save the
+      // error message as a broken "PDF"
+      console.error("PDF generation failed:", res.status, await res.text())
+      window.alert(SORRY)
+      return
     }
+    const data = await res.arrayBuffer()
+    const blob = new Blob([data], { type: "application/pdf" })
+    const link = document.createElement("a")
+    link.href = window.URL.createObjectURL(blob)
+    link.download = "dreamjournal.pdf"
+    link.click()
+  }
+
+  // the pages as they are drawn now, once for a making
+  async function send(of: Making) {
+    if (of.sent) return
+    of.sent = true
+    try {
+      if (pages.current) await download(pages.current.innerHTML)
+    } catch (error) {
+      // the request never got an answer (the connection went)
+      console.error("PDF generation failed:", error instanceof Error ? error.name : "error")
+      window.alert(SORRY)
+    } finally {
+      setMaking(null)
+    }
+  }
+
+  // what a chart is told to call when Google has drawn it: with the last one the pages go
+  const drawn = (of: Making, chart: StatType) => () => {
+    of.drawn.add(chart)
+    if (CHARTS.every((each) => of.drawn.has(each))) void send(of)
+  }
+
+  useEffect(() => {
+    if (!making) return
+    // a journal without dreams has no charts to wait for
+    if (dreams.length === 0) {
+      void send(making)
+      return
+    }
+    const giveUp = window.setTimeout(() => void send(making), CHARTS_WAIT_MS)
+    return () => window.clearTimeout(giveUp)
+    // only a new making starts the wait: `send` reads the pages as they are when it is called
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [making])
+
+  // the link while a PDF is being made: it waits, like a Settings card's Update
+  const link = {
+    disabled: making !== null,
+    endIcon: making !== null && <HourglassTopIcon className="opacity-50" />,
+    onClick: () => setMaking({ drawn: new Set(), sent: false }),
   }
 
   if (isLoading) return <LoadingSpiral />
 
   return (
     <Fragment>
-      Download <Button onClick={() => setDownloadModalVisibility(true)}>dreamjournal.pdf</Button>{" "}
-      with all your dreams, symbols and stats.
-      <Dialog
-        maxWidth="lg"
-        open={downloadModalVisibility}
-        onClose={() => setDownloadModalVisibility(false)}
-      >
-        <DialogContent>
-          <div id="pdf">
+      Download <Button {...link}>dreamjournal.pdf</Button> with all your dreams, symbols and stats.
+      {making && (
+        // no height and nothing shown: a long journal must not make the page longer meanwhile
+        <div aria-hidden className="fixed top-0 left-[-10000px] h-0 overflow-hidden">
+          <div id="pdf" ref={pages} className={PAGES}>
             {dreams.length > 0 ? (
               <Fragment>
                 <div style={cssPage}>
@@ -207,21 +262,41 @@ export const ExportDreams = () => {
                     {/* <div style={{ ...marginBottom, breakBefore: "always" }}></div> */}
                     <div style={cssChartLong}>
                       <h3 style={cssChartTitle}>dreams</h3>
-                      <StatGoogleChart data={chartsData.dream} type="dream" isPdf />
+                      <StatGoogleChart
+                        data={chartsData.dream}
+                        type="dream"
+                        isPdf
+                        onDrawn={drawn(making, "dream")}
+                      />
                     </div>
                     <div style={cssChartShort}>
                       <h3 style={cssChartTitle}>mood</h3>
-                      <StatGoogleChart data={chartsData.mood} type="mood" isPdf />
+                      <StatGoogleChart
+                        data={chartsData.mood}
+                        type="mood"
+                        isPdf
+                        onDrawn={drawn(making, "mood")}
+                      />
                     </div>
                   </div>
                   <div style={cssStatsContainer}>
                     <div style={cssChartShort}>
                       <h3 style={cssChartTitle}>time</h3>
-                      <StatGoogleChart data={chartsData.time} type="time" isPdf />
+                      <StatGoogleChart
+                        data={chartsData.time}
+                        type="time"
+                        isPdf
+                        onDrawn={drawn(making, "time")}
+                      />
                     </div>
                     <div style={cssChartLong}>
                       <h3 style={cssChartTitle}>type</h3>
-                      <StatGoogleChart data={chartsData.type} type="type" isPdf />
+                      <StatGoogleChart
+                        data={chartsData.type}
+                        type="type"
+                        isPdf
+                        onDrawn={drawn(making, "type")}
+                      />
                     </div>
                   </div>
                   <div style={cssStatsContainer}>
@@ -231,7 +306,12 @@ export const ExportDreams = () => {
                     </div>
                     <div style={cssChartShort}>
                       <h3 style={cssChartTitle}>recall</h3>
-                      <StatGoogleChart data={chartsData.recall} type="recall" isPdf />
+                      <StatGoogleChart
+                        data={chartsData.recall}
+                        type="recall"
+                        isPdf
+                        onDrawn={drawn(making, "recall")}
+                      />
                     </div>
                   </div>
                   <div style={cssCopyright}>{copyrightLine(year)}</div>
@@ -241,16 +321,8 @@ export const ExportDreams = () => {
               <p>No dreams yet.</p>
             )}
           </div>
-        </DialogContent>
-        <DialogActions className="mx-4 mb-4">
-          <Button onClick={() => setDownloadModalVisibility(false)}>Cancel</Button>
-          {/* no ml-*: DialogActions' sibling rule is more specific than the sx that sat here,
-              so its 8px gap is what has always rendered */}
-          <Button variant="contained" onClick={() => download()}>
-            Download
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </div>
+      )}
     </Fragment>
   )
 }
