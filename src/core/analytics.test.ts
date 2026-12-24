@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   analyticsAllowed,
+  demoLooks,
   featuresSwitchedOn,
   GA_MEASUREMENT_ID,
   internalMark,
@@ -59,6 +60,15 @@ describe("the steps counted in Google Analytics", () => {
     expect(gtag).not.toHaveBeenCalled()
   })
 
+  it("says whether the step was handed to Google Analytics", () => {
+    at("dreamingsheep.net")
+    expect(track({ name: "dream_add" })).toBe(true)
+    at("localhost")
+    expect(track({ name: "dream_add" })).toBe(false)
+    at("dreamingsheep.net", false)
+    expect(track({ name: "dream_add" })).toBe(false)
+  })
+
   it("does nothing while Google Analytics is not loaded, or on the server", () => {
     at("dreamingsheep.net", false)
     expect(() => track({ name: "symbol_add" })).not.toThrow()
@@ -73,6 +83,65 @@ describe("the steps counted in Google Analytics", () => {
     track({ name: "dream_add", title: "the flood" })
     // @ts-expect-error only the features Settings has
     track({ name: "feature_on", feature: "anything" })
+  })
+})
+
+// The landing page's demo (maintainer, 2026-12-24): whether a visitor looked at it says more than
+// sign-ups, which are rare. Its button, or the carousel moved by hand.
+describe("a look at the landing page's demo", () => {
+  const original = globalThis.window
+  const gtag = vi.fn()
+  const at = (hostname: string) => {
+    // @ts-expect-error a stand-in for the browser's window
+    globalThis.window = { location: { hostname }, gtag }
+  }
+  beforeEach(() => gtag.mockClear())
+  afterEach(() => {
+    globalThis.window = original
+  })
+
+  it("is counted once for each way in, however often it happens", () => {
+    at("dreamingsheep.net")
+    const look = demoLooks()
+    look("slides")
+    look("slides")
+    look("button")
+    look("slides")
+    look("button")
+    expect(gtag.mock.calls).toEqual([
+      ["event", "demo_look", { via: "slides" }],
+      ["event", "demo_look", { via: "button" }],
+    ])
+  })
+
+  it("is not used up by a look before Google Analytics has loaded", () => {
+    // @ts-expect-error a stand-in for the browser's window, GA not loaded yet
+    globalThis.window = { location: { hostname: "dreamingsheep.net" } }
+    const look = demoLooks()
+    look("button")
+    at("dreamingsheep.net")
+    look("button")
+    look("button")
+    expect(gtag.mock.calls).toEqual([["event", "demo_look", { via: "button" }]])
+  })
+
+  it("counts again on the next page view, which makes a new one", () => {
+    at("dreamingsheep.net")
+    demoLooks()("button")
+    demoLooks()("button")
+    expect(gtag).toHaveBeenCalledTimes(2)
+  })
+
+  it("sends nothing anywhere but on dreamingsheep.net", () => {
+    at("localhost")
+    demoLooks()("slides")
+    expect(gtag).not.toHaveBeenCalled()
+  })
+
+  it("has the two ways in and nothing else", () => {
+    at("dreamingsheep.net")
+    // @ts-expect-error only the button and the slides
+    demoLooks()("scroll")
   })
 })
 
