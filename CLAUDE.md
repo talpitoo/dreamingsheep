@@ -389,6 +389,32 @@ replaced the reload; how it is built: [src/CLAUDE.md](src/CLAUDE.md#forms-srccor
   the first load (a stale answer has nowhere to hide): run it for any change to Settings, to
   `updateUser`, to the symbol pickers or to the symbols list.
 
+## Notice mail (a script, run by hand) — added 2026-12
+
+A notice to the people with an account about a significant change: one mail each, rarely
+(maintainer, 2026-12-24: "notices only, rarely"), never a newsletter and no opt-in machinery.
+`npm run notice -- <file>` (`scripts/send-notice.ts`; the logic, unit-tested, in `src/notice/`;
+the mail's shell is the one of every other mail, `renderNotice`). Rules every change must keep:
+
+- **Nothing starts it but a person on the server.** No endpoint, no page, no cron. Without a flag
+  the script sends nothing (a dry run: counts and a preview page); `--test-to=<address>` sends to
+  that address alone, `--rehearse` plays a whole run without mail, `--send` asks before it starts.
+- **Only confirmed accounts with the role USER get one** (`audience`, `NOTICE_AUDIENCE`): never an
+  address nobody confirmed, which is what the Privacy Policy says, nor the demo and admin accounts.
+- **A notice's text is never in the repository.** It is a plain file next to which the script
+  keeps its record (`noticeText.ts` has the format: a `Subject:` line, paragraphs, nothing is
+  markup, an https address becomes a link that shows itself).
+- **Nobody gets a notice twice.** The record (`<file>.sent.json`, by user id) is written before a
+  mail leaves and after, so a run that stopped goes on where it stopped; someone a run died on is
+  left alone unless `--retry-unconfirmed` says otherwise. Three failures in a row stop a run.
+- **No address on the screen, in the record or in an error** (`describeFailure`: a status or the
+  kind of error, never a message). The screen and the record say user ids.
+- **The footer promises a way out** (`NOTICE_FOOTER`: reply and say so, or delete the account),
+  and the `List-Unsubscribe` header says the same to mail programs. It is kept by hand: the
+  address goes into `no-more-notices.txt` next to the notice's file, which the script reads.
+- **User-facing descriptions to keep in sync**: the Privacy Policy ("Why We Collect It" and
+  Gmail's line under Third-Party Services) and the Terms ("9. Changes to Terms").
+
 ## Commands
 
 ```sh
@@ -401,6 +427,8 @@ npm run copy:stamp   # record the copy fingerprints, after reading what depends 
 npm run migrate:dev  # create/apply migrations locally
 npm run migrate:deploy       # apply committed migrations (production runbook)
 npm run db:seed              # seed symbols, demo users, demo dreams
+npm run notice -- <file>     # a notice mail to the people with an account: a dry run unless told
+                             # otherwise (see "Notice mail" above)
 node scripts/sheep-shot.mjs  # a picture of one card with the sheep and its bubble, staged and
                              # zoomed (blog, social cards): its knobs are in the file's header
 

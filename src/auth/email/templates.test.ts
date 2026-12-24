@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { renderEmail, EMAIL_SUBJECTS, escapeHtml } from "./templates"
+import { renderEmail, renderNotice, EMAIL_SUBJECTS, escapeHtml } from "./templates"
 
 describe("escapeHtml", () => {
   it("escapes the five markup characters", () => {
@@ -31,5 +31,15 @@ describe("renderEmail", () => {
     expect(EMAIL_SUBJECTS.welcome).toBe("Long time no sleep?")
     expect(EMAIL_SUBJECTS.otp).toBe("Verification code")
     expect(EMAIL_SUBJECTS["reset-password"]).toBe("Reset your password")
+  })
+})
+
+describe("renderNotice", () => {
+  it("puts a notice's body into the shell every other mail has", () => {
+    const html = renderNotice("<p>the body</p>")
+    expect(html).toContain("sheep-dreamingsheep.png")
+    expect(html).toContain("title-dreamingsheep.png")
+    expect(html).toContain("<p>the body</p>")
+    expect(html.indexOf("title-dreamingsheep.png")).toBeLessThan(html.indexOf("the body"))
   })
 })
