@@ -405,8 +405,12 @@ the mail's shell is the one of every other mail, `renderNotice`). Rules every ch
   keeps its record (`noticeText.ts` has the format: a `Subject:` line, paragraphs, nothing is
   markup, an https address becomes a link that shows itself).
 - **Nobody gets a notice twice.** The record (`<file>.sent.json`, by user id) is written before a
-  mail leaves and after, so a run that stopped goes on where it stopped; someone a run died on is
-  left alone unless `--retry-unconfirmed` says otherwise. Three failures in a row stop a run.
+  mail leaves and after, so a run that stopped goes on where it stopped. Only a mail that
+  certainly did not leave is tried again (the mail service said no, or was never reached:
+  `certainlyNotSent`); someone a run died on, or whose mail got no answer, is left alone unless
+  `--retry-unconfirmed` says otherwise. One run at a time for a record (`claimRecord`: a
+  `.lock` file next to it, which a killed run leaves behind for a person to delete). Three
+  mails in a row that went wrong stop a run.
 - **No address on the screen, in the record or in an error** (`describeFailure`: a status or the
   kind of error, never a message). The screen and the record say user ids.
 - **The footer promises a way out** (`NOTICE_FOOTER`: reply and say so, or delete the account),

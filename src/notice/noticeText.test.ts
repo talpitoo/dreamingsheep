@@ -80,6 +80,15 @@ describe("noticeHtml", () => {
     )
   })
 
+  it("keeps a closing bracket that belongs to the address", () => {
+    const wiki = "https://en.wikipedia.org/wiki/Dream_(disambiguation)"
+    expect(html(`Read ${wiki} first.`)).toContain(`<a href="${wiki}" style="color: #e84122;">`)
+    // in brackets of the sentence's own: only what the address opened is its to close
+    expect(html(`(read ${wiki}).`)).toContain(`>${wiki}</a>).`)
+    expect(html("[https://example.com/list[1]].")).toContain(`>https://example.com/list[1]</a>].`)
+    expect(html("(https://example.com/a)b).")).toContain(`>https://example.com/a)b</a>).`)
+  })
+
   it("escapes an address once, in the link and in its words", () => {
     const out = html("https://dreamingsheep.net/search?q=a&page=2")
     expect(out).toContain(`href="https://dreamingsheep.net/search?q=a&amp;page=2"`)

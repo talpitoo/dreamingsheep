@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   audience,
+  certainlyNotSent,
   describeFailure,
   lastSeenFirst,
   parseSkipList,
@@ -125,7 +126,11 @@ describe("planNotice", () => {
 
 describe("runNotice", () => {
   // a run with stand-ins for the mail, the file and the clock, and everything they were asked
-  const stage = (fails: (person: Recipient, attempt: number) => boolean = () => false) => {
+  const stage = (
+    fails: (person: Recipient, attempt: number) => boolean = () => false,
+    // what a failing send throws: by default the mail service's own "no"
+    thrown: object = { code: 429 }
+  ) => {
     const record = emptyRecord()
     const saved: string[] = []
     const lines: string[] = []
@@ -141,7 +146,7 @@ describe("runNotice", () => {
           expect(JSON.parse(saved.at(-1) as string).people[to.id].state).toBe("sending")
           attempts.push(to.id)
           if (fails(to, attempts.length)) {
-            throw Object.assign(new Error(`could not reach ${to.email}`), { code: 429 })
+            throw Object.assign(new Error(`could not reach ${to.email}`), thrown)
           }
         },
         save: (current) => {
@@ -159,7 +164,7 @@ describe("runNotice", () => {
   it("writes down that it is sending before each mail, and that it was sent after", async () => {
     const { record, saved, run } = stage()
     const summary = await run([person(2), person(1)])
-    expect(summary).toEqual({ sent: 2, failed: 0, stopped: false })
+    expect(summary).toEqual({ sent: 2, failed: 0, unconfirmed: 0, stopped: false })
     expect(record.people).toEqual({
       "2": { state: "sent", at: day(24).toISOString() },
       "1": { state: "sent", at: day(24).toISOString() },
@@ -176,7 +181,7 @@ describe("runNotice", () => {
   it("writes a failure down without its words and goes on to the next person", async () => {
     const { record, attempts, run } = stage((to) => to.id === 2)
     const summary = await run([person(3), person(2), person(1)])
-    expect(summary).toEqual({ sent: 2, failed: 1, stopped: false })
+    expect(summary).toEqual({ sent: 2, failed: 1, unconfirmed: 0, stopped: false })
     expect(attempts).toEqual([3, 2, 1])
     expect(record.people["2"]).toEqual({
       state: "failed",
@@ -185,18 +190,58 @@ describe("runNotice", () => {
     })
   })
 
+  it("leaves a mail that got no answer as it was, sending: it may have left", async () => {
+    // the connection dropped while the answer was on its way
+    const { record, lines, attempts, run } = stage((to) => to.id === 2, { code: "ECONNRESET" })
+    const summary = await run([person(3), person(2), person(1)])
+    expect(summary).toEqual({ sent: 2, failed: 0, unconfirmed: 1, stopped: false })
+    expect(attempts).toEqual([3, 2, 1])
+    expect(record.people["2"]).toEqual({
+      state: "sending",
+      at: day(24).toISOString(),
+      why: "ECONNRESET",
+    })
+    expect(lines.join("\n")).toContain("user 2: NOT CONFIRMED (ECONNRESET)")
+
+    // so the next run leaves them alone, unless it is told to write again
+    const next = (retryUnconfirmed: boolean) =>
+      planNotice({
+        people: [person(3), person(2), person(1)],
+        record,
+        skip: new Set(),
+        retryUnconfirmed,
+      })
+    expect(next(false).toSend).toEqual([])
+    expect(next(false).unconfirmed).toEqual([2])
+    expect(next(true).toSend.map((to) => to.id)).toEqual([2])
+  })
+
+  it("does the same when the mail service stumbled over a mail (a 5xx)", async () => {
+    const { record, run } = stage((to) => to.id === 2, { response: { status: 503 } })
+    const summary = await run([person(2), person(1)])
+    expect(summary).toEqual({ sent: 1, failed: 0, unconfirmed: 1, stopped: false })
+    expect(record.people["2"]).toMatchObject({ state: "sending", why: "status 503" })
+  })
+
   it("stops after three failures in a row: something is wrong with the sending itself", async () => {
     const { record, attempts, run } = stage((to) => to.id <= 4)
     const summary = await run([person(5), person(4), person(3), person(2), person(1)])
-    expect(summary).toEqual({ sent: 1, failed: 3, stopped: true })
+    expect(summary).toEqual({ sent: 1, failed: 3, unconfirmed: 0, stopped: true })
     expect(attempts).toEqual([5, 4, 3, 2])
     expect(record.people["1"]).toBeUndefined()
+  })
+
+  it("stops after three mails in a row without an answer, too", async () => {
+    const { attempts, run } = stage((to) => to.id <= 4, { name: "TypeError" })
+    const summary = await run([person(5), person(4), person(3), person(2), person(1)])
+    expect(summary).toEqual({ sent: 1, failed: 0, unconfirmed: 3, stopped: true })
+    expect(attempts).toEqual([5, 4, 3, 2])
   })
 
   it("starts counting failures anew after a mail that went out", async () => {
     const { run } = stage((to) => to.id % 2 === 0)
     const summary = await run([6, 5, 4, 3, 2, 1].map(person))
-    expect(summary).toEqual({ sent: 3, failed: 3, stopped: false })
+    expect(summary).toEqual({ sent: 3, failed: 3, unconfirmed: 0, stopped: false })
   })
 
   it("stops before the next person when asked to, never in the middle of a mail", async () => {
@@ -217,7 +262,7 @@ describe("runNotice", () => {
       stopAsked: () => attempts.length >= 1,
     })
     expect(attempts).toEqual([3])
-    expect(summary).toEqual({ sent: 1, failed: 0, stopped: true })
+    expect(summary).toEqual({ sent: 1, failed: 0, unconfirmed: 0, stopped: true })
     expect(record.people).toEqual({ "3": { state: "sent", at: day(24).toISOString() } })
   })
 
@@ -238,5 +283,32 @@ describe("describeFailure", () => {
     expect(describeFailure(withAddress({ response: { status: 429 } }))).toBe("status 429")
     expect(describeFailure(new TypeError("fetch failed for user1@example.com"))).toBe("TypeError")
     expect(describeFailure("user1@example.com")).toBe("unknown")
+  })
+})
+
+describe("certainlyNotSent", () => {
+  const failure = (extra: object) => Object.assign(new Error("no"), extra)
+
+  it("is certain when the mail service answered with a no of its own (a 4xx)", () => {
+    expect(certainlyNotSent(failure({ response: { status: 400 } }))).toBe(true)
+    expect(certainlyNotSent(failure({ code: 401 }))).toBe(true)
+    expect(certainlyNotSent(failure({ status: 403 }))).toBe(true)
+    expect(certainlyNotSent(failure({ code: "429" }))).toBe(true)
+  })
+
+  it("is certain when no connection was made at all", () => {
+    expect(certainlyNotSent(failure({ code: "ENOTFOUND" }))).toBe(true)
+    expect(certainlyNotSent(failure({ code: "ECONNREFUSED" }))).toBe(true)
+    expect(certainlyNotSent(failure({ code: "EAI_AGAIN" }))).toBe(true)
+  })
+
+  it("is not when the answer never came, or the service stumbled: the mail may have left", () => {
+    expect(certainlyNotSent(failure({ code: "ECONNRESET" }))).toBe(false)
+    expect(certainlyNotSent(failure({ code: "ETIMEDOUT" }))).toBe(false)
+    expect(certainlyNotSent(failure({ response: { status: 500 } }))).toBe(false)
+    expect(certainlyNotSent(failure({ code: 503 }))).toBe(false)
+    expect(certainlyNotSent(new TypeError("fetch failed"))).toBe(false)
+    expect(certainlyNotSent("no")).toBe(false)
+    expect(certainlyNotSent(undefined)).toBe(false)
   })
 })

@@ -9,8 +9,9 @@
 //
 // The notice's text is a plain file kept outside the repository (its format: noticeText.ts).
 // Next to it the script keeps <file>.sent.json: who got it, by user id, so a run that stopped
-// can be run again and nobody gets a notice twice. It also reads no-more-notices.txt from the
-// same folder, when there is one: the addresses of people who asked for no more.
+// can be run again and nobody gets a notice twice (one run at a time: <file>.sent.json.lock
+// while one is writing). It also reads no-more-notices.txt from the same folder, when there is
+// one: the addresses of people who asked for no more.
 //
 // Who gets it: confirmed accounts with the role USER (`audience`). No address is ever printed
 // or written down: the screen and the record say user ids.
@@ -22,6 +23,7 @@ import db from "db"
 import { sendRawMessage } from "src/auth/email/sendEmail"
 import { renderNotice } from "src/auth/email/templates"
 import { NOTICE_USAGE, NoticeArgsError, parseNoticeArgs } from "src/notice/noticeArgs"
+import { claimRecord } from "src/notice/noticeLock"
 import { buildNoticeMessage } from "src/notice/noticeMessage"
 import {
   audience,
@@ -116,9 +118,11 @@ const main = async (): Promise<number> => {
 
   const rehearsal = args.mode === "rehearse"
   const recordFile = rehearsal ? `${base}.rehearsal.json` : `${base}.sent.json`
-  const record: NoticeRecord = existsSync(recordFile)
-    ? JSON.parse(readFileSync(recordFile, "utf8"))
-    : { subject: notice.subject, text: fingerprint, people: {} }
+  const readRecord = (): NoticeRecord =>
+    existsSync(recordFile)
+      ? JSON.parse(readFileSync(recordFile, "utf8"))
+      : { subject: notice.subject, text: fingerprint, people: {} }
+  const record = readRecord()
 
   const skipFile = args.skipFile
     ? path.resolve(args.skipFile)
@@ -132,13 +136,15 @@ const main = async (): Promise<number> => {
     : new Set<string>()
 
   const people = await whoGetsNotices()
-  const { toSend, unconfirmed, counts } = planNotice({
-    people,
-    record,
-    skip,
-    limit: args.limit,
-    retryUnconfirmed: args.retryUnconfirmed,
-  })
+  const plan = (from: NoticeRecord) =>
+    planNotice({
+      people,
+      record: from,
+      skip,
+      limit: args.limit,
+      retryUnconfirmed: args.retryUnconfirmed,
+    })
+  const { toSend, unconfirmed, counts } = plan(record)
 
   say()
   say(`Accounts that get notices:   ${counts.audience}`)
@@ -146,7 +152,7 @@ const main = async (): Promise<number> => {
   say(`  asked for no more:         ${counts.skipped}`)
   if (counts.unconfirmed) {
     say(`  may or may not have got it: ${counts.unconfirmed} (user ${unconfirmed.join(", ")})`)
-    say("    an earlier run died while writing to them; --retry-unconfirmed writes again")
+    say("    their mail got no answer, or a run died on them; --retry-unconfirmed writes again")
   }
   say(`  to write to in this run:   ${counts.toSend}`)
   if (counts.left) say(`  left for a later run:      ${counts.left}`)
@@ -183,37 +189,69 @@ const main = async (): Promise<number> => {
     return 0
   }
 
-  let stop = false
-  process.on("SIGINT", () => {
-    if (stop) process.exit(130)
-    stop = true
-    say("\nStopping after this mail (Ctrl+C again stops at once).")
-  })
+  // One run at a time for a record (noticeLock.ts). Taken only now: a go that is waited for
+  // holds nothing.
+  const lockFile = `${recordFile}.lock`
+  const letGo = claimRecord(lockFile, `run ${process.pid}, ${new Date().toISOString()}\n`)
+  if (!letGo) {
+    say("Another run is writing to people from this record: nothing was sent.")
+    say(`If none is (one was killed), delete ${lockFile} and start again.`)
+    return 1
+  }
+  try {
+    // The record once more, now that no other run can write to it: one that finished while this
+    // one waited for its go has written to these people already.
+    const current = readRecord()
+    const ids = (list: { id: number }[]) => list.map((person) => person.id).join(",")
+    if (ids(plan(current).toSend) !== ids(toSend)) {
+      say("The record changed while this waited for its go: nothing was sent.")
+      say("The same command says who is left.")
+      return 1
+    }
 
-  const summary = await runNotice({
-    toSend,
-    record,
-    every: args.every,
-    send: async (to) => {
-      if (!rehearsal) await sendRawMessage(message(to.email))
-    },
-    // written whole and then put in place, so a record is never half a file
-    save: (current) => {
-      writeFileSync(`${recordFile}.tmp`, JSON.stringify(current, null, 2) + "\n")
-      renameSync(`${recordFile}.tmp`, recordFile)
-    },
-    pause: (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000)),
-    now: () => new Date(),
-    log: say,
-    stopAsked: () => stop,
-  })
+    let stop = false
+    process.on("SIGINT", () => {
+      if (stop) {
+        letGo()
+        process.exit(130)
+      }
+      stop = true
+      say("\nStopping after this mail (Ctrl+C again stops at once).")
+    })
 
-  say()
-  say(`${rehearsal ? "Rehearsed" : "Sent"}: ${summary.sent}, failed: ${summary.failed}.`)
-  say(`The record: ${recordFile}`)
-  const open = toSend.length - summary.sent + counts.left
-  if (open) say(`${open} still to write to: the same command goes on where this one stopped.`)
-  return summary.failed || summary.stopped ? 1 : 0
+    const summary = await runNotice({
+      toSend,
+      record: current,
+      every: args.every,
+      send: async (to) => {
+        if (!rehearsal) await sendRawMessage(message(to.email))
+      },
+      // written whole and then put in place, so a record is never half a file
+      save: (latest) => {
+        writeFileSync(`${recordFile}.tmp`, JSON.stringify(latest, null, 2) + "\n")
+        renameSync(`${recordFile}.tmp`, recordFile)
+      },
+      pause: (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000)),
+      now: () => new Date(),
+      log: say,
+      stopAsked: () => stop,
+    })
+
+    say()
+    const done = rehearsal ? "Rehearsed" : "Sent"
+    const notConfirmed = summary.unconfirmed ? `, not confirmed: ${summary.unconfirmed}` : ""
+    say(`${done}: ${summary.sent}, failed: ${summary.failed}${notConfirmed}.`)
+    if (summary.unconfirmed) {
+      say("Not confirmed: the mail got no answer, so it may or may not have left. The next run")
+      say("leaves these people alone unless it is told --retry-unconfirmed.")
+    }
+    say(`The record: ${recordFile}`)
+    const open = toSend.length - summary.sent - summary.unconfirmed + counts.left
+    if (open) say(`${open} still to write to: the same command goes on where this one stopped.`)
+    return summary.failed || summary.unconfirmed || summary.stopped ? 1 : 0
+  } finally {
+    letGo()
+  }
 }
 
 main()

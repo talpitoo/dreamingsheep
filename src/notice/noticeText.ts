@@ -54,14 +54,31 @@ export const parseNotice = (source: string): Notice => {
 }
 
 const ADDRESS = /https:\/\/[^\s<>"']+/g
-// what ends a sentence or closes a bracket right after an address is not part of the address
-const AFTER_AN_ADDRESS = /[.,;:!?)\]]+$/
+// what ends a sentence right after an address is not part of the address
+const ENDS_A_SENTENCE = /[.,;:!?]+$/
+const OPENED_BY: Record<string, string> = { ")": "(", "]": "[" }
+const count = (text: string, sign: string): number => text.split(sign).length - 1
+
+// An address as far as it goes: without the full stop of the sentence it stands in, and without
+// a closing bracket it did not open itself. "(see https://dreamingsheep.net/faq)." ends at "faq";
+// "https://en.wikipedia.org/wiki/Dream_(disambiguation)" keeps its bracket.
+const addressIn = (found: string): string => {
+  let address = found
+  for (;;) {
+    const before = address
+    address = address.replace(ENDS_A_SENTENCE, "")
+    const last = address.slice(-1)
+    const opener = OPENED_BY[last]
+    if (opener && count(address, last) > count(address, opener)) address = address.slice(0, -1)
+    if (address === before) return address
+  }
+}
 
 const withLinks = (text: string): string => {
   let out = ""
   let from = 0
   for (const match of text.matchAll(ADDRESS)) {
-    const address = match[0].replace(AFTER_AN_ADDRESS, "")
+    const address = addressIn(match[0])
     if (address.length <= "https://".length) continue
     const at = match.index as number
     out += escapeHtml(text.slice(from, at))

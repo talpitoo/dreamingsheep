@@ -62,8 +62,9 @@ type PlanInput = {
 export const planNotice = ({ people, record, skip, limit, retryUnconfirmed }: PlanInput) => {
   const state = (person: Recipient) => record.people[String(person.id)]?.state
   const sent = people.filter((person) => state(person) === "sent")
-  // "sending" with no "sent" after it: a run died on this person, and the mail may or may not
-  // have left. Twice is worse than not at all, so they are left alone unless the run is told to.
+  // "sending" with no "sent" after it: a run died on this person, or their mail got no answer
+  // (`certainlyNotSent`), and the mail may or may not have left. Twice is worse than not at all,
+  // so they are left alone unless the run is told to.
   const unconfirmed = retryUnconfirmed ? [] : people.filter((person) => state(person) === "sending")
   const open = people.filter((person) => !sent.includes(person) && !unconfirmed.includes(person))
   const skipped = open.filter((person) => skip.has(plainAddress(person.email)))
@@ -83,22 +84,46 @@ export const planNotice = ({ people, record, skip, limit, retryUnconfirmed }: Pl
   }
 }
 
+type Thrown = {
+  response?: { status?: unknown }
+  status?: unknown
+  code?: unknown
+  name?: unknown
+}
+const thrown = (error: unknown): Thrown =>
+  typeof error === "object" && error !== null ? (error as Thrown) : {}
+
+// the status a service answered with, wherever the error keeps it
+const answeredWith = (error: unknown): number | undefined => {
+  const { response, status, code } = thrown(error)
+  const found = [response?.status, status, code].find(
+    (value) => typeof value === "number" || (typeof value === "string" && /^\d{3}$/.test(value))
+  )
+  return found === undefined ? undefined : Number(found)
+}
+
 // What went wrong, for the record and the screen: the status a service answered with or the
 // kind of error. Never its message: a mail service's error can quote the address.
 export const describeFailure = (error: unknown): string => {
-  if (typeof error !== "object" || error === null) return "unknown"
-  const { response, status, code, name } = error as {
-    response?: { status?: unknown }
-    status?: unknown
-    code?: unknown
-    name?: unknown
-  }
-  const answered = [response?.status, status, code].find(
-    (value) => typeof value === "number" || (typeof value === "string" && /^\d{3}$/.test(value))
-  )
+  const answered = answeredWith(error)
   if (answered !== undefined) return `status ${answered}`
+  const { code, name } = thrown(error)
   if (typeof code === "string" && /^[A-Z_]+$/.test(code)) return code
   return typeof name === "string" && /^[A-Za-z]+$/.test(name) ? name : "unknown"
+}
+
+// no connection was made: nothing can have left
+const NEVER_CONNECTED = ["ENOTFOUND", "ECONNREFUSED", "EAI_AGAIN"]
+
+// Whether a send that threw is known not to have left a mail on its way: the mail service
+// answered with a no of its own (a 4xx), or was never reached. Anything else is not known: an
+// answer that never came (the connection dropped, a timeout) or a service that stumbled over the
+// mail (a 5xx) can be a mail that left all the same.
+export const certainlyNotSent = (error: unknown): boolean => {
+  const answered = answeredWith(error)
+  if (answered !== undefined) return answered >= 400 && answered < 500
+  const { code } = thrown(error)
+  return typeof code === "string" && NEVER_CONNECTED.includes(code)
 }
 
 export const MAX_FAILURES_IN_A_ROW = 3
@@ -119,16 +144,19 @@ type RunInput = {
 
 // One mail at a time. The record is written before a mail leaves ("sending") and after
 // ("sent" or "failed"), so whatever happens to the run, the next one knows whom not to write to.
+// "failed" is for a mail that certainly did not leave, and is tried again by the next run; a
+// mail nobody can say that of stays "sending", which the next run reads as "leave alone".
 export const runNotice = async (input: RunInput) => {
   const { toSend, record, every, send, save, pause, now, log, stopAsked } = input
   let sent = 0
   let failed = 0
+  let unconfirmed = 0
   let inARow = 0
   for (const [index, person] of Array.from(toSend.entries())) {
     if (index > 0) await pause(every)
     if (stopAsked?.()) {
       log("stopping here, as asked: nobody else was written to")
-      return { sent, failed, stopped: true }
+      return { sent, failed, unconfirmed, stopped: true }
     }
     const key = String(person.id)
     const step = `${index + 1}/${toSend.length} user ${person.id}`
@@ -142,16 +170,22 @@ export const runNotice = async (input: RunInput) => {
       log(`${step}: sent`)
     } catch (error) {
       const why = describeFailure(error)
-      record.people[key] = { state: "failed", at: now().toISOString(), why }
-      failed += 1
       inARow += 1
-      log(`${step}: FAILED (${why})`)
+      if (certainlyNotSent(error)) {
+        record.people[key] = { state: "failed", at: now().toISOString(), why }
+        failed += 1
+        log(`${step}: FAILED (${why})`)
+      } else {
+        record.people[key] = { state: "sending", at: now().toISOString(), why }
+        unconfirmed += 1
+        log(`${step}: NOT CONFIRMED (${why}): the mail may or may not have left`)
+      }
     }
     await save(record)
     if (inARow >= MAX_FAILURES_IN_A_ROW) {
-      log(`${MAX_FAILURES_IN_A_ROW} failures in a row: stopping here, nobody else was written to`)
-      return { sent, failed, stopped: true }
+      log(`${MAX_FAILURES_IN_A_ROW} in a row went wrong: stopping here, nobody else was written to`)
+      return { sent, failed, unconfirmed, stopped: true }
     }
   }
-  return { sent, failed, stopped: false }
+  return { sent, failed, unconfirmed, stopped: false }
 }
