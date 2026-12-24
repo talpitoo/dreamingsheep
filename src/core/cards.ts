@@ -254,7 +254,7 @@ export const SITE_CARDS: readonly SiteCard[] = [
   terms(
     "account-termination",
     "8. Account Termination",
-    "How an account ends: by you, for breaking the terms, or after long inactivity."
+    "How an account ends: by you, for breaking the terms, after long inactivity, or as a sign-up that was never confirmed."
   ),
   terms("changes", "9. Changes to Terms", "How changes to the terms are announced."),
   terms("contact", "10. Contact", "Where to send questions about the terms."),

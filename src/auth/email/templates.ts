@@ -116,3 +116,8 @@ const renderers: { [K in keyof EmailData]: (data: EmailData[K]) => string } = {
 
 export const renderEmail = <K extends keyof EmailData>(template: K, data: EmailData[K]): string =>
   renderers[template](data)
+
+// A notice to the people with an account (src/notice/, sent by scripts/send-notice.ts and by
+// nothing else) in the same shell. Its body arrives as markup: `noticeHtml` has escaped every
+// character of the notice's text, so this takes it as it is.
+export const renderNotice = (body: string): string => shell(body)

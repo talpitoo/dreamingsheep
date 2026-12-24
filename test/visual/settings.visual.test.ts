@@ -20,12 +20,6 @@ for (const formId of FORMS) {
   })
 }
 
-test("settings-export-dialog", async ({ page }) => {
-  await page.goto("/settings")
-  await openDialog(page, page.getByRole("button", { name: "dreamjournal.pdf" }))
-  await shot(page, "settings-export-dialog")
-})
-
 test("settings-delete-account-dialog", async ({ page }) => {
   await page.goto("/settings")
   await settingsPencil(page, "user").click()

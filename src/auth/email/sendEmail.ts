@@ -28,7 +28,6 @@ export const sendEmail = async <K extends keyof EmailData>(
   template: K,
   data: EmailData[K]
 ): Promise<string | null | undefined> => {
-  const gmail = getGmailClient()
   const htmlContent = renderEmail(template, data)
 
   const message = [
@@ -41,6 +40,14 @@ export const sendEmail = async <K extends keyof EmailData>(
     htmlContent,
   ].join("\n")
 
+  return sendRawMessage(message)
+}
+
+// Hands one finished message (headers, an empty line, the body) to the Gmail API. Besides
+// `sendEmail` above, only the notice script calls it (scripts/send-notice.ts), with a message
+// `buildNoticeMessage` made.
+export const sendRawMessage = async (message: string): Promise<string | null | undefined> => {
+  const gmail = getGmailClient()
   const encodedMessage = Buffer.from(message)
     .toString("base64")
     .replace(/\+/g, "-")

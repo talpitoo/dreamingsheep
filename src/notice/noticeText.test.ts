@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest"
+import {
+  NOTICE_FOOTER,
+  NoticeFormatError,
+  noticeHtml,
+  noticePlain,
+  parseNotice,
+} from "./noticeText"
+
+const FILE = `Subject: The sheep learned a few things
+
+If you are getting this mail, you signed up once.
+
+Second paragraph,
+on two lines.
+`
+
+describe("parseNotice", () => {
+  it("reads the subject from the first line and the paragraphs after it", () => {
+    expect(parseNotice(FILE)).toEqual({
+      subject: "The sheep learned a few things",
+      paragraphs: [
+        "If you are getting this mail, you signed up once.",
+        "Second paragraph,\non two lines.",
+      ],
+    })
+  })
+
+  it("reads a file saved on Windows, or with a byte order mark, the same way", () => {
+    const windows = "\uFEFF" + FILE.replace(/\n/g, "\r\n")
+    expect(parseNotice(windows)).toEqual(parseNotice(FILE))
+  })
+
+  it("takes any number of empty lines for one break between paragraphs", () => {
+    expect(parseNotice("\n\nsubject:  Hello \n\n\n\none\n\n\n\ntwo\n\n").paragraphs).toEqual([
+      "one",
+      "two",
+    ])
+  })
+
+  it.each([
+    ["no subject line", "Hello there\n\ntext"],
+    ["an empty subject", "Subject:   \n\ntext"],
+    ["a subject longer than a subject is", `Subject: ${"a".repeat(151)}\n\ntext`],
+    ["no text after the subject", "Subject: Hello\n\n   \n"],
+    ["text glued to the subject line", "Subject: Hello\ntext without an empty line before it"],
+  ])("refuses a file with %s", (_, source) => {
+    expect(() => parseNotice(source)).toThrow(NoticeFormatError)
+  })
+})
+
+describe("noticeHtml", () => {
+  // one paragraph as it comes out (the footer after it has a link of its own)
+  const html = (text: string) =>
+    noticeHtml({ subject: "s", paragraphs: [text] }).split("\n")[0] as string
+
+  it("shows markup in the text as the characters typed, never as markup", () => {
+    const out = html(`<b>bold</b> & <script>alert("x")</script>`)
+    expect(out).not.toContain("<b>")
+    expect(out).not.toContain("<script>")
+    expect(out).toContain("&lt;b&gt;bold&lt;/b&gt; &amp; &lt;script&gt;")
+  })
+
+  it("makes a paragraph of each paragraph and keeps a line break inside one", () => {
+    const out = noticeHtml({ subject: "s", paragraphs: ["one", "two\nthree"] })
+    expect(out.match(/<p /g)).toHaveLength(3) // two paragraphs and the footer
+    expect(out).toContain("two<br>three")
+  })
+
+  it("links an https address, shown as the address itself", () => {
+    const out = html("Read https://dreamingsheep.net/blog and sleep.")
+    expect(out).toContain(
+      `<a href="https://dreamingsheep.net/blog" style="color: #e84122;">https://dreamingsheep.net/blog</a> and sleep.`
+    )
+  })
+
+  it("leaves the full stop or bracket after an address out of the link", () => {
+    expect(html("(see https://dreamingsheep.net/faq).")).toContain(
+      `>https://dreamingsheep.net/faq</a>).`
+    )
+  })
+
+  it("keeps a closing bracket that belongs to the address", () => {
+    const wiki = "https://en.wikipedia.org/wiki/Dream_(disambiguation)"
+    expect(html(`Read ${wiki} first.`)).toContain(`<a href="${wiki}" style="color: #e84122;">`)
+    // in brackets of the sentence's own: only what the address opened is its to close
+    expect(html(`(read ${wiki}).`)).toContain(`>${wiki}</a>).`)
+    expect(html("[https://example.com/list[1]].")).toContain(`>https://example.com/list[1]</a>].`)
+    expect(html("(https://example.com/a)b).")).toContain(`>https://example.com/a)b</a>).`)
+  })
+
+  it("escapes an address once, in the link and in its words", () => {
+    const out = html("https://dreamingsheep.net/search?q=a&page=2")
+    expect(out).toContain(`href="https://dreamingsheep.net/search?q=a&amp;page=2"`)
+    expect(out).toContain(`>https://dreamingsheep.net/search?q=a&amp;page=2</a>`)
+    expect(out).not.toContain("&amp;amp;")
+  })
+
+  it("links nothing but https", () => {
+    const out = html("http://example.com javascript:alert(1) www.example.com")
+    expect(out).not.toContain("<a ")
+  })
+
+  it("ends with the line that says why the mail came and how to get no more", () => {
+    const out = noticeHtml({ subject: "s", paragraphs: ["text"] })
+    expect(out.indexOf("text")).toBeLessThan(out.indexOf("you have an account"))
+    expect(NOTICE_FOOTER).toContain("reply")
+    expect(NOTICE_FOOTER).toContain("https://dreamingsheep.net/settings")
+  })
+})
+
+describe("noticePlain", () => {
+  it("is the paragraphs as typed, then the footer", () => {
+    expect(noticePlain({ subject: "s", paragraphs: ["one", "two\nthree"] })).toBe(
+      `one\n\ntwo\nthree\n\n${NOTICE_FOOTER}\n`
+    )
+  })
+})

@@ -26,6 +26,12 @@ Postgres. Schema path is set in `package.json` (`"prisma": { "schema": "db/schem
   are night-anchored: day N's bedtime belongs to the night N→N+1 even when the
   clock value is after midnight (see docs/superpowers/specs/2026-08-09-sleep-night-anchoring-design.md).
 - Session/Token/Otp — auth plumbing (owned session layer, `src/auth/session/`; the Session table kept its Blitz-era shape on purpose).
+- **Deleting an account** removes every row that points at the user, in one transaction
+  (`accountDeletion`, `src/users/accountDeletion.ts`). Only `Dream`, `Symbol.authorId`, `Otp` and
+  the symbols switched on cascade in the schema; `Token` refuses the user's deletion while a row
+  points at it, and `Session` and `SleepingTime` would only lose their `userId`, so those three
+  are deleted by name. A new model with a foreign key to `User` needs `onDelete: Cascade` or a
+  line there: `accountDeletion.test.ts` reads the schema and fails until it has one.
 
 ## Migration workflow
 

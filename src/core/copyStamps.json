@@ -30,11 +30,11 @@
     "faq/electric-sheep-memory": "d88685db9da5",
     "faq/use-cases": "86aedb9a76b2",
     "privacy-policy/data-we-collect": "98f6243a5d45",
-    "privacy-policy/why-we-collect-it": "0f26d799fd28",
+    "privacy-policy/why-we-collect-it": "404f52a96b55",
     "privacy-policy/legal-basis": "d5c5d42d4786",
-    "privacy-policy/data-retention": "f868ead5f6bf",
+    "privacy-policy/data-retention": "476aaedc523c",
     "privacy-policy/your-rights": "139888e3d3be",
-    "privacy-policy/third-party-services": "518ee2418ae3",
+    "privacy-policy/third-party-services": "915891f29015",
     "privacy-policy/international-transfers": "5fe22576dd1a",
     "privacy-policy/cookies": "020acf3b8f31",
     "privacy-policy/security": "8903173e82e1",
@@ -47,18 +47,18 @@
     "terms-of-service/acceptable-use": "5969c797e98a",
     "terms-of-service/service-availability": "d7afb5accfec",
     "terms-of-service/limitation-of-liability": "51748a10b8d9",
-    "terms-of-service/account-termination": "7a88cc27dbe3",
+    "terms-of-service/account-termination": "5667d8ac0ead",
     "terms-of-service/changes": "4f8b75d0034a",
     "terms-of-service/contact": "562312afcaa6"
   },
   "pages": {
     "privacy-policy": {
-      "text": "bb373ae2009a",
+      "text": "da03f8561243",
       "updated": "24 December 2026"
     },
     "terms-of-service": {
-      "text": "c5cea963d860",
-      "updated": "13 December 2026"
+      "text": "0ec99a30015e",
+      "updated": "24 December 2026"
     }
   },
   "consent": {

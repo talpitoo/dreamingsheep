@@ -304,6 +304,20 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
   other cards), because until the card closes its fields hold the old current password. E2E:
   `test/e2e/settings-soft-save.e2e.test.ts` (one document per test; the picker's request held
   back where "at once" is the claim, and the refresh where the buttons have to wait).
+- **The journal as a PDF** (Settings, "Your data"; `src/settings/components/ExportDreams`): the
+  link makes the PDF and downloads it, at the click (maintainer, 2026-12-24; a dialog with the
+  whole journal in it and a Download button of its own before). The PDF is markup printed by the
+  server (`/api/settings/html-to-image`, puppeteer, A4) as the browser sends it, and the charts
+  are drawn in the browser as wide as what holds them: the dialog was where they were drawn, so
+  a PDF made on a phone had charts a few pixels wide. Now the pages are drawn off the screen
+  while a PDF is being made, always 1152px wide (the dialog's width in a wide desktop window:
+  the PDF is the one a desktop always got), and sent when Google's five charts have each said
+  `ready` (`onDrawn`), or after twenty seconds as they are. The link is disabled with an hourglass
+  meanwhile, and an alert says so when no PDF came back: the server said no, the connection went,
+  or two minutes passed without an answer (`PDF_WAIT_MS`: the link has no Cancel, so a request
+  that never ends must not hold it). Styles in the pages are inline
+  (`helper.ts`): the server gets no stylesheet. E2E: `test/e2e/export-pdf.e2e.test.ts` (the
+  first test lets the real endpoint print).
 - **Symbol pickers key their options by id** (`SymbolsAutocomplete`, `SymbolJumpAutocomplete`:
   `key` after the spread of MUI's props). MUI's own key is the label, and names are not unique: a
   built-in symbol and one of the user's own by the same name, both switched on, were listed
@@ -347,7 +361,8 @@ create a symbol on the fly via `CreateInstantSymbolContext`).
 - `StatGoogleChart` (react-google-charts): chart type + options keyed by
   `type: "dream" | "mood" | "time" | "type" | "recall"`; `isPdf` variant renders
   bare (used by the PDF export in `src/settings/components/ExportDreams` /
-  puppeteer). Remounts on window resize via a `key` hack.
+  puppeteer) and says when Google has drawn it (`onDrawn`). Remounts on window resize via a
+  `key` hack.
 - `StatSymbolChart`: d3 bubble-pack of symbol usage.
 - The range ToggleButtonGroup (`day`/`week`/`month`/`custom`/`all`, default
   `month`, defined in `src/stats/helpers/range.ts`) drives the query window and is

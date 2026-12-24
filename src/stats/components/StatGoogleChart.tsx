@@ -103,9 +103,19 @@ export interface StatGoogleChartProps {
   // (`StatCalendar`) instead of the chart. Passed by the advanced view only: the static grid and
   // the PDF have no checkbox
   calendar?: CalendarDay[]
+  // The PDF's only: called each time Google has drawn the chart (its `ready` event). The PDF is
+  // the charts' markup, so whoever sends it waits for this. The first one given is the one
+  // called: the chart library listens once
+  onDrawn?: () => void
 }
 
-export function StatGoogleChart({ type, data, isPdf = false, calendar }: StatGoogleChartProps) {
+export function StatGoogleChart({
+  type,
+  data,
+  isPdf = false,
+  calendar,
+  onDrawn,
+}: StatGoogleChartProps) {
   const [key, setkey] = useState(0)
   const size = useWindowSize()
   const [asCalendar, setAsCalendar] = useState(false)
@@ -134,6 +144,7 @@ export function StatGoogleChart({ type, data, isPdf = false, calendar }: StatGoo
         chartType={chartType[type] as GoogleChartWrapperChartType}
         data={data}
         options={options[type]}
+        chartEvents={onDrawn && [{ eventName: "ready", callback: onDrawn }]}
       />
     )
   }
