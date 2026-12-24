@@ -109,7 +109,9 @@ const PrivacyPolicyPage: BlitzPage = () => {
                 <Typography variant="body1" component="div">
                   <ul className="my-0">
                     <li>
-                      <strong>Email/Password</strong> — To authenticate you and recover your account
+                      <strong>Email/Password</strong> — To authenticate you, to recover your account
+                      and, rarely, to send you a notice about a significant change (never a
+                      newsletter)
                     </li>
                     <li>
                       <strong>Dream journal data</strong> — To provide the core journaling service
@@ -170,6 +172,10 @@ const PrivacyPolicyPage: BlitzPage = () => {
                       for up to 90 days, like any deleted data)
                     </li>
                     <li>Inactive accounts may be deleted after 2 years (with notice)</li>
+                    <li>
+                      A sign-up whose email address was never confirmed may be deleted after 30 days
+                      (without notice: we do not write to an address nobody confirmed)
+                    </li>
                   </ul>
                 </Typography>
               </CardContent>
@@ -221,6 +227,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
                     </li>
                     <li>
                       <strong>Gmail</strong> — Sends transactional emails (welcome, password reset)
+                      and, rarely, a notice about a significant change
                     </li>
                     <li>
                       <strong>Anthropic (Claude)</strong>&#32;(US) — The AI behind the electric

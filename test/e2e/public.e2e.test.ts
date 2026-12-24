@@ -55,9 +55,9 @@ describe("public pages", () => {
   const WHY_18 =
     /18 or older[,(: ]+(because )?(its|our|the) AI provider's terms ask for extra safeguards for anyone younger/
   const ALL_OR_NOTHING = "anything in your dream journal can be sent"
-  // the policy's date moves whenever its text does; the Terms keep theirs
+  // a page's date moves whenever its text does
   const POLICY_UPDATED = "24 December 2026"
-  const TERMS_UPDATED = "13 December 2026"
+  const TERMS_UPDATED = "24 December 2026"
 
   it("the privacy policy names typed messages and says nothing the sheep says is stored", async () => {
     await page.goto(`${BASE}/privacy-policy`, { waitUntil: "networkidle2" })

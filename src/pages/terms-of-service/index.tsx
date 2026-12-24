@@ -61,7 +61,7 @@ const TermsOfServicePage: BlitzPage = () => {
             />
 
             <Alert severity="info" className="mb-6">
-              <strong>Last updated:</strong> 13 December 2026
+              <strong>Last updated:</strong> 24 December 2026
             </Alert>
 
             <LinkedCard id="what-is-dreamingsheep" className="bg-mui-secondary-light mb-4">
@@ -221,6 +221,9 @@ const TermsOfServicePage: BlitzPage = () => {
                     <li>We may suspend or terminate accounts that violate these terms</li>
                     <li>
                       Inactive accounts may be deleted after 2 years of inactivity (with notice)
+                    </li>
+                    <li>
+                      A sign-up whose email address was never confirmed may be deleted after 30 days
                     </li>
                   </ul>
                 </Typography>

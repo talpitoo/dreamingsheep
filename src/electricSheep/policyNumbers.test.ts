@@ -92,6 +92,7 @@ const NOT_CODE: Record<string, string> = {
   "16": "the site's age",
   "90": "days a backup is kept (and the Fun Stuff's 90 dream-days)",
   "2": "years before an inactive account may be deleted; a footnote",
+  "30": "days before a sign-up that was never confirmed may be deleted",
   "1": "a footnote",
   "3": "3 a.m., the FAQ's hour for a bedtime",
   "100": "no system is 100% secure",
