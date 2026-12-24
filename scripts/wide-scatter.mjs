@@ -213,7 +213,8 @@ const throwCards = ({ logo, devices: devicesBox }) => {
       weight: style.tablet.weight,
     },
     { box: inset(screen(PHONE_SCREEN, 356, 632), style.phone.inset), weight: style.phone.weight },
-    // the wordmark, and the room the style asks for around its letters
+    // the wordmark, and the room the style asks for around its letters: to the left, above and
+    // below. Not to the right, where the logo's sheep begins and the next box takes over
     {
       box: { x: logo.x - pad, y: logo.y - pad, w: logo.w * WORDMARK + pad, h: logo.h + 2 * pad },
       weight: 20,
