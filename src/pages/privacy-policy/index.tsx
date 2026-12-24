@@ -110,8 +110,7 @@ const PrivacyPolicyPage: BlitzPage = () => {
                   <ul className="my-0">
                     <li>
                       <strong>Email/Password</strong> — To authenticate you, to recover your account
-                      and, rarely, to send you a notice about a significant change (never a
-                      newsletter)
+                      and, rarely, to send you a notice about a significant change
                     </li>
                     <li>
                       <strong>Dream journal data</strong> — To provide the core journaling service
