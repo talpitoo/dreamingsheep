@@ -403,20 +403,27 @@ const SwiperDevices = ({ looked }: Looked) => {
 }
 
 // The carousel moved by hand counts as a look at the demo (`demoLooks`, once per page view): an
-// arrow, or a drag that moves the slides. Swiper says neither when it moves by itself (its loop at
-// start, one device following the other), and a drag that turns into scrolling the page is no
-// `sliderFirstMove`.
+// arrow, or a drag that went sideways. Swiper says neither when it moves by itself (its loop at
+// start, one device following the other). A drag counts once it has gone `SIDEWAYS_PX` across:
+// Swiper decides whether a drag moves the slides or scrolls the page only after 5px of movement
+// (its onTouchMove: diffX² + diffY² ≥ 25, touchAngle 45°), and says `sliderMove` only while it is
+// not a scroll, but already on the first pixel, before that is decided (`sliderFirstMove` too).
+// That many pixels across can only come after the decision, so a vertical swipe never counts.
+const SIDEWAYS_PX = 5
 type Looked = {
   looked: {
     onNavigationNext: () => void
     onNavigationPrev: () => void
-    onSliderFirstMove: () => void
+    onSliderMove: (swiper: { touches: { startX: number; currentX: number } }) => void
   }
 }
 const lookedBy = (look: (via: DemoVia) => void): Looked["looked"] => ({
   onNavigationNext: () => look("slides"),
   onNavigationPrev: () => look("slides"),
-  onSliderFirstMove: () => look("slides"),
+  // `touches.diff` is set after `sliderMove` is said: the distance is counted here
+  onSliderMove: ({ touches }) => {
+    if (Math.abs(touches.currentX - touches.startX) >= SIDEWAYS_PX) look("slides")
+  },
 })
 
 export const SwiperScreenshots = () => {

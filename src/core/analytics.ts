@@ -27,27 +27,30 @@ export type Step =
   | { name: "sheep_ask"; kind: "interpret" | "message" }
   | { name: "app_install" }
 
-/** Counts a step on dreamingsheep.net; elsewhere, on the server or before GA loads, nothing. */
-export function track(step: Step): void {
-  if (typeof window === "undefined" || !analyticsAllowed(window.location.hostname)) return
+/**
+ * Counts a step on dreamingsheep.net; elsewhere, on the server or before GA loads, nothing. Says
+ * whether the step was handed to GA.
+ */
+export function track(step: Step): boolean {
+  if (typeof window === "undefined" || !analyticsAllowed(window.location.hostname)) return false
   const gtag = (window as { gtag?: (...args: unknown[]) => void }).gtag
-  if (typeof gtag !== "function") return
+  if (typeof gtag !== "function") return false
   const { name, ...value } = step
   gtag("event", name, value)
+  return true
 }
 
 /**
  * A look at the landing page's demo (maintainer, 2026-12-24: whether a visitor looked at it says
  * more than sign-ups, which are rare), counted once for each way in for as long as the
  * returned function lives: one per page view, made when the page's component mounts. Ten slides
- * are one look.
+ * are one look. A look before GA has loaded is not sent, and does not use up the next one.
  */
 export function demoLooks(): (via: DemoVia) => void {
   const counted = new Set<DemoVia>()
   return (via) => {
     if (counted.has(via)) return
-    counted.add(via)
-    track({ name: "demo_look", via })
+    if (track({ name: "demo_look", via })) counted.add(via)
   }
 }
 
