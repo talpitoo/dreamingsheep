@@ -35,7 +35,7 @@ import {
   runNotice,
   type NoticeRecord,
 } from "src/notice/noticeRun"
-import { NoticeFormatError, noticeHtml, noticePlain, parseNotice } from "src/notice/noticeText"
+import { NoticeFormatError, noticeParts, noticePlain, parseNotice } from "src/notice/noticeText"
 
 const say = (line = "") => console.log(line)
 
@@ -81,7 +81,7 @@ const main = async (): Promise<number> => {
   const notice = parseNotice(source)
   const fingerprint = createHash("sha256").update(source).digest("hex").slice(0, 16)
 
-  const html = renderNotice(noticeHtml(notice))
+  const html = renderNotice(noticeParts(notice))
   const plain = noticePlain(notice)
   const message = (to: string) =>
     buildNoticeMessage({

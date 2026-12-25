@@ -408,7 +408,10 @@ the mail's shell is the one of every other mail, `renderNotice`). Rules every ch
   FAQ, the blog and the two policies as links in the primary red, a picture at the end).
   `[words](address)` is a link that shows its words, and a paragraph that is nothing but
   `![what it shows](address of a .jpg or .png)` is that picture, linked to the home page; the
-  site's name is set in italics by the template, as the welcome mail writes it. Any other address
+  site's name is set in italics by the template, as the welcome mail writes it. A picture is
+  wider than the text where the window has the room (750px to the text's 550) and as wide as the
+  text on a phone: a strip of its own, stacked between two columns (`strip` in `templates.ts`),
+  never a negative margin and no media query, which mail programs do not all take. Any other address
   under words is refused when the file is read (a dry run says so): words must never hide where
   a click goes. So is whatever was meant as a link or a picture and is none (an http address, a
   bracket or a blank in it), which would go out as the characters typed. The plain-text half says

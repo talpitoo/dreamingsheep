@@ -1,4 +1,4 @@
-import { escapeHtml } from "src/auth/email/templates"
+import { escapeHtml, type NoticePart } from "src/auth/email/templates"
 
 // A notice is a plain text file kept OUTSIDE the repository (the repository holds how a notice
 // is sent, never one's words):
@@ -15,8 +15,8 @@ import { escapeHtml } from "src/auth/email/templates"
 // a line break, and an https address becomes a link that shows the address itself (what one
 // reads is where it leads). Two things are more than their characters, and both only lead to
 // dreamingsheep.net: [words](address) is a link that shows its words, and a paragraph that is
-// nothing but ![words](address of a .jpg or .png) is that picture. The site's own name is set in
-// italics, as the welcome mail writes it.
+// nothing but ![words](address of a .jpg or .png) is that picture, wider than the text where the
+// window has the room. The site's own name is set in italics, as the welcome mail writes it.
 
 export type Notice = { subject: string; paragraphs: string[] }
 
@@ -158,28 +158,34 @@ const withLinks = (text: string): string => {
   return (out + withAddresses(text.slice(from))).replace(/\n/g, "<br>")
 }
 
-// as wide as the mail's column (600px less its padding), narrower on a phone
-const picture = (shows: string, address: string): string =>
-  `<p style="margin:26px 0 13px;"><a href="${HOME}"><img src="${escapeHtml(
-    address
-  )}" alt="${escapeHtml(
-    shows
-  )}" width="550" style="border:0;display:block;outline:none;text-decoration:none;width:100%;max-width:550px;height:auto;"></a></p>`
-
-const paragraphHtml = (paragraph: string): string => {
-  const shown = PICTURE.exec(paragraph)
-  if (shown) return picture(shown[1] as string, shown[2] as string)
-  return `<p style="margin:13px 0;line-height:1.4;">${withLinks(paragraph)}</p>`
-}
-
-// The body for the mail's shell (templates.ts): escaped here, so the shell takes it as it is.
-export const noticeHtml = ({ paragraphs }: Notice): string =>
-  [
-    ...paragraphs.map(paragraphHtml),
+// The notice for the mail's shell (templates.ts), in parts: the paragraphs as one stretch of
+// markup, escaped here, so the shell takes it as it is; a paragraph that is a picture as what the
+// shell draws one with (it escapes that itself, and gives it a wider strip of its own); the small
+// print as the end of the last stretch.
+export const noticeParts = ({ paragraphs }: Notice): NoticePart[] => {
+  const parts: NoticePart[] = []
+  let text: string[] = []
+  const closeText = () => {
+    if (text.length > 0) parts.push({ text: text.join("\n") })
+    text = []
+  }
+  for (const paragraph of paragraphs) {
+    const shown = PICTURE.exec(paragraph)
+    if (shown) {
+      closeText()
+      parts.push({ picture: { src: shown[2] as string, alt: shown[1] as string, href: HOME } })
+    } else {
+      text.push(`<p style="margin:13px 0;line-height:1.4;">${withLinks(paragraph)}</p>`)
+    }
+  }
+  text.push(
     `<p style="margin:26px 0 13px;font-size:13px;line-height:1.4;color:#757575;">${withLinks(
       NOTICE_FOOTER
-    )}</p>`,
-  ].join("\n")
+    )}</p>`
+  )
+  closeText()
+  return parts
+}
 
 // The same words for a mail program that shows no pages: a link's words and then where they
 // lead, and no picture.

@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   NOTICE_FOOTER,
   NoticeFormatError,
-  noticeHtml,
+  noticeParts,
   noticePlain,
   parseNotice,
+  type Notice,
 } from "./noticeText"
 
 const FILE = `Subject: The sheep learned a few things
@@ -99,7 +100,12 @@ Read the [FAQ](https://dreamingsheep.net/faq).
   })
 })
 
-describe("noticeHtml", () => {
+describe("noticeParts", () => {
+  // a notice's text as one stretch of markup (a notice without a picture is one part)
+  const noticeHtml = (notice: Notice): string =>
+    noticeParts(notice)
+      .map((part) => ("text" in part ? part.text : ""))
+      .join("\n")
   // one paragraph as it comes out (the footer after it has a link of its own)
   const html = (text: string) =>
     noticeHtml({ subject: "s", paragraphs: [text] }).split("\n")[0] as string
@@ -207,26 +213,51 @@ describe("noticeHtml", () => {
     }
   })
 
-  it("shows a picture of the site for a paragraph that is one, with a link to the home page", () => {
-    const out = noticeHtml({
+  it("hands a paragraph that is a picture of the site over as a picture, linked to the home page", () => {
+    const parts = noticeParts({
       subject: "s",
       paragraphs: [
-        "text",
+        "one",
+        "two",
         `![the "journal" <on> a tablet](https://dreamingsheep.net/assets/wide.jpg)`,
+        "three",
       ],
     })
-    expect(out).toContain(
-      `<a href="https://dreamingsheep.net/"><img src="https://dreamingsheep.net/assets/wide.jpg"`
-    )
-    expect(out).toContain(`alt="the &quot;journal&quot; &lt;on&gt; a tablet"`)
-    expect(out).not.toContain("![")
+    expect(parts).toHaveLength(3)
+    // the paragraphs before it are one stretch of text, as typed and in their order
+    expect(parts[0]).toEqual({
+      text: expect.stringMatching(/^<p [^>]*>one<\/p>\n<p [^>]*>two<\/p>$/),
+    })
+    // as typed: the shell escapes what it draws a picture with
+    expect(parts[1]).toEqual({
+      picture: {
+        src: "https://dreamingsheep.net/assets/wide.jpg",
+        alt: `the "journal" <on> a tablet`,
+        href: "https://dreamingsheep.net/",
+      },
+    })
     // the small print stays the last thing in the mail
-    expect(out.indexOf("<img ")).toBeLessThan(out.indexOf("you have an account"))
+    expect(parts[2]).toEqual({
+      text: expect.stringMatching(/>three<\/p>\n<p [^>]*>You are getting/),
+    })
+  })
+
+  it("ends in the small print after a picture that is the last paragraph", () => {
+    const parts = noticeParts({
+      subject: "s",
+      paragraphs: ["one", "![the journal](https://dreamingsheep.net/assets/wide.jpg)"],
+    })
+    expect(parts).toHaveLength(3)
+    expect("picture" in (parts[1] as object)).toBe(true)
+    expect(parts[2]).toEqual({ text: expect.stringMatching(/^<p [^>]*>You are getting/) })
   })
 
   it("shows no picture from anywhere else", () => {
-    const out = noticeHtml({ subject: "s", paragraphs: ["![x](https://example.com/a.jpg)"] })
-    expect(out).not.toContain("<img ")
+    const parts = noticeParts({ subject: "s", paragraphs: ["![x](https://example.com/a.jpg)"] })
+    expect(parts).toHaveLength(1)
+    expect(noticeHtml({ subject: "s", paragraphs: ["![x](https://example.com/a.jpg)"] })).toContain(
+      "![x]("
+    )
   })
 
   it("ends with the line that says why the mail came and how to get no more", () => {
