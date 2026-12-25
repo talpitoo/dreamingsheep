@@ -64,8 +64,38 @@ Read the [FAQ](https://dreamingsheep.net/faq).
     ["a picture among the words of a paragraph", "Look: ![x](https://dreamingsheep.net/a.jpg)"],
     ["a picture from somewhere else", "![x](https://example.com/a.jpg)"],
     ["a picture that is no .jpg or .png", "![x](https://dreamingsheep.net/faq)"],
+    // what was meant as a link or a picture and is none must not go out as the characters typed
+    ["words under an address that is no https", "Read [the site](http://dreamingsheep.net/)."],
+    ["words under an address with a bracket in it", "Read [this](https://dreamingsheep.net/a(1))."],
+    ["words under an address with a blank in it", "Read [this](https://dreamingsheep.net/a b)."],
+    ["words under no address", "Read [this]()."],
+    ["an address under no words", "Read [](https://dreamingsheep.net/faq)."],
+    ["a picture that is no https", "![chart](http://dreamingsheep.net/chart.png)"],
+    ["a picture with a bracket in its address", "![chart](https://dreamingsheep.net/a(1).png)"],
   ])("refuses %s", (_, paragraph) => {
     expect(() => parseNotice(`Subject: Hello\n\n${paragraph}\n`)).toThrow(NoticeFormatError)
+  })
+
+  it("takes words that link to the site's own address with a question or a place after it", () => {
+    for (const address of [
+      "https://dreamingsheep.net?from=notice",
+      "https://dreamingsheep.net#top",
+    ]) {
+      expect(parseNotice(`Subject: Hello\n\n[home](${address})\n`).paragraphs).toHaveLength(1)
+    }
+    // and still nothing that only starts like the site
+    for (const address of [
+      "https://dreamingsheep.net.example.com?from=notice",
+      "https://dreamingsheep.net@example.com#top",
+      "https://dreamingsheep.net:8443/",
+    ]) {
+      expect(() => parseNotice(`Subject: Hello\n\n[home](${address})\n`)).toThrow(NoticeFormatError)
+    }
+  })
+
+  it("takes square brackets that are no link", () => {
+    const text = "As said [sic] (really), see [1] and the list[2]."
+    expect(parseNotice(`Subject: Hello\n\n${text}\n`).paragraphs).toEqual([text])
   })
 })
 
@@ -133,6 +163,9 @@ describe("noticeHtml", () => {
       `<a href="https://dreamingsheep.net/faq" style="color: #e84122;">FAQ</a>, `
     )
     expect(two).toContain(`<a href="https://dreamingsheep.net" style="color: #e84122;">home</a>`)
+    expect(html("[home](https://dreamingsheep.net?from=notice)")).toContain(
+      `<a href="https://dreamingsheep.net?from=notice" style="color: #e84122;">home</a>`
+    )
   })
 
   it("shows the words of such a link as the characters typed", () => {

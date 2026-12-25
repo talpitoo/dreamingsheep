@@ -410,7 +410,9 @@ the mail's shell is the one of every other mail, `renderNotice`). Rules every ch
   `![what it shows](address of a .jpg or .png)` is that picture, linked to the home page; the
   site's name is set in italics by the template, as the welcome mail writes it. Any other address
   under words is refused when the file is read (a dry run says so): words must never hide where
-  a click goes. The plain-text half says a link's words and then its address, and no picture.
+  a click goes. So is whatever was meant as a link or a picture and is none (an http address, a
+  bracket or a blank in it), which would go out as the characters typed. The plain-text half says
+  a link's words and then its address, and no picture.
 - **Nobody gets a notice twice.** The record (`<file>.sent.json`, by user id) is written before a
   mail leaves and after, so a run that stopped goes on where it stopped. Only a mail that
   certainly did not leave is tried again (the mail service said no, or was never reached:

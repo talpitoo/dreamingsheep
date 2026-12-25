@@ -33,8 +33,11 @@ export const NOTICE_FOOTER =
 
 // Words that are a link, or with "!" before them a picture: [words](https address)
 const NAMED = /\[([^[\]\n]+)\]\((https:\/\/[^\s<>"'()]+)\)/g
-// the site and nothing that only starts like it (dreamingsheep.net.example.com, ...net@example.com)
-const ON_SITE = /^https:\/\/dreamingsheep\.net(\/.*)?$/
+// what was meant as one, whatever is in its round brackets
+const MEANT_AS_NAMED = /\[([^[\]\n]*)\]\(/g
+// the site (a path, a question or a place on a page after it) and nothing that only starts like
+// it (dreamingsheep.net.example.com, ...net@example.com)
+const ON_SITE = /^https:\/\/dreamingsheep\.net([/?#].*)?$/
 // a paragraph that is a picture of the site, and nothing else
 const PICTURE = /^!\[([^[\]\n]+)\]\((https:\/\/dreamingsheep\.net\/[^\s<>"'()]+\.(?:jpe?g|png))\)$/
 // where a click on a picture leads
@@ -42,19 +45,24 @@ const HOME = "https://dreamingsheep.net/"
 
 // What the two kinds of markup may not do, said when the file is read (a dry run shows it):
 // words that lead anywhere but the site would hide where a click goes, and a picture is a
-// paragraph of its own.
+// paragraph of its own. Whatever was meant as either and is none (an http address, a bracket or
+// a blank in it) is refused too: it would go out as the characters typed.
 const checkMarkup = (paragraph: string): void => {
   if (PICTURE.test(paragraph)) return
-  for (const match of paragraph.matchAll(NAMED)) {
-    const at = match.index as number
+  for (const meant of paragraph.matchAll(MEANT_AS_NAMED)) {
+    const at = meant.index as number
     if (paragraph[at - 1] === "!") {
       throw new NoticeFormatError(
-        "A picture is a .jpg or .png on dreamingsheep.net, in a paragraph of its own: ![what it shows](https://dreamingsheep.net/...)"
+        "A picture is a .jpg or .png on https://dreamingsheep.net, without a blank or a bracket in its address, in a paragraph of its own: ![what it shows](https://dreamingsheep.net/...)"
       )
     }
-    if (!ON_SITE.test(match[2] as string)) {
+    // the link the template would make of it, from this very place
+    const named = new RegExp(NAMED.source, "y")
+    named.lastIndex = at
+    const address = named.exec(paragraph)?.[2]
+    if (!address || !ON_SITE.test(address)) {
       throw new NoticeFormatError(
-        `Words can only link to dreamingsheep.net: write the address of "${match[1]}" out, without the brackets`
+        `Words can only link to an https://dreamingsheep.net address (no blank and no bracket in it), and "${meant[1]}" links to something else: write any other address out, without the square brackets`
       )
     }
   }
