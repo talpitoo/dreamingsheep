@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   NOTICE_FOOTER,
   NoticeFormatError,
-  noticeHtml,
+  noticeParts,
   noticePlain,
   parseNotice,
+  type Notice,
 } from "./noticeText"
 
 const FILE = `Subject: The sheep learned a few things
@@ -47,9 +48,64 @@ describe("parseNotice", () => {
   ])("refuses a file with %s", (_, source) => {
     expect(() => parseNotice(source)).toThrow(NoticeFormatError)
   })
+
+  it("takes words that link to the site, and a picture of the site in a paragraph of its own", () => {
+    const source = `Subject: Hello
+
+Read the [FAQ](https://dreamingsheep.net/faq).
+
+![the journal](https://dreamingsheep.net/assets/dreamingsheep-wide-stack-bold-8.jpg)
+`
+    expect(parseNotice(source).paragraphs).toHaveLength(2)
+  })
+
+  it.each([
+    ["words that link somewhere else", "Read [this](https://example.com/page)."],
+    ["words that link to a lookalike", "Read [this](https://dreamingsheep.net.example.com/)."],
+    ["a picture among the words of a paragraph", "Look: ![x](https://dreamingsheep.net/a.jpg)"],
+    ["a picture from somewhere else", "![x](https://example.com/a.jpg)"],
+    ["a picture that is no .jpg or .png", "![x](https://dreamingsheep.net/faq)"],
+    // what was meant as a link or a picture and is none must not go out as the characters typed
+    ["words under an address that is no https", "Read [the site](http://dreamingsheep.net/)."],
+    ["words under an address with a bracket in it", "Read [this](https://dreamingsheep.net/a(1))."],
+    ["words under an address with a blank in it", "Read [this](https://dreamingsheep.net/a b)."],
+    ["words under no address", "Read [this]()."],
+    ["an address under no words", "Read [](https://dreamingsheep.net/faq)."],
+    ["a picture that is no https", "![chart](http://dreamingsheep.net/chart.png)"],
+    ["a picture with a bracket in its address", "![chart](https://dreamingsheep.net/a(1).png)"],
+  ])("refuses %s", (_, paragraph) => {
+    expect(() => parseNotice(`Subject: Hello\n\n${paragraph}\n`)).toThrow(NoticeFormatError)
+  })
+
+  it("takes words that link to the site's own address with a question or a place after it", () => {
+    for (const address of [
+      "https://dreamingsheep.net?from=notice",
+      "https://dreamingsheep.net#top",
+    ]) {
+      expect(parseNotice(`Subject: Hello\n\n[home](${address})\n`).paragraphs).toHaveLength(1)
+    }
+    // and still nothing that only starts like the site
+    for (const address of [
+      "https://dreamingsheep.net.example.com?from=notice",
+      "https://dreamingsheep.net@example.com#top",
+      "https://dreamingsheep.net:8443/",
+    ]) {
+      expect(() => parseNotice(`Subject: Hello\n\n[home](${address})\n`)).toThrow(NoticeFormatError)
+    }
+  })
+
+  it("takes square brackets that are no link", () => {
+    const text = "As said [sic] (really), see [1] and the list[2]."
+    expect(parseNotice(`Subject: Hello\n\n${text}\n`).paragraphs).toEqual([text])
+  })
 })
 
-describe("noticeHtml", () => {
+describe("noticeParts", () => {
+  // a notice's text as one stretch of markup (a notice without a picture is one part)
+  const noticeHtml = (notice: Notice): string =>
+    noticeParts(notice)
+      .map((part) => ("text" in part ? part.text : ""))
+      .join("\n")
   // one paragraph as it comes out (the footer after it has a link of its own)
   const html = (text: string) =>
     noticeHtml({ subject: "s", paragraphs: [text] }).split("\n")[0] as string
@@ -101,6 +157,109 @@ describe("noticeHtml", () => {
     expect(out).not.toContain("<a ")
   })
 
+  it("links words of their own to a page of the site", () => {
+    expect(
+      html("The [Privacy Policy](https://dreamingsheep.net/privacy-policy) was updated.")
+    ).toContain(
+      `The <a href="https://dreamingsheep.net/privacy-policy" style="color: #e84122;">Privacy Policy</a> was updated.`
+    )
+    // several in one paragraph, and the home page itself
+    const two = html("[FAQ](https://dreamingsheep.net/faq), [home](https://dreamingsheep.net)")
+    expect(two).toContain(
+      `<a href="https://dreamingsheep.net/faq" style="color: #e84122;">FAQ</a>, `
+    )
+    expect(two).toContain(`<a href="https://dreamingsheep.net" style="color: #e84122;">home</a>`)
+    expect(html("[home](https://dreamingsheep.net?from=notice)")).toContain(
+      `<a href="https://dreamingsheep.net?from=notice" style="color: #e84122;">home</a>`
+    )
+  })
+
+  it("shows the words of such a link as the characters typed", () => {
+    const out = html("[<b>FAQ</b> & more](https://dreamingsheep.net/faq)")
+    expect(out).toContain(`>&lt;b&gt;FAQ&lt;/b&gt; &amp; more</a>`)
+  })
+
+  it("never hides another site behind words: there the address shows itself", () => {
+    for (const address of [
+      "https://example.com/page",
+      "https://dreamingsheep.net.example.com/",
+      "https://dreamingsheep.net@example.com/",
+      "https://dreamingsheep.network/",
+    ]) {
+      const out = html(`[click here](${address})`)
+      expect(out).not.toContain(">click here</a>")
+      expect(out).toContain("[click here](")
+      expect(out).toContain(`>${address}</a>`)
+    }
+  })
+
+  it("writes the site's name in italics, as the welcome mail does", () => {
+    const out = html('news from dreamingsheep, and dreamingsheep\'s own "dreamingsheep".')
+    expect(out.match(/<em>dreamingsheep<\/em>/g)).toHaveLength(3)
+    expect(html("[dreamingsheep](https://dreamingsheep.net)")).toContain(
+      `<a href="https://dreamingsheep.net" style="color: #e84122;"><em>dreamingsheep</em></a>`
+    )
+  })
+
+  it("leaves the name alone where it is part of an address or of another word", () => {
+    for (const text of [
+      "write to meh@dreamingsheep.net",
+      "on dreamingsheep.net",
+      "https://dreamingsheep.net/blog/dreamingsheep-is-now-open-source",
+      "[the post](https://dreamingsheep.net/blog/dreamingsheep-is-now-open-source)",
+      "mydreamingsheep and dreamingsheeps",
+    ]) {
+      expect(html(text)).not.toContain("<em>")
+    }
+  })
+
+  it("hands a paragraph that is a picture of the site over as a picture, linked to the home page", () => {
+    const parts = noticeParts({
+      subject: "s",
+      paragraphs: [
+        "one",
+        "two",
+        `![the "journal" <on> a tablet](https://dreamingsheep.net/assets/wide.jpg)`,
+        "three",
+      ],
+    })
+    expect(parts).toHaveLength(3)
+    // the paragraphs before it are one stretch of text, as typed and in their order
+    expect(parts[0]).toEqual({
+      text: expect.stringMatching(/^<p [^>]*>one<\/p>\n<p [^>]*>two<\/p>$/),
+    })
+    // as typed: the shell escapes what it draws a picture with
+    expect(parts[1]).toEqual({
+      picture: {
+        src: "https://dreamingsheep.net/assets/wide.jpg",
+        alt: `the "journal" <on> a tablet`,
+        href: "https://dreamingsheep.net/",
+      },
+    })
+    // the small print stays the last thing in the mail
+    expect(parts[2]).toEqual({
+      text: expect.stringMatching(/>three<\/p>\n<p [^>]*>You are getting/),
+    })
+  })
+
+  it("ends in the small print after a picture that is the last paragraph", () => {
+    const parts = noticeParts({
+      subject: "s",
+      paragraphs: ["one", "![the journal](https://dreamingsheep.net/assets/wide.jpg)"],
+    })
+    expect(parts).toHaveLength(3)
+    expect("picture" in (parts[1] as object)).toBe(true)
+    expect(parts[2]).toEqual({ text: expect.stringMatching(/^<p [^>]*>You are getting/) })
+  })
+
+  it("shows no picture from anywhere else", () => {
+    const parts = noticeParts({ subject: "s", paragraphs: ["![x](https://example.com/a.jpg)"] })
+    expect(parts).toHaveLength(1)
+    expect(noticeHtml({ subject: "s", paragraphs: ["![x](https://example.com/a.jpg)"] })).toContain(
+      "![x]("
+    )
+  })
+
   it("ends with the line that says why the mail came and how to get no more", () => {
     const out = noticeHtml({ subject: "s", paragraphs: ["text"] })
     expect(out.indexOf("text")).toBeLessThan(out.indexOf("you have an account"))
@@ -113,6 +272,20 @@ describe("noticePlain", () => {
   it("is the paragraphs as typed, then the footer", () => {
     expect(noticePlain({ subject: "s", paragraphs: ["one", "two\nthree"] })).toBe(
       `one\n\ntwo\nthree\n\n${NOTICE_FOOTER}\n`
+    )
+  })
+
+  it("says a link's words and then where they lead, and leaves a picture out", () => {
+    const plain = noticePlain({
+      subject: "s",
+      paragraphs: [
+        "Read the [FAQ](https://dreamingsheep.net/faq) from dreamingsheep.",
+        "![the journal](https://dreamingsheep.net/assets/wide.jpg)",
+        "Bye",
+      ],
+    })
+    expect(plain).toBe(
+      `Read the FAQ (https://dreamingsheep.net/faq) from dreamingsheep.\n\nBye\n\n${NOTICE_FOOTER}\n`
     )
   })
 })
