@@ -119,8 +119,9 @@ const addressIn = (found: string): string => {
 }
 
 // the site's name on its own: not inside an address (dreamingsheep.net, meh@dreamingsheep.net)
-// and not inside another word
-const SITE_NAME = /(?<![\w@./-])dreamingsheep(?![\w-]|\.\w)/g
+// and not inside another word (a letter or a digit of any alphabet makes one: \w knows a to z)
+const SITE_NAME =
+  /(?<![\p{L}\p{M}\p{N}_@./-])dreamingsheep(?![\p{L}\p{M}\p{N}_-]|\.[\p{L}\p{N}_])/gu
 
 // The words of a notice as markup: every character as typed, the site's name in italics.
 const words = (text: string): string =>
@@ -131,10 +132,11 @@ const link = (address: string, shown: string): string =>
 
 // The site's bare address in a sentence ("an account on dreamingsheep.net"), on its own: not
 // part of a mail address, of a longer address (a path, a query, a place on a page or a port
-// after it) or of another name. What ends a sentence after it is none of those. A mail program makes a link
-// of that by itself, in its own blue and over http, so the template makes it first: what is a
-// link already is left alone.
-const SITE_ADDRESS = /(?<![\w@./-])dreamingsheep\.net(?![\w/-]|[.?#]\w|:\d)/g
+// after it) or of another name. What ends a sentence after it is none of those. A mail program
+// makes a link of that by itself, in its own blue and over http, so the template makes it first:
+// what is a link already is left alone.
+const SITE_ADDRESS =
+  /(?<![\p{L}\p{M}\p{N}_@./-])dreamingsheep\.net(?![\p{L}\p{M}\p{N}_/-]|[.?#][\p{L}\p{N}_]|:\d)/gu
 
 // words outside any link: the bare address of the site becomes one
 const sentence = (text: string): string =>

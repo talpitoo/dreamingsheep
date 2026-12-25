@@ -208,9 +208,11 @@ describe("noticeParts", () => {
       "https://dreamingsheep.net/blog/dreamingsheep-is-now-open-source",
       "[the post](https://dreamingsheep.net/blog/dreamingsheep-is-now-open-source)",
       "mydreamingsheep and dreamingsheeps",
+      "édreamingsheep and dreamingsheepé",
     ]) {
       expect(html(text)).not.toContain("<em>")
     }
+    expect(html("Szép álmokat, dreamingsheep!")).toContain("<em>dreamingsheep</em>!")
   })
 
   it("links the site's bare address itself, before a mail program does it in its own blue", () => {
@@ -232,6 +234,10 @@ describe("noticeParts", () => {
       "dreamingsheep.net?ref=notice",
       "dreamingsheep.net#privacy",
       "dreamingsheep.net:8443",
+      // a letter is a letter in any alphabet
+      "édreamingsheep.net",
+      "dreamingsheep.neté",
+      "dreamingsheep.net#összes",
       "dreamingsheep.net.example.com",
       "dreamingsheep.network",
       "mydreamingsheep.net",
@@ -244,6 +250,7 @@ describe("noticeParts", () => {
       "On dreamingsheep.net: a journal.",
       "It is dreamingsheep.net, still.",
       "(dreamingsheep.net)",
+      "Szép álmokat: dreamingsheep.net!",
     ]) {
       expect(html(text)).toContain(`href="https://dreamingsheep.net/"`)
     }
