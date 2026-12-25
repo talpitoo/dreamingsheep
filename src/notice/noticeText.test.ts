@@ -213,6 +213,36 @@ describe("noticeParts", () => {
     }
   })
 
+  it("links the site's bare address itself, before a mail program does it in its own blue", () => {
+    const ours = `<a href="https://dreamingsheep.net/" style="color: #e84122;">dreamingsheep.net</a>`
+    expect(html("You have an account on dreamingsheep.net. Bye")).toContain(`on ${ours}. Bye`)
+    expect(html("dreamingsheep.net")).toContain(`>${ours}</p>`)
+    // the small print under every notice says it too
+    const parts = noticeParts({ subject: "s", paragraphs: ["text"] })
+    expect((parts[parts.length - 1] as { text: string }).text).toContain(`account on ${ours}.`)
+  })
+
+  it("links that bare address only where it stands on its own", () => {
+    for (const text of [
+      "write to meh@dreamingsheep.net",
+      "https://dreamingsheep.net/blog",
+      "http://dreamingsheep.net",
+      "www.dreamingsheep.net",
+      "dreamingsheep.net/faq",
+      "dreamingsheep.net.example.com",
+      "dreamingsheep.network",
+      "mydreamingsheep.net",
+    ]) {
+      expect(html(text)).not.toContain(`href="https://dreamingsheep.net/"`)
+    }
+    // inside words that are a link already there is one link, theirs
+    const named = html("[dreamingsheep.net](https://dreamingsheep.net/faq)")
+    expect(named.match(/<a /g)).toHaveLength(1)
+    expect(named).toContain(
+      `<a href="https://dreamingsheep.net/faq" style="color: #e84122;">dreamingsheep.net</a>`
+    )
+  })
+
   it("hands a paragraph that is a picture of the site over as a picture, linked to the home page", () => {
     const parts = noticeParts({
       subject: "s",

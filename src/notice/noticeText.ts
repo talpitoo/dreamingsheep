@@ -16,7 +16,8 @@ import { escapeHtml, type NoticePart } from "src/auth/email/templates"
 // reads is where it leads). Two things are more than their characters, and both only lead to
 // dreamingsheep.net: [words](address) is a link that shows its words, and a paragraph that is
 // nothing but ![words](address of a .jpg or .png) is that picture, wider than the text where the
-// window has the room. The site's own name is set in italics, as the welcome mail writes it.
+// window has the room. The site's own name is set in italics, as the welcome mail writes it, and
+// its bare address in a sentence (dreamingsheep.net) is a link to the home page.
 
 export type Notice = { subject: string; paragraphs: string[] }
 
@@ -128,6 +129,16 @@ const words = (text: string): string =>
 const link = (address: string, shown: string): string =>
   `<a href="${escapeHtml(address)}" style="color: #e84122;">${shown}</a>`
 
+// The site's bare address in a sentence ("an account on dreamingsheep.net"), on its own: not
+// part of a mail address, of a longer address or of another name. A mail program makes a link
+// of that by itself, in its own blue and over http, so the template makes it first: what is a
+// link already is left alone.
+const SITE_ADDRESS = /(?<![\w@./-])dreamingsheep\.net(?![\w/-]|\.\w)/g
+
+// words outside any link: the bare address of the site becomes one
+const sentence = (text: string): string =>
+  words(text).replace(SITE_ADDRESS, link(HOME, "dreamingsheep.net"))
+
 // a stretch of text without links of its own words: its addresses become links
 const withAddresses = (text: string): string => {
   let out = ""
@@ -136,11 +147,11 @@ const withAddresses = (text: string): string => {
     const address = addressIn(match[0])
     if (address.length <= "https://".length) continue
     const at = match.index as number
-    out += words(text.slice(from, at))
+    out += sentence(text.slice(from, at))
     out += link(address, escapeHtml(address))
     from = at + address.length
   }
-  return out + words(text.slice(from))
+  return out + sentence(text.slice(from))
 }
 
 const withLinks = (text: string): string => {
