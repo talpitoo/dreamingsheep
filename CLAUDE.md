@@ -408,7 +408,9 @@ the mail's shell is the one of every other mail, `renderNotice`). Rules every ch
   FAQ, the blog and the two policies as links in the primary red, a picture at the end).
   `[words](address)` is a link that shows its words, and a paragraph that is nothing but
   `![what it shows](address of a .jpg or .png)` is that picture, linked to the home page; the
-  site's name is set in italics by the template, as the welcome mail writes it. A picture is
+  site's name is set in italics by the template, as the welcome mail writes it, and its bare
+  address in a sentence ("dreamingsheep.net", in the footer too) is linked by the template: a
+  mail program links it by itself otherwise, in its own blue and over http. A picture is
   wider than the text where the window has the room (750px to the text's 550) and as wide as the
   text on a phone: a strip of its own, stacked between two columns (`strip` in `templates.ts`),
   never a negative margin and no media query, which mail programs do not all take. Any other address
