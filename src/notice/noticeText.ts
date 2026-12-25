@@ -5,13 +5,18 @@ import { escapeHtml } from "src/auth/email/templates"
 //
 //   Subject: one line
 //
-//   A paragraph.
+//   A paragraph, with the [FAQ](https://dreamingsheep.net/faq) linked by words of its own.
 //
 //   Another one, with an address in it: https://dreamingsheep.net/blog
 //
-// Nothing in it is markup. Every character shows as it was typed, an empty line starts a new
-// paragraph, a line break stays a line break, and an https address becomes a link that shows the
-// address itself (what one reads is where it leads).
+//   ![what the picture shows](https://dreamingsheep.net/assets/a-picture.jpg)
+//
+// Every character shows as it was typed, an empty line starts a new paragraph, a line break stays
+// a line break, and an https address becomes a link that shows the address itself (what one
+// reads is where it leads). Two things are more than their characters, and both only lead to
+// dreamingsheep.net: [words](address) is a link that shows its words, and a paragraph that is
+// nothing but ![words](address of a .jpg or .png) is that picture. The site's own name is set in
+// italics, as the welcome mail writes it.
 
 export type Notice = { subject: string; paragraphs: string[] }
 
@@ -25,6 +30,35 @@ export const MAX_SUBJECT_CHARS = 150
 // kept by hand: the address goes into the skip list next to the notice (noticeRun.ts).
 export const NOTICE_FOOTER =
   "You are getting this mail because you have an account on dreamingsheep.net. If you would rather not get another one, reply to it and say so. To delete your account and everything in it: https://dreamingsheep.net/settings?id=user (Account, Delete account)."
+
+// Words that are a link, or with "!" before them a picture: [words](https address)
+const NAMED = /\[([^[\]\n]+)\]\((https:\/\/[^\s<>"'()]+)\)/g
+// the site and nothing that only starts like it (dreamingsheep.net.example.com, ...net@example.com)
+const ON_SITE = /^https:\/\/dreamingsheep\.net(\/.*)?$/
+// a paragraph that is a picture of the site, and nothing else
+const PICTURE = /^!\[([^[\]\n]+)\]\((https:\/\/dreamingsheep\.net\/[^\s<>"'()]+\.(?:jpe?g|png))\)$/
+// where a click on a picture leads
+const HOME = "https://dreamingsheep.net/"
+
+// What the two kinds of markup may not do, said when the file is read (a dry run shows it):
+// words that lead anywhere but the site would hide where a click goes, and a picture is a
+// paragraph of its own.
+const checkMarkup = (paragraph: string): void => {
+  if (PICTURE.test(paragraph)) return
+  for (const match of paragraph.matchAll(NAMED)) {
+    const at = match.index as number
+    if (paragraph[at - 1] === "!") {
+      throw new NoticeFormatError(
+        "A picture is a .jpg or .png on dreamingsheep.net, in a paragraph of its own: ![what it shows](https://dreamingsheep.net/...)"
+      )
+    }
+    if (!ON_SITE.test(match[2] as string)) {
+      throw new NoticeFormatError(
+        `Words can only link to dreamingsheep.net: write the address of "${match[1]}" out, without the brackets`
+      )
+    }
+  }
+}
 
 export const parseNotice = (source: string): Notice => {
   const lines = source
@@ -50,6 +84,7 @@ export const parseNotice = (source: string): Notice => {
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
   if (paragraphs.length === 0) throw new NoticeFormatError("There is no text after the subject")
+  paragraphs.forEach(checkMarkup)
   return { subject, paragraphs }
 }
 
@@ -74,31 +109,79 @@ const addressIn = (found: string): string => {
   }
 }
 
-const withLinks = (text: string): string => {
+// the site's name on its own: not inside an address (dreamingsheep.net, meh@dreamingsheep.net)
+// and not inside another word
+const SITE_NAME = /(?<![\w@./-])dreamingsheep(?![\w-]|\.\w)/g
+
+// The words of a notice as markup: every character as typed, the site's name in italics.
+const words = (text: string): string =>
+  escapeHtml(text).replace(SITE_NAME, "<em>dreamingsheep</em>")
+
+const link = (address: string, shown: string): string =>
+  `<a href="${escapeHtml(address)}" style="color: #e84122;">${shown}</a>`
+
+// a stretch of text without links of its own words: its addresses become links
+const withAddresses = (text: string): string => {
   let out = ""
   let from = 0
   for (const match of text.matchAll(ADDRESS)) {
     const address = addressIn(match[0])
     if (address.length <= "https://".length) continue
     const at = match.index as number
-    out += escapeHtml(text.slice(from, at))
-    out += `<a href="${escapeHtml(address)}" style="color: #e84122;">${escapeHtml(address)}</a>`
+    out += words(text.slice(from, at))
+    out += link(address, escapeHtml(address))
     from = at + address.length
   }
-  return (out + escapeHtml(text.slice(from))).replace(/\n/g, "<br>")
+  return out + words(text.slice(from))
+}
+
+const withLinks = (text: string): string => {
+  let out = ""
+  let from = 0
+  for (const match of text.matchAll(NAMED)) {
+    const [whole, label, address] = match as unknown as [string, string, string]
+    // words never hide another site: there the brackets show as typed (parseNotice refuses them)
+    if (!ON_SITE.test(address)) continue
+    const at = match.index as number
+    out += withAddresses(text.slice(from, at))
+    out += link(address, words(label))
+    from = at + whole.length
+  }
+  return (out + withAddresses(text.slice(from))).replace(/\n/g, "<br>")
+}
+
+// as wide as the mail's column (600px less its padding), narrower on a phone
+const picture = (shows: string, address: string): string =>
+  `<p style="margin:26px 0 13px;"><a href="${HOME}"><img src="${escapeHtml(
+    address
+  )}" alt="${escapeHtml(
+    shows
+  )}" width="550" style="border:0;display:block;outline:none;text-decoration:none;width:100%;max-width:550px;height:auto;"></a></p>`
+
+const paragraphHtml = (paragraph: string): string => {
+  const shown = PICTURE.exec(paragraph)
+  if (shown) return picture(shown[1] as string, shown[2] as string)
+  return `<p style="margin:13px 0;line-height:1.4;">${withLinks(paragraph)}</p>`
 }
 
 // The body for the mail's shell (templates.ts): escaped here, so the shell takes it as it is.
 export const noticeHtml = ({ paragraphs }: Notice): string =>
   [
-    ...paragraphs.map(
-      (paragraph) => `<p style="margin:13px 0;line-height:1.4;">${withLinks(paragraph)}</p>`
-    ),
+    ...paragraphs.map(paragraphHtml),
     `<p style="margin:26px 0 13px;font-size:13px;line-height:1.4;color:#757575;">${withLinks(
       NOTICE_FOOTER
     )}</p>`,
   ].join("\n")
 
-// The same words for a mail program that shows no pages.
-export const noticePlain = ({ paragraphs }: Notice): string =>
-  `${paragraphs.join("\n\n")}\n\n${NOTICE_FOOTER}\n`
+// The same words for a mail program that shows no pages: a link's words and then where they
+// lead, and no picture.
+export const noticePlain = ({ paragraphs }: Notice): string => {
+  const said = paragraphs
+    .filter((paragraph) => !PICTURE.test(paragraph))
+    .map((paragraph) =>
+      paragraph.replace(NAMED, (whole: string, label: string, address: string) =>
+        ON_SITE.test(address) ? `${label} (${address})` : whole
+      )
+    )
+  return `${said.join("\n\n")}\n\n${NOTICE_FOOTER}\n`
+}
