@@ -130,10 +130,11 @@ const link = (address: string, shown: string): string =>
   `<a href="${escapeHtml(address)}" style="color: #e84122;">${shown}</a>`
 
 // The site's bare address in a sentence ("an account on dreamingsheep.net"), on its own: not
-// part of a mail address, of a longer address or of another name. A mail program makes a link
+// part of a mail address, of a longer address (a path, a query, a place on a page or a port
+// after it) or of another name. What ends a sentence after it is none of those. A mail program makes a link
 // of that by itself, in its own blue and over http, so the template makes it first: what is a
 // link already is left alone.
-const SITE_ADDRESS = /(?<![\w@./-])dreamingsheep\.net(?![\w/-]|\.\w)/g
+const SITE_ADDRESS = /(?<![\w@./-])dreamingsheep\.net(?![\w/-]|[.?#]\w|:\d)/g
 
 // words outside any link: the bare address of the site becomes one
 const sentence = (text: string): string =>

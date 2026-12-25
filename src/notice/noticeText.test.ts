@@ -229,11 +229,23 @@ describe("noticeParts", () => {
       "http://dreamingsheep.net",
       "www.dreamingsheep.net",
       "dreamingsheep.net/faq",
+      "dreamingsheep.net?ref=notice",
+      "dreamingsheep.net#privacy",
+      "dreamingsheep.net:8443",
       "dreamingsheep.net.example.com",
       "dreamingsheep.network",
       "mydreamingsheep.net",
     ]) {
       expect(html(text)).not.toContain(`href="https://dreamingsheep.net/"`)
+    }
+    // what ends or pauses a sentence right after it is no part of an address
+    for (const text of [
+      "Have you visited dreamingsheep.net?",
+      "On dreamingsheep.net: a journal.",
+      "It is dreamingsheep.net, still.",
+      "(dreamingsheep.net)",
+    ]) {
+      expect(html(text)).toContain(`href="https://dreamingsheep.net/"`)
     }
     // inside words that are a link already there is one link, theirs
     const named = html("[dreamingsheep.net](https://dreamingsheep.net/faq)")
