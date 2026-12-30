@@ -87,7 +87,8 @@ const ArticlePageDreamingsheepIsNowOpenSource: BlitzPage<{
                   <Link href="https://github.com/talpitoo/dreamingsheep">
                     github.com/talpitoo/dreamingsheep
                   </Link>{" "}
-                  for everyone to read, study, and contribute to.
+                  for everyone to read, study, and contribute to. Although the title says “open
+                  source,” technically it is “source available”.
                 </Typography>
                 <Typography variant="body1" className="mb-4">
                   <strong>Why?</strong> Because dreams are more fun when shared. Your actual dreams

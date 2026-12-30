@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { findCard } from "src/core/cards"
 import {
@@ -51,6 +51,35 @@ describe("the tips pool", () => {
       expect(links[0]!.pathname).toBe("/blog")
       expect(String(links[0]!.query?.id)).toMatch(/^use-case-/)
     }
+  })
+
+  // voice typing is the phone keyboard's, not ours (maintainer, 2026-12-30: "technically, it's
+  // not a feature of the app but your phone's"): the tips say whose microphone it is, and lead
+  // to the post's card for the rest
+  it("dictating a dream has two tips, each about the keyboard's microphone, with a link to its post's card", () => {
+    for (const context of [all, none]) {
+      const dictating = says(tipPool(context), "microphone")
+      expect(dictating).toHaveLength(2)
+      for (const tip of dictating) {
+        expect(tipText(tip)).toContain("keyboard")
+        const links = tipLinks(tip)
+        expect(links).toHaveLength(1)
+        expect(links[0]!.pathname).toBe("/blog")
+        expect(links[0]!.query?.id).toBe("use-case-six-tell-it-to-the-mic")
+      }
+    }
+  })
+
+  it("a tip's link to the blog names a post that is there", () => {
+    let posts = 0
+    for (const tip of everyTip()) {
+      for (const link of tipLinks(tip)) {
+        if (link.pathname !== "/blog" || link.query?.id === undefined) continue
+        expect(existsSync(`src/pages/blog/${link.query.id}/data.md`), tipText(tip)).toBe(true)
+        posts++
+      }
+    }
+    expect(posts).toBeGreaterThan(3)
   })
 
   it("no tip links to a blog article, and every link is a page of the journal", () => {

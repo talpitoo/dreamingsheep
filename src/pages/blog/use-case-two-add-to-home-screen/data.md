@@ -4,7 +4,7 @@ date: "Sun Oct 22 2023."
 imageUrl: "/assets/blog-add-to-home-screen.jpg"
 related:
   - "use-case-four-dreaming-offline"
-  - "use-case-one-custom-drawing"
+  - "use-case-six-tell-it-to-the-mic"
 ---
 
 You can add dreamingsheep to your home screen and use it just like an app,

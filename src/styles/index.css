@@ -347,25 +347,6 @@
   white-space: pre-wrap;
 }
 
-/* the band of the landing page's floating pictures ends softly at its top and bottom: what
-   crosses an edge fades out over 40px instead of being cut by a line (SwiperFloaters' EDGE) */
-@utility fade-y-edges {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 40px,
-    #000 calc(100% - 40px),
-    transparent
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 40px,
-    #000 calc(100% - 40px),
-    transparent
-  );
-}
-
 /* for the empty offset columns (<Grid item md={2} className="grid-spacer-md-2" />): MUI sizes grid
    items with flex-basis alone, and ancient WebKits (the Kindle browser & co) size an EMPTY flex
    item from its content — 0px — so the spacer vanishes and the row shifts left. An explicit

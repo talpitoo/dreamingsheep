@@ -24,7 +24,9 @@ Product philosophy (distilled from the blog under `src/pages/blog/`):
   dreamingsheep.net may be deployed publicly. Contributions come back via PR. "Open source"
   stays in one place, as a buzzword: the title of the blog post
   `dreamingsheep-is-now-open-source` (maintainer, 2026-12-11); running text says that the source
-  code is public, or "source available".
+  code is public, or "source available", and that post's first paragraph says what its title
+  means (maintainer, 2026-12-30: "Although the title says 'open source', technically it is
+  source available").
 - Tone of all user-facing copy: playful, literary, lowercase "i", footnotes,
   pop-culture quotes, sign-offs like "Long time no sleep" / "Meh!". One exception
   (maintainer, 2026-12-11): everything in the electric sheep's bubble is ordinary English,
@@ -286,7 +288,7 @@ Haiku via the Anthropic API (plain `fetch`, no SDK), free for the user. Design:
   says a list is empty (a day without dreams, a search without results, no symbols), Stats (its
   5/7 columns) and the logged-out home page.
 - **Tips and the other hardcoded lines send nothing anywhere**, and are for everyone logged in,
-  opted in or not (a few tips invite to Settings while the sheep is off, four ways, so it comes up
+  opted in or not (a few tips invite to Settings while the sheep is off, five ways, so it comes up
   about one tap in five). Logged-out visitors keep the hardcoded sheep of the public pages (home
   page, blog, FAQ, privacy policy, terms of service): plain text (the FAQ's with the button's icon)
   with no link and nothing about the visitor; the home page's says the site's aggregate numbers

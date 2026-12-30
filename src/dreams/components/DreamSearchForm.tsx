@@ -12,7 +12,7 @@ import {
   Tooltip,
 } from "@mui/material"
 import { forwardRef, Fragment, PropsWithoutRef, Suspense, useEffect, useState } from "react"
-import { KeyboardArrowDown, Search, Settings } from "@mui/icons-material"
+import { FilterAlt, KeyboardArrowDown, Search } from "@mui/icons-material"
 import ToggleButtonField from "src/core/components/ToggleButtonField"
 import SymbolsAutocomplete from "./SymbolsAutocomplete"
 import LoadingSpiral from "src/core/components/LoadingSpiral"
@@ -136,7 +136,7 @@ export function DreamSearchForm<S extends z.ZodType<any, any>>({
               endIcon={<KeyboardArrowDown />}
               onClick={toggle}
             >
-              <Settings className="inline sm:hidden" />{" "}
+              <FilterAlt className="inline sm:hidden" />{" "}
               <Box className="hidden sm:inline">Filters</Box>
             </Button>
             {/* ButtonGroup hands each button its position through context, so a Tooltip around

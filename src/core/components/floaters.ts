@@ -13,8 +13,8 @@
 //   x, y     where its middle is at rest. x: from the window's left edge (0) to its right edge
 //            (100), so a wider window spreads the pictures and the devices stay as they are.
 //            y: from the top of the carousel (0: the devices, the phone's slide) to its bottom
-//            (100). Past those is fine: part of it is then out of the window, or fades out over
-//            the 40px of the band past the carousel's top and bottom
+//            (100). Past those is fine: part of it is then out of the window, or lies over
+//            what is above or below the carousel (nothing is cut there, nothing fades)
 //   zoom     its size, how close it is: 1 is WIDTH px wide next to the large devices (from
 //            1200px up; two thirds of it next to the smaller ones), PHONE_WIDTH next to a phone
 //            carousel 480px wide (smaller on a narrower phone)
@@ -168,8 +168,8 @@ export const FLOATERS: Floater[][] = [
 ]
 
 // The phone's carousel (below 900px): the pages' sheep only, five a slide, each with its middle
-// on the carousel's top or bottom edge (y about 0 or 100), so it hangs half into the band's fade
-// and only a little over the slide: a close one at a corner (large, blurred, fast), one sharp on
+// on the carousel's top or bottom edge (y about 0 or 100), so it hangs half over what is above
+// or below the carousel and only a little over the slide: a close one at a corner (large, blurred, fast), one sharp on
 // the top edge and one on the bottom, two far ones (small, slow), no two crowded on one edge.
 // The same rules as above: no sheep in two groups next to each other, and none of a slide's own
 // page.
