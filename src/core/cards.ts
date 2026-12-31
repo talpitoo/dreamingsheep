@@ -122,6 +122,11 @@ export const SITE_CARDS: readonly SiteCard[] = [
     "How it works offline: after one online login on the device, read the days opened before and write new dreams that sync later; the rest needs a connection."
   ),
   faq(
+    "dictation",
+    "Can i dictate a dream instead of typing it?",
+    "That a dream can be dictated: the microphone of the phone's keyboard types what is said; a feature of the phone, not of the site, found in the phone's keyboard settings."
+  ),
+  faq(
     "who-can-read-my-dreams",
     "Who can read my dreams?",
     "Who can read your dreams: only you; the opt-in exception is the electric sheep's AI, sent anything in the journal when asked, never the email or username: it has no idea whose they are."

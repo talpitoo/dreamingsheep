@@ -24,7 +24,7 @@ test("stats-custom-range", async ({ page }) => {
   await shot(page, "stats-custom-range")
 })
 
-// the filter toggle is labelled "Filters" from sm up and shrinks to a bare Settings icon below it,
+// the filter toggle is labelled "Filters" from sm up and shrinks to a bare funnel icon below it,
 // so address it by what never changes
 test("stats-filters-panel-open", async ({ page }) => {
   await openStats(page)

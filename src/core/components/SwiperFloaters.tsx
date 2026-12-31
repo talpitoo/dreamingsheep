@@ -15,9 +15,13 @@ import { glide, slidesGone, stepsAway } from "src/core/helpers/parallax"
 // The pictures that float over the landing page's devices (maintainer, 2026-12-21: "a secondary
 // parallax swiper on top of the devices slider, same prev/next controlling it but moves faster"):
 // cards of the app and the pages' sheep, small and far away or large, close and blurred, in a band
-// as wide as the window. They are in groups, one at rest around each pair of screenshots; the
-// carousel's prev / next (or a swipe: whatever changes its slide) sends the group off and brings
-// the next one in, each picture at its own speed, all of them faster than the screenshots.
+// as wide as the window and as tall as the carousel. The band cuts nothing (maintainer,
+// 2026-12-30; its top and bottom faded out over 40px before): a picture that reaches past the
+// carousel lies over what is above or below it until the next click takes it away, and the page
+// (Layout's `overflow-x-hidden`) cuts what leaves the window sideways. They are in groups, one at
+// rest around each pair of screenshots; the carousel's prev / next (or a swipe: whatever changes
+// its slide) sends the group off and brings the next one in, each picture at its own speed, all
+// of them faster than the screenshots.
 // Which pictures, where, how large, how blurred, how fast: src/core/components/floaters.ts.
 // A light version floats over the phone's carousel below 900px (maintainer, 2026-12-22): the
 // pages' sheep only, along its top and bottom edges. So there are two: phone and desktop.
@@ -50,9 +54,6 @@ export const SLIDES_LAYER: Layer = {
   height: 672,
   media: "not all and (min-width: 900px)",
 }
-// The band reaches this far past the carousel's top and bottom, and fades out over that stretch
-// (px: `-inset-y-10`, and the 40px of `fade-y-edges` in index.css)
-const EDGE = 40
 const STILL = "(prefers-reduced-motion: reduce)"
 // how near the window the band is when its pictures start to come: half a window's height
 const NEAR = "50% 0px"
@@ -126,7 +127,7 @@ const Floating = ({ swiper, layer }: { swiper: any; layer: Layer }) => {
         const away = stepsAway(state.at, picture.group, groups)
         const left =
           (picture.x / 100) * width - w / 2 - away * Math.max(picture.speed, slowest) * (width + w)
-        const top = EDGE + (picture.y / 100) * height - h / 2
+        const top = (picture.y / 100) * height - h / 2
         // a turned or blurred picture reaches a little past its box
         const reach = 0.25 * Math.max(w, h) + 3 * picture.blur
         const out = left > width + reach || left + w < -reach
@@ -139,7 +140,7 @@ const Floating = ({ swiper, layer }: { swiper: any; layer: Layer }) => {
     }
     const measure = () => {
       width = element.clientWidth
-      height = element.clientHeight - 2 * EDGE
+      height = element.clientHeight
       scale = height / layer.height
       element.style.setProperty("--floater-scale", String(scale))
       place()
@@ -215,7 +216,7 @@ const Floating = ({ swiper, layer }: { swiper: any; layer: Layer }) => {
       ref={band}
       aria-hidden
       data-floaters={layer.name}
-      className="pointer-events-none absolute -inset-y-10 left-1/2 z-[15] w-screen -translate-x-1/2 overflow-hidden fade-y-edges [--floater-scale:1]"
+      className="pointer-events-none absolute inset-y-0 left-1/2 z-[15] w-screen -translate-x-1/2 [--floater-scale:1]"
     >
       {pictures.map(({ picture, zoom, blur, turn, group }, index) => (
         <div

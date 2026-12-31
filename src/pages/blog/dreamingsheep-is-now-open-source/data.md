@@ -8,5 +8,6 @@ related:
 ---
 
 After much deliberation, dreamingsheep has officially taken the red pill¹ and
-made its source code public! The code now lives at https://github.com/talpitoo/dreamingsheep for everyone to read, study, and contribute to. Why? Because dreams are more fun
+made its source code public! The code now lives at https://github.com/talpitoo/dreamingsheep for everyone to read, study, and contribute to.
+Although the title says “open source,” technically it is “source available”. Why? Because dreams are more fun
 when shared.

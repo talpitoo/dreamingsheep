@@ -68,11 +68,27 @@ const LINKS: { link: FooterLink; href: RouteUrlObject; label: string }[] = [
   { link: "terms", href: Routes.TermsOfServicePage(), label: "Terms of service" },
 ]
 
-// The stripe: the site's pages with a slash between them, and the copyright line. The link of
-// the page being shown has the colour of the stripe's own words instead of a link's red
-// (maintainer, 2026-12-19: logged out, this stripe is all the navigation there is), and that is
-// all that marks it; `data-here` names it. Each link is one unbreakable piece, so a line wraps
-// between links.
+// The stripe's last link: back to the top of the page. It looks like the links next to it and is a
+// button: it leads nowhere, so no address ever gets a #top to keep after the reader scrolled on
+// (maintainer, 2026-12-31). No `behavior` on purpose: the page's own (`html { scroll-behavior:
+// smooth }` in index.css) makes it glide like every other scroll.
+function TopLink() {
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0 })}
+      className="m-0 p-0 border-0 bg-transparent cursor-pointer text-mui-primary [font:inherit] hover:underline"
+    >
+      top<span aria-hidden="true">^</span>
+    </button>
+  )
+}
+
+// The stripe: the site's pages with a slash between them, the copyright line and the way back to
+// the top. The link of the page being shown has the colour of the stripe's own words instead of a
+// link's red (maintainer, 2026-12-19: logged out, this stripe is all the navigation there is), and
+// that is all that marks it; `data-here` names it. Each link is one unbreakable piece, so a line
+// wraps between links.
 //
 // A component of its own on purpose: it reads the router and the year, and `Footer` must not
 // render again for either. The quote's Suspense boundary is Footer's child and is still waiting
@@ -101,7 +117,13 @@ function FooterStripe() {
         </Fragment>
       ))}
       <Link href="mailto:meh@dreamingsheep.net">Contact</Link>{" "}
-      <span className="whitespace-nowrap">{copyrightLine(year)}</span>
+      {/* together, or "top^" is left alone on a line of its own on a tablet; the narrowest phones
+          have no room for both */}
+      <span className="sm:whitespace-nowrap">
+        <span className="whitespace-nowrap">{copyrightLine(year)}</span>
+        {" / "}
+        <TopLink />
+      </span>
     </Box>
   )
 }

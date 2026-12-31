@@ -11,7 +11,7 @@ import { useCurrentUser } from "src/core/hooks/useCurrentUser"
 import { useSamePageArrivals } from "src/core/hooks/useSamePageArrivals"
 import Layout from "src/core/layouts/Layout"
 import { Alert, Button, Collapse, Container, Grid, Card, Box } from "@mui/material"
-import { KeyboardArrowDown, Settings } from "@mui/icons-material"
+import { FilterAlt, KeyboardArrowDown } from "@mui/icons-material"
 import titleStats from "public/assets/title-stats.png"
 import sheepStats from "public/assets/sheep-stats.png"
 import { useOnlineStatus } from "src/core/offline/onlineStatus"
@@ -235,7 +235,7 @@ export const Stats = () => {
                         />
                       }
                     >
-                      <Settings className="inline sm:hidden" />
+                      <FilterAlt className="inline sm:hidden" />
                       <Box component="span" className="hidden sm:inline">
                         Filters
                       </Box>

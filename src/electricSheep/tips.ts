@@ -68,6 +68,7 @@ const post = (slug: string, link: string): TipPart => ({
 })
 const HOME_SCREEN_POST = "use-case-two-add-to-home-screen"
 const OFFLINE_POST = "use-case-four-dreaming-offline"
+const DICTATION_POST = "use-case-six-tell-it-to-the-mic"
 const BUBBLE: TipPart = { icon: "speech bubble" }
 // a few of the built-in symbols, the ones that make people smile
 export const BUILT_IN_GLYPHS: TipPart[] = [
@@ -165,6 +166,18 @@ const ALWAYS: Tip[] = [
     glyph("device"),
     " shortcut wants none of them? ",
     post(HOME_SCREEN_POST, "Add me to yours"),
+    ".",
+  ],
+  // dictating a dream, two ways (maintainer, 2026-12-30). The microphone is the phone
+  // keyboard's, not ours: the tips say so, and promise nothing about how well it listens
+  [
+    "Did you know you can tell me a dream instead of typing it? Tap the microphone 🎤 on your phone's keyboard and talk, eyes closed. ",
+    post(DICTATION_POST, "More on the blog"),
+    ".",
+  ],
+  [
+    "Did you know your phone's keyboard has a microphone that types what you say? Handy when your eyes refuse to open. If it is not there, look in the keyboard's settings: it is your phone's feature, not mine. ",
+    post(DICTATION_POST, "Read more on the blog"),
     ".",
   ],
 ]
@@ -269,6 +282,15 @@ const NOT_OPTED_IN: Tip[] = [
   ],
   [
     "Psst: under the wool I am an AI, a dream copilot, not an oracle. I sleep until you switch me on in ",
+    settings("electric-sheep"),
+    ` (${AGE}).`,
+  ],
+  // the fifth way (2026-12-30): two tips about dictating joined the pool, and four invitations
+  // among 24 tips were no longer one tap in five
+  [
+    "Psst: ask me how many flying",
+    glyph("superhero"),
+    " dreams you had last month, and I will answer with links that take you there. I am asleep for now: wake me up in ",
     settings("electric-sheep"),
     ` (${AGE}).`,
   ],

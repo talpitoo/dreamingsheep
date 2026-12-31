@@ -46,6 +46,10 @@ Read every place before changing one of these, and keep them saying the same thi
 - **18 or older, with its reason** (the AI provider's terms ask for extra safeguards for anyone
   younger): wherever 18 is said.
 - **Nothing stored on our server; the conversation lives in the tab**: the same texts.
+- **Dictating a dream is the phone keyboard's feature, not ours** (maintainer, 2026-12-30): the
+  FAQ card `dictation`, the post `use-case-six-tell-it-to-the-mic` and two tips. They say whose
+  microphone it is and where to switch it on (the phone's keyboard settings), and promise nothing
+  about how well it listens: the site only ever gets text.
 - **Who can see what** (dreams, symbols, the home page's numbers): a new feature that sends or shows
   something can make an old answer untrue ("No one."). After adding one, read the FAQ top to bottom.
 

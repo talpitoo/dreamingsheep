@@ -366,6 +366,9 @@ describe("public pages", () => {
     expect(text).toContain("made its source code public")
     expect(text).toContain("source available")
     expect(text).not.toMatch(/(gone|went) open source/)
+    // and says what its title means, right under it (maintainer, 2026-12-30)
+    const means = "Although the title says “open source,” technically it is “source available”"
+    expect(text).toContain(means)
     const description = await page.$eval('meta[name="description"]', (meta) =>
       meta.getAttribute("content")
     )
@@ -381,6 +384,7 @@ describe("public pages", () => {
     )
     expect(card).toContain("dreamingsheep is now open source")
     expect(card).toContain("made its source code public")
+    expect(card).toContain(means)
     expect(card).not.toMatch(/(gone|went) open source/)
   })
 

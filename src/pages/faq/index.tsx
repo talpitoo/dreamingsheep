@@ -434,6 +434,26 @@ const FaqPage: BlitzPage = () => {
               </CardContent>
             </LinkedCard>
 
+            <LinkedCard id="dictation" className="bg-mui-secondary-light mb-4">
+              <CardHeader
+                title="Can i dictate a dream instead of typing it?"
+                className="pb-0"
+                component="h2"
+              />
+              <CardContent>
+                <Typography variant="body1">
+                  Yes. Tap the microphone on your phone&apos;s keyboard and talk: the words land in
+                  the dream as if you had typed them. It is a feature of your phone, not of{" "}
+                  <em>dreamingsheep</em>, so if the microphone is not there, look it up in your
+                  phone&apos;s keyboard settings. More in{" "}
+                  <Link href={Routes.ArticlePageUseCaseSixTellItToTheMic()}>
+                    Use case six: Tell it to the mic
+                  </Link>
+                  .
+                </Typography>
+              </CardContent>
+            </LinkedCard>
+
             <LinkedCard id="who-can-read-my-dreams" className="bg-mui-secondary-light mb-4">
               <CardHeader title="Who can read my dreams?" className="pb-0" component="h2" />
               <CardContent>

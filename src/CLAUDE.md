@@ -102,7 +102,9 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   page the stripe does not link to. That link has the colour of the stripe's own words instead
   of a link's red (`text-inherit`, `data-here`), and nothing else marks it: a white card behind
   it and bold were built first and taken out the same day. The separators are slashes.
-  `aria-current="page"` only where the link is this very address. **The stripe is a component
+  `aria-current="page"` only where the link is this very address. The stripe ends with `top^`
+  (maintainer, 2026-12-31): a button that looks like a link and scrolls the page to its top, so
+  no `#top` ever stays in an address. **The stripe is a component
   of its own (`FooterStripe`) and `Footer` has no state and reads no router**: the quote above
   the stripe is a Suspense boundary that waits for who is logged in, and a `Footer` that renders
   again while the page hydrates makes React throw that boundary's markup away ("This Suspense
@@ -189,8 +191,11 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
 - **The landing page's floating pictures** (maintainer, 2026-12-21: "a secondary parallax swiper
   on top of the devices slider, same prev/next controlling it but moves faster"; `SwiperFloaters`,
   `DEVICES_LAYER` from `md` up): cards of the app and the pages' sheep over the carousel's devices, in a band as
-  wide as the window, not the container (`w-screen`, centred on the devices, cut at its own
-  edges; its top and bottom 40px fade out, `fade-y-edges`). **The list is
+  wide as the window, not the container (`w-screen`, centred on the devices) and as tall as the
+  carousel. The band cuts nothing and nothing fades (maintainer, 2026-12-30; its top and bottom
+  40px faded out before): a picture that reaches past the carousel lies over what is above or
+  below it until the next click, and `Layout`'s `overflow-x-hidden` cuts what leaves the window
+  sideways. **The list is
   `src/core/components/floaters.ts`, and it is the whole editing interface**: a line is a picture
   with its place at rest (`x` in % of the window's width, so a wider window spreads them around
   the devices; `y` in % of the devices' height), its `zoom`, `blur`, `speed` and `turn`; a group
@@ -804,7 +809,7 @@ code names and comments `reading` still means an interpretation (the `"reading"`
   online, after mount, settings known (never on the server or on the first client render: public
   pages are server-rendered without a user, and the offline snapshot can restore one before
   hydration). `tipPool` picks the tips that apply (an invitation to switch something on only while
-  it is off, the electric sheep's four ways so it comes up about one tap in five, a tip about a
+  it is off, the electric sheep's five ways so it comes up about one tap in five, a tip about a
   control only while it is there), `nextTip` never repeats the one shown just before, across pages
   too; a list that lost its cards (a search that finds nothing) starts anew when they are back
   (`clear`), after whatever the empty page's sheep said last. A tip is a line in parts (`Tip`,
