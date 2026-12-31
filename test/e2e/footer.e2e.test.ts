@@ -31,7 +31,8 @@ const LINK_RED = "rgb(232, 65, 34)"
 async function stripe(page: Page): Promise<Stripe> {
   return page.evaluate(() => {
     const stripe = document.querySelector(".footer-stripe") as HTMLElement
-    const links = [...stripe.querySelectorAll("a")] as HTMLElement[]
+    // "top^" is a button that looks like the links next to it
+    const links = [...stripe.querySelectorAll("a, button")] as HTMLElement[]
     const here = stripe.querySelector("a[data-here]") as HTMLElement | null
     const current = stripe.querySelector('[aria-current="page"]')
     const unique = (values: string[]) => [...new Set(values)]
@@ -70,6 +71,7 @@ const WORDS = "Home / Blog / FAQ / Privacy policy / Terms of service / Contact Â
 // weight (the stripe's own), all of them red but for the page's, nothing drawn behind any
 function expectPlain(footer: Stripe) {
   expect(footer.text.startsWith(WORDS)).toBe(true)
+  expect(footer.text.endsWith(" dreamingsheepâ„¢ / top^")).toBe(true)
   expect(footer.text).not.toContain("|")
   expect(footer.weights).toEqual([footer.textWeight])
   expect(footer.otherColors).toEqual([LINK_RED])
@@ -137,6 +139,40 @@ describe("the footer says which page is being shown", () => {
     expect(footer.here).toBe("Terms of service")
     expect(footer.hereColor).toBe(footer.textColor)
     expectPlain(footer)
+  })
+
+  // The stripe's last link (maintainer, 2026-12-31): the page glides to its top like every other
+  // scroll here, and the address stays as it was, with no #top left in it and no step in the
+  // history. A card named in the address (`?id=`) keeps its name, and does not call the page back.
+  it.each([
+    ["/terms-of-service", 1280],
+    ["/", 375],
+    ["/faq?id=offline", 1280],
+  ])("top^ glides to the top and leaves the address alone: %s at %i", async (path, width) => {
+    await open(page, path, width as number)
+    await sleep(1500)
+    const top = await page.waitForSelector(".footer-stripe button")
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" as any })
+    )
+    const at = () =>
+      page.evaluate(() => ({ y: window.scrollY, url: location.href, steps: history.length }))
+    const before = await at()
+    expect(before.y).toBeGreaterThan(300)
+    // every place the page passes on its way up
+    await page.evaluate(() => {
+      const passed: number[] = ((window as any).passed = [])
+      window.addEventListener("scroll", () => passed.push(window.scrollY))
+    })
+    await top!.click()
+    await page.waitForFunction(() => window.scrollY === 0, { timeout: 5_000 })
+    await sleep(1000)
+    expect(await at()).toEqual({ ...before, y: 0 })
+    const between = await page.evaluate(
+      (from) => (window as any).passed.filter((y: number) => y > 0 && y < from).length,
+      before.y
+    )
+    expect(between).toBeGreaterThan(2)
   })
 
   // The quote above the stripe waits for who is logged in (a Suspense boundary that the server

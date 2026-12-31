@@ -102,7 +102,9 @@ See root [CLAUDE.md](../CLAUDE.md) for the frozen-deps policy.
   page the stripe does not link to. That link has the colour of the stripe's own words instead
   of a link's red (`text-inherit`, `data-here`), and nothing else marks it: a white card behind
   it and bold were built first and taken out the same day. The separators are slashes.
-  `aria-current="page"` only where the link is this very address. **The stripe is a component
+  `aria-current="page"` only where the link is this very address. The stripe ends with `top^`
+  (maintainer, 2026-12-31): a button that looks like a link and scrolls the page to its top, so
+  no `#top` ever stays in an address. **The stripe is a component
   of its own (`FooterStripe`) and `Footer` has no state and reads no router**: the quote above
   the stripe is a Suspense boundary that waits for who is logged in, and a `Footer` that renders
   again while the page hydrates makes React throw that boundary's markup away ("This Suspense
